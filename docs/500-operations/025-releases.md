@@ -15,7 +15,8 @@ Follow it from the top; do not skip a check.
 The version scheme and the branches are in [The version scheme](#the-version-scheme).
 
 **Last run:** 2026-12-24 for 0.24.3, the first release: the dry run on `main`, the release branch, the release and its site, all on GitHub.
-[Create the GitHub release by hand](#create-the-github-release-by-hand), [Backport a fix](#backport-a-fix) and [Publish the site again](#publish-the-site-again) are **still untried**.
+The way by comment of [Backport a fix](#backport-a-fix) ran on the same day.
+[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again), [Raise the API baseline](#raise-the-api-baseline) and the local way of the backport are **still untried**.
 
 ## The version scheme
 
@@ -171,9 +172,12 @@ A fix lands on `main` first; this carries it to a release branch.
    **Expect:** the cherry-pick applies, and the local check passes and pushes the branch.
    **Otherwise:** resolve the conflicts by hand and continue with `git cherry-pick --continue`, or, if the fix does not fit the branch, write it anew for the branch.
 2. Or on GitHub: comment `/backport to release/<azuracast version>` on the merged pull request, with nothing else on its first line.
+   In Git Bash on Windows, write the comment into a file and send it with `gh pr comment <pull request number> --body-file <file>`, because the shell [rewrites a leading slash](../000-handbook/200-windows-tooling.md#git-bash).
 
    **Expect:** the [backport workflow](../../.github/workflows/backports.yml) answers with a comment and opens a pull request `[Backport] #<number> to release/<azuracast version>`.
+   Both checks of that pull request [wait for an approval](005-ci.md#the-gate-of-main), so read its changes and approve the runs there.
    **Otherwise:** it comments the failure, usually a conflict; then do step 1.
+   A skipped run means that the comment does not start with `/backport to release/`, or that its author is no owner, member or collaborator of the repository.
    A run that fails without a comment names the reason in its log.
 
 ## Publish the site again
