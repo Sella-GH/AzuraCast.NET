@@ -11,7 +11,7 @@ namespace AzuraCast.NET.Tests;
 /// <summary>
 /// Looks for what a fixture must not hold: a key, an installation UUID, the token of a log-in link, a password or a password hash, an address outside the documentation ranges, an e-mail address of a real domain or a URL of a host that is no placeholder or public service.
 /// A finding names the rule and never the value, so a leak does not reach the test output.
-/// The patterns of an e-mail address and a URL start at the <c language="text">@</c> and the colon, because a pattern that starts at every letter takes many times as long on a fixture of several megabytes.
+/// The patterns of an e-mail address, a URL and a credential start at the <c language="text">@</c>, the colon and the end of the name, because a pattern that starts at every letter or quotation mark takes many times as long on a fixture of several megabytes.
 /// </summary>
 internal static partial class FixtureLeakScanner
 {
@@ -53,8 +53,11 @@ internal static partial class FixtureLeakScanner
     [GeneratedRegex(@"login-as(?:\\?/)[0-9]+(?:\\?/)(?!<token>)[A-Za-z0-9_\-]", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
     private static partial Regex LoginTokenPattern { get; }
 
-    [GeneratedRegex(@"\$argon2(?:id|i|d)\$|(?<quote>\\?"")" + ResponseAnonymiser.CredentialNamePattern + @"\k<quote>\s*:\s*\k<quote>(?!<password>|\k<quote>)|" + ResponseAnonymiser.AuditCredentialPattern + @"(?!<password>|\\"")|\bpassword = \{str_[a-z]+\|(?!<password>|\(PASSWORD\))", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
+    [GeneratedRegex(@"\$argon2(?:id|i|d)\$|" + ResponseAnonymiser.CredentialNameEndPattern + @"(?<quote>\\?"")(?<=\k<quote>" + ResponseAnonymiser.CredentialNamePattern + @"\k<quote>)\s*:\s*\k<quote>(?!<password>|\k<quote>)|\bpassword = \{str_[a-z]+\|(?!<password>|\(PASSWORD\))", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
     private static partial Regex PasswordPattern { get; }
+
+    [GeneratedRegex(@"""(?:from|to)""\s*:\s*""\\""" + ResponseAnonymiser.AuditCredentialPattern + @"(?!<password>|\\"")", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
+    private static partial Regex AuditPasswordPattern { get; }
 
     [GeneratedRegex(@"(?<=[\p{L}\p{M}\p{N}._%+\-])@(?<domain>(?:\\+u[0-9a-fA-F]{4}|[\p{L}\p{M}\p{N}\-])+(?:\.(?:\\+u[0-9a-fA-F]{4}|[\p{L}\p{M}\p{N}\-])+)+)", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
     private static partial Regex EmailPattern { get; }
@@ -73,7 +76,7 @@ internal static partial class FixtureLeakScanner
         if (LoginTokenPattern.IsMatch(text))
             findings.Add("the token of a log-in link");
 
-        if (PasswordPattern.IsMatch(text))
+        if (PasswordPattern.IsMatch(text) || AuditPasswordPattern.IsMatch(text))
             findings.Add("a password or a password hash");
 
         findings.AddRange(DocumentationRanges.Ipv4Pattern.Matches(text).Where(static match => IPAddress.TryParse(match.Value, out IPAddress? address) && !IsAllowedAddress(address)).Select(static _ => "an IPv4 address outside the documentation ranges"));
