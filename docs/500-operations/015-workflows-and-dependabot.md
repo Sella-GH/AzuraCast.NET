@@ -23,7 +23,7 @@ The [local check](005-ci.md#the-local-check) is the CI of this repository, and i
 | [release.yml](../../.github/workflows/release.yml) | `workflow_dispatch` with the input `dry-run` (default `true`) | `ci`; `verify` on `ubuntu-slim`: [scripts/Test-Release.ps1](../../scripts/Test-Release.ps1), then the artifact `package` of `ci` is downloaded and must hold exactly the `.nupkg` and `.snupkg` of the version that the script reports, so nothing is packed again; `publish` on `ubuntu-slim` (no dry run, environment `release`): downloads that artifact, attests the build provenance of both files, NuGet trusted publishing, `dotnet nuget push`, tag `v<version>`, GitHub release with both files; `site` after `publish`, when `Test-Release.ps1` finds the branch to be the newest release branch: [site.yml](../../.github/workflows/site.yml) | `contents: read`; `publish` adds `attestations: write`, `contents: write` and `id-token: write`, `site` adds `pages: write` and `id-token: write` |
 | [site.yml](../../.github/workflows/site.yml) | `workflow_dispatch` on a release branch, `workflow_call` (from `release.yml`) | `build` on `ubuntu-slim`: .NET from `global.json`, `Invoke-LocalCheck.ps1 -Part site -Strict`, `docs/site/_site/` as the Pages artifact; `deploy` on `ubuntu-slim` (environment `github-pages`): publishes it to GitHub Pages ([the API reference site](../200-development/045-api-reference-site.md)) | `contents: read`; `deploy` has `pages: write` and `id-token: write` only |
 | [codeql.yml](../../.github/workflows/codeql.yml) | `schedule` (Monday, 04:23 UTC), `workflow_dispatch` | `analyze` for `actions` and `csharp`; for `csharp` it builds [AzuraCast.NET.slnx](../../AzuraCast.NET.slnx) in Release, removes the alerts that [sarif-filter.txt](../../.github/codeql/sarif-filter.txt) names and uploads the rest; the packs are in [codeql-config.yml](../../.github/codeql/codeql-config.yml) | `contents: read`, `security-events: write` |
-| [backports.yml](../../.github/workflows/backports.yml) | `issue_comment` on a pull request, starting with `/backport to release/` | `backport`: the reusable workflow of `dotnet/arcade`, which opens a pull request against the release branch | `actions: write`, `contents: write`, `issues: write`, `pull-requests: write` |
+| [backports.yml](../../.github/workflows/backports.yml) | `issue_comment` of the owner, a member or a collaborator on a pull request, starting with `/backport to release/` | `backport` on `ubuntu-slim`: reads the release branch from the comment, then [backport-action](https://github.com/korthout/backport-action) copies the merged commit to a new branch and opens a pull request against the release branch | `contents: read`; the job `contents: write`, `pull-requests: write` |
 | [openapi-snapshot.yml](../../.github/workflows/openapi-snapshot.yml) | `schedule` (every day, 05:37 UTC), `workflow_dispatch` with the optional input `ref`, an AzuraCast tag or branch, passed as `-Ref` | `update` on `ubuntu-slim`: .NET from `global.json` plus the .NET 10 runtime for the overlay tool, the bot's Git identity, [scripts/Update-OpenApiSnapshot.ps1](../../scripts/Update-OpenApiSnapshot.ps1) ([Update the OpenAPI snapshot](095-update-the-openapi-snapshot.md)) | `contents: read`; the job `contents: write`, `pull-requests: write` |
 
 - A release runs on GitHub and never on a machine, because NuGet trusted publishing needs the identity of a GitHub workflow ([releases runbook](025-releases.md)).
@@ -37,12 +37,10 @@ The [local check](005-ci.md#the-local-check) is the CI of this repository, and i
 - [The gate of main](005-ci.md#the-gate-of-main) says what the checks wait for on a pull request that a workflow opened, such as the snapshot update or a backport.
 - A schedule runs on `main` only, and GitHub switches it off in a public repository after 60 days without activity (checked on 2026-12-23); **Actions** > the workflow > **Enable workflow** switches it on again.
 - CodeQL does not run on a pull request, because its upload needs a write permission; the [local run](085-run-codeql-locally.md) covers a security-relevant change.
-- The reusable backport workflow calls a further workflow of `dotnet/arcade` at `@main`, which this repository cannot pin.
 
 ## Pinned actions
 
 Every action is pinned to a full commit SHA with its version as a comment in the [workflow files](../../.github/workflows/), and Dependabot updates both together.
-The arcade workflow has no version, so its comment names the day of its commit on `main`, which Dependabot leaves as it was: the review of its bump sets the new date in [backports.yml](../../.github/workflows/backports.yml).
 
 - `actions/checkout`
 - `actions/setup-dotnet`
@@ -54,7 +52,7 @@ The arcade workflow has no version, so its comment names the day of its commit o
 - `NuGet/login`
 - `github/codeql-action` (`init`, `analyze`, `upload-sarif`)
 - `advanced-security/filter-sarif`
-- `dotnet/arcade` (`backport-base.yml`)
+- `korthout/backport-action`
 
 Each job asks for the permissions it writes, as the table of [workflows](#workflows) lists them.
 
