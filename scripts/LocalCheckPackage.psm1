@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'DotnetCommand.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PackageSbom.psm1')
+Import-Module (Join-Path $PSScriptRoot 'PackageSuppression.psm1')
 
 function Invoke-PackStep
 {
@@ -34,6 +35,7 @@ function Invoke-PackageStep
     <#
     .SYNOPSIS
     Checks the packages of the Release build: the two of the library at the MSBuild version, written by this run, with a complete SBOM, and no other.
+    It also checks that the suppression file of the library hides no break that the compatibility rules forbid.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -74,6 +76,9 @@ function Invoke-PackageStep
     {
         $problems += "unexpected package $($file.Name)"
     }
+    $baseline = Get-MSBuildProperty -Project $Project -Name 'PackageValidationBaselineVersion' -Configuration 'Release'
+    $suppressionFile = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($Project), 'CompatibilitySuppressions.xml')
+    $problems += @(Get-PackageSuppressionProblem -Path $suppressionFile -Version $version -Baseline $baseline)
     $problems | Add-Content -Path $Log
     if ($problems) { New-StepResult -Status FAIL -Detail ($problems -join ', ') } else { New-StepResult -Status PASS -Detail "AzuraCast.NET $version" }
 }

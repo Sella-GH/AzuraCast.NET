@@ -3,7 +3,7 @@ title: The API of the library
 type: rules
 summary: Which .NET versions the library and the samples target, and which changes of the public API are allowed within one AzuraCast version.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/AzuraCast.NET.csproj, src/AzuraCast.NET/IAzuraCastConnectionResolver.cs, samples/*/*.csproj]
+covers: [src/AzuraCast.NET/AzuraCast.NET.csproj, src/AzuraCast.NET/IAzuraCastConnectionResolver.cs, samples/*/*.csproj, scripts/PackageSuppression.psm1]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -22,14 +22,19 @@ These rules complete the [C# rules for published libraries](130-csharp-libraries
 
 ## Compatibility
 
-No check compares a version with the one before it yet ([issue 2](https://github.com/Sella-GH/AzuraCast.NET/issues/2)), so the review watches over these rules.
+Every pack compares the public API with the last release and fails on a break ([the API baseline](../200-development/025-build-and-test.md#the-api-baseline)).
+It does not see a changed default value, a changed nullability or a property that becomes `required`, so the review looks for these three.
 
 1. **Within one AzuraCast version nothing breaks.**
    In the releases `<x.y.z>`, `<x.y.z>.1` and so on no public type or member is removed.
-   No signature, nullability, default value or target framework changes in a way that breaks a caller, because the fourth number promises a fix of the wrapper only ([the version scheme](../500-operations/025-releases.md#the-version-scheme)).
+   No signature, parameter name, nullability, default value or target framework changes in a way that breaks a caller, because the fourth number promises a fix of the wrapper only ([the version scheme](../500-operations/025-releases.md#the-version-scheme)).
 2. **A new member of a public interface breaks nothing in this sense.**
    Every caller keeps working, and a missing operation need not wait for the next AzuraCast version.
    Only a class that implements the interface itself, such as a fake in a test, has to add the member, so the changelog lists it under `### Added` with the name of the interface.
+   The pack reports it as `CP0006`, and the pull request records it in `CompatibilitySuppressions.xml`.
 3. **[IAzuraCastConnectionResolver](../../src/AzuraCast.NET/IAzuraCastConnectionResolver.cs) is the exception,** because an application implements it in production.
-   A new member without a default implementation is a breaking change there.
+   A new member without a default implementation is a breaking change there, although the pack reports the same `CP0006`.
 4. **The version that [may carry a breaking change](130-csharp-libraries.md#compatibility) is the next AzuraCast version,** and the change is listed under `### Breaking` in the section of that version in [CHANGELOG.md](../../CHANGELOG.md).
+5. **`CompatibilitySuppressions.xml` holds only a break that these rules allow,** because the pack no longer reports what an entry names.
+   Until the next AzuraCast version that is the `CP0006` of a new interface member alone, except on the connection resolver, and [PackageSuppression.psm1](../../scripts/PackageSuppression.psm1) makes the local check refuse anything else.
+   For a new AzuraCast version it is every break since the last release, and the review compares the entries with `### Breaking`.

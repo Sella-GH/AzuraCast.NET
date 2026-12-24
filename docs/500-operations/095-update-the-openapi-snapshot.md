@@ -16,6 +16,7 @@ Follow it from the top; do not skip a check.
 A coding agent follows it through the skill [upgrade-azuracast](../../.agents/skills/upgrade-azuracast/SKILL.md), which adds how to find the changes that the document hides and how to review the new fixtures.
 
 **Last run:** every step, for the update from AzuraCast 0.24.2 to 0.24.3 on 2026-12-23.
+Step 9 is newer and **still untried**.
 
 ## Before you start
 
@@ -93,24 +94,35 @@ A coding agent follows it through the skill [upgrade-azuracast](../../.agents/sk
    **Expect:** every test passes, and the operations without a client method are exactly the ones in [uncovered-operations.txt](../../openapi/uncovered-operations.txt).
    **Otherwise:** a new upstream operation fails the contract tests until you list it in `uncovered-operations.txt` or implement it ([Add an endpoint](../200-development/155-add-an-endpoint.md)).
    A new or removed operation also changes the pinned counts ([Handle the coverage test](../200-development/155-add-an-endpoint.md#handle-the-coverage-test)).
-9. Update the documents and comments that name the old version:
+9. Pack the library, which compares its public API with the last release ([the API baseline](../200-development/025-build-and-test.md#the-api-baseline)):
 
    ```bash
-   git grep -n "<old version>"
+   dotnet pack src/AzuraCast.NET/AzuraCast.NET.csproj -c Release
    ```
 
-   Change each mention of the version that the library covers: the [endpoint coverage](../400-reference/065-endpoint-coverage.md), the install of [Record test fixtures](../200-development/055-record-fixtures.md#install-azuracast-with-docker) and the placeholders of the issue forms.
-   Move a link to the source of AzuraCast to the new tag when the release left its file unchanged.
-   A claim about the behaviour of the server, such as a remark of a client interface or a comment of a script, names the new version once the new fixtures or the unchanged source show it still holds.
-   Keep a mention that records what a server of that version did on a given day, such as the reasons in `patches.yml`, unless the new recording shows something else.
+   Leave `PackageValidationBaselineVersion` as it is, because the new version is not released yet.
 
-   **Expect:** every remaining mention of the old version is an observation of that version, an example or test data.
-   **Otherwise:** change the mention that is left.
-10. Run the local check on the committed state ([Run the local check](055-run-the-local-check.md)).
+   **Expect:** the pack passes, or each error follows from the AzuraCast release.
+   **Otherwise:** undo a break that the release does not ask for.
+   Record the others in `src/AzuraCast.NET/CompatibilitySuppressions.xml` with `-p:ApiCompatGenerateSuppressionFile=true`, and list each one under `### Breaking` in [CHANGELOG.md](../../CHANGELOG.md), except a new member of an interface, which goes under `### Added` ([compatibility](../000-handbook/135-library-api.md#compatibility)).
+10. Update the documents and comments that name the old version:
+
+    ```bash
+    git grep -n "<old version>"
+    ```
+
+    Change each mention of the version that the library covers: the [endpoint coverage](../400-reference/065-endpoint-coverage.md), the install of [Record test fixtures](../200-development/055-record-fixtures.md#install-azuracast-with-docker) and the placeholders of the issue forms.
+    Move a link to the source of AzuraCast to the new tag when the release left its file unchanged.
+    A claim about the behaviour of the server, such as a remark of a client interface or a comment of a script, names the new version once the new fixtures or the unchanged source show it still holds.
+    Keep a mention that records what a server of that version did on a given day, such as the reasons in `patches.yml`, unless the new recording shows something else.
+
+    **Expect:** every remaining mention of the old version is an observation of that version, an example or test data.
+    **Otherwise:** change the mention that is left.
+11. Run the local check on the committed state ([Run the local check](055-run-the-local-check.md)).
 
     **Expect:** every step passes.
     **Otherwise:** fix what the output names and run it again.
-11. Rewrite the body of the pull request by the sections of the [pull request template](../../.github/PULL_REQUEST_TEMPLATE.md), because the script wrote it before any of these steps: what the release changed for the library, the validation with its `Framework first:` line, the documents and the call-outs.
+12. Rewrite the body of the pull request by the sections of the [pull request template](../../.github/PULL_REQUEST_TEMPLATE.md), because the script wrote it before any of these steps: what the release changed for the library, the validation with its `Framework first:` line, the documents and the call-outs.
 
     **Expect:** the check of the pull request text passes.
     **Otherwise:** its log names the line that is missing.

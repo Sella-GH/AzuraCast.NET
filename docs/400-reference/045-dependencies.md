@@ -66,6 +66,7 @@ The repository's own analysers ([AZN rules](../../src/AzuraCast.NET.Analyzers/))
 [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj) has no central entry for the packages of this table; it defines one MSBuild property per package and framework and passes it as `VersionOverride`.
 A central entry would never be used, because every framework overrides it, and Dependabot would still propose bumps for it.
 Conditional central entries are not used, because it is not verified that Dependabot updates each one.
+`PackageValidationBaselineVersion` in the same file names a release of the library itself and is no dependency ([the API baseline](../500-operations/025-releases.md#the-api-baseline)).
 
 | Package | net10.0 | net11.0 | Why |
 |---|---|---|---|
