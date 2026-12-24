@@ -115,14 +115,21 @@ public static partial class ResponseAnonymiser
     public const string PasswordPlaceholder = "<password>";
 
     /// <summary>
+    /// The pattern of the end of every name that <see cref="CredentialNamePattern"/> matches. It is rare in a response, so a search that starts with it is fast.
+    /// </summary>
+    public const string CredentialNameEndPattern = "(?:" + CredentialSuffixes + "|" + CredentialNames + ")";
+
+    /// <summary>
     /// The pattern of the name of a JSON property that holds a password or another credential, such as <c language="text">source_pw</c>, <c language="text">mail_smtp_password</c>, <c language="text">s3CredentialSecret</c> and the <c language="text">apikey</c> of a webhook.
     /// </summary>
-    public const string CredentialNamePattern = "(?:[A-Za-z0-9_]*(?:_pw|[Pp]assword|_secret|Secret|_token|Token|_api_key|_license_key|PrivateKey|PassPhrase|CredentialKey|AppKey)|token|apikey|partner_key)";
+    public const string CredentialNamePattern = "(?:[A-Za-z0-9_]*(?:" + CredentialSuffixes + ")|" + CredentialNames + ")";
 
     /// <summary>
     /// The pattern of the place before a credential in a change of the audit log, which names the property in <c language="text">field</c> and holds both values as JSON texts in <c language="text">from</c> and <c language="text">to</c>.
     /// </summary>
     public const string AuditCredentialPattern = @"(?<=""field""\s*:\s*""" + CredentialNamePattern + @"""\s*,(?:\s*""from""\s*:\s*""(?:[^""\\]|\\.)*""\s*,)?\s*""(?:from|to)""\s*:\s*""\\"")";
+    private const string CredentialSuffixes = "_pw|[Pp]assword|_secret|Secret|_token|Token|_api_key|_license_key|PrivateKey|PassPhrase|CredentialKey|AppKey";
+    private const string CredentialNames = "token|apikey|partner_key";
 
     /// <summary>
     /// Anonymises one text, such as a response body or a header value.
