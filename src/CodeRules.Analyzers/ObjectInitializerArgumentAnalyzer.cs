@@ -11,9 +11,10 @@ namespace CodeRules.Analyzers;
 /// <summary>
 /// RUL0004: reports an object creation with an object initialiser that is passed as an argument, added through a collection initialiser or written as an element of a collection expression.
 /// The object is bound to a named local first.
+/// Where a local before the statement would not compile or would change what the code does, the statement is split, so that the local stands where the object is created.
 /// </summary>
 /// <remarks>
-/// Skipped: an initialiser without members, and anything where a local cannot be bound: an expression tree, a constructor initialiser, the base arguments of a primary constructor and a field or property initialiser.
+/// Skipped: an initialiser without members, an expression tree and the places outside a statement: a constructor initialiser, the base arguments of a primary constructor and a field or property initialiser.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class ObjectInitializerArgumentAnalyzer : DiagnosticAnalyzer
@@ -22,7 +23,7 @@ internal sealed class ObjectInitializerArgumentAnalyzer : DiagnosticAnalyzer
     (
         DiagnosticIds.ObjectInitializerArgument,
         "Object initialiser argument",
-        "Bind the new '{0}' to a named local before it is passed as an argument or added to a collection",
+        "Bind the new '{0}' to a named local, or split the statement, for example with an 'if', where a local before it would not compile or would change what the code does",
         DiagnosticIds.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
