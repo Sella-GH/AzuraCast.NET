@@ -6,6 +6,7 @@ Import-Module (Join-Path $PSScriptRoot 'DotnetCommand.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PackageSbom.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PackageSuppression.psm1')
+Import-Module (Join-Path $PSScriptRoot 'PackageSymbol.psm1')
 
 function Invoke-PackStep
 {
@@ -34,7 +35,7 @@ function Invoke-PackageStep
 {
     <#
     .SYNOPSIS
-    Checks the packages of the Release build: the two of the library at the MSBuild version, written by this run, with a complete SBOM, and no other.
+    Checks the packages of the Release build: the two of the library at the MSBuild version, written by this run, with a complete SBOM and a link to every source file, and no other.
     It also checks that the suppression file of the library hides no break that the compatibility rules forbid.
     #>
     [OutputType([pscustomobject])]
@@ -69,6 +70,7 @@ function Invoke-PackageStep
         elseif ($file.Extension -eq '.nupkg')
         {
             $problems += @(Get-PackageSbomProblem -Path $file.FullName -Id 'AzuraCast.NET' -Version $version)
+            $problems += @(Get-PackageSymbolProblem -Path $file.FullName)
         }
     }
     $foreign = Get-ChildItem -Path $folder -Filter '*.*nupkg' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch '^AzuraCast\.NET\.\d' }

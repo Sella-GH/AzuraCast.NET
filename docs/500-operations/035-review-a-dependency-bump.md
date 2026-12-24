@@ -189,7 +189,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
      ```
 
    - For a bump of [global.json](../../global.json), run the local check on the new SDK and read the [major move](../000-handbook/155-dotnet-major-move-of-the-library.md) when the major changes.
-   - For a bump of a tool pin, run the step that uses it (`-Part codeql` for CodeQL, `-Part package` for CycloneDX, `-Part site` for DocFX).
+   - For a bump of a tool pin, run the step that uses it (`-Part codeql` for CodeQL, `-Part package` for CycloneDX and the package validation, `-Part site` for DocFX).
      For oasdiff and clio make a snapshot dry run with `-Ref` and an older release tag, because the run stops before both while the snapshot is current.
    - For a bump of an action, actionlint checks the workflows in the local check; the pull request runs only its own two workflows, so name the other workflows with the action, whose run was not made.
    - Compare the library package of the base branch and the branch (`artifacts/package/release/`): the dependency list in the `.nuspec` and the size of the `.nupkg`.

@@ -40,10 +40,10 @@ With `auto` a changed path needs the parts of every [general rule](030-local-che
 | `*.csproj` | `package` | A project file can make a project packable, which the step Package refuses |
 | `Directory.*.props`, `Directory.*.targets`, `*.Build.props`, `*.Build.targets`, `global.json` | `debug`, `build`, `package`, `aot`, `site` | They change what every project compiles and the SDK that the tools run on |
 | `*.slnx`, `NuGet.Config`, `BannedSymbols.txt`, `*.editorconfig` | `debug`, `build`, `package`, `aot` | They change the projects of the solution, the package sources and the findings of the analysers |
-| `.config/dotnet-tools.json` | `package`, `site` | It pins CycloneDX, which writes the SBOM of the package, and DocFX |
+| `.config/dotnet-tools.json` | `package`, `site` | It pins CycloneDX, which writes the SBOM of the package, the tool that checks its symbols, and DocFX |
 | `LICENSE` | `package` | The package holds it |
 | `docs/site/*`, `docs/300-guides/*` | `site` | DocFX builds them |
-| `scripts/PackageSbom.psm1`, `scripts/PackageSuppression.psm1` | `package` | The step Package reads the SBOM and the suppressed breaks with them |
+| `scripts/PackageSbom.psm1`, `scripts/PackageSuppression.psm1`, `scripts/PackageSymbol.psm1` | `package` | The step Package reads the SBOM, the suppressed breaks and the symbols with them |
 | `scripts/DotnetCommand.psm1` | `package`, `aot` | The steps Package and AOT check read the properties of a project with it |
 | `.github/workflows/ci.yml` | `pester`, for the folder `tests/scripts/LocalCheckProject` | A test compares the parts of its jobs with those of `all` |
 | `.github/workflows/pull-request.yml` | `pester`, for the folder `tests/scripts/LocalCheckJob` | A test compares what its jobs run with what the change needs |

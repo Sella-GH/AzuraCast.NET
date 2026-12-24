@@ -62,6 +62,7 @@ Describe 'The path rules of this repository' {
         @{ Path = 'docs/000-handbook/010-working-rules.md'; Part = @() }
         @{ Path = 'scripts/PackageSbom.psm1'; Part = @('powershell', 'package') } # test-graph: allow-data - The path is an argument, and the test does not read the file.
         @{ Path = 'scripts/PackageSuppression.psm1'; Part = @('powershell', 'package') } # test-graph: allow-data - The path is an argument, and the test does not read the file.
+        @{ Path = 'scripts/PackageSymbol.psm1'; Part = @('powershell', 'package') } # test-graph: allow-data - The path is an argument, and the test does not read the file.
         @{ Path = 'scripts/DotnetCommand.psm1'; Part = @('powershell', 'package', 'aot') } # test-graph: allow-data - The path is an argument, and the test does not read the file.
     ) {
         $need = Get-LocalCheckPathNeed -Definition $Definition -Path $Path
