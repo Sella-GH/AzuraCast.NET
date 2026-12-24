@@ -27,7 +27,7 @@ Describe 'Invoke-PackStep' {
 
 Describe 'Invoke-PackageStep' {
     BeforeAll {
-        Mock -ModuleName LocalCheckPackage Get-MSBuildProperty { '1.2.3' }
+        Mock -ModuleName LocalCheckPackage Get-MSBuildProperty { $Name -eq 'Version' ? '1.2.3' : '1.2.2' }
     }
 
     It 'fails when the packages are missing' {
@@ -62,6 +62,24 @@ Describe 'Invoke-PackageStep' {
         $result.Status | Should -Be $Status
         $result.Detail | Should -Be $Detail
         Should -Invoke -ModuleName LocalCheckPackage Get-PackageSbomProblem -Times 1 -Exactly -ParameterFilter { $Path -like '*AzuraCast.NET.1.2.3.nupkg' -and $Id -eq 'AzuraCast.NET' -and $Version -eq '1.2.3' }
+    }
+
+    It 'fails for a suppression file that hides a forbidden break' {
+        Mock -ModuleName LocalCheckPackage Get-PackageSbomProblem { }
+        Mock -ModuleName LocalCheckPackage Get-PackageSuppressionProblem { 'hidden' }
+        Push-Location (New-Repository 'suppressed' @{ 'artifacts/package/release/AzuraCast.NET.1.2.3.nupkg' = 'x'; 'artifacts/package/release/AzuraCast.NET.1.2.3.snupkg' = 'x' })
+        try
+        {
+            $result = Invoke-PackageStep $Context (New-LogFile) 'src/Library/Library.csproj'
+        }
+        finally
+        {
+            Pop-Location
+        }
+        $result.Status | Should -Be 'FAIL'
+        $result.Detail | Should -Be 'hidden'
+        $file = Join-Path 'src/Library' 'CompatibilitySuppressions.xml'
+        Should -Invoke -ModuleName LocalCheckPackage Get-PackageSuppressionProblem -Times 1 -Exactly -ParameterFilter { $Path -eq $file -and $Version -eq '1.2.3' -and $Baseline -eq '1.2.2' }
     }
 
     It 'fails for a package that this run did not write and for one of another project' {

@@ -96,18 +96,20 @@ A song ID comes from the artist and the title, so it does not tell a stray file 
 These choices are the owner's; ask each with its options, their consequences and a recommendation first:
 
 - Removing support for the old version that the new one no longer needs, such as a converter or a generator rule that existed only for answers of the old server.
-- A public type or member that goes away: a new AzuraCast version [may carry a breaking change](../../../docs/000-handbook/135-library-api.md#compatibility), but the owner decides.
+- Every break of the public API that the pack of the runbook reports, such as a type or member that goes away: a new AzuraCast version [may carry a breaking change](../../../docs/000-handbook/135-library-api.md#compatibility), but the owner decides before it goes into `CompatibilitySuppressions.xml`.
 - A fixture that stays from the old version.
 - Where a change that is not part of the upgrade goes, such as a fix of a script that the run found: its own pull request is the default.
 - A change of an issue.
 
 ## 7. Documents, check and pull request
 
-Run the runbook steps 8 to 11.
-For step 9, every mention of the old version needs a decision: change a mention of the covered version, change a claim about the server that the new fixtures or the unchanged source confirm, and keep an observation, an example and test data.
+Run the runbook steps 8 to 12.
+Step 9 packs the library against the last release: look yourself for what [the pack does not see](../../../docs/000-handbook/135-library-api.md#compatibility), above all a property that became nullable or `required`, because a regenerated model changes both often.
+Leave the baseline at the last release, because only [a release raises it](../../../docs/500-operations/025-releases.md#raise-the-api-baseline).
+For step 10, every mention of the old version needs a decision: change a mention of the covered version, change a claim about the server that the new fixtures or the unchanged source confirm, and keep an observation, an example and test data.
 Update the **Last run** line of the runbook.
 
-The body of step 11 also names the changes outside the document, and as call-outs those of the public API.
+The body of step 12 also names the changes outside the document, and as call-outs those of the public API.
 Then wait for the two checks of the pull request ([the gate of main](../../../docs/500-operations/005-ci.md#the-gate-of-main)) and run the review loop of [code review](../../../docs/000-handbook/060-code-review.md).
 
 ## 8. Report

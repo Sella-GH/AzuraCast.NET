@@ -3,7 +3,7 @@ title: Releases and backports
 type: runbook
 summary: Try a release with a dry run, cut a release branch for an AzuraCast version, publish the package to nuget.org and GitHub and its site to GitHub Pages, publish the site again and backport a fix.
 audience: [agent, human]
-covers: [.github/workflows/release.yml, .github/workflows/site.yml, .github/workflows/backports.yml, .github/workflows/ci.yml, scripts/Test-Release.ps1, scripts/ReleaseBranch.psm1, Directory.Build.props, CHANGELOG.md]
+covers: [.github/workflows/release.yml, .github/workflows/site.yml, .github/workflows/backports.yml, .github/workflows/ci.yml, scripts/Test-Release.ps1, scripts/ReleaseBranch.psm1, Directory.Build.props, src/AzuraCast.NET/AzuraCast.NET.csproj, CHANGELOG.md]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -27,7 +27,20 @@ The numbers are not semantic versions: the first three can change without a brea
 `main` follows the newest AzuraCast release, so a fix for an older AzuraCast version can only be released from `release/<azuracast version>`, cut from `main` with the snapshot of AzuraCast's tag of that release.
 Each release branch needs its own snapshot and recorded fixtures, and a fix that touches generated code may need regenerating on the branch instead of a plain cherry-pick.
 Fixes land on `main` first and are backported.
-[Test-Release.ps1](../../scripts/Test-Release.ps1) checks the branch, the tag, the changelog and nuget.org, and says whether the branch is the newest release branch, local or on `origin`, because the site shows one version and only a release from that branch publishes it.
+[Test-Release.ps1](../../scripts/Test-Release.ps1) checks the branch, the tag, the changelog, nuget.org and the [API baseline](#the-api-baseline), and says whether the branch is the newest release branch, local or on `origin`, because the site shows one version and only a release from that branch publishes it.
+
+## The API baseline
+
+Every pack compares the public API with the release that `PackageValidationBaselineVersion` in [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj) names ([what it finds](../200-development/025-build-and-test.md#the-api-baseline)).
+The baseline is always the newest release below the version that the branch releases next:
+
+| Next release | Baseline | What may break |
+|---|---|---|
+| A fix on a release branch, such as `0.24.3.1` | The release before it on that branch, such as `0.24.3` | Nothing |
+| A new AzuraCast version, such as `0.24.4` | The last release of the older version, such as `0.24.3.1` | What `CompatibilitySuppressions.xml` records and the changelog lists under `### Breaking` |
+
+A new AzuraCast version keeps the older baseline until it is released, so the suppressions show every break since the last release.
+The release itself then becomes the baseline, and the suppressions start empty ([raise the API baseline](#raise-the-api-baseline)).
 
 ## Before you start
 
@@ -170,6 +183,32 @@ The release publishes the site of its branch; publish it again when a guide, the
    **Expect:** `build` and `deploy` pass, and the site shows the change.
    **Otherwise:** a failed `build` fails as the part `site` of the local check does, so run `pwsh scripts/Invoke-LocalCheck.ps1 -Part site` on the branch and fix it in a pull request against the branch.
 
+## Raise the API baseline
+
+Do this after every release, once nuget.org lists the version, because the restore cannot download it earlier.
+It takes one pull request against the release branch and one against `main`.
+Leave `main` out when its baseline is a newer version, as after a fix for an older AzuraCast version.
+
+1. Set `PackageValidationBaselineVersion` in [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj) to the released version.
+
+   **Expect:** `dotnet restore AzuraCast.NET.slnx` passes.
+   **Otherwise:** `NU1102` says that nuget.org does not list the version yet, so wait some minutes and restore again.
+2. Drop the suppressions that the release settled:
+
+   ```bash
+   dotnet pack src/AzuraCast.NET/AzuraCast.NET.csproj -c Release -p:ApiCompatGenerateSuppressionFile=true
+   ```
+
+   **Expect:** `src/AzuraCast.NET/CompatibilitySuppressions.xml` does not exist or holds no `<Suppression>`, and then you delete it.
+   On `main` it keeps the entries of changes that the release does not hold.
+   **Otherwise:** an entry on the release branch means that the branch has changed since the release, so compare the entry with the [compatibility rules](../000-handbook/135-library-api.md#compatibility).
+3. Run the local check and open the pull request.
+
+   **Expect:** the steps `Pack Release` and `Package` pass.
+   **Otherwise:** the log names the break or the suppression.
+
+When this is forgotten, `Test-Release.ps1` refuses the next release and names the version to set.
+
 ## Afterwards
 
 1. Verify both files of the GitHub release ([verify the package](../300-guides/verify-the-package.md)).
@@ -184,7 +223,11 @@ The release publishes the site of its branch; publish it again when a guide, the
 
    **Expect:** `main` holds the section `## [<version>]`.
    **Otherwise:** open a pull request against `main` that adds it.
-4. Update the **Last run** line of this runbook.
+4. [Raise the API baseline](#raise-the-api-baseline) on the release branch and on `main`.
+
+   **Expect:** both name the released version, or `main` a newer one.
+   **Otherwise:** follow that section.
+5. Update the **Last run** line of this runbook.
 
    **Expect:** it names the date and what was run.
    **Otherwise:** none, the line is a record only.

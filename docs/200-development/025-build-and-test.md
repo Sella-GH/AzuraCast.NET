@@ -48,6 +48,7 @@ dotnet pack AzuraCast.NET.slnx -c Release
 The pack also runs the [package validation](https://learn.microsoft.com/dotnet/fundamentals/apicompat/package-validation/overview) of the SDK in its strict mode, which [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj) turns on.
 It fails the pack with a `CP` error when the public API of the net10.0 and the net11.0 assembly differs, for example `CP0001` for a public type that only one of them has.
 Give both frameworks the same API.
+It also fails when the API breaks a caller of the last release ([the API baseline](#the-api-baseline)).
 
 The pack writes an SBOM, the list of the packages that the library depends on, and puts it into the `.nupkg` as `sbom/AzuraCast.NET.cdx.json` ([what it holds](../300-guides/verify-the-package.md#read-the-sbom)).
 The target `WriteSbom` of the project restores the tools of [.config/dotnet-tools.json](../../.config/dotnet-tools.json) and runs CycloneDX, which reads the index of nuget.org, so a pack without a network fails with `MSB3073`.
@@ -70,6 +71,42 @@ dotnet test --solution AzuraCast.NET.slnx -c Release
 The first run downloads the .NET reference assemblies that the tests compile against from nuget.org, so it needs network access once.
 The library tests replay responses recorded from a local AzuraCast and call no server; [Record test fixtures](055-record-fixtures.md) explains the recording.
 Error handling is tested from the table in [ErrorsMapperMatrixTests.cs](../../tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs), which runs through [ErrorMatrixTests.cs](../../tests/AzuraCast.NET.Tests/ErrorMatrixTests.cs): each row serves one response, and the call must throw the exception of the row.
+
+## The API baseline
+
+`PackageValidationBaselineVersion` in the project file names a release on nuget.org, and every pack [compares the public API with it](https://learn.microsoft.com/dotnet/fundamentals/apicompat/package-validation/baseline-version-validator), in both configurations.
+The [compatibility rules](../000-handbook/135-library-api.md#compatibility) say which breaks are allowed, and the [releases runbook](../500-operations/025-releases.md#the-api-baseline) which release is the baseline.
+
+| Error | Cause |
+|---|---|
+| `CP0002` | A public member is gone, or its signature changed |
+| `CP0006` | A public interface has a new member without a default implementation |
+| `CP0011` | The value of an enum member changed |
+| `CP0017` | A parameter has another name, which breaks a call with a named argument |
+| `PKV006` | A target framework is gone |
+| `Unnecessary suppressions found` | An entry of `CompatibilitySuppressions.xml` hides nothing any more |
+
+Microsoft lists [every error](https://learn.microsoft.com/dotnet/fundamentals/apicompat/diagnostic-ids).
+
+To record a break that the rules allow, or to drop the entries that hide nothing any more, write the file `src/AzuraCast.NET/CompatibilitySuppressions.xml` anew and commit it:
+
+```bash
+dotnet pack src/AzuraCast.NET/AzuraCast.NET.csproj -c Release -p:ApiCompatGenerateSuppressionFile=true
+```
+
+The command accepts every break that it finds, so read each entry of the diff.
+Delete the file when it holds no `<Suppression>`.
+
+The rule for attributes, `ApiCompatEnableRuleAttributesMustMatch`, stays off.
+On 2026-12-24 it did not report a property that changed from `Uri` to `Uri?`, and it failed on a model that only got new optional properties, because the compiler then stores the nullability of the other members in another way.
+
+### When nuget.org does not answer
+
+The restore downloads the baseline like any other package and keeps it in the package folder of the machine.
+A machine that has it restores and compares without a network, although the pack still needs nuget.org for the SBOM.
+Without it the restore fails with `NU1301`, or with `NU1102` for a version that nuget.org does not list yet, and a pack without a restore fails with `MSB4018`.
+No pack passes without the comparison.
+A runner of GitHub starts with an empty package folder, so there an outage fails the restore of every package: run the job again later.
 
 ## Run every check at once
 

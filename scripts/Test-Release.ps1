@@ -7,6 +7,7 @@ Checks that the current commit can be released and prints the package version.
 .DESCRIPTION
 A release comes from a branch release/<x.y.z> whose name equals the first three numbers of the package version,
 the tag v<version> must not exist yet, nuget.org must not have the version yet, and CHANGELOG.md must hold a section for the version.
+PackageValidationBaselineVersion must be the newest version on nuget.org below it, because the pack compares the public API with that release.
 With -DryRun each failed condition is a warning and the script ends with exit code 0, so a dry run works from any branch.
 It also says whether the branch is the newest release branch of this clone, local or on origin, because only a release from that branch publishes the site.
 docs/500-operations/025-releases.md is the runbook.
@@ -77,6 +78,15 @@ try
     elseif ($publishedStatus -notin 200, 404)
     {
         $problems.Add("nuget.org answered $publishedStatus to the question whether version $version exists. Start the release again later.")
+    }
+    elseif ($publishedStatus -eq 200)
+    {
+        $previous = $published.versions | Where-Object { $_ -match '^\d+(\.\d+){2,3}$' -and [version]$_ -lt [version]$listedVersion } | Sort-Object { [version]$_ } | Select-Object -Last 1
+        $baseline = Get-MSBuildProperty -Project 'src/AzuraCast.NET/AzuraCast.NET.csproj' -Name 'PackageValidationBaselineVersion' -Configuration 'Release'
+        if ($previous -and $baseline -ne $previous)
+        {
+            $problems.Add("The API baseline is '$baseline', but the newest release below $version is $previous. Raise PackageValidationBaselineVersion in src/AzuraCast.NET/AzuraCast.NET.csproj.")
+        }
     }
 
     $changelog = Get-Content -Raw -Path CHANGELOG.md

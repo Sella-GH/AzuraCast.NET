@@ -40,7 +40,7 @@ With `auto` a changed path needs the parts of every [general rule](030-local-che
 | `.config/dotnet-tools.json` | `package`, `site` | It pins CycloneDX, which writes the SBOM of the package, and DocFX |
 | `LICENSE` | `package` | The package holds it |
 | `docs/site/*`, `docs/300-guides/*` | `site` | DocFX builds them |
-| `scripts/PackageSbom.psm1` | `package` | The step Package reads the SBOM with it |
+| `scripts/PackageSbom.psm1`, `scripts/PackageSuppression.psm1` | `package` | The step Package reads the SBOM and the suppressed breaks with them |
 | `scripts/DotnetCommand.psm1` | `package`, `aot` | The steps Package and AOT check read the properties of a project with it |
 | `tests/code-coverage.xml` | `pester`, for the folder `tests/scripts/LocalCheckCoverage` | A test reads what the coverage measures |
 | `.github/codeql/*` | `pester`, for the folders `tests/scripts/LocalCheckCodeQL` and `tests/scripts/SarifFilter` | Tests read the packs of the configuration and the lines of the filter |
