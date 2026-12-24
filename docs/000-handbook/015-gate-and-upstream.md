@@ -27,8 +27,8 @@ These rules complete the [working rules](010-working-rules.md) with what holds o
 1. **The table `Trigger` in [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) lists every automatic trigger.**
    Every workflow may start on `workflow_dispatch` and `workflow_call`, and on another event only when the table gives it that event ([the workflows](../500-operations/015-workflows-and-dependabot.md#workflows)).
    The local check fails on any other trigger.
-2. **These workflows run on `ubuntu-latest`:** [ci.yml](../../.github/workflows/ci.yml), [pull-request.yml](../../.github/workflows/pull-request.yml) and [codeql.yml](../../.github/workflows/codeql.yml).
-   They build, test and publish with Native AOT or analyse the code for longer than the small runner allows.
+2. **These workflows run on `ubuntu-latest`:** [ci.yml](../../.github/workflows/ci.yml), [pull-request.yml](../../.github/workflows/pull-request.yml), [codeql.yml](../../.github/workflows/codeql.yml) and the job `build` of [site.yml](../../.github/workflows/site.yml).
+   They build, test, publish with Native AOT, analyse the code or build the site, which takes the small runner longer than its limit or close to it.
 
 ## The branch of the snapshot
 

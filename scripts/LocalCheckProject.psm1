@@ -26,24 +26,26 @@ function Get-LocalCheckProject
     return @{
         Name = 'AzuraCast.NET'
         Part = @(
-            @{ Name = 'build' }
+            @{ Name = 'restore' }
+            @{ Name = 'debug'; Needs = 'restore' }
+            @{ Name = 'build'; Needs = 'restore' }
             @{ Name = 'package'; Needs = 'build' }
-            @{ Name = 'aot'; Needs = 'build' }
+            @{ Name = 'aot' }
             @{ Name = 'site' }
             @{ Name = 'coverage'; Needs = 'build'; OnRequest = $true }
             @{ Name = 'codeql'; OnRequest = $true }
         )
         Path = @(
             # The library is packed, published with native AOT and documented, and Directory.Build.targets builds the analyser into it
-            @{ Pattern = 'src/AzuraCast.NET/*', 'src/AzuraCast.NET.Analyzers/*'; Part = 'build', 'package', 'aot', 'site' }
+            @{ Pattern = 'src/AzuraCast.NET/*', 'src/AzuraCast.NET.Analyzers/*'; Part = 'debug', 'build', 'package', 'aot', 'site' }
             # The AOT check publishes the console sample and the consumer
-            @{ Pattern = 'samples/AzuraCast.NET.Samples.Console/*', 'tests/AzuraCast.NET.AotCheck/*'; Part = 'build', 'aot' }
+            @{ Pattern = 'samples/AzuraCast.NET.Samples.Console/*', 'tests/AzuraCast.NET.AotCheck/*'; Part = 'debug', 'build', 'aot' }
             # The tests read the OpenAPI snapshot and compile the code blocks of the guides
-            @{ Pattern = 'samples/*', 'src/*', 'tests/*', 'tools/*', 'openapi/*', 'docs/300-guides/*'; Exclude = 'tests/scripts/*', 'tests/githooks/*'; Part = 'build' }
+            @{ Pattern = 'samples/*', 'src/*', 'tests/*', 'tools/*', 'openapi/*', 'docs/300-guides/*'; Exclude = 'tests/scripts/*', 'tests/githooks/*'; Part = 'debug', 'build' }
             # A project file can make a project packable, which the step Package refuses
             @{ Pattern = '*.csproj'; Part = 'package' }
-            @{ Pattern = 'Directory.*.props', 'Directory.*.targets', '*.Build.props', '*.Build.targets', 'global.json'; Part = 'build', 'package', 'aot', 'site' }
-            @{ Pattern = '*.slnx', 'NuGet.Config', 'BannedSymbols.txt', '*.editorconfig'; Part = 'build', 'package', 'aot' }
+            @{ Pattern = 'Directory.*.props', 'Directory.*.targets', '*.Build.props', '*.Build.targets', 'global.json'; Part = 'debug', 'build', 'package', 'aot', 'site' }
+            @{ Pattern = '*.slnx', 'NuGet.Config', 'BannedSymbols.txt', '*.editorconfig'; Part = 'debug', 'build', 'package', 'aot' }
             # It pins CycloneDX, which writes the SBOM of the package, and DocFX
             @{ Pattern = '.config/dotnet-tools.json'; Part = 'package', 'site' }
             # The package holds it
@@ -52,15 +54,17 @@ function Get-LocalCheckProject
             # The steps Package and AOT check import them
             @{ Pattern = 'scripts/PackageSbom.psm1'; Part = 'package' }
             @{ Pattern = 'scripts/DotnetCommand.psm1'; Part = 'package', 'aot' }
+            # A Pester test compares the parts of its jobs with those of all
+            @{ Pattern = '.github/workflows/ci.yml'; Test = 'tests/scripts/LocalCheckProject' }
             # A Pester test reads what the coverage measures
             @{ Pattern = 'tests/code-coverage.xml'; Test = 'tests/scripts/LocalCheckCoverage' }
             # Pester tests read the packs of the configuration and the lines of the filter
             @{ Pattern = '.github/codeql/*'; Test = 'tests/scripts/LocalCheckCodeQL', 'tests/scripts/SarifFilter' }
         )
         Step = @(
-            @{ Name = 'Restore'; Part = 'build'; Action = { param($Context, $Log) Invoke-CommandStep $Log dotnet @('restore', $script:Solution) } }
+            @{ Name = 'Restore'; Part = 'restore'; Action = { param($Context, $Log) Invoke-CommandStep $Log dotnet @('restore', $script:Solution) } }
             # A project that an earlier build compiled is up to date for MSBuild, and its warnings would stay hidden
-            @{ Name = 'Build Debug'; Part = 'build'; Action = { param($Context, $Log) Invoke-CommandStep $Log dotnet @('build', $script:Solution, '-c', 'Debug', '--no-restore', '--no-incremental', '-warnaserror') } }
+            @{ Name = 'Build Debug'; Part = 'debug'; Action = { param($Context, $Log) Invoke-CommandStep $Log dotnet @('build', $script:Solution, '-c', 'Debug', '--no-restore', '--no-incremental', '-warnaserror') } }
             @{ Name = 'Build Release'; Part = 'build'; Action = { param($Context, $Log) Invoke-CommandStep $Log dotnet @('build', $script:Solution, '-c', 'Release', '--no-restore', '--no-incremental', '-warnaserror') } }
             @{ Name = 'Test Release'; Part = 'build'; Action = { param($Context, $Log) Invoke-CommandStep $Log dotnet @('test', '--solution', $script:Solution, '-c', 'Release', '--no-build') } }
             @{ Name = 'Coverage'; Part = 'coverage'; Action = { param($Context, $Log) Invoke-CoverageStep $Context $Log } }

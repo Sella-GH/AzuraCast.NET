@@ -1,4 +1,5 @@
 # Runs every part of the local check but coverage and codeql on GitHub's runners after each merge into main, from the release workflow and by hand (docs/500-operations/005-ci.md).
+# The parts run in parallel jobs, and a test of tests/scripts/LocalCheckProject fails when the jobs miss one.
 # A pull request runs only the parts that it needs (pull-request.yml).
 name: CI
 
@@ -13,9 +14,24 @@ permissions:
 
 jobs:
   local-check:
-    name: Local check
+    name: Local check (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      # Every step runs, also after a failure in another job
+      fail-fast: false
+      matrix:
+        include:
+          - name: scripts and documents
+            part: docs,workflows,powershell,shell,pester,hooks
+          - name: Debug build
+            part: debug
+          - name: Release build and package
+            part: build,package
+          - name: native AOT
+            part: aot
+          - name: site
+            part: site
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,14 +47,19 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Install the native AOT linker
+        if: contains(matrix.part, 'aot')
         # The AOT check of the local check links with clang and zlib (docs/500-operations/005-ci.md).
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
       - name: Run the local check
         shell: pwsh
-        run: ./scripts/Invoke-LocalCheck.ps1 -Part all -Strict
+        env:
+          PART: ${{ matrix.part }}
+        run: ./scripts/Invoke-LocalCheck.ps1 -Part $env:PART -Strict
 
+      # One job builds, tests and packs, so the artifact is the package that the tests passed on.
       - name: Upload the package
+        if: contains(matrix.part, 'package')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package
