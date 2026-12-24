@@ -56,6 +56,8 @@ function Get-LocalCheckProject
             @{ Pattern = 'scripts/DotnetCommand.psm1'; Part = 'package', 'aot' }
             # A Pester test compares the parts of its jobs with those of all
             @{ Pattern = '.github/workflows/ci.yml'; Test = 'tests/scripts/LocalCheckProject' }
+            # A Pester test compares what its jobs run with what the change needs
+            @{ Pattern = '.github/workflows/pull-request.yml'; Test = 'tests/scripts/LocalCheckJob' }
             # A Pester test reads what the coverage measures
             @{ Pattern = 'tests/code-coverage.xml'; Test = 'tests/scripts/LocalCheckCoverage' }
             # Pester tests read the packs of the configuration and the lines of the filter

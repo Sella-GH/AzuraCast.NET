@@ -46,5 +46,6 @@ With `auto` a changed path needs the parts of every [general rule](030-local-che
 | `scripts/PackageSbom.psm1`, `scripts/PackageSuppression.psm1` | `package` | The step Package reads the SBOM and the suppressed breaks with them |
 | `scripts/DotnetCommand.psm1` | `package`, `aot` | The steps Package and AOT check read the properties of a project with it |
 | `.github/workflows/ci.yml` | `pester`, for the folder `tests/scripts/LocalCheckProject` | A test compares the parts of its jobs with those of `all` |
+| `.github/workflows/pull-request.yml` | `pester`, for the folder `tests/scripts/LocalCheckJob` | A test compares what its jobs run with what the change needs |
 | `tests/code-coverage.xml` | `pester`, for the folder `tests/scripts/LocalCheckCoverage` | A test reads what the coverage measures |
 | `.github/codeql/*` | `pester`, for the folders `tests/scripts/LocalCheckCodeQL` and `tests/scripts/SarifFilter` | Tests read the packs of the configuration and the lines of the filter |
