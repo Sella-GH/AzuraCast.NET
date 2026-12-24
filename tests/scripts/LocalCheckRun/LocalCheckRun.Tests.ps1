@@ -87,6 +87,34 @@ Describe 'Invoke-LocalCheckStep' {
         $row.Detail | Should -Be ''
     }
 
+    Context 'the log of a failed step' {
+        BeforeAll {
+            $script:ci = $env:CI
+        }
+        AfterAll {
+            $env:CI = $script:ci
+        }
+
+        It 'prints the last <Count> of 2100 lines <Case>' -ForEach @(
+            @{ Case = 'outside CI'; Value = $null; Count = 30 }
+            @{ Case = 'in CI'; Value = 'true'; Count = 2000 }
+        ) {
+            $env:CI = $Value
+            $step = [pscustomobject]@{
+                Name = 'A step'
+                Action = { Set-Content -LiteralPath $args[1] -Value (1..2100); [pscustomobject]@{ Status = 'FAIL'; Detail = 'broken' } }
+                MaySkip = ''
+                LogName = 'a-step.log'
+            }
+
+            $lines = @(Invoke-LocalCheckStep -Context (New-TestContext) -Step $step 6>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match '^    \| \d+$' })
+
+            $lines.Count | Should -Be $Count
+            $lines[0] | Should -Be "    | $(2100 - $Count + 1)"
+            $lines[-1] | Should -Be '    | 2100'
+        }
+    }
+
     It 'shows an allowed skip as skipped, with the reason' {
         $row = Invoke-TestStep { [pscustomobject]@{ Status = 'SKIP'; Detail = 'no device' } } 'it needs a device'
         $row.Status | Should -Be 'SKIP'

@@ -10,6 +10,11 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckStorage.psm1')
 
 $script:CleanTreeStep = 'Clean working tree'
 
+# The lines of the log that a failed step prints.
+# In CI nobody can open the log afterwards, and the cause often stands far above the end, such as the name of a failed test above its stack trace and the summary.
+$script:FailureLines = 30
+$script:FailureLinesInCI = 2000
+
 function New-LocalCheckContext
 {
     <#
@@ -142,7 +147,8 @@ function Invoke-LocalCheckStep
     if ($result.Status -eq 'FAIL')
     {
         Write-Host "    Log: $log"
-        Get-Content -LiteralPath $log -Tail 30 | ForEach-Object { Write-Host "    | $_" }
+        $tail = $env:CI ? $script:FailureLinesInCI : $script:FailureLines
+        Get-Content -LiteralPath $log -Tail $tail | ForEach-Object { Write-Host "    | $_" }
     }
 
     return [pscustomobject]@{ Step = $Step.Name; Status = $result.Status; Seconds = [math]::Round($watch.Elapsed.TotalSeconds); Detail = $detail; MaySkip = $Step.MaySkip }

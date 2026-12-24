@@ -22,6 +22,7 @@ It downloads [its other tools](#the-pinned-tools).
 It checks the repository that it lies in, and refuses to start from a folder of another one.
 Every step runs, also after a failure, and a table at the end shows each one as `PASS`, `FAIL` or `SKIP`.
 A failed step prints the end of its log and the path of the whole log.
+With the variable `CI`, which CI systems set, it prints up to 2,000 lines, because nobody can open the log there afterwards.
 
 ## The parameters
 
