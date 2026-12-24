@@ -80,7 +80,7 @@ What each check does and why it refuses is in [the local check](030-local-check.
 
    **Expect:** *Pull request check* and *Pull request text* pass.
    **Otherwise:** open the log of the failed check.
-   For *Pull request check*, fix the finding that the failed step names and go back to step 4.
+   *Pull request check* only collects the results of [its jobs](005-ci.md#the-jobs-of-a-pull-request), so open the log of the failed *Local check* job, fix the finding that the failed step names and go back to step 4.
    For *Pull request text*, correct the title or the text on GitHub, which starts the check again, or a commit message, which needs a push.
    For a document to review, change it, commit and go back to step 4.
    A check that waits for an approval belongs to a pull request that a workflow opened or to one from a fork: read the changes, then approve the run on the pull request.
