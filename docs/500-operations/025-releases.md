@@ -163,10 +163,11 @@ A fix lands on `main` first; this carries it to a release branch.
 
    **Expect:** the cherry-pick applies, and the local check passes and pushes the branch.
    **Otherwise:** resolve the conflicts by hand and continue with `git cherry-pick --continue`, or, if the fix does not fit the branch, write it anew for the branch.
-2. Or on GitHub: comment `/backport to release/<azuracast version>` on the merged pull request.
+2. Or on GitHub: comment `/backport to release/<azuracast version>` on the merged pull request, with nothing else on its first line.
 
    **Expect:** the [backport workflow](../../.github/workflows/backports.yml) answers with a comment and opens a pull request `[Backport] #<number> to release/<azuracast version>`.
    **Otherwise:** it comments the failure, usually a conflict; then do step 1.
+   A run that fails without a comment names the reason in its log.
 
 ## Publish the site again
 

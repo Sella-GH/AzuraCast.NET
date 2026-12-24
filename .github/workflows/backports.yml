@@ -11,26 +11,55 @@ permissions:
 
 jobs:
   backport:
-    if: ${{ github.event.issue.pull_request && startsWith(github.event.comment.body, '/backport to release/') }}
+    name: Backport the pull request
+    # Everyone can comment in a public repository, and the job may write
+    if: >-
+      ${{ github.event.issue.pull_request
+      && startsWith(github.event.comment.body, '/backport to release/')
+      && contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association) }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
     permissions:
-      actions: write # requested by the called workflow's clean-up job, which runs on a schedule only
-      contents: write
-      issues: write
-      pull-requests: write
-    uses: dotnet/arcade/.github/workflows/backport-base.yml@1b0bf138e804a844e1bfb062f8ea6f52106845d7 # main on 2026-12-24
-    with:
-      pr_title_template: '[Backport] #%source_pr_number% to %target_branch%'
-      pr_description_template: |
-        ## What and why
+      contents: write # pushes the branch of the backport
+      pull-requests: write # opens its pull request and answers the comment
+    steps:
+      - name: Read the release branch
+        id: target
+        env:
+          # An environment variable, so that the comment never becomes part of the script text.
+          COMMENT: ${{ github.event.comment.body }}
+        run: |
+          line="${COMMENT%%$'\n'*}"
+          line="${line%$'\r'}"
+          if [[ ! "$line" =~ ^/backport\ to\ (release/[0-9A-Za-z][0-9A-Za-z._-]*)[[:space:]]*$ ]]; then
+            echo "::error::The comment names no release branch. Write /backport to release/<version> on its first line."
+            exit 1
+          fi
+          echo "branch=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
 
-        Backport of #%source_pr_number% to %target_branch%
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The next step pushes with the credentials of the checkout.
+          persist-credentials: true
 
-        ## Validation
+      - name: Open the backport
+        uses: korthout/backport-action@9dce6d167545b056008566103faa694b173d3b3f # v5.1.0
+        with:
+          target_branches: ${{ steps.target.outputs.branch }}
+          # Only the comment chooses a branch, never a label
+          label_pattern: ''
+          pull_title: '[Backport] #${pull_number} to ${target_branch}'
+          pull_description: |
+            ## What and why
 
-        The backport ran no check of its own, so the checks of this pull request decide.
-        Framework first: none needed - the change was reviewed in #%source_pr_number%
+            Backport of #${pull_number} to ${target_branch}
 
-        ## Documentation
+            ## Validation
 
-        Documentation: none needed - the documents were reviewed in #%source_pr_number%
-      repository_owners: Sella-GH
+            The backport ran no check of its own, so the checks of this pull request decide.
+            Framework first: none needed - the change was reviewed in #${pull_number}
+
+            ## Documentation
+
+            Documentation: none needed - the documents were reviewed in #${pull_number}
