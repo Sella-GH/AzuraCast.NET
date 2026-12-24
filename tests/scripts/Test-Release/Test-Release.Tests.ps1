@@ -25,6 +25,7 @@ Describe 'Test-Release.ps1' {
         $TestState.Branches = @('refs/heads/release/1.2.2', 'refs/remotes/origin/release/1.2.3')
         $TestState.Status = 200
         $TestState.Published = @('1.2.2')
+        $TestState.Baseline = '1.2.2'
         $TestState.Changelog = "# Changelog`n`n## [1.2.3] - 2000-01-01"
         $TestState.Written = [System.Collections.Generic.List[string]]::new()
 
@@ -34,7 +35,15 @@ Describe 'Test-Release.ps1' {
         $env:GITHUB_OUTPUT = $script:Output
 
         Mock Write-Host { $TestState.Written.Add("$Object") }
-        Mock Get-MSBuildProperty { $Name -eq 'Version' ? $TestState.Version : 'Own.Package' }
+        Mock Get-MSBuildProperty {
+            switch ($Name)
+            {
+                'Version' { $TestState.Version }
+                'PackageId' { 'Own.Package' }
+                'PackageValidationBaselineVersion' { $TestState.Baseline }
+                default { throw "unexpected property $Name" }
+            }
+        }
         Mock Get-GitCurrentBranch { $TestState.Current }
         Mock Invoke-Git {
             switch ($ArgumentList[0])
@@ -149,6 +158,34 @@ Describe 'Test-Release.ps1' {
 
         $result.ExitCode | Should -Be 1
         $result.Error | Should -BeLike '*nuget.org answered 503*'
+    }
+
+    It 'takes the newest release below the version as the baseline: <Baseline> for <Version>' -ForEach @(
+        @{ Version = '1.2.3'; Published = @('1.2.2', '1.2.2.1'); Baseline = '1.2.2.1' }
+        @{ Version = '1.2.3.2'; Published = @('1.2.3', '1.2.3.1', '1.2.4'); Baseline = '1.2.3.1' }
+        @{ Version = '1.2.3.10'; Published = @('1.2.3.9', '1.2.3.2', '1.2.3'); Baseline = '1.2.3.9' }
+        @{ Version = '1.2.3'; Published = @('1.2.2', '1.2.3-preview.1'); Baseline = '1.2.2' }
+    ) {
+        $TestState.Version = $Version
+        $TestState.Changelog = "## [$Version]"
+        $TestState.Published = $Published
+        $TestState.Baseline = $Baseline
+        (Invoke-ReleaseTest).ExitCode | Should -Be 0
+    }
+
+    It 'refuses the baseline <Baseline> when 1.2.2.1 is the newest release below' -ForEach @(@{ Baseline = '1.2.2' }, @{ Baseline = '' }) {
+        $TestState.Published = @('1.2.2', '1.2.2.1', '1.3.0')
+        $TestState.Baseline = $Baseline
+        $result = Invoke-ReleaseTest
+
+        $result.ExitCode | Should -Be 1
+        $result.Error | Should -Be @("::error::The API baseline is '$Baseline', but the newest release below 1.2.3 is 1.2.2.1. Raise PackageValidationBaselineVersion in src/AzuraCast.NET/AzuraCast.NET.csproj.")
+    }
+
+    It 'asks for no baseline when nothing older is released' {
+        $TestState.Published = @('1.3.0')
+        $TestState.Baseline = ''
+        (Invoke-ReleaseTest).ExitCode | Should -Be 0
     }
 
     It 'refuses a changelog without a section for the version' {

@@ -50,7 +50,7 @@ function Get-LocalCheckProject
             @{ Pattern = 'LICENSE'; Part = 'package' }
             @{ Pattern = 'docs/site/*', 'docs/300-guides/*'; Part = 'site' }
             # The steps Package and AOT check import them
-            @{ Pattern = 'scripts/PackageSbom.psm1'; Part = 'package' }
+            @{ Pattern = 'scripts/PackageSbom.psm1', 'scripts/PackageSuppression.psm1'; Part = 'package' }
             @{ Pattern = 'scripts/DotnetCommand.psm1'; Part = 'package', 'aot' }
             # A Pester test reads what the coverage measures
             @{ Pattern = 'tests/code-coverage.xml'; Test = 'tests/scripts/LocalCheckCoverage' }

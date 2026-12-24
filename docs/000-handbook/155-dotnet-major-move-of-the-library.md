@@ -88,6 +88,7 @@ Add an entry under `## [Unreleased]` in [CHANGELOG.md](../../CHANGELOG.md), for 
 3. A [backport](../500-operations/025-releases.md#backport-a-fix) that conflicts with the moved `#if` blocks or package versions is resolved by hand on the release branch.
 4. Cut the next release branch from the moved `main`, and name the new target frameworks in its changelog.
    A move that drops a framework is breaking, so it follows the [compatibility rules](135-library-api.md#compatibility) and waits for the next AzuraCast version, under `### Breaking`.
+   The pack reports it as `PKV006` until the [suppressions](../200-development/025-build-and-test.md#the-api-baseline) record it.
    A move that only adds one raises the fourth number ([the version scheme](../500-operations/025-releases.md#the-version-scheme)).
 
 ## Check the result
