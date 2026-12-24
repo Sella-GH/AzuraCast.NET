@@ -55,9 +55,9 @@ Fixes land on `main` first and are backported.
    **Otherwise:** fix the failed step first ([CI and the local check](005-ci.md)).
 3. On GitHub, without a push to nuget.org: **Actions** > **Release** > **Run workflow**, on the branch to try, with **dry-run** ticked.
 
-   **Expect:** the jobs `ci` and `verify` pass, and `publish` and `site` are skipped; the artifact `package` of `ci` holds the `.nupkg` and the `.snupkg`, and no job packs again.
+   **Expect:** the jobs `ci` and `verify` pass, and `publish` and `site` are skipped; the artifact `package`, which the job *Local check (Release build and package)* of `ci` uploads, holds the `.nupkg` and the `.snupkg`, and no job packs again.
    A dry run attests nothing and creates no GitHub release.
-   **Otherwise:** read the failed job's log; the `ci` jobs fail the same way the local check does.
+   **Otherwise:** read the failed job's log; a job of `ci` fails the same way the local check does with [the parts of that job](005-ci.md#the-jobs-of-the-ci-workflow), and `verify` runs only when all of them pass.
 
 ## Cut a release branch
 

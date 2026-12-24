@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     name: Build the site
-    runs-on: ubuntu-slim
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout

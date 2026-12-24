@@ -14,13 +14,16 @@ status: current
 
 | Part | Steps | Brings |
 |---|---|---|
-| `build` | Restore, Build Debug, Build Release, Test Release | Nothing |
+| `restore` | Restore | Nothing |
+| `debug` | Build Debug | `restore` |
+| `build` | Build Release, Test Release | `restore` |
 | `package` | Pack Release, Package | `build`, because it packs the Release build |
-| `aot` | AOT check | `build`, because it publishes with the Release build |
+| `aot` | AOT check | Nothing, because its publish restores and compiles what it needs |
 | `site` | Tool restore, Build library Release, API metadata, API site | Nothing |
 | `coverage` | Coverage | `build`, because it tests the Release build |
 | `codeql` | CodeQL | Nothing |
 
+The Debug build is a part of its own, because nothing uses its result, so `package` does not wait for it.
 `coverage` and `codeql` run only when they are named, and `all` leaves them out.
 `coverage` only measures, because the step Test Release runs every test without it, and `codeql` takes several minutes and builds the solution once more.
 `-Part auto,coverage` runs what the change needs and the coverage, and `-Part all,coverage,codeql` runs every part.
@@ -31,16 +34,17 @@ With `auto` a changed path needs the parts of every [general rule](030-local-che
 
 | Paths | Parts | Why |
 |---|---|---|
-| `src/AzuraCast.NET/*`, `src/AzuraCast.NET.Analyzers/*` | `build`, `package`, `aot`, `site` | The library is packed, published with native AOT and documented, and [Directory.Build.targets](../../Directory.Build.targets) builds the analyser into it |
-| `samples/AzuraCast.NET.Samples.Console/*`, `tests/AzuraCast.NET.AotCheck/*` | `build`, `aot` | The AOT check publishes the console sample and the consumer |
-| `samples/*`, `src/*`, `tests/*` except `tests/scripts/*` and `tests/githooks/*`, `tools/*`, `openapi/*`, `docs/300-guides/*` | `build` | The builds compile them (the samples are only built), the tests read the OpenAPI snapshot and compare the committed `*.g.cs` files with the generator output, and the [documentation tests](../000-handbook/035-guides-and-the-site.md#c-code-in-a-guide) compile the code blocks of the guides |
+| `src/AzuraCast.NET/*`, `src/AzuraCast.NET.Analyzers/*` | `debug`, `build`, `package`, `aot`, `site` | The library is packed, published with native AOT and documented, and [Directory.Build.targets](../../Directory.Build.targets) builds the analyser into it |
+| `samples/AzuraCast.NET.Samples.Console/*`, `tests/AzuraCast.NET.AotCheck/*` | `debug`, `build`, `aot` | The AOT check publishes the console sample and the consumer |
+| `samples/*`, `src/*`, `tests/*` except `tests/scripts/*` and `tests/githooks/*`, `tools/*`, `openapi/*`, `docs/300-guides/*` | `debug`, `build` | The builds compile them (the samples are only built), the tests read the OpenAPI snapshot and compare the committed `*.g.cs` files with the generator output, and the [documentation tests](../000-handbook/035-guides-and-the-site.md#c-code-in-a-guide) compile the code blocks of the guides |
 | `*.csproj` | `package` | A project file can make a project packable, which the step Package refuses |
-| `Directory.*.props`, `Directory.*.targets`, `*.Build.props`, `*.Build.targets`, `global.json` | `build`, `package`, `aot`, `site` | They change what every project compiles and the SDK that the tools run on |
-| `*.slnx`, `NuGet.Config`, `BannedSymbols.txt`, `*.editorconfig` | `build`, `package`, `aot` | They change the projects of the solution, the package sources and the findings of the analysers |
+| `Directory.*.props`, `Directory.*.targets`, `*.Build.props`, `*.Build.targets`, `global.json` | `debug`, `build`, `package`, `aot`, `site` | They change what every project compiles and the SDK that the tools run on |
+| `*.slnx`, `NuGet.Config`, `BannedSymbols.txt`, `*.editorconfig` | `debug`, `build`, `package`, `aot` | They change the projects of the solution, the package sources and the findings of the analysers |
 | `.config/dotnet-tools.json` | `package`, `site` | It pins CycloneDX, which writes the SBOM of the package, and DocFX |
 | `LICENSE` | `package` | The package holds it |
 | `docs/site/*`, `docs/300-guides/*` | `site` | DocFX builds them |
 | `scripts/PackageSbom.psm1` | `package` | The step Package reads the SBOM with it |
 | `scripts/DotnetCommand.psm1` | `package`, `aot` | The steps Package and AOT check read the properties of a project with it |
+| `.github/workflows/ci.yml` | `pester`, for the folder `tests/scripts/LocalCheckProject` | A test compares the parts of its jobs with those of `all` |
 | `tests/code-coverage.xml` | `pester`, for the folder `tests/scripts/LocalCheckCoverage` | A test reads what the coverage measures |
 | `.github/codeql/*` | `pester`, for the folders `tests/scripts/LocalCheckCodeQL` and `tests/scripts/SarifFilter` | Tests read the packs of the configuration and the lines of the filter |
