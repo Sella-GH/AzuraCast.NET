@@ -66,7 +66,6 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
         if (context.SemanticModel.GetOperation(chain, context.CancellationToken) is { } operation && ExpressionTrees.IsInExpressionTree(operation, expressionType))
             return;
 
-        // One report per chain, for the first value that a pattern can name.
         foreach (string subject in GetCandidates(chain, context.SemanticModel, context.CancellationToken).Take(1))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rule, chain.GetLocation(), subject));
@@ -74,18 +73,35 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    /// Gets the values of a chain that a pattern can name, in the order of their first comparison.
+    /// Gets the values of a chain that a pattern can name.
+    /// A pattern makes its comparisons at once, so an operand that calls or writes something separates the comparisons before it from the ones after it.
+    /// Joined over it, they could read an old value or decide anew whether the operand runs.
     /// </summary>
     private static List<string> GetCandidates(BinaryExpressionSyntax chain, SemanticModel model, CancellationToken cancellationToken)
     {
         SyntaxKind chainKind = chain.Kind();
+        List<string> candidates = [];
         Dictionary<string, SubjectComparisons> subjects = new(StringComparer.Ordinal);
         foreach (ExpressionSyntax operand in GetOperands(chain, chainKind))
         {
-            Tally(subjects, operand, model, cancellationToken);
+            if (operand.DescendantNodesAndSelf().Any(IsCallOrWrite))
+            {
+                subjects.Clear();
+                continue;
+            }
+
+            if (!TryGetComparison(operand, model, cancellationToken, out ExpressionSyntax? subject, out SyntaxKind comparison) || !IsStable(subject))
+                continue;
+
+            string key = subject.ToString();
+            subjects.TryGetValue(key, out SubjectComparisons comparisons);
+            comparisons = comparisons.Add(comparison);
+            subjects[key] = comparisons;
+            if (comparisons.IsPatternCandidate(chainKind) && !candidates.Contains(key))
+                candidates.Add(key);
         }
 
-        return [.. subjects.Where(pair => pair.Value.IsPatternCandidate(chainKind)).Select(static pair => pair.Key)];
+        return candidates;
     }
 
     private static void AnalyzeSingle(in OperationAnalysisContext context, INamedTypeSymbol? expressionType)
@@ -228,15 +244,9 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
     private static bool IsSmallIntegerOrChar(ITypeSymbol type)
         => type.SpecialType is SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Char;
 
-    private static void Tally(Dictionary<string, SubjectComparisons> subjects, ExpressionSyntax operand, SemanticModel model, CancellationToken cancellationToken)
-    {
-        if (!TryGetComparison(operand, model, cancellationToken, out ExpressionSyntax? subject, out SyntaxKind comparison) || !IsStable(subject))
-            return;
-
-        string key = subject.ToString();
-        subjects.TryGetValue(key, out SubjectComparisons comparisons);
-        subjects[key] = comparisons.Add(comparison);
-    }
+    private static bool IsCallOrWrite(SyntaxNode node)
+        => node is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or AssignmentExpressionSyntax or AwaitExpressionSyntax ||
+            node.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression or SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression;
 
     private static List<ExpressionSyntax> GetOperands(BinaryExpressionSyntax chain, SyntaxKind chainKind)
     {

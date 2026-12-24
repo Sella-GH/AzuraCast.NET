@@ -38,6 +38,13 @@ This page says what each one reports and skips, and the coding rules give the re
 - A chain on one variable, field or property: a lower and an upper bound (`x >= 0 && x <= 10`), `x == A || x == B`, `x != A && x != B` and `x < A || x > B`.
 - A single relational comparison (`x < 0` becomes `x is < 0`) where the pattern means the same.
 
+A pattern makes its comparisons at once, so the rule joins the comparisons of a chain only when no call and no write stands between them.
+In `reader.Kind != A && reader.Read() && reader.Kind != B` a joined pattern would read the old value, and in `x != A && reader.Read() && x != B` it would decide anew whether the call runs.
+This has two limits, because the rule cannot see what other code does:
+
+- A chain with a harmless call in between is not reported, although a pattern would mean the same.
+- A chain on a property whose getter changes something is reported, although a pattern reads it once instead of twice.
+
 It skips a comparison that a user-defined operator makes, one with `NaN`, one with a constant that the type of the value does not take (a `float` with `0.1`) and one of references, such as an `object` with a text.
 A single comparison is skipped as well in these cases:
 
@@ -75,8 +82,20 @@ It checks neither the column nor what follows the `)`.
 ### RUL0004: An object with an initialiser inside a call
 
 It reports an object with an initialiser that is passed without a named local, and one that is an element of a collection initialiser or a collection expression.
-It skips an expression tree and the places that hold no local: a constructor initialiser (`: base(...)`, `: this(...)`), the base arguments of a primary constructor, and the initialiser of a field or a property.
+It skips an expression tree and the places outside a statement: a constructor initialiser (`: base(...)`, `: this(...)`), the base arguments of a primary constructor, and the initialiser of a field or a property.
 An object that is assigned, returned or nested in another initialiser is not reported, and neither is one that reaches a call through a conditional expression, `??`, a switch expression, a tuple or an array initialiser.
+
+Three kinds of places are reported although a local before the statement would change what the code does or would not compile.
+Split the statement there, so that the local stands where the object is created:
+
+| The object is created | A local before the statement | Reported | Write instead |
+|---|---|---|---|
+| Only sometimes: behind `?.`, `&&`, `\|\|`, `??`, `?:` or in a switch arm | Creates it always | `list?.Add(new Item { Id = Next() });` | `if (list is not null) { Item item = new() { Id = Next() }; list.Add(item); }` |
+| In every round: in the condition of a loop | Creates it once | `while (Take(new Item { Id = Next() })) { }` | `while (true) { Item item = new() { Id = Next() }; if (!Take(item)) break; }` |
+| From a value that exists only inside the statement: a pattern variable, a `case` guard, a `catch` filter or a query | Does not compile, because the value does not exist yet | `if (value is int id && Take(new Item { Id = id })) Run();` | `if (value is int id) { Item item = new() { Id = id }; if (Take(item)) Run(); }` |
+
+In a query, a `let` clause holds the object, and for a guard or a filter a method of its own creates it.
+When an earlier argument of the same call calls something as well, bind that one to a local first, so that both run in the old order.
 
 ### RUL0008: The lines of a conditional expression
 
