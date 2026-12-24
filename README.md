@@ -42,29 +42,17 @@ It follows the public API of AzuraCast closely, so each operation of its OpenAPI
 
 ### State
 
-No package is published yet, so until the first release you install the library from a build of your own, as [Get started](#get-started) shows.
+The package is on [nuget.org](https://www.nuget.org/packages/AzuraCast.NET), and the [changelog](CHANGELOG.md) lists what each version changed.
 
 ## Get started
 
-Install the .NET SDK that [global.json](global.json) asks for ([setup](docs/200-development/005-setup.md)), and pack the library from the repository root into `artifacts/package/release/` ([build and test](docs/200-development/025-build-and-test.md)):
+Add the package to a project for .NET 10 or .NET 11:
 
 ```bash
-dotnet pack AzuraCast.NET.slnx -c Release
-```
-
-In the folder of your app, create a `nuget.config` that adds that folder as a package source beside nuget.org, and install the package from there.
-The file keeps the source to your app; without it, NuGet writes the source into the nearest configuration file above the folder.
-Give the path in full, on Windows with backslashes, because NuGet refuses forward slashes there:
-
-```bash
-dotnet new nugetconfig
-dotnet nuget add source <full path of the package folder> --name AzuraCast.NET-local
 dotnet add package AzuraCast.NET
 ```
 
 The [first call](https://azuracast-dotnet.github.sellara.dev/#first-call) on the site then registers an installation, injects the client and lists the stations.
-Once the package is on nuget.org, remove the source with `dotnet nuget remove source AzuraCast.NET-local`.
-Delete the folder `azuracast.net/<version>` in the folder that `dotnet nuget locals global-packages --list` names as well, because NuGet takes a version that lies there before it asks a source, and your own build would stand in for the published package.
 
 The guides go on from the first call: [connect to an installation](https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html), [create and store an API key](https://azuracast-dotnet.github.sellara.dev/guides/create-and-store-an-api-key.html) and [call the API](https://azuracast-dotnet.github.sellara.dev/guides/call-the-api.html).
 The [list of the guides](https://azuracast-dotnet.github.sellara.dev/#guides) has the rest, from errors and logging to the live feed, webhooks and native AOT, and the [sample](docs/200-development/035-run-the-sample.md) calls your own AzuraCast installation.

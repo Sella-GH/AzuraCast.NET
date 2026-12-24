@@ -28,7 +28,7 @@ What goes through another flow:
 | `Microsoft.CodeAnalysis.Analyzers`, `Microsoft.CodeAnalysis.CSharp` and `Microsoft.CodeAnalysis.CSharp.Workspaces` | They move with the SDK pin by hand |
 
 Read [AGENTS.md](../../AGENTS.md) first, then [CI and the local check](../500-operations/005-ci.md) and [native AOT and trimming](../000-handbook/120-csharp-json-aot-and-analysers.md#native-aot-and-trimming) with [the rules of this repository](../000-handbook/125-json-and-build-rules.md#native-aot-and-trimming); the rules of the handbook apply to every step.
-Nothing is released yet, so no consumer is forced up by a bump and the public API may change ([hard rules](../../AGENTS.md#hard-rules)).
+The library is released, so a raised dependency of the package raises it for every consumer, and within one AzuraCast version the public API does not break ([compatibility](../000-handbook/135-library-api.md#compatibility)).
 
 ## Placement
 
@@ -56,7 +56,6 @@ An item that needs one of these does not apply, however convenient.
 | Reflection-based JSON | Every serialised type is in a source-generated context ([JSON hard rule](../../AGENTS.md#hard-rules)) |
 | A new trigger of a workflow | A workflow starts only on the events that the local check allows it, so a feature that adds a trigger does not apply ([workflows](../000-handbook/015-gate-and-upstream.md#workflows)) |
 | Other frameworks | The library targets net10.0 and net11.0 only |
-| A released package | Nothing is published yet, so there is no compatibility promise and no consumer to protect from a bump |
 | A database, a user interface or a server | The library is an HTTP client, and the samples only show its use |
 
 ## Workarounds

@@ -78,7 +78,7 @@ Fix a feature that does not compile for the older framework, or put it behind `#
 Search for each version that drops out and correct every hit outside the changelog, and name the new one where the documents list the versions.
 The usual places are [README.md](../../README.md), the [package readme](../../src/AzuraCast.NET/README.md), [AGENTS.md](../../AGENTS.md), the [setup](../200-development/005-setup.md), the [sample guide](../200-development/035-run-the-sample.md), the [target frameworks](135-library-api.md#target-frameworks) and the .NET list of the bug report form.
 
-From the first release on, add an entry under `## [Unreleased]` in [CHANGELOG.md](../../CHANGELOG.md), for example "Adds net12.0."
+Add an entry under `## [Unreleased]` in [CHANGELOG.md](../../CHANGELOG.md), for example "Adds net12.0."
 
 ### Keep the release branches
 

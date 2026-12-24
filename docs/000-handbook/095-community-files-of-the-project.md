@@ -26,12 +26,6 @@ These rules complete the [community files](090-community-files.md) with what hol
 3. **Code samples of the library live in the package readme and the guides, never in the readme of the repository,** so each one has a home that is kept up to date.
    The package readme holds the first call, and a guide holds the sample of its task.
 4. **The AzuraCast version and the count of operations stay on the page that owns them,** the [endpoint coverage](../400-reference/065-endpoint-coverage.md), because both change with the snapshot.
-5. **Until the first release the state says that no package is published and how to build from source,** and the first release replaces that with the command that installs the package.
-
-## The changelog
-
-**[CHANGELOG.md](../../CHANGELOG.md) already holds the section of the first version, without a date,** although the general rule keeps every entry under [Unreleased](090-community-files.md#the-changelog) until the release.
-The first release has no earlier version to compare with, so its section names no single change, and the [release](../500-operations/025-releases.md#release) only adds the date.
 
 ## The issue forms
 
@@ -48,7 +42,7 @@ The first release has no earlier version to compare with, so its section names n
 2. **Each form assigns `Sella-GH` and sets no label,** because the reporter cannot know the area.
    This is an exception to the rule that the [type and the labels are set when the issue is created](020-issues-and-labels.md#types): the form sets the type, and the owner sets the area labels when sorting the issue.
 3. **The first text of a form links the [chooser](https://github.com/Sella-GH/AzuraCast.NET/issues/new/choose) for the other kinds and [SECURITY.md](../../SECURITY.md) for a vulnerability,** so nobody reports one in public.
-4. **The version of the library is the AzuraCast version with an optional fourth number** ([the version scheme](../500-operations/025-releases.md#the-version-scheme)), and before the first release a reporter names the commit instead.
+4. **The version of the library is the AzuraCast version with an optional fourth number** ([the version scheme](../500-operations/025-releases.md#the-version-scheme)), and a reporter who built from source names the commit instead.
 5. **`config.yml` links the Discord server for support,** the discussions for ideas, the documentation index and the security policy.
    The Discord server is the support channel of the project, so a question about using the library goes there and not into an issue.
    A question that turns out to be a bug or a feature becomes an issue through its form.

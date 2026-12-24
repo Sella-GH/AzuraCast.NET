@@ -98,7 +98,7 @@ A failure of any call is an exception of the [tree in Errors/](../../src/AzuraCa
 - The library stays AOT-compatible and trimmable, so every serialised type is registered in a source-generated JSON context ([serialisation](055-serialisation.md), [AOT and trimming](../000-handbook/120-csharp-json-aot-and-analysers.md#native-aot-and-trimming)).
 - Every public type carries the `AzuraCast` prefix ([names](../000-handbook/075-library-layout.md#names)) and lives in the file named after it ([types and names](../000-handbook/110-csharp-coding.md#types-and-names)).
 - A type of the API goes into the folder of the area that uses it ([folders](../000-handbook/075-library-layout.md#folders)), never into a folder of its kind ([folders and namespaces](../000-handbook/130-csharp-libraries.md#folders-and-namespaces)).
-- Nothing is released yet, so the public API may still change ([compatibility](../000-handbook/135-library-api.md#compatibility)).
+- Within one AzuraCast version no change of the public API breaks a caller ([compatibility](../000-handbook/135-library-api.md#compatibility)).
 
 ## Related
 
