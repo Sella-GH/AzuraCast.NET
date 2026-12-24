@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/admin/geolite",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"version\":null,\"key\":null}"
+}

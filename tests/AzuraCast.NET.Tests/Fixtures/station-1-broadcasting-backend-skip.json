@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/backend/skip",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Song skipped.\",\"formatted_message\":\"Song skipped.\"}"
+}

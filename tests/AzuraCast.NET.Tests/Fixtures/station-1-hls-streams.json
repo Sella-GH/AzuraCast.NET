@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/hls_streams",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"station_id\":1,\"name\":\"aac_lofi\",\"format\":\"aac\",\"bitrate\":64,\"listeners\":1,\"id\":1,\"links\":{\"self\":\"https://azuracast.example/api/station/1/hls_stream/1\"}},{\"station_id\":1,\"name\":\"aac_midfi\",\"format\":\"aac\",\"bitrate\":128,\"listeners\":0,\"id\":2,\"links\":{\"self\":\"https://azuracast.example/api/station/1/hls_stream/2\"}},{\"station_id\":1,\"name\":\"aac_hifi\",\"format\":\"aac\",\"bitrate\":256,\"listeners\":0,\"id\":3,\"links\":{\"self\":\"https://azuracast.example/api/station/1/hls_stream/3\"}}]"
+}

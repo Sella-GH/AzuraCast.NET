@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>AzuraCast.NET.ModelGenerator.Tests</RootNamespace>
+    <IsPackable>False</IsPackable>
+    <IsTestProject>True</IsTestProject>
+  </PropertyGroup>
+
+  <!-- The tests run on the generator's own types, not in a published application. -->
+  <PropertyGroup>
+    <IsAotCompatible>False</IsAotCompatible>
+    <IsTrimmable>False</IsTrimmable>
+    <IsPublishable>False</IsPublishable>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.OpenApi" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\tools\AzuraCast.NET.ModelGenerator\AzuraCast.NET.ModelGenerator.csproj" />
+  </ItemGroup>
+
+  <!-- The snapshot and its patches are read from the output folder, so the tests need no network and no repository path. -->
+  <ItemGroup>
+    <Content Include="..\..\openapi\openapi.yml;..\..\openapi\patches.yml" Link="OpenApi\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The committed generated files are compared with the generator output from the output folder, so the tests need no repository path. -->
+  <ItemGroup>
+    <Content Include="..\..\src\AzuraCast.NET\**\*.g.cs" Exclude="..\..\src\AzuraCast.NET\obj\**;..\..\src\AzuraCast.NET\bin\**" Link="Committed\Library\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\AzuraCast.NET.Tests\Contract\SchemaTypes.g.cs" Link="Committed\Tests\Contract\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

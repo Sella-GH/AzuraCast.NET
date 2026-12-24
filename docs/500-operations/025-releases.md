@@ -1,0 +1,198 @@
+---
+title: Releases and backports
+type: runbook
+summary: Try a release with a dry run, cut a release branch for an AzuraCast version, publish the package to nuget.org and GitHub and its site to GitHub Pages, publish the site again and backport a fix.
+audience: [agent, human]
+covers: [.github/workflows/release.yml, .github/workflows/site.yml, .github/workflows/backports.yml, .github/workflows/ci.yml, scripts/Test-Release.ps1, scripts/ReleaseBranch.psm1, Directory.Build.props, CHANGELOG.md]
+last_reviewed: 2026-12-24
+status: current
+---
+
+# Releases and backports
+
+Use this runbook to release the package and its site from a release branch and to carry a fix from `main` to a release branch.
+Follow it from the top; do not skip a check.
+The version scheme and the branches are in [The version scheme](#the-version-scheme).
+
+**Last run:** 2026-12-19 on Windows, the local dry run on a working branch only (steps 1 and 2); a release branch, the release workflow, the site workflow and a backport are **still untried**.
+
+## The version scheme
+
+The package version is the AzuraCast version that the OpenAPI snapshot comes from, so a consumer picks the package whose first three numbers match its AzuraCast server.
+`VersionPrefix` in [Directory.Build.props](../../Directory.Build.props) holds it, and the update of the snapshot sets its first three numbers and drops a fourth ([the OpenAPI snapshot](105-openapi-snapshot.md)).
+A change of the wrapper alone, released for the same AzuraCast version, raises a fourth number (`0.24.1.1`, `0.24.1.2`), so the next AzuraCast version keeps its number free.
+There is no prerelease suffix, because a suffix sorts below the plain version and a fix would look older than the release it fixes.
+The numbers are not semantic versions: the first three can change without a breaking change of the wrapper, and a breaking change shows only in the changelog.
+
+`main` follows the newest AzuraCast release, so a fix for an older AzuraCast version can only be released from `release/<azuracast version>`, cut from `main` with the snapshot of AzuraCast's tag of that release.
+Each release branch needs its own snapshot and recorded fixtures, and a fix that touches generated code may need regenerating on the branch instead of a plain cherry-pick.
+Fixes land on `main` first and are backported.
+[Test-Release.ps1](../../scripts/Test-Release.ps1) checks the branch, the tag, the changelog and nuget.org, and says whether the branch is the newest release branch, local or on `origin`, because the site shows one version and only a release from that branch publishes it.
+
+## Before you start
+
+- Release only while [openapi/uncovered-operations.txt](../../openapi/uncovered-operations.txt) is empty, because no release script checks it; while it lists an operation, run only the dry runs of [Try a release](#try-a-release).
+- A real release needs the [trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) policy on nuget.org for [release.yml](../../.github/workflows/release.yml), which the maintainer sets up once.
+
+## Try a release
+
+1. Run the release conditions as a dry run on the current branch:
+
+   ```bash
+   pwsh scripts/Test-Release.ps1 -DryRun
+   ```
+
+   **Expect:** `Version: <version>, tag: v<version>, branch: <branch>, newest release branch: <True or False>, dry run: True`, with a warning for each condition that a real release would fail on (on `main` at least the branch).
+   **Otherwise:** read the message; when it says that the version is not `<x.y.z>` or `<x.y.z.n>`, correct `VersionPrefix` in [Directory.Build.props](../../Directory.Build.props).
+2. Run the local check with the part `package`, which packs:
+
+   ```bash
+   pwsh scripts/Invoke-LocalCheck.ps1 -Part auto,package
+   ```
+
+   **Expect:** `Local check OK.`, and the step `Package` names `AzuraCast.NET <version>`.
+   **Otherwise:** fix the failed step first ([CI and the local check](005-ci.md)).
+3. On GitHub, without a push to nuget.org: **Actions** > **Release** > **Run workflow**, on the branch to try, with **dry-run** ticked.
+
+   **Expect:** the jobs `ci` and `verify` pass, and `publish` and `site` are skipped; the artifact `package` of `ci` holds the `.nupkg` and the `.snupkg`, and no job packs again.
+   A dry run attests nothing and creates no GitHub release.
+   **Otherwise:** read the failed job's log; the `ci` jobs fail the same way the local check does.
+
+## Cut a release branch
+
+Do this for each stable AzuraCast release the package covers.
+
+1. On `main`, check that `VersionPrefix` holds the AzuraCast version of the snapshot, for example `0.24.1`, and that the snapshot comes from AzuraCast's tag of that release, not from AzuraCast's `main`.
+
+   **Expect:** `VersionPrefix` in [Directory.Build.props](../../Directory.Build.props) is the AzuraCast version, and [openapi/upstream-commit.txt](../../openapi/upstream-commit.txt) names the commit of that tag.
+   **Otherwise:** update the snapshot first ([update the OpenAPI snapshot](095-update-the-openapi-snapshot.md)) and cut the branch afterwards.
+2. Create and push the branch:
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c release/<azuracast version>
+   git push -u origin release/<azuracast version>
+   ```
+
+   **Expect:** the branch exists on GitHub.
+   **Otherwise:** if it exists already, release from it instead of cutting a new one.
+
+## Release
+
+1. On the release branch, in a pull request against it: move the entries under `## [Unreleased]` of [CHANGELOG.md](../../CHANGELOG.md) into a new section `## [<version>] - <YYYY-MM-DD>`, and raise the fourth number of `VersionPrefix` when the AzuraCast version was released before (`0.24.1` becomes `0.24.1.1`).
+   At the end of the file, add the link `[<version>]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v<version>` and let the link of `[Unreleased]` compare from `v<version>` to `HEAD`.
+   Merge it once its checks pass.
+   For the first release the section and both links are already there, so the pull request adds the date to the heading instead.
+   It also replaces every text that is true only until then: the state and the install in the [README](../../README.md), the supported versions in [SECURITY.md](../../SECURITY.md) and the hard rule on the public API in [AGENTS.md](../../AGENTS.md).
+   The guides that the site publishes with the release need it too: [connect to an installation](../300-guides/connect-to-an-installation.md) and [verify the package](../300-guides/verify-the-package.md).
+   This search lists these texts and those of the handbook, the architecture, the reference and the skills; decide for each hit whether it still holds:
+
+   ```bash
+   git grep -n -i -E "nothing is (released|published)|no (package|version|release) (is|has|exists)|first release|first published package" -- "*.md"
+   ```
+
+   **Expect:** the pull request is merged and the branch holds the new section and version.
+   **Otherwise:** fix what the local check reports in the same pull request.
+2. Check the conditions without `-DryRun`:
+
+   ```bash
+   git switch release/<azuracast version>
+   git pull
+   pwsh scripts/Test-Release.ps1
+   ```
+
+   **Expect:** no `::error::` line and exit code 0.
+   **Otherwise:** each error line says what to change; change it in a pull request against the branch.
+   The script also asks nuget.org whether it has the version, so a version that was published before fails here, before anything is pushed or tagged.
+3. **Actions** > **Release** > **Run workflow**, on the release branch, with **dry-run** not ticked.
+
+   **Expect:** `ci`, `verify`, `publish` and `site` pass, the package appears on nuget.org within minutes, the tag `v<version>` exists, its GitHub release holds the `.nupkg` and the `.snupkg`, and the site shows the guides and the API reference of the branch; on a release branch older than the newest, `site` is skipped and the site stays as it was.
+   **Otherwise:** if `NuGet/login` fails with 403 or "no matching policy", compare the policy on nuget.org with the job `publish` of `release.yml` and its environment.
+   If the push step fails because the version exists, another run published it after the conditions were checked; the tag step has not run, so raise the fourth number and start again.
+   Never delete or move a published tag.
+   If the attestation fails, nothing is published yet: fix the cause and start the workflow again.
+   If the tag or the GitHub release fails after the push, the package is out: [create them by hand](#create-the-github-release-by-hand) and do not run the job again, because its push fails on the existing version.
+   If nuget.org took the `.nupkg` and the push step failed on the `.snupkg`, the package is out as well: push the `.snupkg` of the run with an API key of your own, then [create the tag and the release by hand](#create-the-github-release-by-hand).
+   If only `site` fails, the package is out and only its site is missing: fix the cause and [publish the site again](#publish-the-site-again), without a new release.
+
+## Create the GitHub release by hand
+
+Do this only when the step `Tag the release` or `Create the GitHub release`, or the push of the `.snupkg`, failed after the package was out, within the 7 days that the run keeps its artifact.
+The attestation covers the files of that run alone, so never pack again for the release.
+
+1. If the tag is missing as well, create it on the commit of the run:
+
+   ```bash
+   git fetch origin
+   git tag v<version> <commit of the run>
+   git push origin v<version>
+   ```
+
+   **Expect:** the tag `v<version>` exists on GitHub.
+   **Otherwise:** if it exists already, leave it as it is.
+2. Download the package of the run and create the release:
+
+   ```bash
+   gh run download <run id> --name package --dir artifacts/release
+   gh release create v<version> artifacts/release/AzuraCast.NET.<version>.nupkg artifacts/release/AzuraCast.NET.<version>.snupkg --verify-tag --title v<version> --notes "See CHANGELOG.md for what changed."
+   ```
+
+   **Expect:** the release `v<version>` holds both files.
+   On a release branch older than the newest, add `--latest=false`.
+   **Otherwise:** if the artifact is gone, leave the release out, because a new pack has another hash than the attested one.
+3. On the newest release branch, [publish the site again](#publish-the-site-again), because the failed job made the run skip it.
+
+   **Expect:** the site shows the guides and the API reference of the branch.
+   **Otherwise:** follow that section.
+
+## Backport a fix
+
+A fix lands on `main` first; this carries it to a release branch.
+
+1. Locally:
+
+   ```bash
+   git switch release/<azuracast version>
+   git pull
+   git switch -c backport/<pull request number>-to-<azuracast version>
+   git cherry-pick -x <commit of the fix on main>
+   pwsh scripts/Invoke-LocalCheck.ps1 -Base release/<azuracast version> -Push
+   gh pr create --base release/<azuracast version> --title "Backport #<pull request number> to release/<azuracast version>"
+   ```
+
+   **Expect:** the cherry-pick applies, and the local check passes and pushes the branch.
+   **Otherwise:** resolve the conflicts by hand and continue with `git cherry-pick --continue`, or, if the fix does not fit the branch, write it anew for the branch.
+2. Or on GitHub: comment `/backport to release/<azuracast version>` on the merged pull request.
+
+   **Expect:** the [backport workflow](../../.github/workflows/backports.yml) answers with a comment and opens a pull request `[Backport] #<number> to release/<azuracast version>`.
+   **Otherwise:** it comments the failure, usually a conflict; then do step 1.
+
+## Publish the site again
+
+The release publishes the site of its branch; publish it again when a guide, the package readme or a documentation comment changed on the newest release branch after its release, for example by a backport, or when the site job of a release failed.
+
+1. **Actions** > **Site** > **Run workflow**, on the newest release branch.
+   Never on `main` or an older release branch, because the site then documents a state that is not the newest package.
+
+   **Expect:** `build` and `deploy` pass, and the site shows the change.
+   **Otherwise:** a failed `build` fails as the part `site` of the local check does, so run `pwsh scripts/Invoke-LocalCheck.ps1 -Part site` on the branch and fix it in a pull request against the branch.
+
+## Afterwards
+
+1. Verify both files of the GitHub release ([verify the package](../300-guides/verify-the-package.md)).
+
+   **Expect:** both `gh attestation verify` commands end with exit code 0.
+   **Otherwise:** open the attestation that the log of the step `Attest the build provenance` links, and compare the SHA-256 of each release file with the one of its subject there; a difference means that the release holds other files than the run built.
+2. Check that the release branch's [CHANGELOG.md](../../CHANGELOG.md) section and the package on nuget.org name the same version.
+
+   **Expect:** both name `<version>`.
+   **Otherwise:** the release is wrong; do not move the tag, raise the fourth number and release again.
+3. Bring the changelog section of a release to `main` as well, so `main` keeps the full history, and after the first release also the texts that its pull request replaced.
+
+   **Expect:** `main` holds the section `## [<version>]`.
+   **Otherwise:** open a pull request against `main` that adds it.
+4. Update the **Last run** line of this runbook.
+
+   **Expect:** it names the date and what was run.
+   **Otherwise:** none, the line is a record only.

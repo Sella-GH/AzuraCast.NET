@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/admin/api-keys",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"user\":{\"email\":\"rw88-user@example.com\",\"auth_password\":\"\",\"name\":\"rw88-user-renamed\",\"locale\":\"en_US\",\"show_24_hour_time\":true,\"two_factor_secret\":null,\"created_at\":1798029867,\"updated_at\":1798029867,\"roles\":[{\"name\":\"rw88-role-renamed\",\"id\":5}],\"api_keys\":[\"8f99ccc1ec730fca\"],\"passkeys\":[],\"login_tokens\":[],\"relays\":[],\"id\":4},\"comment\":\"rw88-key\",\"id\":\"8f99ccc1ec730fca\",\"links\":{\"self\":\"https://azuracast.example/api/admin/api-key/8f99ccc1ec730fca\"},\"key\":\"<api key>\"}"
+}

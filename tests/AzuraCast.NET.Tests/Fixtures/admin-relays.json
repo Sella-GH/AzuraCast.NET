@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/relays/list",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"base_url\":\"http://azuracast.example\",\"creator\":{\"email\":\"admin@example.com\",\"auth_password\":\"\",\"name\":\"User 4\",\"locale\":null,\"show_24_hour_time\":null,\"two_factor_secret\":null,\"created_at\":1797620997,\"updated_at\":1797620997,\"roles\":{},\"api_keys\":{},\"passkeys\":{},\"login_tokens\":{},\"relays\":{},\"id\":2},\"name\":\"probe-relay\",\"is_visible_on_public_pages\":false,\"created_at\":\"2026-12-23T12:45:17+00:00\",\"updated_at\":\"2026-12-23T12:45:17+00:00\"}]"
+}

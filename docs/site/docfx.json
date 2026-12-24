@@ -1,0 +1,54 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "files": [
+            "**/AzuraCast.NET.csproj"
+          ],
+          "src": "../../src"
+        }
+      ],
+      "dest": "api",
+      "enumSortOrder": "declaringOrder",
+      "memberLayout": "separatePages",
+      "properties": {
+        "TargetFramework": "net11.0"
+      }
+    }
+  ],
+  "build": {
+    "content": [
+      {
+        "files": [
+          "api/**.yml",
+          "api/index.md",
+          "index.md",
+          "toc.yml"
+        ]
+      },
+      {
+        "files": [
+          "*.md"
+        ],
+        "src": "../300-guides",
+        "dest": "guides"
+      }
+    ],
+    "output": "_site",
+    "template": [
+      "default",
+      "modern"
+    ],
+    "globalMetadata": {
+      "_appName": "AzuraCast.NET",
+      "_appTitle": "AzuraCast.NET",
+      "_appFooter": "AzuraCast.NET",
+      "_enableSearch": true,
+      "_enableNewTab": true,
+      "_disableBreadcrumb": true,
+      "pdf": false
+    }
+  }
+}

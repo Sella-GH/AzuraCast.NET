@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/reports/requests/clear",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Record deleted successfully.\",\"formatted_message\":\"Record deleted successfully.\"}"
+}

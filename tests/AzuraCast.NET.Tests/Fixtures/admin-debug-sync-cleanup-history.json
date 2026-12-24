@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/debug/sync/CleanupHistoryTask",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"logs\":[{\"datetime\":\"2026-12-23T12:40:50.602507+00:00\",\"channel\":\"AzuraCast\",\"level\":200,\"message\":\"Starting sync task.\",\"context\":[],\"extra\":{\"task\":\"CleanupHistoryTask\"},\"formatted\":\"[2026-12-23T12:40:50.602507+00:00] AzuraCast.INFO: Starting sync task. [] {\\\"task\\\":\\\"CleanupHistoryTask\\\"}\\n\"},{\"datetime\":\"2026-12-23T12:40:50.604612+00:00\",\"channel\":\"AzuraCast\",\"level\":200,\"message\":\"Sync task completed.\",\"context\":{\"time\":0.002115011215209961},\"extra\":{\"task\":\"CleanupHistoryTask\"},\"formatted\":\"[2026-12-23T12:40:50.604612+00:00] AzuraCast.INFO: Sync task completed. {\\\"time\\\":0.002115011215209961} {\\\"task\\\":\\\"CleanupHistoryTask\\\"}\\n\"}]}"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/waveform/944cae03be361a4e25a81508",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\n    \"data\": [\n        0.25,\n        0.5,\n        0.75\n    ],\n    \"source\": \"rw88\",\n    \"channels\": 1\n}"
+}

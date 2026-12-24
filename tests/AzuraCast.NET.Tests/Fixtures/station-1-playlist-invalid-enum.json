@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/playlist/1",
+  "status": 500,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":500,\"type\":\"NotNormalizableValueException\",\"message\":\"The data must be one of the following values: \\\"default\\\", \\\"once_per_x_songs\\\", \\\"once_per_x_minutes\\\", \\\"once_per_hour\\\", \\\"custom\\\"\",\"formatted_message\":\"The data must be one of the following values: \\\"default\\\", \\\"once_per_x_songs\\\", \\\"once_per_x_minutes\\\", \\\"once_per_hour\\\", \\\"custom\\\"\",\"extra_data\":{\"class\":\"NotNormalizableValueException\",\"file\":\"/var/azuracast/www/vendor/symfony/serializer/Normalizer/BackedEnumNormalizer.php\",\"line\":91},\"success\":false}"
+}

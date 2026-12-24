@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/public/podcast/00000000-0000-4000-8000-000000000001/episodes",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"id\":\"00000000-0000-4000-8000-000000000001\",\"title\":\"rw88 episode\",\"link\":null,\"description\":\"The episode of the rw88 recordings.\",\"description_short\":\"The episode of the rw88 recordings.\",\"explicit\":false,\"season_number\":null,\"episode_number\":null,\"created_at\":1798029700,\"publish_at\":1798029700,\"is_published\":true,\"has_media\":true,\"playlist_media_id\":null,\"playlist_media\":null,\"media\":{\"id\":\"00000000-0000-4000-8000-000000000002\",\"original_name\":\"rw88-a.mp3\",\"length\":2.04,\"length_text\":\"0:02\",\"path\":\"00000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000001.mp3\",\"size\":8518},\"has_custom_art\":true,\"art\":\"https://azuracast.example/api/station/station_1/public/podcast/00000000-0000-4000-8000-000000000003/episode/00000000-0000-4000-8000-000000000001/art-1797523855.jpg\",\"art_updated_at\":1798029700,\"links\":{\"self\":\"https://azuracast.example/api/station/station_1/public/podcast/00000000-0000-4000-8000-000000000003/episode/00000000-0000-4000-8000-000000000001\",\"public\":\"https://azuracast.example/public/station_1/podcast/00000000-0000-4000-8000-000000000003/episode/00000000-0000-4000-8000-000000000001\",\"download\":\"https://azuracast.example/api/station/station_1/public/podcast/00000000-0000-4000-8000-000000000003/episode/00000000-0000-4000-8000-000000000001/download.mp3\"}}]"
+}

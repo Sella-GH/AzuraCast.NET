@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/admin/send-test-message",
+  "status": 500,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":500,\"type\":\"RfcComplianceException\",\"message\":\"Email \\\"\\\" does not comply with addr-spec of RFC 5322.\",\"formatted_message\":\"Email \\\"\\\" does not comply with addr-spec of RFC 5322.\",\"extra_data\":{\"class\":\"RfcComplianceException\",\"file\":\"/var/azuracast/www/vendor/symfony/mime/Address.php\",\"line\":81},\"success\":false}"
+}

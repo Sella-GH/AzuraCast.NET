@@ -1,0 +1,87 @@
+# Dependabot version updates, once a week, grouped into as few pull requests as possible. docs/500-operations/015-workflows-and-dependabot.md lists them.
+# https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+
+# One pull request for all action updates together.
+multi-ecosystem-groups:
+  actions:
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "18:00"
+      timezone: "Etc/UTC"
+    assignees:
+      - "Sella-GH"
+    commit-message:
+      prefix: "[Actions]"
+      include: "scope"
+    labels:
+      - "area-ci"
+      - "area-dependencies"
+
+# Members of a multi-ecosystem group take the commit message from the group, and their labels are repeated because the group's alone are not applied.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "actions"
+    labels:
+      - "area-ci"
+      - "area-dependencies"
+
+  # The SDK of global.json. A new major is the move of docs/000-handbook/155-dotnet-major-move-of-the-library.md, by hand.
+  - package-ecosystem: "dotnet-sdk"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "18:00"
+      timezone: "Etc/UTC"
+    assignees:
+      - "Sella-GH"
+    commit-message:
+      prefix: "[.NET SDK]"
+      include: "scope"
+    labels:
+      - "area-dependencies"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+
+  # Patches only: a new minor or major is a task of its own (docs/000-handbook/010-working-rules.md#dependencies).
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "18:00"
+      timezone: "Etc/UTC"
+    assignees:
+      - "Sella-GH"
+    commit-message:
+      prefix: "[NuGet]"
+      include: "scope"
+    labels:
+      - "area-dependencies"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+      # The analyser project compiles against the Roslyn of the SDK that global.json pins, so these move with that pin, by hand.
+      - dependency-name: "Microsoft.CodeAnalysis.Analyzers"
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
+    groups:
+      analyzers:
+        applies-to: version-updates
+        patterns:
+          - "Meziantou.*"
+          - "Microsoft.CodeAnalysis.*"
+          - "Roslynator.*"
+          - "SonarAnalyzer.*"
+      deps:
+        applies-to: version-updates
+        patterns:
+          - "*"

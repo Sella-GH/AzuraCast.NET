@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/stereo_tool_config",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"hasRecord\":false,\"url\":null}"
+}

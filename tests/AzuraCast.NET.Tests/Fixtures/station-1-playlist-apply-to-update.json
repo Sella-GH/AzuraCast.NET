@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/playlist/8/apply-to",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Playlist applied to folders.\",\"formatted_message\":\"Playlist applied to folders.\"}"
+}

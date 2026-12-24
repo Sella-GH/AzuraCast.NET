@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/frontend/account/two-factor",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"secret\":\"<secret>\",\"totp_uri\":\"otpauth://totp/AzuraCast%3Arw88-limited%40example.com?image=https%3A%2F%2Fwww.azuracast.com%2Fimg%2Flogo.png&issuer=AzuraCast&secret=<secret>\"}"
+}

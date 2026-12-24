@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>AzuraCast.NET.Testing</RootNamespace>
+    <IsPackable>False</IsPackable>
+  </PropertyGroup>
+
+  <!-- Test tooling is never published or trimmed, so the AOT rules and the banned-symbol list of the library do not apply. -->
+  <PropertyGroup>
+    <IsAotCompatible>False</IsAotCompatible>
+    <IsTrimmable>False</IsTrimmable>
+    <IsPublishable>False</IsPublishable>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <!-- The library brings Microsoft.Extensions.Http in the version of each target framework. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
+  </ItemGroup>
+
+  <!-- The loopback server and its request and answer types are internal helpers of the two test projects. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="AzuraCast.NET.Tests" />
+    <InternalsVisibleTo Include="AzuraCast.NET.Recorder.Tests" />
+  </ItemGroup>
+
+</Project>

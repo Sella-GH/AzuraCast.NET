@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>False</IsPackable>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>AzuraCast.NET.Samples.Webhooks</RootNamespace>
+    <UserSecretsId>azuracast-net-samples-webhooks</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
+  </ItemGroup>
+
+</Project>

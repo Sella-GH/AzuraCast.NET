@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/backups",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"path\":\"seed-backup.zip\",\"basename\":\"seed-backup.zip\",\"pathEncoded\":\"MjR8c2VlZC1iYWNrdXAuemlw\",\"timestamp\":1797621049,\"size\":20530,\"storageLocationId\":24,\"links\":{\"download\":\"/api/admin/backups/download/MjR8c2VlZC1iYWNrdXAuemlw\",\"delete\":\"/api/admin/backups/delete/MjR8c2VlZC1iYWNrdXAuemlw\"}}]"
+}

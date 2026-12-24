@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/reports/overview/by-browser",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"all\":[{\"browser\":\"Chrome\",\"listeners\":4,\"connected_seconds\":\"44426.853403\"},{\"browser\":\"Firefox\",\"listeners\":2,\"connected_seconds\":\"16988.889933\"},{\"browser\":\"Safari\",\"listeners\":3,\"connected_seconds\":\"3953.528146\"}],\"top_listeners\":{\"labels\":[\"Chrome\",\"Safari\",\"Firefox\"],\"datasets\":[{\"label\":\"Listeners\",\"data\":[4,3,2]}],\"alt\":[{\"label\":\"Listeners\",\"values\":[{\"label\":\"Chrome\",\"type\":\"string\",\"value\":\"4 Listeners\"},{\"label\":\"Safari\",\"type\":\"string\",\"value\":\"3 Listeners\"},{\"label\":\"Firefox\",\"type\":\"string\",\"value\":\"2 Listeners\"}]}]},\"top_connected_time\":{\"labels\":[\"Chrome\",\"Firefox\",\"Safari\"],\"datasets\":[{\"label\":\"Connected Seconds\",\"data\":[44426,16988,3953]}],\"alt\":[{\"label\":\"Connected Seconds\",\"values\":[{\"label\":\"Chrome\",\"type\":\"string\",\"value\":\"44426.853403 Connected Seconds\"},{\"label\":\"Firefox\",\"type\":\"string\",\"value\":\"16988.889933 Connected Seconds\"},{\"label\":\"Safari\",\"type\":\"string\",\"value\":\"3953.528146 Connected Seconds\"}]}]}}"
+}

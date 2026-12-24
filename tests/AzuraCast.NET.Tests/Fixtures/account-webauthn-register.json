@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/frontend/account/webauthn/register",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"publicKey\":{\"rp\":{\"name\":\"Instance name\",\"id\":\"192.0.2.1\"},\"authenticatorSelection\":{\"userVerification\":\"preferred\",\"residentKey\":\"required\",\"requireResidentKey\":true},\"user\":{\"id\":\"=?BINARY?B?Mg==?=\",\"name\":\"admin@example.com\",\"displayName\":\"User 4\"},\"pubKeyCredParams\":[{\"type\":\"public-key\",\"alg\":-8},{\"type\":\"public-key\",\"alg\":-7},{\"type\":\"public-key\",\"alg\":-257}],\"attestation\":\"indirect\",\"extensions\":{\"exts\":true},\"timeout\":300000,\"challenge\":\"=?BINARY?B?uOHzGBQtxXqthvmvs5JRvshylZjhZqX8oPd171xcBI0=?=\",\"excludeCredentials\":[]}}"
+}

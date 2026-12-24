@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/streamer/9/broadcasts/batch",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"errors\":[],\"records\":[]}"
+}

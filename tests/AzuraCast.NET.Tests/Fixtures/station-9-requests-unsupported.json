@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/9/requests",
+  "status": 500,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":500,\"type\":\"StationUnsupportedException\",\"message\":\"This station does not currently accept requests.\",\"formatted_message\":\"This station does not currently accept requests.\",\"extra_data\":{\"class\":\"StationUnsupportedException\",\"file\":\"/var/azuracast/www/backend/src/Exception/StationUnsupportedException.php\",\"line\":38},\"success\":false}"
+}

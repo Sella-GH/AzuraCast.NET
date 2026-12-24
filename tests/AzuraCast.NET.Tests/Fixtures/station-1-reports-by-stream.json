@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/reports/overview/by-stream",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"all\":[{\"stream_id\":\"hls_1\",\"listeners\":2,\"connected_seconds\":\"27614.715617\",\"stream\":\"HLS: aac_lofi\"},{\"stream_id\":\"local_1\",\"listeners\":10,\"connected_seconds\":\"54549.006958\",\"stream\":\"/radio.mp3 (128kbps MP3)\"}],\"top_listeners\":{\"labels\":[\"/radio.mp3 (128kbps MP3)\",\"HLS: aac_lofi\"],\"datasets\":[{\"label\":\"Listeners\",\"data\":[10,2]}],\"alt\":[{\"label\":\"Listeners\",\"values\":[{\"label\":\"/radio.mp3 (128kbps MP3)\",\"type\":\"string\",\"value\":\"10 Listeners\"},{\"label\":\"HLS: aac_lofi\",\"type\":\"string\",\"value\":\"2 Listeners\"}]}]},\"top_connected_time\":{\"labels\":[\"/radio.mp3 (128kbps MP3)\",\"HLS: aac_lofi\"],\"datasets\":[{\"label\":\"Connected Seconds\",\"data\":[54549,27614]}],\"alt\":[{\"label\":\"Connected Seconds\",\"values\":[{\"label\":\"/radio.mp3 (128kbps MP3)\",\"type\":\"string\",\"value\":\"54549.006958 Connected Seconds\"},{\"label\":\"HLS: aac_lofi\",\"type\":\"string\",\"value\":\"27614.715617 Connected Seconds\"}]}]}}"
+}

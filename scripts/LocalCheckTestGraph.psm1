@@ -1,0 +1,357 @@
+# The import graph of the scripts and their Pester tests: which files depend on a changed file, and so which folders of tests/scripts a change reaches, and the names of files that a test gives outside the forms that the graph reads.
+# LocalCheckParts.psm1 asks it for the Pester folders of a change, and docs/500-operations/030-local-check.md#the-test-graph describes it.
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
+
+$script:TestRoot = 'tests/scripts'
+$script:TestFilePattern = '\.psm?1$'
+
+# The folder whose guard reads every test file of tests/scripts, so a change to any of them reaches it
+$script:GuardFolder = 'LocalCheckTestGraph'
+
+# The comment that says that a string only looks like the name of a script
+$script:WaiverPattern = '^#\s*test-graph:\s*(?<kind>allow-data|allow-file)(?:\s+-\s+(?<reason>\S.*))?\s*$'
+
+function Get-ReferencedLeaf
+{
+    <#
+    .SYNOPSIS
+    The file names that a script or module names in the arguments of Import-Module, Import-ScriptModule, Join-Path and a dot-source.
+    .DESCRIPTION
+    Only a string constant in those arguments counts, never a comment or a string elsewhere, and its last segment after / or \ is the name.
+    A name that Import-ScriptModule takes also counts with .psm1, because the helper takes a module name without the extension.
+    The result is $null when the file does not parse.
+    #>
+    [OutputType([object[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$File
+    )
+
+    $errors = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($File, [ref]$null, [ref]$errors)
+    if ($errors.Count -gt 0)
+    {
+        return $null
+    }
+    $commands = $ast.FindAll({
+            param($node)
+            $node -is [System.Management.Automation.Language.CommandAst] -and ($node.InvocationOperator -eq 'Dot' -or $node.GetCommandName() -in @('Import-Module', 'Import-ScriptModule', 'Join-Path'))
+        }, $true)
+    $leaves = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($command in $commands)
+    {
+        $isModuleName = $command.GetCommandName() -eq 'Import-ScriptModule'
+        $elements = if ($command.InvocationOperator -eq 'Dot') { $command.CommandElements } else { @($command.CommandElements | Select-Object -Skip 1) }
+        foreach ($element in $elements)
+        {
+            foreach ($constant in $element.FindAll({ param($node) $node -is [System.Management.Automation.Language.StringConstantExpressionAst] }, $true))
+            {
+                $isCommandName = $constant.Parent -is [System.Management.Automation.Language.CommandAst] -and $constant.Parent.InvocationOperator -ne 'Dot' -and $constant.Parent.CommandElements[0] -eq $constant
+                $leaf = @($constant.Value -split '[\\/]')[-1]
+                if ($isCommandName -or -not $leaf)
+                {
+                    continue
+                }
+                $null = $leaves.Add($leaf)
+                if ($isModuleName -and -not $leaf.EndsWith('.psm1', [System.StringComparison]::OrdinalIgnoreCase))
+                {
+                    $null = $leaves.Add("$leaf.psm1")
+                }
+            }
+        }
+    }
+
+    return , [string[]]@($leaves)
+}
+
+function Get-LocalCheckScriptGraph
+{
+    <#
+    .SYNOPSIS
+    The graph of the files of scripts/, tests/scripts/ and PSScriptAnalyzerSettings.psd1: for each file the names of the files that it refers to.
+    .DESCRIPTION
+    The files are those that git lists as tracked or as untracked and not ignored, read from the working tree, so a file that was deleted is no node.
+    Only a .ps1, .psm1 or .psd1 file refers to others.
+    The result has the properties Root, Valid, which is false when git could not list the files or one of them does not parse, and Node, a dictionary from the path to the names it refers to.
+    #>
+    [OutputType([pscustomobject])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+
+    $node = [System.Collections.Generic.Dictionary[string, string[]]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $listed = Invoke-Git -Path $Path -ArgumentList @('ls-files', '--cached', '--others', '--exclude-standard', '--', 'scripts', $script:TestRoot, 'PSScriptAnalyzerSettings.psd1') -OnFailure Null -UnquotedPaths
+    $valid = $null -ne $listed
+    foreach ($file in @($listed))
+    {
+        $full = Join-Path $Path $file
+        if (-not (Test-Path -LiteralPath $full -PathType Leaf))
+        {
+            continue
+        }
+        $leaves = @()
+        if ($file -match '\.ps(m?1|d1)$')
+        {
+            $leaves = Get-ReferencedLeaf -File $full
+            if ($null -eq $leaves)
+            {
+                $valid = $false
+                $leaves = @()
+            }
+        }
+        $node[$file] = [string[]]@($leaves)
+    }
+
+    return [pscustomobject]@{ Root = $Path; Valid = $valid; Node = $node }
+}
+
+function Get-LocalCheckDependent
+{
+    <#
+    .SYNOPSIS
+    The files of the graph that are a changed path or depend on one, directly or through other files, sorted.
+    .DESCRIPTION
+    A file depends on a changed path when it names the file name of that path, which is why a deleted path still reaches the files that name it.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        $Graph,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [string[]]$Changed
+    )
+
+    $leafOf = { param([string]$File) @($File -split '/')[-1] }
+    $reached = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $queue = [System.Collections.Generic.Queue[string]]::new()
+    foreach ($path in $Changed)
+    {
+        if ($Graph.Node.ContainsKey($path))
+        {
+            $null = $reached.Add($path)
+        }
+        $leaf = & $leafOf $path
+        if ($seen.Add($leaf))
+        {
+            $queue.Enqueue($leaf)
+        }
+    }
+    while ($queue.Count -gt 0)
+    {
+        $leaf = $queue.Dequeue()
+        foreach ($entry in $Graph.Node.GetEnumerator())
+        {
+            if ($leaf -in $entry.Value -and $reached.Add($entry.Key))
+            {
+                $dependentLeaf = & $leafOf $entry.Key
+                if ($seen.Add($dependentLeaf))
+                {
+                    $queue.Enqueue($dependentLeaf)
+                }
+            }
+        }
+    }
+
+    return [string[]]@($reached | Sort-Object)
+}
+
+function Get-LocalCheckTestFolder
+{
+    <#
+    .SYNOPSIS
+    The folders of tests/scripts/ that a change reaches: the folder of a changed path and the folder of every file that depends on one, sorted.
+    .DESCRIPTION
+    A changed .ps1 or .psm1 file of tests/scripts/ also reaches tests/scripts/LocalCheckTestGraph, whose guard reads every test file.
+    Only a folder that exists counts.
+    A file that does not parse, or a list of files that git could not give, reaches every folder, which is the result tests/scripts.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        $Graph,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [string[]]$Changed
+    )
+
+    if (-not $Graph.Valid)
+    {
+        return [string[]]@($script:TestRoot)
+    }
+    $paths = @($Changed) + @(Get-LocalCheckDependent -Graph $Graph -Changed $Changed)
+    $names = @($paths | Where-Object { $_ -like "$script:TestRoot/*/*" } | ForEach-Object { @($_ -split '/')[2] })
+    if (@($Changed | Where-Object { $_ -like "$script:TestRoot/*" -and $_ -match $script:TestFilePattern }).Count -gt 0)
+    {
+        $names += $script:GuardFolder
+    }
+    $folders = @($names | Sort-Object -Unique | Where-Object { Test-Path -LiteralPath (Join-Path $Graph.Root "$script:TestRoot/$_") -PathType Container })
+
+    return [string[]]@($folders | ForEach-Object { "$script:TestRoot/$_" })
+}
+
+function Test-ExemptString
+{
+    <#
+    .SYNOPSIS
+    Whether a string of a test names nothing that the test reads.
+    .DESCRIPTION
+    It is the title or a tag of Describe, Context or It, a string in the -ParameterFilter of a mock, which compares an argument, or the name of a file that the test writes to a repository of its own: the key of a hashtable or an argument of Set-RepositoryFile.
+    #>
+    [OutputType([bool])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [System.Management.Automation.Language.Ast]$String
+    )
+
+    if ($String.Parent -is [System.Management.Automation.Language.CommandAst] -and $String.Parent.GetCommandName() -in @('Describe', 'Context', 'It', 'Set-RepositoryFile'))
+    {
+        return $true
+    }
+    if ($String.Parent -is [System.Management.Automation.Language.HashtableAst])
+    {
+        return $true
+    }
+    for ($node = $String.Parent; $null -ne $node; $node = $node.Parent)
+    {
+        if ($node -isnot [System.Management.Automation.Language.ScriptBlockExpressionAst])
+        {
+            continue
+        }
+        if ($node.Parent -is [System.Management.Automation.Language.CommandParameterAst])
+        {
+            $parameter = $node.Parent
+        }
+        elseif ($node.Parent -is [System.Management.Automation.Language.CommandAst])
+        {
+            $elements = $node.Parent.CommandElements
+            $index = $elements.IndexOf($node)
+            $parameter = if ($index -gt 0) { $elements[$index - 1] } else { $null }
+        }
+        else
+        {
+            continue
+        }
+        if ($parameter -is [System.Management.Automation.Language.CommandParameterAst] -and $parameter.ParameterName -eq 'ParameterFilter')
+        {
+            return $true
+        }
+    }
+
+    return $false
+}
+
+function Find-LocalCheckHiddenName
+{
+    <#
+    .SYNOPSIS
+    The strings of the test files of tests/scripts/ that name a file of scripts/ where the graph does not read it, each with its file and line, sorted.
+    .DESCRIPTION
+    A string names a file when its last segment after / or \ is the name of a file of scripts/ in the graph and the graph has no edge from the test file to that name, because the test names it only outside Import-Module, Import-ScriptModule, Join-Path and a dot-source.
+    A string with a variable or an expression counts when it ends in the extension of a file of scripts/, in those forms as well, because the graph cannot read a path that is built.
+    The title or a tag of Describe, Context or It, a string in the -ParameterFilter of a mock and the name of a file that the test writes itself do not count.
+    A test file is a .ps1 or .psm1 file of tests/scripts/.
+    The result has the properties File, Line and Name, the text of the string.
+    #>
+    [OutputType([pscustomobject[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        $Graph
+    )
+
+    $fileName = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $extension = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($path in @($Graph.Node.Keys | Where-Object { $_ -like 'scripts/*' }))
+    {
+        $leaf = @($path -split '/')[-1]
+        $null = $fileName.Add($leaf)
+        $null = $extension.Add([System.IO.Path]::GetExtension($leaf))
+    }
+    $found = foreach ($file in @($Graph.Node.Keys | Where-Object { $_ -like "$script:TestRoot/*" -and $_ -match $script:TestFilePattern }))
+    {
+        $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $Graph.Root $file), [ref]$null, [ref]$null)
+        $strings = $ast.FindAll({
+                param($node)
+                ($node -is [System.Management.Automation.Language.StringConstantExpressionAst] -or $node -is [System.Management.Automation.Language.ExpandableStringExpressionAst]) -and
+                $node.Parent -isnot [System.Management.Automation.Language.ExpandableStringExpressionAst]
+            }, $true)
+        foreach ($string in $strings)
+        {
+            $leaf = @($string.Value -split '[\\/]')[-1]
+            $isBuilt = $string -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -and $string.NestedExpressions.Count -gt 0
+            $counts = if ($isBuilt) { $extension.Contains([System.IO.Path]::GetExtension($leaf)) } else { $fileName.Contains($leaf) -and $leaf -notin $Graph.Node[$file] }
+            if ($counts -and -not (Test-ExemptString -String $string))
+            {
+                [pscustomobject]@{ File = $file; Line = $string.Extent.StartLineNumber; Name = $string.Value }
+            }
+        }
+    }
+
+    return [pscustomobject[]]@($found | Sort-Object File, Line)
+}
+
+function Get-LocalCheckGraphProblem
+{
+    <#
+    .SYNOPSIS
+    What the test files of tests/scripts/ do that would let the graph miss a test, one line with file and line for each.
+    .DESCRIPTION
+    It is a string of Find-LocalCheckHiddenName without a waiver, a waiver without a reason, and a waiver that no string needs.
+    The comment "# test-graph: allow-data - <reason>" on the line or the line above waives a string that is data and not a file that the test reads.
+    The comment "# test-graph: allow-file - <reason>" waives every string of its file.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        $Graph
+    )
+
+    $hidden = @(Find-LocalCheckHiddenName -Graph $Graph)
+    $problems = foreach ($file in @($Graph.Node.Keys | Where-Object { $_ -like "$script:TestRoot/*" -and $_ -match $script:TestFilePattern } | Sort-Object))
+    {
+        $tokens = $null
+        $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $Graph.Root $file), [ref]$tokens, [ref]$null)
+        $names = @($hidden | Where-Object { $_.File -eq $file })
+        $waived = [System.Collections.Generic.HashSet[object]]::new()
+        foreach ($comment in $tokens | Where-Object { $_.Kind -eq 'Comment' })
+        {
+            $match = [regex]::Match($comment.Text, $script:WaiverPattern)
+            if (-not $match.Success)
+            {
+                continue
+            }
+            $line = $comment.Extent.StartLineNumber
+            $kind = $match.Groups['kind'].Value
+            if (-not $match.Groups['reason'].Success)
+            {
+                "${file}:${line}: the waiver has no reason. Write: # test-graph: $kind - <reason>"
+                continue
+            }
+            $matching = @($names | Where-Object { $kind -eq 'allow-file' -or $_.Line -in $line, ($line + 1) })
+            if ($matching.Count -eq 0)
+            {
+                "${file}:${line}: the waiver matches no string any more. Remove it."
+            }
+            $matching | ForEach-Object { $null = $waived.Add($_) }
+        }
+        $names | Where-Object { -not $waived.Contains($_) } | ForEach-Object { "${file}:$($_.Line): $($_.Name) is out of sight of the test graph. Name the file in Import-ScriptModule or Join-Path, or give the reason: # test-graph: allow-data - <reason>" }
+    }
+
+    return [string[]]@($problems)
+}
+
+Export-ModuleMember -Function Get-LocalCheckScriptGraph, Get-LocalCheckDependent, Get-LocalCheckTestFolder, Find-LocalCheckHiddenName, Get-LocalCheckGraphProblem

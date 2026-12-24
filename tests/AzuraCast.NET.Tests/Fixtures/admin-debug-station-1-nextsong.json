@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/debug/station/1/nextsong",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"logs\":[{\"datetime\":\"2026-12-23T12:41:03.789902+00:00\",\"channel\":\"AzuraCast\",\"level\":200,\"message\":\"Annotated next song\",\"context\":{\"annotation\":\"annotate:title=\\\"rw88 tone bulk\\\",artist=\\\"rw88\\\",duration=\\\"2.04\\\",song_id=\\\"8846f469c0ca81d9da0116dca7aae8ce\\\",media_id=\\\"18\\\",sq_id=\\\"513\\\",playlist_id=\\\"36\\\":media:rw88-a.mp3\"},\"extra\":[],\"formatted\":\"[2026-12-23T12:41:03.789902+00:00] AzuraCast.INFO: Annotated next song {\\\"annotation\\\":\\\"annotate:title=\\\\\\\"rw88 tone bulk\\\\\\\",artist=\\\\\\\"rw88\\\\\\\",duration=\\\\\\\"2.04\\\\\\\",song_id=\\\\\\\"8846f469c0ca81d9da0116dca7aae8ce\\\\\\\",media_id=\\\\\\\"18\\\\\\\",sq_id=\\\\\\\"513\\\\\\\",playlist_id=\\\\\\\"36\\\\\\\":media:rw88-a.mp3\\\"} []\\n\"}]}"
+}

@@ -1,0 +1,9 @@
+name: "AzuraCast.NET CodeQL config"
+
+packs:
+  csharp:
+    - githubsecuritylab/codeql-csharp-queries@0.9.2
+    - githubsecuritylab/codeql-csharp-extensions@0.9.2
+    - githubsecuritylab/codeql-csharp-library-sources@0.9.2
+
+threat-models: [ local ]

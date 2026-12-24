@@ -1,0 +1,36 @@
+# Backports a merged pull request to a release branch when a maintainer comments "/backport to release/<version>" on it.
+# Every other comment skips the job, so it starts no runner. docs/500-operations/025-releases.md also shows the local way.
+name: Backports
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  backport:
+    if: ${{ github.event.issue.pull_request && startsWith(github.event.comment.body, '/backport to release/') }}
+    permissions:
+      actions: write # requested by the called workflow's clean-up job, which runs on a schedule only
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: dotnet/arcade/.github/workflows/backport-base.yml@1b0bf138e804a844e1bfb062f8ea6f52106845d7 # main on 2026-12-24
+    with:
+      pr_title_template: '[Backport] #%source_pr_number% to %target_branch%'
+      pr_description_template: |
+        ## What and why
+
+        Backport of #%source_pr_number% to %target_branch%
+
+        ## Validation
+
+        The backport ran no check of its own, so the checks of this pull request decide.
+        Framework first: none needed - the change was reviewed in #%source_pr_number%
+
+        ## Documentation
+
+        Documentation: none needed - the documents were reviewed in #%source_pr_number%
+      repository_owners: Sella-GH

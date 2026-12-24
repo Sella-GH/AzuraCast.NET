@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/debug/station/1/clear-computed-autocue",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Cleared computed AutoCue values for 0 media.\",\"formatted_message\":\"Cleared computed AutoCue values for 0 media.\"}"
+}

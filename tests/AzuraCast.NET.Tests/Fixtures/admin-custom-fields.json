@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/custom_fields",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"name\":\"Mood\",\"short_name\":\"mood\",\"auto_assign\":\"album\",\"id\":1,\"links\":{\"self\":\"https://azuracast.example/api/admin/custom_field/1\"}}]"
+}

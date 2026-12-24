@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/login_tokens",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"user\":{\"email\":\"user1@example.com\",\"auth_password\":\"\",\"name\":\"User 1\",\"locale\":null,\"show_24_hour_time\":null,\"two_factor_secret\":null,\"created_at\":1797620997,\"updated_at\":1797620997,\"roles\":[{\"name\":\"Demo Account\",\"id\":2}],\"api_keys\":[{\"user\":\"User 1\",\"comment\":\"Probe admin key\",\"id\":\"a29bedd20471cbc6\"}],\"passkeys\":[],\"login_tokens\":[\"2ce9c3d162134ecb\"],\"relays\":[],\"id\":1},\"type\":\"reset_password\",\"comment\":\"Probe token\",\"created_at\":1798029647,\"expires_at\":1798031447,\"id\":\"2ce9c3d162134ecb\",\"links\":{\"self\":\"https://azuracast.example/api/admin/login_token/2ce9c3d162134ecb\"}}]"
+}

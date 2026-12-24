@@ -1,0 +1,47 @@
+# Runs every part of the local check but coverage and codeql on GitHub's runners after each merge into main, from the release workflow and by hand (docs/500-operations/005-ci.md).
+# A pull request runs only the parts that it needs (pull-request.yml).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  local-check:
+    name: Local check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          # The SDK of global.json brings the .NET 11 runtime, and tests on net10.0 need its runtime too.
+          dotnet-version: 10.0.x
+
+      - name: Install the native AOT linker
+        # The AOT check of the local check links with clang and zlib (docs/500-operations/005-ci.md).
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
+
+      - name: Run the local check
+        shell: pwsh
+        run: ./scripts/Invoke-LocalCheck.ps1 -Part all -Strict
+
+      - name: Upload the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: artifacts/package/release/
+          if-no-files-found: error
+          retention-days: 7

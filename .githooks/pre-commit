@@ -1,0 +1,48 @@
+#!/bin/sh
+# Refuses a commit while the conventions check (scripts/Test-Conventions.ps1) reports findings in the staged lines
+# or the documentation check (scripts/Test-Documentation.ps1) reports a finding.
+# Checks of the project stand in .githooks/pre-commit-project, a sh script that runs last.
+# docs/500-operations/010-text-checks.md#the-pre-commit-hook describes it. It finds the scripts beside itself, so it works from every checkout and worktree.
+set -eu
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+top="$(git rev-parse --show-toplevel)"
+
+# A merge, cherry-pick or revert in progress commits what was checked elsewhere
+for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
+    if [ -e "$(git rev-parse --path-format=absolute --git-path "${marker}")" ]; then
+        exit 0
+    fi
+done
+
+if ! command -v pwsh > /dev/null 2>&1; then
+    echo "pre-commit: pwsh (PowerShell 7.4 or later) is not installed, so the checks cannot run. Install it and commit again." >&2
+    exit 1
+fi
+
+status=0
+pwsh -NoProfile -File "${root}/scripts/Test-Conventions.ps1" -Path "${top}" -Staged >&2 || status=$?
+if [ "${status}" -eq 1 ]; then
+    echo "pre-commit: the conventions check reports findings in the staged lines. Fix them and commit again." >&2
+    exit 1
+elif [ "${status}" -ne 0 ]; then
+    echo "pre-commit: the conventions check failed with exit code ${status}." >&2
+    exit "${status}"
+fi
+
+# The documentation check reads the working tree, so it runs only when a Markdown file is staged
+if ! git diff --cached --quiet -- '*.md'; then
+    status=0
+    pwsh -NoProfile -File "${root}/scripts/Test-Documentation.ps1" -Root "${top}" >&2 || status=$?
+    if [ "${status}" -eq 1 ]; then
+        echo "pre-commit: the documentation check reports findings. Fix them and commit again." >&2
+        exit 1
+    elif [ "${status}" -ne 0 ]; then
+        echo "pre-commit: the documentation check failed with exit code ${status}." >&2
+        exit "${status}"
+    fi
+fi
+
+if [ -f "${root}/.githooks/pre-commit-project" ]; then
+    sh "${root}/.githooks/pre-commit-project" >&2
+fi

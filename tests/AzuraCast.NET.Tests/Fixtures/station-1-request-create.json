@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/request/944cae03be361a4e25a81508",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Your request has been submitted and will be played soon.\",\"formatted_message\":\"Your request has been submitted and will be played soon.\"}"
+}

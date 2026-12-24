@@ -1,0 +1,69 @@
+# The filter of the C# CodeQL results, which the step "Filter the SARIF results" of codeql.yml and the part codeql of the local check apply.
+# A line is [+|-]<file glob>[:<rule glob>], the syntax of advanced-security/filter-sarif: - removes, + keeps, and the last line that matches a result decides, and a result that no line matches stays.
+# An entry for a false positive ends with =<count>, the number of results that it removes. The local check fails when the number differs, so a new result of the rule in the file shows, and the workflow removes the count before filter-sarif reads the line.
+# A line that starts with # is a comment, and every entry has one that gives its reason and its date, and docs/500-operations/085-run-codeql-locally.md says when an entry may be added.
+
+# Build output is not reviewed, but the version file of the library build is our own code (2026-12-19).
+-**/obj/**
++**/obj/**/AzuraCastVersion.g.cs
+
+# The AOT-compatible projects use loops instead of LINQ, which BannedSymbols.txt forbids there (2026-12-20).
+-src/AzuraCast.NET/**:cs/linq/missed-*
+-samples/**:cs/linq/missed-*
+-tests/AzuraCast.NET.AotCheck/**:cs/linq/missed-*
+
+# The loop reads each value with TryGetValue or TryGetValues, which a filter would turn into two lookups of the key (2026-12-19).
+-tests/AzuraCast.NET.Recorder/FixtureRecorder.cs:cs/linq/missed-where =1
+-tools/AzuraCast.NET.ModelGenerator/OperationEmitter.cs:cs/linq/missed-where =1
+-tools/AzuraCast.NET.ModelGenerator/RecordEmitter.cs:cs/linq/missed-where =1
+
+# The condition of the loop is the awaited write of the file, which a filter would hide in a predicate (2026-12-21).
+-tools/AzuraCast.NET.ModelGenerator/OutputWriter.cs:cs/linq/missed-where =1
+
+# The loop stops at the first member without a kind and reports why, which a projection cannot (2026-12-19).
+-tools/AzuraCast.NET.ModelGenerator/UnionBuilder.cs:cs/linq/missed-select =1
+
+# The first loop walks each handler down to its primary handler, and the second owns each client it creates and releases it at the end of the pass, which a projection would hide (2026-12-19).
+-tests/AzuraCast.NET.Tests/Http/HttpRegistrationTests.cs:cs/linq/missed-select =2
+
+# An exhaustive switch over a nullable bool ends with an arm that always matches once it is reached (2026-12-19).
+-src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs:cs/constant-condition =1
+
+# The new token source goes into the field that Dispose releases, and the query does not follow it through Interlocked.Exchange (2026-12-19).
+-src/AzuraCast.NET/Http/AzuraCastStandardPipelineChangeTokenSource.cs:cs/local-not-disposed =1
+
+# The stream is released by await using with ConfigureAwait, which the query does not follow (2026-12-19).
+-src/AzuraCast.NET/Stations/Webhooks/AzuraCastWebhookPayload.cs:cs/local-not-disposed =1
+
+# A message handler hands its response to the HttpClient, which disposes it, and the query does not follow Task.FromResult (2026-12-23).
+-tests/AzuraCast.NET.AotCheck/AreaHandler.cs:cs/local-not-disposed =1
+-tests/AzuraCast.NET.Tests/Http/HttpAnsweringHandler.cs:cs/local-not-disposed =1
+-tests/AzuraCast.NET.Tests/Logging/LoggingNoContentHandler.cs:cs/local-not-disposed =1
+-tests/AzuraCast.NET.Tests/LiveFeedHandler.cs:cs/local-not-disposed =1
+
+# The <param> of a C# 14 extension block documents the receiver, and the block is no member that a summary describes (2026-12-19).
+-src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs:cs/xmldoc/missing-summary =1
+-tests/AzuraCast.NET.Testing/RecordedResponseHandlerExtensions.cs:cs/xmldoc/missing-summary =1
+
+# The response is released only when the download that owns it was not handed to the caller, which a using statement cannot express (2026-12-19).
+-src/AzuraCast.NET/Http/AzuraCastHttpSender.cs:cs/missed-using-statement =2
+
+# The query misses the read of the variable of a foreach over MemoryExtensions.Split (2026-12-19).
+-src/AzuraCast.NET/Logging/AzuraCastTraceFormat.cs:cs/useless-assignment-to-local =1
+
+# The init accessor stores the value in field, and the query misreads a property whose type differs per target framework (2026-12-19).
+-src/AzuraCast.NET/Admin/AzuraCastAdminApiKeyCreateRequest.g.cs:cs/unused-property-value =1
+-src/AzuraCast.NET/Admin/Users/AzuraCastLoginTokenCreateRequest.g.cs:cs/unused-property-value =1
+
+# A log callback that throws must not fail the release of a download or an upload that worked, so the catch takes every exception (2026-12-22).
+-src/AzuraCast.NET/Http/AzuraCastDownload.cs:cs/catch-of-all-exceptions =1
+-src/AzuraCast.NET/Http/AzuraCastFileContent.cs:cs/catch-of-all-exceptions =1
+
+# A progress object of the caller that throws, or a log provider that throws in the warning about it, must not fail an upload, so both catches take every exception (2026-12-23).
+-src/AzuraCast.NET/Http/AzuraCastUploadProgress.cs:cs/catch-of-all-exceptions =2
+
+# The recorder sends request bodies to the local AzuraCast rather than HTML to a user, and logs only how often each anonymisation rule fired, under constants named after the values that the rules replace (2026-12-19).
+-tests/AzuraCast.NET.Recorder/RequestSender.cs:cs/web/xss =1
+-tests/AzuraCast.NET.Recorder/RequestSender.cs:cs/sensitive-data-transmission =1
+-tests/AzuraCast.NET.Recorder/FixtureRecorder.cs:cs/cleartext-storage-of-sensitive-information =1
+-tests/AzuraCast.NET.Recorder/FixtureRecorder.cs:cs/exposure-of-sensitive-information =1

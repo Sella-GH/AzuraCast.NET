@@ -1,0 +1,65 @@
+# Updates the OpenAPI snapshot: runs scripts/Update-OpenApiSnapshot.ps1, which opens or updates the pull request `openapi/update` when AzuraCast changed its document.
+# It starts every day for the newest stable release tag, and by hand with an optional AzuraCast tag or branch. docs/500-operations/105-openapi-snapshot.md describes the script, and docs/500-operations/095-update-the-openapi-snapshot.md shows the local way.
+name: OpenAPI snapshot
+
+on:
+  schedule:
+    # Away from the start of the hour, when GitHub delays or drops scheduled runs
+    - cron: '37 5 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: An AzuraCast tag or branch to take the document from. Empty takes the newest stable release tag.
+        type: string
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Update the snapshot
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      contents: write # pushes the branch openapi/update
+      pull-requests: write # opens or updates its pull request
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The script pushes from a worktree of origin/main, which needs the credentials of the checkout.
+          persist-credentials: true
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          # The overlay tool runs on .NET 10 or older, which the SDK of global.json does not bring.
+          dotnet-version: 10.0.x
+
+      - name: Update the snapshot
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # An environment variable, so that the input never becomes part of the script text.
+          SNAPSHOT_REF: ${{ inputs.ref }}
+        run: |
+          # The script replaces the branch, and an open pull request can hold fixtures and fixes that someone pushed to it
+          if ($env:GITHUB_EVENT_NAME -eq 'schedule')
+          {
+              # The filter of gh takes only the name of the branch, which a fork can use too
+              $open = gh pr list --head openapi/update --state open --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length'
+              if ($LASTEXITCODE -ne 0) { throw 'gh pr list failed.' }
+              if ($open -ne '0')
+              {
+                  Write-Host 'A pull request of openapi/update is open, so the scheduled run leaves it as it is.'
+                  exit 0
+              }
+          }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          $arguments = @{}
+          if ($env:SNAPSHOT_REF) { $arguments['Ref'] = $env:SNAPSHOT_REF }
+          ./scripts/Update-OpenApiSnapshot.ps1 @arguments

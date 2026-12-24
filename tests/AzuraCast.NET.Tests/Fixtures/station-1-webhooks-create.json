@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/webhooks",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"station_id\":1,\"name\":\"rw88-webhook\",\"type\":\"generic\",\"is_enabled\":false,\"triggers\":[\"song_changed\"],\"config\":{\"webhook_url\":\"https://example.com/hook\",\"timeout\":5},\"metadata\":null,\"id\":2,\"links\":{\"self\":\"https://azuracast.example/api/station/1/webhook/2\",\"clone\":\"https://azuracast.example/api/station/1/webhook/2/clone\",\"toggle\":\"https://azuracast.example/api/station/1/webhook/2/toggle\",\"test\":\"https://azuracast.example/api/station/1/webhook/2/test\"}}"
+}

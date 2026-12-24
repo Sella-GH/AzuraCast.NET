@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/backend/restart",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Service restarted.\",\"formatted_message\":\"Service restarted.\"}"
+}

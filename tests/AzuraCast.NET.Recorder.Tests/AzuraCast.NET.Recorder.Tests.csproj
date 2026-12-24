@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>AzuraCast.NET.Recorder.Tests</RootNamespace>
+    <IsPackable>False</IsPackable>
+    <IsTestProject>True</IsTestProject>
+  </PropertyGroup>
+
+  <!-- The tests run on the recorder's own types, not in a published application. -->
+  <PropertyGroup>
+    <IsAotCompatible>False</IsAotCompatible>
+    <IsTrimmable>False</IsTrimmable>
+    <IsPublishable>False</IsPublishable>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <!-- The logger of the recorder is read through a fake that comes in the version of the target framework. -->
+  <PropertyGroup>
+    <MicrosoftExtensionsDiagnosticsTesting>11.1.0</MicrosoftExtensionsDiagnosticsTesting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" VersionOverride="$(MicrosoftExtensionsDiagnosticsTesting)" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AzuraCast.NET.Recorder\AzuraCast.NET.Recorder.csproj" />
+    <ProjectReference Include="..\AzuraCast.NET.Testing\AzuraCast.NET.Testing.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/debug/station/1/sync-media-allow-empty-storage",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"logs\":[{\"datetime\":\"2026-12-23T12:41:24.837964+00:00\",\"channel\":\"AzuraCast\",\"level\":100,\"message\":\"Media processed for \\\"Local: /var/azuracast/stations/station_1/media\\\".\",\"context\":{\"total_size\":\"218588 (213.4 KB)\",\"total_files\":10,\"unchanged\":10,\"updated\":0,\"created\":0,\"deleted\":0,\"skipped\":0,\"cover_art\":0,\"not_processable\":0},\"extra\":[],\"formatted\":\"[2026-12-23T12:41:24.837964+00:00] AzuraCast.DEBUG: Media processed for \\\"Local: /var/azuracast/stations/station_1/media\\\". {\\\"total_size\\\":\\\"218588 (213.4 KB)\\\",\\\"total_files\\\":10,\\\"unchanged\\\":10,\\\"updated\\\":0,\\\"created\\\":0,\\\"deleted\\\":0,\\\"skipped\\\":0,\\\"cover_art\\\":0,\\\"not_processable\\\":0} []\\n\"}]}"
+}

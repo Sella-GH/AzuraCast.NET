@@ -1,0 +1,1 @@
+{"streamer_username":"scheduled_dj","streamer_password":"{streamerPassword}","display_name":"Scheduled DJ","is_active":true,"enforce_schedule":true,"schedule_items":[{"start_time":900,"end_time":1000,"start_date":null,"end_date":null,"days":[1,2,3,4,5,6,7],"loop_once":false}]}

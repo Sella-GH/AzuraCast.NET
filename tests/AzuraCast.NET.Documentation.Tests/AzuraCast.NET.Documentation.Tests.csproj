@@ -1,0 +1,49 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>AzuraCast.NET.Documentation.Tests</RootNamespace>
+    <IsPackable>False</IsPackable>
+    <IsTestProject>True</IsTestProject>
+  </PropertyGroup>
+
+  <!-- The tests run in the test host, not in a published application. -->
+  <PropertyGroup>
+    <IsAotCompatible>False</IsAotCompatible>
+    <IsTrimmable>False</IsTrimmable>
+    <IsPublishable>False</IsPublishable>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <!-- The webhook guide and the health check guide use ASP.NET Core, and its shared framework brings Microsoft.Extensions.Hosting and the rest in the version of each target framework. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
+  </ItemGroup>
+
+  <!-- The guides and the readme are read from the output folder under their repository paths, so the tests need no repository path. -->
+  <ItemGroup>
+    <Content Include="..\..\docs\300-guides\*.md" Link="docs\300-guides\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\AzuraCast.NET\README.md" Link="src\AzuraCast.NET\README.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The compiler of the tests runs the System.Text.Json source generator of the target framework, which the SDK resolves as an analyser from its targeting pack, so a JSON context of a guide compiles. -->
+  <Target Name="CopyJsonSourceGenerator" AfterTargets="CopyFilesToOutputDirectory">
+    <ItemGroup>
+      <JsonSourceGenerator Include="@(Analyzer)" Condition="'%(Filename)' == 'System.Text.Json.SourceGeneration'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(JsonSourceGenerator)" DestinationFolder="$(OutDir)Generators" SkipUnchangedFiles="true">
+      <Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
+
+</Project>

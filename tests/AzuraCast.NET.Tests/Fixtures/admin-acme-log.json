@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/acme-log/acme_test_9899f70c.log",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"contents\":\"[2026-12-23T12:40:50.604189+00:00] AzuraCast.DEBUG: ACME: Using directory URL: https://acme-v02.api.letsencrypt.org/directory [] []\\n[2026-12-23T12:40:50.614704+00:00] AzuraCast.ERROR: ACME Error: Skipping LetsEncrypt; no domain(s) set. {\\\"exception\\\":\\\"[object] (RuntimeException(code: 0): Skipping LetsEncrypt; no domain(s) set. at /var/azuracast/www/backend/src/Service/Acme.php:100)\\\"} []\",\"eof\":false,\"position\":388}"
+}

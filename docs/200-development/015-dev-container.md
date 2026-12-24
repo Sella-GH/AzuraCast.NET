@@ -1,0 +1,75 @@
+---
+title: Open the dev container
+type: guide
+summary: Open the repository in a container that holds every tool of the setup, on macOS, Linux, Windows or GitHub Codespaces, and run the local check in it.
+audience: [agent, human]
+covers: [.devcontainer/**, scripts/contributor-box/30-packages.sh, scripts/contributor-box/dotnet.sh]
+last_reviewed: 2026-12-24
+status: current
+---
+
+# Open the dev container
+
+The dev container in [.devcontainer/](../../.devcontainer/) brings the tools of the [setup](005-setup.md), so the local check runs in a fresh clone without another installation.
+It holds no AzuraCast: to record fixtures, follow [Record test fixtures](055-record-fixtures.md) on your own machine.
+
+## Before you start
+
+- For a container on your machine: a running [Docker](https://docs.docker.com/get-started/get-docker/) and Visual Studio Code with the extension [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers), or the [Dev Container CLI](https://github.com/devcontainers/cli).
+  The image takes about 4 GB of disk space (measured on 2026-12-22).
+- For GitHub Codespaces: nothing but a browser.
+
+## Steps
+
+### Open the repository in the container
+
+Choose one way:
+
+- **Visual Studio Code:** run the command *Dev Containers: Clone Repository in Container Volume* and name the repository or your fork.
+- **GitHub Codespaces:** choose *Code*, *Codespaces* and *Create codespace* on the page of the repository or of your fork.
+- **Dev Container CLI:** run it in a clone that you use for the container alone:
+
+  ```bash
+  devcontainer up --workspace-folder .
+  devcontainer exec --workspace-folder . bash
+  ```
+
+Give the container a clone of its own, because a restore writes the paths of its machine into `artifacts/`, and a build on the other side then does not find its packages.
+A Git worktree does not work as that clone, because its Git folder lies outside the folder that the container sees.
+
+### Sign in to GitHub
+
+Sign in once if you want to use `gh`, for example to open a pull request; in a codespace it already uses the token of the codespace:
+
+```bash
+gh auth login
+```
+
+## What the container holds
+
+| What | Where it comes from |
+|---|---|
+| The SDK | [global.json](../../global.json), installed by [dotnet.sh](../../scripts/contributor-box/dotnet.sh) into `~/.dotnet` |
+| The .NET 10 runtime with ASP.NET Core | The newest patch, installed by the same script |
+| `clang`, `zlib1g-dev` and PowerShell | [30-packages.sh](../../scripts/contributor-box/30-packages.sh), which the [contributor box](105-contributor-box.md) runs too |
+| The GitHub CLI | Its own package repository, added by the [Dockerfile](../../.devcontainer/Dockerfile) |
+| Pester and PSScriptAnalyzer | The pins of [tool-pins.json](../../scripts/tool-pins.json), installed by [Install-PinnedModules.ps1](../../.devcontainer/Install-PinnedModules.ps1) when the container is created |
+| The Git hooks, switched on, and the extensions of Visual Studio Code | [devcontainer.json](../../.devcontainer/devcontainer.json) |
+
+When `global.json` moves to a newer SDK, rebuild the container (*Dev Containers: Rebuild Container*, or `devcontainer up` with `--remove-existing-container`).
+
+## Check the result
+
+Run every part of the local check but `coverage` and `codeql` in the container:
+
+```bash
+pwsh scripts/Invoke-LocalCheck.ps1 -Part all
+```
+
+Every step in the table at the end reports `PASS`.
+
+## Related
+
+- [Build, pack and test](025-build-and-test.md) is the next step.
+- [Set up the development environment](005-setup.md) installs the same tools without a container.
+- [Make a contributor box on Windows](105-contributor-box.md) adds a local AzuraCast with test data.

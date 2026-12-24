@@ -1,0 +1,2 @@
+# Findings of gitleaks that are known and reviewed: one fingerprint per line, with the reason in a comment above it.
+# The history is never rewritten, so a secret that was removed and revoked is listed here instead (docs/500-operations/045-local-check-tooling.md#the-secret-scan).

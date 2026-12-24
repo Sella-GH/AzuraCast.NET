@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/file/18",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"id\":18,\"unique_id\":\"944cae03be361a4e25a81508\",\"song_id\":\"8846f469c0ca81d9da0116dca7aae8ce\",\"art\":\"https://azuracast.example/api/station/1/art/944cae03be361a4e25a81508-1797523855.jpg\",\"path\":\"rw88-a.mp3\",\"size\":12661,\"mtime\":1798029668,\"uploaded_at\":1798029663,\"art_updated_at\":1798029663,\"length\":2,\"length_text\":\"0:02\",\"custom_fields\":{},\"extra_metadata\":{\"amplify\":null,\"cross_start_next\":null,\"cue_in\":null,\"cue_out\":null,\"fade_in\":null,\"fade_out\":null},\"playlists\":[{\"id\":36,\"name\":\"rw88-list\",\"short_name\":\"rw88-list\",\"folder\":null,\"count\":1}],\"text\":\"rw88 - rw88 tone bulk\",\"artist\":\"rw88\",\"title\":\"rw88 tone bulk\",\"album\":null,\"genre\":null,\"isrc\":null,\"lyrics\":null,\"links\":{\"self\":\"https://azuracast.example/api/station/1/file/18\",\"play\":\"https://azuracast.example/api/station/1/file/18/play\",\"art\":\"https://azuracast.example/api/station/1/art/18\",\"waveform\":\"https://azuracast.example/api/station/1/waveform/944cae03be361a4e25a81508-1797523855.json\",\"waveform_cache\":\"https://azuracast.example/api/station/1/waveform/944cae03be361a4e25a81508\"}}"
+}

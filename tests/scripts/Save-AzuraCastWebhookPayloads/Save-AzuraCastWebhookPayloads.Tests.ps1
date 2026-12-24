@@ -1,0 +1,24 @@
+#Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.3.0' }
+
+BeforeAll {
+    . (Join-Path $PSScriptRoot '../TestHelpers.ps1')
+    $script:Saved = @{ BaseUrl = $env:AzuraCast__BaseUrl; ApiKey = $env:AzuraCast__ApiKey }
+}
+
+AfterAll {
+    $env:AzuraCast__BaseUrl = $script:Saved.BaseUrl
+    $env:AzuraCast__ApiKey = $script:Saved.ApiKey
+}
+
+Describe 'Save-AzuraCastWebhookPayloads.ps1' {
+    It 'stops before it reaches a server without <Missing>' -ForEach @(
+        @{ Missing = 'AzuraCast__BaseUrl'; BaseUrl = $null; ApiKey = '<api key>' }
+        @{ Missing = 'AzuraCast__ApiKey'; BaseUrl = 'https://azuracast.example'; ApiKey = $null }
+    ) {
+        $env:AzuraCast__BaseUrl = $BaseUrl
+        $env:AzuraCast__ApiKey = $ApiKey
+        $run = Invoke-ChildScript (Join-Path $script:Scripts 'Save-AzuraCastWebhookPayloads.ps1') @('-OutputDirectory', $TestDrive)
+        $run.ExitCode | Should -Be 2
+        ($run.Line -join "`n") | Should -Match 'AzuraCast__BaseUrl and AzuraCast__ApiKey'
+    }
+}

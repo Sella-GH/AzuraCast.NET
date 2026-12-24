@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>AzuraCast.NET.AotCheck</RootNamespace>
+    <IsPackable>False</IsPackable>
+    <PublishAot>True</PublishAot>
+  </PropertyGroup>
+
+  <!-- AotCheckUnsafe=true adds reflection that native AOT cannot analyse, to prove the check fails (docs/500-operations/005-ci.md). -->
+  <PropertyGroup Condition="'$(AotCheckUnsafe)' == 'true'">
+    <DefineConstants>$(DefineConstants);AOT_CHECK_UNSAFE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(AotCheckUnsafe)' != 'true'">
+    <Compile Remove="UnsafeReflection.cs" />
+  </ItemGroup>
+
+  <!-- The check builds a configuration in memory, as a host does from its files, so it needs the configuration package in the version of each target framework. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <MicrosoftExtensionsConfiguration>10.0.16</MicrosoftExtensionsConfiguration>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <MicrosoftExtensionsConfiguration>11.0.1</MicrosoftExtensionsConfiguration>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration" VersionOverride="$(MicrosoftExtensionsConfiguration)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
+  </ItemGroup>
+
+</Project>

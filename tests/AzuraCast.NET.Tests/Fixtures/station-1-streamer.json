@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/streamer/9",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"station_id\":1,\"streamer_username\":\"rw88_dj\",\"streamer_password\":\"\",\"display_name\":\"rw88 DJ\",\"comments\":null,\"is_active\":true,\"enforce_schedule\":false,\"reactivate_at\":null,\"art_updated_at\":1798029706,\"schedule_items\":[],\"broadcasts\":[],\"id\":9,\"links\":{\"self\":\"https://azuracast.example/api/station/1/streamer/9\",\"broadcasts\":\"https://azuracast.example/api/station/1/streamer/9/broadcasts\",\"broadcasts_batch\":\"https://azuracast.example/api/station/1/streamer/9/broadcasts/batch\",\"art\":\"https://azuracast.example/api/station/1/streamer/9/art\"},\"has_custom_art\":true,\"art\":\"https://azuracast.example/api/station/1/streamer/9/art-1797523855.jpg\"}"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/frontend/dashboard/notifications",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"id\":\"notification-donation\",\"title\":\"AzuraCast is free and open-source software.\",\"body\":\"If you are enjoying AzuraCast, please consider donating to support our work. We depend on donations to build new features, fix bugs, and keep AzuraCast modern, accessible and free.\",\"type\":\"info\",\"actionLabel\":\"Donate to AzuraCast\",\"actionUrl\":\"https://donate.azuracast.com/\"}]"
+}

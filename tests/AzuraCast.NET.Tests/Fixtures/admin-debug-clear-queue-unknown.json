@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/debug/clear-queue/unknown",
+  "status": 500,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":500,\"type\":\"ValueError\",\"message\":\"\\\"unknown\\\" is not a valid backing value for enum App\\\\MessageQueue\\\\QueueNames\",\"formatted_message\":\"\\\"unknown\\\" is not a valid backing value for enum App\\\\MessageQueue\\\\QueueNames\",\"extra_data\":{\"class\":\"ValueError\",\"file\":\"/var/azuracast/www/backend/src/Controller/Api/Admin/Debug/ClearQueueAction.php\",\"line\":59},\"success\":false}"
+}

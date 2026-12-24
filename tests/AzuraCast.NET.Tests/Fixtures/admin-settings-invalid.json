@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/settings",
+  "status": 500,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":500,\"type\":\"NotNormalizableValueException\",\"message\":\"The data must be one of the following values: \\\"browser\\\", \\\"light\\\", \\\"dark\\\"\",\"formatted_message\":\"The data must be one of the following values: \\\"browser\\\", \\\"light\\\", \\\"dark\\\"\",\"extra_data\":{\"class\":\"NotNormalizableValueException\",\"file\":\"/var/azuracast/www/vendor/symfony/serializer/Normalizer/BackedEnumNormalizer.php\",\"line\":91},\"success\":false}"
+}

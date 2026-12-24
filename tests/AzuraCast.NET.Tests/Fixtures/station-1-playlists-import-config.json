@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/playlists/import-config",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Imported 1 playlist(s) successfully.\",\"formatted_message\":\"Imported 1 playlist(s) successfully.\",\"playlists_created\":1,\"media_relinked\":0,\"media_generated\":0,\"members_created\":0,\"warnings\":[]}"
+}

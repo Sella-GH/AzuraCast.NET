@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/mount/16/intro",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Record updated successfully.\",\"formatted_message\":\"Record updated successfully.\"}"
+}

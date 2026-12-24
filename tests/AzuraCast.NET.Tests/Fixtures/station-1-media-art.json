@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/art/6b329e3b351ea0588d973e29",
+  "status": 302,
+  "contentType": "text/html; charset=utf-8",
+  "headers": {
+    "Location": "/static/uploads/album_art.1797523855.png"
+  },
+  "body": null
+}

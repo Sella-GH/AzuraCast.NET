@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/remotes",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"station_id\":1,\"relay_id\":1,\"display_name\":\"/mobile.mp3 (64kbps MP3) (probe-relay)\",\"is_visible_on_public_pages\":false,\"type\":\"azurarelay\",\"is_editable\":false,\"enable_autodj\":false,\"autodj_format\":\"mp3\",\"autodj_bitrate\":64,\"custom_listen_url\":null,\"url\":\"http://azuracast.example\",\"mount\":\"/mobile.mp3\",\"admin_password\":null,\"source_port\":null,\"source_mount\":null,\"source_username\":null,\"source_password\":null,\"is_public\":false,\"listeners_unique\":0,\"listeners_total\":0,\"id\":1,\"links\":{\"self\":\"https://azuracast.example/api/station/1/remote/1\"}},{\"station_id\":1,\"relay_id\":1,\"display_name\":\"/radio.mp3 (128kbps MP3) (probe-relay)\",\"is_visible_on_public_pages\":false,\"type\":\"azurarelay\",\"is_editable\":false,\"enable_autodj\":false,\"autodj_format\":\"mp3\",\"autodj_bitrate\":128,\"custom_listen_url\":null,\"url\":\"http://azuracast.example\",\"mount\":\"/radio.mp3\",\"admin_password\":null,\"source_port\":null,\"source_mount\":null,\"source_username\":null,\"source_password\":null,\"is_public\":false,\"listeners_unique\":0,\"listeners_total\":0,\"id\":2,\"links\":{\"self\":\"https://azuracast.example/api/station/1/remote/2\"}}]"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/files/bulk/preview",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"1 files will be modified.\",\"formatted_message\":\"1 files will be modified.\",\"previewResults\":[{\"id\":18,\"title\":\"rw88 tone\",\"artist\":\"rw88\",\"has_changes\":true,\"changes\":{\"metadata\":[{\"field\":\"title\",\"current\":\"rw88 tone\",\"new\":\"rw88 tone bulk\"}]},\"error\":null}],\"totalChanges\":1}"
+}

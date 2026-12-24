@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/admin/backups/run",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"logUrl\":\"/api/admin/backups/log/backup_d0fb450f.log\"}"
+}

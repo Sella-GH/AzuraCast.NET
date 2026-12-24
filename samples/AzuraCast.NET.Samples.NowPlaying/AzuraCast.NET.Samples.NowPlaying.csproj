@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>False</IsPackable>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>AzuraCast.NET.Samples.NowPlaying</RootNamespace>
+    <UserSecretsId>azuracast-net-samples-nowplaying</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
+  </ItemGroup>
+
+</Project>

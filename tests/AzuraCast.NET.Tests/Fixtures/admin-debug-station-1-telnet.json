@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/debug/station/1/telnet",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"logs\":[{\"datetime\":\"2026-12-23T12:42:52.481671+00:00\",\"channel\":\"AzuraCast\",\"level\":100,\"message\":\"HTTP client POST call to https://azuracast.example:8004/telnet produced response 200\",\"context\":[],\"extra\":[],\"formatted\":\"[2026-12-23T12:42:52.481671+00:00] AzuraCast.DEBUG: HTTP client POST call to https://azuracast.example:8004/telnet produced response 200 [] []\\n\"},{\"datetime\":\"2026-12-23T12:42:52.481750+00:00\",\"channel\":\"AzuraCast\",\"level\":100,\"message\":\"Telnet Command Response\",\"context\":{\"response\":[\"0d 00h 00m 18s\"]},\"extra\":[],\"formatted\":\"[2026-12-23T12:42:52.481750+00:00] AzuraCast.DEBUG: Telnet Command Response {\\\"response\\\":[\\\"0d 00h 00m 18s\\\"]} []\\n\"}]}"
+}

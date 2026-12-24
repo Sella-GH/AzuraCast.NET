@@ -1,0 +1,166 @@
+---
+title: Documentation index
+type: index
+summary: Every document under docs/, by folder, with its summary.
+audience: [agent, human]
+last_reviewed: 2026-12-23
+status: current
+---
+
+# Documentation index
+
+Read [AGENTS.md](../AGENTS.md) first: it holds the commands, the hard rules and the review guidelines.
+The [handbook overview](000-handbook/000-overview.md) says which page to read for which task.
+
+The samples in [samples/](../samples/) are code and no documents, and each one is run from its page: the [console sample](200-development/035-run-the-sample.md), the [webhook receiver](300-guides/receive-webhooks.md#run-the-sample) and the [watcher of the live feed](300-guides/watch-now-playing.md#run-the-sample).
+Open work is tracked in the [issues](https://github.com/Sella-GH/AzuraCast.NET/issues).
+
+The part below is generated from the front matter of the documents with `pwsh scripts/Test-Documentation.ps1 -WriteIndex`.
+Change the title or the summary in the document and never here ([the index](000-handbook/030-documentation.md#the-index)).
+
+<!-- docs-index:start -->
+## Handbook
+
+| Document | Summary |
+|---|---|
+| [Handbook overview](000-handbook/000-overview.md) | Which page of the handbook to read for which task, which document owns which kind of fact, and how the pages are numbered. |
+| [Repository map](000-handbook/005-repository-map.md) | What each folder of the repository holds, what to read for the tasks that only this project has, and which file or document owns each fact of the project. |
+| [Working rules](000-handbook/010-working-rules.md) | Scope, the gate, pushes and merges, follow-ups, owner's rules, framework first, shared code, dependencies, releases, workflows and shell scripts. |
+| [The gate and AzuraCast upstream](000-handbook/015-gate-and-upstream.md) | What gates main and what the local check runs here, how workflows start, where package versions stand, what framework first searches, and how to deal with the AzuraCast project. |
+| [Issues and labels](000-handbook/020-issues-and-labels.md) | The six issue types, the four general area labels, and the GitHub relationships that link related issues. |
+| [Area labels](000-handbook/025-area-labels.md) | The labels for the parts of this product and who applies them, next to the four general area labels. |
+| [Documentation standard](000-handbook/030-documentation.md) | Where each kind of document lives, the document types, the front matter and writing rules, the size limits, the entry points and the documentation pass after every change. |
+| [Guides and the site](000-handbook/035-guides-and-the-site.md) | How the guides and the pages of the DocFX site differ from other documents, with their links, alerts and tabs, and how their C# code is compiled in the tests. |
+| [Commits and pull requests](000-handbook/040-commits-and-prs.md) | How commit subjects and pull request descriptions are written, which prefixes are left to bots, how pull requests merge, and why no text names a coding assistant. |
+| [Writing style and comments](000-handbook/050-writing-style.md) | British English, no em or en dashes, no semicolons in user texts and comments, the capitals of interface text, the spellings an identifier keeps, and when to comment. |
+| [XML documentation of the library](000-handbook/055-xml-documentation.md) | The texts copied from the API document, examples, remarks and links to the guides, and the one form with standard texts in which every client method is documented. |
+| [Code review](000-handbook/060-code-review.md) | The baseline that every pull request is checked against before it merges, the four review guidelines that always apply, the automatic review loop, and how a finding is reported. |
+| [Review of the library](000-handbook/065-review-of-the-library.md) | What a review of this repository checks besides the general baseline - the AzuraCast API, the public API, Native AOT, serialisation and the reference site - and who asks for the automatic review. |
+| [Code layout](000-handbook/070-code-layout.md) | What one file holds and that it does one job, how folders and files are named, where tests and shared helpers live, and how a resource is released. |
+| [Layout of the library](000-handbook/075-library-layout.md) | The prefix of the public types, the area folders of the library and what goes into each, the root namespace, and how the samples are laid out. |
+| [Security](000-handbook/080-security.md) | What never goes into a file, a log or a pull request, how outside input is treated, which permissions a token gets, what telemetry needs, and how a vulnerability is reported. |
+| [The API key and the logs](000-handbook/085-api-key-and-logs.md) | How the library sends the API key, what its log records, spans and exceptions may hold, the one exception for Trace records, and the anonymised fixtures. |
+| [Community files](000-handbook/090-community-files.md) | Which community files a public repository keeps, who reads each, what each holds, and the rules of the readme, the issue forms, the security policy and the credits. |
+| [Community files of the project](000-handbook/095-community-files-of-the-project.md) | What the readmes, the issue forms, the code of conduct, the security policy and the credits of this repository hold, and the exceptions to the general rules. |
+| [C# language features](000-handbook/100-csharp-language.md) | The C# language version, the language features the code uses and where, collection arguments, labelled jumps, closed hierarchies and unions, and the form of records and structs. |
+| [Language features in this repository](000-handbook/105-language-features.md) | Where this repository goes further than the C# language rules or departs from them - polyfills, public extension methods, the unions of the models, record bases and one mutable struct. |
+| [C# coding rules](000-handbook/110-csharp-coding.md) | Types and names, one type per file, braces, patterns, collections, wrapped expressions, constants, points in time, argument validation, asynchronous methods, logging and tests. |
+| [Coding rules and the AZN analysers](000-handbook/115-coding-rules-and-analysers.md) | What the AZN analysers of this repository report and skip for each C# coding rule, where endpoint paths and query keys come from, and how the log events are kept. |
+| [C# rules for JSON, Native AOT and analysers](000-handbook/120-csharp-json-aot-and-analysers.md) | Source-generated JSON, Native AOT and trimming, invariant formatting, the analysers, nullable, suppressions with reason and date, zero warnings, banned symbols and Runtime Async. |
+| [JSON and build rules of this repository](000-handbook/125-json-and-build-rules.md) | The JSON contexts and generated models, the converters, Native AOT checks, the analyser packages and the rules that are off, the banned symbols, generated code and Runtime Async. |
+| [C# rules for published libraries](000-handbook/130-csharp-libraries.md) | Target frameworks, the public API and its compatibility, area folders and namespaces, full XML documentation, and awaits in a library that others install as a package. |
+| [The API of the library](000-handbook/135-library-api.md) | Which .NET versions the library and the samples target, and which changes of the public API are allowed before the first release and within one AzuraCast version after it. |
+| [Move to a new .NET major version](000-handbook/150-dotnet-major-move.md) | How a repository moves to a new .NET major version - readiness, six phases in a fixed order, the release freeze, rules for every phase, the close-out and how to check the result. |
+| [Move the library to a new .NET major version](000-handbook/155-dotnet-major-move-of-the-library.md) | What each phase of a move to a new .NET major version changes in this repository, which release branches stay as they are, and how to check the package afterwards. |
+| [PowerShell rules](000-handbook/170-powershell.md) | The PowerShell version, the form of a script, the analyser and formatter with one settings file, suppressions, Pester tests and the pitfalls of the language. |
+| [Working on Windows](000-handbook/200-windows-tooling.md) | Pitfalls of a Windows workstation and their solutions - line endings, Git Bash paths, the executable bit, signed commits, texts for GitHub, containers and screenshots. |
+
+## Architecture
+
+| Document | Summary |
+|---|---|
+| [Architecture overview](100-architecture/005-overview.md) | The projects of the solution, the package and its namespace, how the code is split into area folders, what is generated and what is hand-written, and how a consumer calls the API end to end. |
+| [Clients and connections](100-architecture/015-clients.md) | How the client facade, the area classes, the connection resolvers, the factory and the dependency injection registration fit together, and how an area method builds and sends one request. |
+| [The request pipeline](100-architecture/025-request-pipeline.md) | How a call travels from an area method through the request builder, sender and named clients to the answer, with timeouts, redirects, transfers and error mapping. |
+| [Uploads](100-architecture/035-uploads.md) | How a file of an upload reaches the server, as one streamed request or in chunks of the Flow protocol, with the retries, the time budget and the errors of each way. |
+| [The live now-playing feed](100-architecture/045-live-feed.md) | How WatchAsync follows the now-playing data of stations over the server-sent event stream of Centrifugo, outside the request descriptions, with its silence limits, deduplication and reconnects. |
+| [Serialisation](100-architecture/055-serialisation.md) | The two JSON contexts and the public options, how a request record writes only what was set, the converters for the quirks of the API, the enums, and the unions that both frameworks read and write. |
+| [The handler chain](100-architecture/065-handler-chain.md) | The handlers that a request passes, how the key handler checks the origin, what the two resilience pipelines do and how the primary handler is set. |
+
+## Development
+
+| Document | Summary |
+|---|---|
+| [Set up the development environment](200-development/005-setup.md) | Install the .NET SDK that global.json selects and the runtime of the samples, choose an editor, and check that the solution restores. |
+| [Open the dev container](200-development/015-dev-container.md) | Open the repository in a container that holds every tool of the setup, on macOS, Linux, Windows or GitHub Codespaces, and run the local check in it. |
+| [Build, pack and test](200-development/025-build-and-test.md) | Restore, build, pack and test the solution from the command line, run every check at once with the local check, measure the coverage of the library, and list what to check before a pull request. |
+| [Run the sample against your own AzuraCast instance](200-development/035-run-the-sample.md) | Store the base address and API key of your instance in user secrets or environment variables, run the console sample, and turn on the Trace log of the library. |
+| [Build the API reference site](200-development/045-api-reference-site.md) | Generate the DocFX site from docs/site/, with the package readme as its home page, the guides and the API reference of the library, and view it in a browser. |
+| [Record test fixtures from a local AzuraCast](200-development/055-record-fixtures.md) | Run AzuraCast in Docker, give the recorder a key of that server, record anonymised responses into the test fixtures and review them before a commit. |
+| [Which run a fixture needs](200-development/065-fixture-runs.md) | What each run of the fixture recording leaves on the local AzuraCast and for how long, what each fixture needs at the time of the call, and which runs a situation needs. |
+| [Fixed IDs of the recorded fixtures](200-development/075-fixture-fixed-ids.md) | Which IDs the recorder writes as fixed values into the fixtures, how an operation gives a captured value its fixed value, and which values the tests use. |
+| [Capture the webhook payloads from a local AzuraCast](200-development/085-record-webhook-payloads.md) | Cause every trigger of a generic webhook on a quiet local AzuraCast, save the raw bodies that it posts and let the recorder anonymise them into the fixtures of the payload tests. |
+| [Seed a local AzuraCast for the recording](200-development/095-seed-the-server.md) | Give the local AzuraCast the data that the committed fixtures show with the seed list and the history script, and reset the server when a run left a state that a recording must not see. |
+| [Make a contributor box on Windows](200-development/105-contributor-box.md) | Create a fresh Ubuntu 26.04 WSL distribution that builds, tests and records fixtures for this repository, with a local AzuraCast and test data, ready for the seed, and remove it again. |
+| [Update the local AzuraCast to a new version](200-development/115-update-the-server.md) | Move the local AzuraCast of the recording to the AzuraCast version of a new OpenAPI snapshot without losing its seed and history, and check the version it runs. |
+| [Capture the live feed of now playing from a local AzuraCast](200-development/125-capture-the-live-feed.md) | Play a track of 180 seconds on the local AzuraCast, read its live feed of now playing for a minute, anonymise the frames into the fixture of the feed tests and put the server back into its seed state. |
+| [Run the model generator and add a patch](200-development/135-model-generator.md) | Regenerate the models, the enums and the JSON context from the OpenAPI snapshot, fix a document defect with a patch, and add a rule to the generator when a whole class of schemas needs one. |
+| [Add a converter to the model generator](200-development/145-add-a-converter.md) | Know the converters for the PHP quirks of AzuraCast and the properties that the generator gives them, and add one with its generator rule when a fixture shows a new quirk. |
+| [Add an endpoint](200-development/155-add-an-endpoint.md) | Cover a new AzuraCast operation with a client method, from the OpenAPI snapshot through the area interface, the fixture and the test to the coverage page. |
+
+## Guides
+
+| Document | Summary |
+|---|---|
+| [Call the API](300-guides/call-the-api.md) | Find a method in the client, make the common calls (stations, now playing, the queue, the reports, broadcasting, administration), build station addresses and fake an area in a test. |
+| [Check the health of an installation](300-guides/check-the-health.md) | Report from an ASP.NET Core health endpoint whether an AzuraCast installation answers, with a timeout of its own, for one of several instances, and know what the check does not prove. |
+| [Connect to an AzuraCast installation](300-guides/connect-to-an-installation.md) | Install the package, register an installation, learn what the start-up checks, ask for the client, connect at run time or without a host, set its timeouts and run a complete program. |
+| [Create and store an API key](300-guides/create-and-store-an-api-key.md) | Create an API key in AzuraCast, keep it in user secrets or the environment, and learn what it may do, where the library sends it, how it is kept out of logs and which exception a wrong key gives. |
+| [Handle errors](300-guides/handle-errors.md) | Catch the exceptions of a call in the right order, read their properties, know what the library retries before one reaches you, and keep the host and the key out of your logs. |
+| [Log the calls](300-guides/log-the-calls.md) | Set the level of the category AzuraCast.Api, read what each level carries, find the events that matter, quieten the resilience records of Polly and know when the sensitive data switch is safe. |
+| [Publish with native AOT and trimming](300-guides/publish-with-native-aot.md) | Publish an application that uses the library with native AOT or trimming, know that the library needs no extra setting, and serialise its models with its options or a JSON context of your own. |
+| [Receive AzuraCast webhooks](300-guides/receive-webhooks.md) | Add a generic webhook to a station, receive its calls in an ASP.NET Core endpoint, read the body with AzuraCastWebhookPayload and protect the endpoint. |
+| [Trace and measure the calls](300-guides/trace-and-measure-the-calls.md) | Collect one span and one duration for every call with OpenTelemetry, read the tags, count the errors with or without your own cancellations, and know what the spans of the HTTP client add. |
+| [Transfer media files](300-guides/transfer-media-files.md) | Upload and download the media files of a station, learn when a file goes to the server in chunks, and report the progress of an upload or a download. |
+| [Troubleshoot the client](300-guides/troubleshoot-the-client.md) | Find the symptom of a failing call, a host that does not start, a silent live feed, a missing log record or a model in your own JSON context, learn its causes and apply the fix. |
+| [Verify the package and read its SBOM](300-guides/verify-the-package.md) | Check that a package was built by the release workflow of this repository from a commit you can read, and list the packages that the library depends on from the SBOM inside it. |
+| [Watch now playing](300-guides/watch-now-playing.md) | Follow what stations play as the server pushes it with WatchAsync, set the reverse proxy so the live feed is not buffered, tune the reconnects and fall back to polling. |
+
+## Reference
+
+| Document | Summary |
+|---|---|
+| [Code map](400-reference/005-code-map.md) | Where to look first for every concern of the library, from the projects, the entry point and the request descriptions to the HTTP core, errors, serialisation and the live feed. |
+| [Code map of the generator, tests and scripts](400-reference/015-code-map-tooling.md) | Where to look first for the generated models, the OpenAPI snapshot and patches, the generator, the tests and the scripts. |
+| [Code map of the areas](400-reference/025-code-map-areas.md) | Which folder, interface, implementation and generated operations file each area of the client has, how it is reached from the client, and where the operation marks are checked. |
+| [Code map of the test helpers](400-reference/035-code-map-test-helpers.md) | The helpers that the tests share, such as the handlers, hosts, fixtures and sample records, with what each one gives. |
+| [Dependencies](400-reference/045-dependencies.md) | Every NuGet package of the repository with its version, the projects that use it and why, and the per-framework versions of the library and of the test projects. |
+| [Dependency review](400-reference/055-dependency-review.md) | This repository's facts for the dependency release review, namely what the review covers, where versions are pinned, what the repository lacks and the known workarounds. |
+| [Endpoint coverage](400-reference/065-endpoint-coverage.md) | Which AzuraCast operation each client method calls, for the public, account and administration scopes, and how the test enforces that every operation is covered. |
+| [Endpoint coverage of the station scope](400-reference/075-endpoint-coverage-stations.md) | Which AzuraCast operation each station client method calls, except for media, playlists and podcasts, grouped by station area; the coverage test is on the first coverage page. |
+| [Options](400-reference/085-options.md) | Every property of the three options classes with its default, range, meaning and the code that reads it, the configuration keys and how an invalid value surfaces. |
+| [Exceptions](400-reference/095-exceptions.md) | The exception tree with properties and triggers, how an error answer is classified, what is never wrapped, and the redaction and caps. |
+| [Log events](400-reference/105-log-events.md) | The log events of the library with IDs, levels, templates and call sites, what each level may carry, the switch for sensitive data and how the Trace records mask URL, headers and bodies. |
+| [Telemetry](400-reference/115-telemetry.md) | The span and the duration measurement that every call gives, with their names, tags, error types and buckets, what is not measured, and how both differ from those of the HTTP client. |
+| [Union measurements](400-reference/125-union-measurements.md) | What a C# union does when it leaves its assembly, measured with SDK 11.0.100 in spikes and checked on the generated models, covering the emitted code, Native AOT, JSON, compatibility and net10.0. |
+| [Recorded error and success answers](400-reference/135-recorded-answers.md) | The kinds of error answers that the fixtures take from the server, the writes whose success answers the recorder keeps, and the success answers that it cannot cause. |
+| [Endpoint coverage of the station content](400-reference/145-endpoint-coverage-station-content.md) | Which AzuraCast operation each client method of the media, playlists and podcasts areas of a station calls; the other station areas are on the station coverage page. |
+| [Generated unions](400-reference/155-generated-unions.md) | Which properties the model generator writes as a C# union, which compositions stay a JsonElement, how a union is named and which compositions the snapshot holds. |
+
+## Operations
+
+| Document | Summary |
+|---|---|
+| [CI and the local check](500-operations/005-ci.md) | What this repository adds to the local check, which are its modules, steps and tools, the AOT check and CodeQL, where the check runs, and the checks that gate main. |
+| [The checks of the texts](500-operations/010-text-checks.md) | The rules, parameters and exit codes of the documentation check, the conventions check and the checks of the pull request text, and the configuration of a project. |
+| [Workflows and Dependabot](500-operations/015-workflows-and-dependabot.md) | Each workflow with its trigger, jobs and permissions, the pinned actions, and the Dependabot schedule and groups. |
+| [The check of the PowerShell scripts](500-operations/020-powershell-check.md) | What Test-PowerShell.ps1 checks and formats, its parameters and exit codes, the pinned modules and the rules that are off. |
+| [Releases and backports](500-operations/025-releases.md) | Try a release with a dry run, cut a release branch for an AzuraCast version, publish the package to nuget.org and GitHub and its site to GitHub Pages, publish the site again and backport a fix. |
+| [The local check](500-operations/030-local-check.md) | The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the tests, the stamp, the push, the commit status, the pinned tools and the folders. |
+| [Review a dependency bump](500-operations/035-review-a-dependency-bump.md) | The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check. |
+| [Local check tooling](500-operations/045-local-check-tooling.md) | Lookup tables for the secret scan, the check of the shell scripts, the Pester tests, the shared helpers and the folders that the local check of this repository uses. |
+| [Run the local check](500-operations/055-run-the-local-check.md) | Switch on the hook, lint the scripts, run the local check with a push on the committed state, open the pull request and follow its two checks. |
+| [Parts of the local check](500-operations/065-local-check-parts.md) | The parts that this repository adds to the local check, and the rules from a changed path to the parts that it needs. |
+| [Prove the AOT check fails](500-operations/075-prove-the-aot-check-fails.md) | Publish the AOT consumer with the property AotCheckUnsafe and see the publish fail with IL2057, which shows that the AOT check catches a call that the compiler cannot trim. |
+| [Run CodeQL locally](500-operations/085-run-codeql-locally.md) | Run the part codeql of the local check, read its SARIF results, understand what it filters and how it analyses the workflows on Windows, and list a false positive. |
+| [Update the OpenAPI snapshot](500-operations/095-update-the-openapi-snapshot.md) | Compare the AzuraCast document with the snapshot in a dry run, open the pull request with the script, then record the fixtures, fix the models and clients it names and run the local check. |
+| [The OpenAPI snapshot](500-operations/105-openapi-snapshot.md) | The files of the OpenAPI snapshot, the tests that read it, and what the script that updates it does with which parameters. |
+
+## Templates
+
+| Document | Summary |
+|---|---|
+| [Architecture](900-templates/architecture.md) | Template for a new architecture page. |
+| [Guide](900-templates/guide.md) | Template for a new guide page. |
+| [Knowledge](900-templates/knowledge.md) | Template for a new knowledge page. |
+| [Reference](900-templates/reference.md) | Template for a new reference page. |
+| [Rules](900-templates/rules.md) | Template for a new rules page. |
+| [Runbook](900-templates/runbook.md) | Template for a new runbook page. |
+
+## Site
+
+| Document | Summary |
+|---|---|
+| [API Reference](site/api/index.md) | The start page of the API reference of the DocFX site, a map of the entry points of the library with their guides, above the reference that DocFX generates for net11.0. |
+| [AzuraCast.NET](site/index.md) | The home page of the DocFX site, which shows the package readme with the installation, a first call, the list of the guides and the frameworks. |
+<!-- docs-index:end -->

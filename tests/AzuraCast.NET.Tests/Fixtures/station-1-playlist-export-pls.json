@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/playlist/36/export/pls",
+  "status": 200,
+  "contentType": "audio/x-scpls",
+  "headers": {},
+  "body": "[playlist]\nFile1=rw88-a.mp3\nTitle1=rw88 - rw88 tone bulk\nLength1=2.0377460795863\n\nNumberOfEntries=1\nVersion=2"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/log/azuracast_sync_log",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"contents\":\"[2026-12-23T12:24:00.482746+00:00] AzuraCast.NOTICE: Skipping storage location Local: /var/azuracast/stations/extra-storage/media: no media found. [] {\\\"task\\\":\\\"CleanupStorageTask\\\"}\\n[2026-12-23T12:24:00.485240+00:00] AzuraCast.NOTICE: Skipping storage location Local: /var/azuracast/stations/station_2/media: no media found. [] {\\\"task\\\":\\\"CleanupStorageTask\\\"}\\n[2026-12-23T12:24:00.486316+00:00] AzuraCast.NOTICE: Skipping storage location Local: /var/azuracast/stations/station_3/media: no media found. [] {\\\"task\\\":\\\"CleanupStorageTask\\\"}\\n[2026-12-23T12:24:00.487052+00:00] AzuraCast.NOTICE: Skipping storage location Local: /var/azuracast/stations/station_4/media: no media found. [] {\\\"task\\\":\\\"CleanupStorageTask\\\"}\\n[2026-12-23T12:24:00.487538+00:00] AzuraCast.NOTICE: Skipping storage location Local: /var/azuracast/stations/station_5/media: no media found. [] {\\\"task\\\":\\\"CleanupStorageTask\\\"}\\n[2026-12-23T12:24:00.488118+00:00] AzuraCast.NOTICE: Skipping storage location Local: /var/azuracast/stations/station_6/media: no media found. [] {\\\"task\\\":\\\"CleanupStorageTask\\\"}\",\"eof\":false,\"position\":1074}"
+}

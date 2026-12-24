@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/services",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"name\":\"cron\",\"description\":\"Runs routine synchronized tasks\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/cron\"}},{\"name\":\"mariadb\",\"description\":\"Database\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/mariadb\"}},{\"name\":\"nginx\",\"description\":\"Web server\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/nginx\"}},{\"name\":\"php-fpm\",\"description\":\"PHP FastCGI Process Manager\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/php-fpm\"}},{\"name\":\"php-nowplaying\",\"description\":\"Now Playing manager service\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/php-nowplaying\"}},{\"name\":\"php-worker-fast\",\"description\":\"PHP queue processing worker (fast tasks)\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/php-worker-fast\"}},{\"name\":\"php-worker-slow\",\"description\":\"PHP queue processing worker (slow tasks)\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/php-worker-slow\"}},{\"name\":\"redis\",\"description\":\"Cache\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/redis\"}},{\"name\":\"sftpgo\",\"description\":\"SFTP service\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/sftpgo\"}},{\"name\":\"centrifugo\",\"description\":\"Live Now Playing updates\",\"running\":true,\"links\":{\"restart\":\"/api/admin/services/restart/centrifugo\"}}]"
+}

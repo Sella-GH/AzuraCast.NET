@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/remotes",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"station_id\":1,\"relay_id\":null,\"display_name\":\"rw88-relay edited\",\"is_visible_on_public_pages\":true,\"type\":\"icecast\",\"is_editable\":true,\"enable_autodj\":false,\"autodj_format\":null,\"autodj_bitrate\":null,\"custom_listen_url\":null,\"url\":\"https://example.com:9\",\"mount\":\"/rw88\",\"admin_password\":null,\"source_port\":null,\"source_mount\":null,\"source_username\":null,\"source_password\":null,\"is_public\":false,\"listeners_unique\":0,\"listeners_total\":0,\"id\":3,\"links\":{\"self\":\"https://azuracast.example/api/station/1/remote/3\"}}]"
+}

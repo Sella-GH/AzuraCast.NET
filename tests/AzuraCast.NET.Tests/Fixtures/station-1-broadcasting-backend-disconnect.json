@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/backend/disconnect",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Streamer disconnected.\",\"formatted_message\":\"Streamer disconnected.\"}"
+}

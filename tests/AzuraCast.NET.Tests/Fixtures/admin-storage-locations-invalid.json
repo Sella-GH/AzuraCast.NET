@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/admin/storage_locations",
+  "status": 500,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":500,\"type\":\"NotNormalizableValueException\",\"message\":\"The data must be one of the following values: \\\"backup\\\", \\\"station_media\\\", \\\"station_recordings\\\", \\\"station_podcasts\\\"\",\"formatted_message\":\"The data must be one of the following values: \\\"backup\\\", \\\"station_media\\\", \\\"station_recordings\\\", \\\"station_podcasts\\\"\",\"extra_data\":{\"class\":\"NotNormalizableValueException\",\"file\":\"/var/azuracast/www/vendor/symfony/serializer/Normalizer/BackedEnumNormalizer.php\",\"line\":91},\"success\":false}"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/sftp-user/99999",
+  "status": 404,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":404,\"type\":\"Error\",\"message\":\"Record not found\",\"formatted_message\":\"Record not found\",\"extra_data\":[],\"success\":false}"
+}

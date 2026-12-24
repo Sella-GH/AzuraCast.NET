@@ -1,0 +1,6 @@
+[
+  {"name": "livefeed-playlists", "method": "GET", "path": "/api/station/1/playlists", "capture": {"longPlaylist": "[name=rw88-long].id"}, "setup": true},
+  {"name": "livefeed-playlist-delete", "method": "DELETE", "path": "/api/station/1/playlist/{longPlaylist}", "setup": true},
+  {"name": "livefeed-batch-delete", "method": "PUT", "path": "/api/station/1/files/batch", "bodyFile": "bodies/livefeed-batch-delete.json", "setup": true},
+  {"name": "livefeed-skip", "method": "POST", "path": "/api/station/1/backend/skip", "delaySeconds": 10, "setup": true}
+]

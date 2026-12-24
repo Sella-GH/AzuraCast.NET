@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/streamers",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"station_id\":1,\"streamer_username\":\"rw88_dj_created\",\"streamer_password\":\"\",\"display_name\":\"rw88 DJ created\",\"comments\":\"A streamer that the recording creates.\",\"is_active\":true,\"enforce_schedule\":false,\"reactivate_at\":null,\"art_updated_at\":0,\"schedule_items\":[],\"broadcasts\":[],\"id\":10,\"links\":{\"self\":\"https://azuracast.example/api/station/1/streamer/10\",\"broadcasts\":\"https://azuracast.example/api/station/1/streamer/10/broadcasts\",\"broadcasts_batch\":\"https://azuracast.example/api/station/1/streamer/10/broadcasts/batch\",\"art\":\"https://azuracast.example/api/station/1/streamer/10/art\"},\"has_custom_art\":false,\"art\":\"https://azuracast.example/api/station/1/streamer/10/art\"}"
+}

@@ -1,0 +1,1 @@
+{"name":"rw88-webhook","type":"generic","is_enabled":false,"triggers":["song_changed"],"config":{"webhook_url":"https://example.com/hook","timeout":5}}

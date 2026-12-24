@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/playlists",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"station_id\":1,\"name\":\"rw88-created\",\"description\":null,\"type\":\"default\",\"source\":\"songs\",\"order\":\"shuffle\",\"remote_url\":null,\"remote_type\":\"stream\",\"remote_buffer\":0,\"is_enabled\":true,\"is_jingle\":false,\"play_per_songs\":0,\"play_per_minutes\":0,\"play_per_hour_minute\":0,\"weight\":3,\"include_in_requests\":true,\"include_in_on_demand\":false,\"backend_options\":[\"\"],\"avoid_duplicates\":true,\"preserve_queue_on_restart\":false,\"played_at\":null,\"queue_reset_at\":null,\"schedule_items\":[],\"podcasts\":[],\"playlists\":[],\"id\":14,\"short_name\":\"rw88-created\",\"num_songs\":0,\"total_length\":0,\"playlist_groups\":[],\"links\":{\"self\":\"https://azuracast.example/api/station/1/playlist/14\",\"toggle\":\"https://azuracast.example/api/station/1/playlist/14/toggle\",\"clone\":\"https://azuracast.example/api/station/1/playlist/14/clone\",\"export_config\":\"https://azuracast.example/api/station/1/playlist/14/export-config\",\"reshuffle\":\"https://azuracast.example/api/station/1/playlist/14/reshuffle\",\"queue\":\"https://azuracast.example/api/station/1/playlist/14/queue\",\"import\":\"https://azuracast.example/api/station/1/playlist/14/import\",\"applyto\":\"https://azuracast.example/api/station/1/playlist/14/apply-to\",\"empty\":\"https://azuracast.example/api/station/1/playlist/14/empty\",\"export\":{\"pls\":\"https://azuracast.example/api/station/1/playlist/14/export/pls\",\"m3u\":\"https://azuracast.example/api/station/1/playlist/14/export/m3u\"}}}"
+}

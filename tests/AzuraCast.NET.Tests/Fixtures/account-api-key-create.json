@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/frontend/account/api-keys",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"comment\":\"rw88 recorded key\",\"id\":\"a6eb59be7bca79a6\",\"links\":{\"self\":\"https://azuracast.example/api/frontend/account/api-key/a6eb59be7bca79a6\"},\"key\":\"<api key>\"}"
+}

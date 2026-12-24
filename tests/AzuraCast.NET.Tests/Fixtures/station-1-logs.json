@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/logs",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"key\":\"liquidsoap_log\",\"name\":\"Liquidsoap Log\",\"path\":\"/var/azuracast/stations/station_1/config/liquidsoap.log\",\"tail\":true,\"links\":{\"self\":\"/api/station/1/log/liquidsoap_log\"}},{\"key\":\"liquidsoap_liq\",\"name\":\"Liquidsoap Configuration\",\"path\":\"/var/azuracast/stations/station_1/config/liquidsoap.liq\",\"tail\":false,\"links\":{\"self\":\"/api/station/1/log/liquidsoap_liq\"}},{\"key\":\"icecast_access_log\",\"name\":\"Icecast Access Log\",\"path\":\"/var/azuracast/stations/station_1/config/icecast_access.log\",\"tail\":true,\"links\":{\"self\":\"/api/station/1/log/icecast_access_log\"}},{\"key\":\"icecast_error_log\",\"name\":\"Icecast Error Log\",\"path\":\"/var/azuracast/stations/station_1/config/icecast.log\",\"tail\":true,\"links\":{\"self\":\"/api/station/1/log/icecast_error_log\"}},{\"key\":\"icecast_xml\",\"name\":\"Icecast Configuration\",\"path\":\"/var/azuracast/stations/station_1/config/icecast.xml\",\"tail\":false,\"links\":{\"self\":\"/api/station/1/log/icecast_xml\"}},{\"key\":\"station_nginx\",\"name\":\"Station Nginx Configuration\",\"path\":\"/var/azuracast/stations/station_1/config/nginx.conf\",\"tail\":false,\"links\":{\"self\":\"/api/station/1/log/station_nginx\"}}]"
+}

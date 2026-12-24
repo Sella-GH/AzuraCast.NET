@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/files",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"id\":22,\"unique_id\":\"60f6e8393e2e9a1ea086f371\",\"song_id\":\"8846f469c0ca81d9da0116dca7aae8ce\",\"art\":\"https://azuracast.example/api/station/1/art/60f6e8393e2e9a1ea086f371\",\"path\":\"rw88-json.mp3\",\"size\":8518,\"mtime\":1798029707,\"uploaded_at\":1798029707,\"art_updated_at\":0,\"length\":2,\"length_text\":\"0:02\",\"custom_fields\":{},\"extra_metadata\":{\"amplify\":null,\"cross_start_next\":null,\"cue_in\":null,\"cue_out\":null,\"fade_in\":null,\"fade_out\":null},\"playlists\":[],\"text\":\"rw88 - rw88 tone\",\"artist\":\"rw88\",\"title\":\"rw88 tone\",\"album\":null,\"genre\":null,\"isrc\":null,\"lyrics\":null,\"links\":{\"self\":\"https://azuracast.example/api/station/1/file/22\",\"play\":\"https://azuracast.example/api/station/1/file/22/play\",\"art\":\"https://azuracast.example/api/station/1/art/22\",\"waveform\":\"https://azuracast.example/api/station/1/waveform/60f6e8393e2e9a1ea086f371-0.json\",\"waveform_cache\":\"https://azuracast.example/api/station/1/waveform/60f6e8393e2e9a1ea086f371\"}}"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/admin/storage_locations",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"type\":\"station_media\",\"adapter\":\"local\",\"path\":\"/var/azuracast/stations/rw88-storage/media\",\"s3CredentialKey\":null,\"s3CredentialSecret\":null,\"s3Region\":null,\"s3Version\":\"latest\",\"s3Bucket\":null,\"s3Endpoint\":null,\"s3UsePathStyle\":false,\"dropboxAppKey\":null,\"dropboxAppSecret\":null,\"dropboxAuthToken\":null,\"dropboxRefreshToken\":null,\"sftpHost\":null,\"sftpUsername\":null,\"sftpPassword\":null,\"sftpPort\":null,\"sftpPrivateKey\":null,\"sftpPrivateKeyPassPhrase\":null,\"storageQuotaBytes\":null,\"storageQuota\":null,\"storageUsedBytes\":\"0\",\"storageUsed\":\"0.0 B\",\"storageAvailableBytes\":\"1081101176832\",\"storageAvailable\":\"0.9 TB\",\"id\":17,\"links\":{\"self\":\"https://azuracast.example/api/admin/storage_location/17\"},\"storageUsedPercent\":0,\"isFull\":false,\"uri\":\"/var/azuracast/stations/rw88-storage/media\",\"stations\":[]}"
+}

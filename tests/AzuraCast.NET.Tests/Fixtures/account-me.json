@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/frontend/account/me",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"email\":\"admin@example.com\",\"name\":\"User 4\",\"locale\":null,\"show_24_hour_time\":null,\"id\":2,\"roles\":[{\"id\":1,\"name\":\"Super Administrator\"}],\"avatar\":{\"url_32\":\"https://avatar.example/avatar/00000000000000000000000000000000?size=32\",\"url_64\":\"https://avatar.example/avatar/00000000000000000000000000000000?size=64\",\"url_128\":\"https://avatar.example/avatar/00000000000000000000000000000000?size=128\",\"service_name\":\"Libravatar\",\"service_url\":\"https://avatar.example\"}}"
+}

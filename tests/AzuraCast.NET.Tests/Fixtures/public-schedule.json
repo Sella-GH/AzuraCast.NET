@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/schedule",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"id\":1,\"type\":\"playlist\",\"name\":\"Morning show\",\"title\":\"Morning show\",\"description\":\"Playlist: Morning show\",\"start_timestamp\":1798102800,\"start\":\"2026-12-24T09:00:00+00:00\",\"end_timestamp\":1798106400,\"end\":\"2026-12-24T10:00:00+00:00\",\"is_now\":false},{\"id\":2,\"type\":\"streamer\",\"name\":\"Scheduled DJ\",\"title\":\"Scheduled DJ\",\"description\":\"Streamer: Scheduled DJ\",\"start_timestamp\":1798102800,\"start\":\"2026-12-24T09:00:00+00:00\",\"end_timestamp\":1798106400,\"end\":\"2026-12-24T10:00:00+00:00\",\"is_now\":false}]"
+}

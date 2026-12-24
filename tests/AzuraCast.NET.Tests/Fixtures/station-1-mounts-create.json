@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/mounts",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"name\":\"/rw88-mount2\",\"display_name\":\"rw88-mount2\",\"is_visible_on_public_pages\":true,\"is_default\":false,\"is_public\":false,\"fallback_mount\":null,\"relay_url\":null,\"authhash\":null,\"max_listener_duration\":0,\"enable_autodj\":true,\"autodj_format\":\"mp3\",\"autodj_bitrate\":96,\"custom_listen_url\":null,\"intro_path\":null,\"frontend_config\":null,\"listeners_unique\":0,\"listeners_total\":0,\"id\":5,\"links\":{\"self\":\"https://azuracast.example/api/station/1/mount/5\",\"intro\":\"https://azuracast.example/api/station/1/mount/5/intro\",\"listen\":\"https://azuracast.example/listen/station_1/rw88-mount2\"}}"
+}

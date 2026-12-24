@@ -1,0 +1,9 @@
+{
+  "$comment": "The configuration of the text checks in this repository. docs/500-operations/010-text-checks.md#the-configuration describes the keys.",
+  "conventions": {
+    "$diagnostics": "The messages of the AZN rules are texts that a contributor reads",
+    "diagnostics": [
+      "src/AzuraCast.NET.Analyzers/**"
+    ]
+  }
+}

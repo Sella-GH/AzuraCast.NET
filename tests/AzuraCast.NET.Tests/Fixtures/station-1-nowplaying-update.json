@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/nowplaying/update",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Metadata updated successfully: Done\",\"formatted_message\":\"Metadata updated successfully: Done\"}"
+}

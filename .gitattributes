@@ -1,0 +1,46 @@
+# Shared settings: start
+# Git normalises the line endings of every text file
+* text=auto
+
+# Shells run these files, and a carriage return breaks them
+*.sh text eol=lf
+.githooks/* text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf
+
+# The command prompt of Windows needs CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
+*.woff2 binary
+
+# CRLF on every checkout, because RCS0044 asks for it and a build on Linux reads the same files
+*.cs text eol=crlf
+*.snk binary
+# Shared settings: end
+
+*.json text eol=crlf
+*.txt text eol=crlf
+*.md text eol=crlf
+*.yml text eol=crlf
+openapi/openapi.yml text eol=lf
+*.sln text eol=crlf
+*.slnx text eol=crlf
+*.csproj text eol=crlf
+*.props text eol=crlf
+*.targets text eol=crlf
+*.xml text eol=crlf
+*.config text eol=crlf
+*.editorconfig text eol=crlf
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+*.psd1 text eol=crlf
+LICENSE text eol=crlf
+.* text eol=crlf
+
+# Files that the recorder uploads as they are
+tests/AzuraCast.NET.Recorder/bodies/uploads/** binary

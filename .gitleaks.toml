@@ -1,0 +1,3 @@
+# The gitleaks configuration of the local check (scripts/Invoke-LocalCheck.ps1): the default rules, no further ones.
+[extend]
+useDefault = true

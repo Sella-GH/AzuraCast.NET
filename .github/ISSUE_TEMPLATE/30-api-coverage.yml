@@ -1,0 +1,71 @@
+name: API coverage
+description: An operation, field, value or parameter of the AzuraCast API that the library lacks.
+type: Feature
+assignees:
+  - Sella-GH
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping the library keep up with the AzuraCast API.
+        The library aims to cover every operation of the AzuraCast API version it is built for, and the [endpoint coverage](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/400-reference/065-endpoint-coverage.md) lists which client method calls which operation.
+        Use this form when something of the API has no counterpart in the library.
+        A call that exists but fails or answers with wrong data is a [bug report](https://github.com/Sella-GH/AzuraCast.NET/issues/new?template=10-bug-report.yml), and anything else has its form in the [chooser](https://github.com/Sella-GH/AzuraCast.NET/issues/new/choose).
+
+        **An issue is public.**
+        Leave out every API key, host name, station name and personal data, also in a response you paste.
+        Report a vulnerability privately, as the [security policy](https://github.com/Sella-GH/AzuraCast.NET/blob/main/SECURITY.md) describes.
+
+  - type: dropdown
+    id: missing
+    attributes:
+      label: What is missing
+      options:
+        - A whole operation
+        - A field of a request or a response
+        - A value of an enumeration
+        - A path or query parameter
+    validations:
+      required: true
+
+  - type: input
+    id: operation
+    attributes:
+      label: Operation
+      description: The HTTP method and the path below `api/`, and the `operationId` if the OpenAPI document has one.
+      placeholder: GET /station/{station_id}/podcasts (getPodcasts)
+    validations:
+      required: true
+
+  - type: input
+    id: azuracast-version
+    attributes:
+      label: AzuraCast version
+      description: The AzuraCast version that has it.
+      placeholder: 0.24.3
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: Where it is described
+      description: |
+        The OpenAPI document, a file and line of the [AzuraCast source](https://github.com/AzuraCast/AzuraCast), or a response of your server with the keys, hosts and names replaced.
+      render: text
+
+  - type: textarea
+    id: use
+    attributes:
+      label: What you want to do with it
+      description: The task in your app that needs it, so the client method gets the right shape.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I checked the [endpoint coverage](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/400-reference/065-endpoint-coverage.md) and the [open and closed issues](https://github.com/Sella-GH/AzuraCast.NET/issues?q=is%3Aissue).
+          required: false
+        - label: I removed every API key, host name and personal data from this issue.
+          required: true

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/reports/overview/by-listening-time",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"all\":[{\"label\":\"Less than Thirty Seconds\",\"value\":2},{\"label\":\"Thirty Seconds to One Minute\",\"value\":0},{\"label\":\"One Minute to Five Minutes\",\"value\":2},{\"label\":\"Five Minutes to Ten Minutes\",\"value\":3},{\"label\":\"Ten Minutes to Thirty Minutes\",\"value\":0},{\"label\":\"Thirty Minutes to One Hour\",\"value\":1},{\"label\":\"One Hour to Two Hours\",\"value\":0},{\"label\":\"More than Two Hours\",\"value\":4}],\"chart\":{\"labels\":[\"More than Two Hours\",\"Five Minutes to Ten Minutes\",\"Less than Thirty Seconds\",\"One Minute to Five Minutes\",\"Thirty Minutes to One Hour\"],\"datasets\":[{\"label\":\"Listeners\",\"data\":[4,3,2,2,1]}],\"alt\":[{\"label\":\"Listeners\",\"values\":[{\"label\":\"More than Two Hours\",\"type\":\"string\",\"value\":\"4 Listeners\"},{\"label\":\"Five Minutes to Ten Minutes\",\"type\":\"string\",\"value\":\"3 Listeners\"},{\"label\":\"Less than Thirty Seconds\",\"type\":\"string\",\"value\":\"2 Listeners\"},{\"label\":\"One Minute to Five Minutes\",\"type\":\"string\",\"value\":\"2 Listeners\"},{\"label\":\"Thirty Minutes to One Hour\",\"type\":\"string\",\"value\":\"1 Listeners\"}]}]}}"
+}

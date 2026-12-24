@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "binkylabs.openapi.overlays.tool": {
+      "version": "3.0.1",
+      "commands": [
+        "clio"
+      ],
+      "rollForward": false
+    },
+    "cyclonedx": {
+      "version": "6.3.2",
+      "commands": [
+        "dotnet-CycloneDX"
+      ],
+      "rollForward": true
+    },
+    "docfx": {
+      "version": "2.82.0",
+      "commands": [
+        "docfx"
+      ],
+      "rollForward": false
+    }
+  }
+}

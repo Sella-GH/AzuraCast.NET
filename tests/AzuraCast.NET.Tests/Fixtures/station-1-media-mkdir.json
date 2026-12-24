@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/files/mkdir",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Record created successfully.\",\"formatted_message\":\"Record created successfully.\"}"
+}

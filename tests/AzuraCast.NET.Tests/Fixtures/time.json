@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/time",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"timestamp\":1798029647,\"utc_datetime\":\"2026-12-23 12:40:47\",\"utc_date\":\"December 23, 2026\",\"utc_time\":\"12:40pm\",\"utc_json\":\"2026-12-23T12:40:47.653387Z\"}"
+}

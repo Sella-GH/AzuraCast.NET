@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/hls_streams",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"station_id\":1,\"name\":\"rw88_hls\",\"format\":\"aac\",\"bitrate\":64,\"listeners\":0,\"id\":7,\"links\":{\"self\":\"https://azuracast.example/api/station/1/hls_stream/7\"}}"
+}

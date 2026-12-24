@@ -1,0 +1,125 @@
+name: Bug report
+description: A call fails, answers with wrong data, or the library crashes.
+type: Bug
+assignees:
+  - Sella-GH
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time to report a bug in AzuraCast.NET.
+        This form is for a call that fails or answers with wrong data, and for a crash of the library.
+        For a new ability, a missing AzuraCast operation or a documentation problem, pick another form in the [chooser](https://github.com/Sella-GH/AzuraCast.NET/issues/new/choose).
+        For a question about using the library, ask on the [Discord server](https://discord.gg/8j6kRAJ5AY), the support channel of the project.
+
+        **An issue is public.**
+        Leave out every API key, host name and personal data, and write `<azuracast host>` and `<api key>` instead.
+        Report a vulnerability privately, as the [security policy](https://github.com/Sella-GH/AzuraCast.NET/blob/main/SECURITY.md) describes.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What the library did, and which call or part of it was involved.
+      placeholder: Calling client.Station("main").Podcasts.ListAsync() throws an AzuraCastResponseFormatException.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What the library should have done instead.
+      placeholder: The call returns the podcasts of the station.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Code that shows it
+      description: The smallest code that shows the problem, with the registration or the connection it uses.
+      render: csharp
+      placeholder: |
+        IAzuraCastClient client = factory.Create(new AzuraCastConnection(new Uri("https://<azuracast host>/"), apiKey));
+        var podcasts = await client.Station("main").Podcasts.ListAsync(cancellationToken: cancellationToken);
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Exception and log output
+      description: |
+        The exception with its type, message and stack trace.
+        For an `AzuraCastApiException` add `StatusCode` and `ErrorType`.
+        Log records of the category `AzuraCast.Api` at `Debug` or above help as well.
+        Never paste records written while `LogSensitiveData` is on, because they hold the key and the host.
+      render: text
+
+  - type: input
+    id: library-version
+    attributes:
+      label: AzuraCast.NET version
+      description: The package version, which is the AzuraCast version it covers with an optional fourth number for a fix of the library alone. If you built from source, the commit.
+      placeholder: 0.24.3, 0.24.3.1 or 13fc399
+    validations:
+      required: true
+
+  - type: input
+    id: azuracast-version
+    attributes:
+      label: AzuraCast version
+      description: The version of the AzuraCast server the library talks to.
+      placeholder: 0.24.3
+    validations:
+      required: true
+
+  - type: dropdown
+    id: dotnet-version
+    attributes:
+      label: .NET version
+      description: The target framework of your app. Use the newest patch of your .NET version.
+      options:
+        - .NET 11
+        - .NET 10
+    validations:
+      required: true
+
+  - type: dropdown
+    id: publish-mode
+    attributes:
+      label: How the app runs
+      description: The library is built for Native AOT and trimming, so a problem that shows only there matters.
+      options:
+        - Not trimmed (dotnet run or a normal publish)
+        - Trimmed
+        - Native AOT
+    validations:
+      required: true
+
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Other
+
+  - type: textarea
+    id: more-info
+    attributes:
+      label: Anything else
+      description: A workaround you found, whether it worked in an earlier version, or a link to a related issue.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [open and closed issues](https://github.com/Sella-GH/AzuraCast.NET/issues?q=is%3Aissue) and found none for this bug.
+          required: false
+        - label: I removed every API key, host name and personal data from this issue.
+          required: true

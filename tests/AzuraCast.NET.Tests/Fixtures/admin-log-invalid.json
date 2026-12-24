@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/log/missing_log",
+  "status": 500,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":500,\"type\":\"Exception\",\"message\":\"Invalid log file specified.\",\"formatted_message\":\"Invalid log file specified.\",\"extra_data\":{\"class\":\"Exception\",\"file\":\"/var/azuracast/www/backend/src/Controller/Api/Admin/LogsAction.php\",\"line\":146},\"success\":false}"
+}

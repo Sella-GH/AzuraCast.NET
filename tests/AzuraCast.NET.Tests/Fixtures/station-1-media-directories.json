@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/files/directories",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"rows\":[{\"name\":\"archive\",\"path\":\"archive\"},{\"name\":\"jingles\",\"path\":\"jingles\"}]}"
+}

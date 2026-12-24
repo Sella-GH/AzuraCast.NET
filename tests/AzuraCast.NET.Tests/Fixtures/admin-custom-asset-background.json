@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/custom_assets/background",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"hasRecord\":false,\"url\":\"/static/vite_dist/assets/hexbg-iaupnZ0c.webp\"}"
+}

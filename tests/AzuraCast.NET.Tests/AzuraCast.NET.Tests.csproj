@@ -1,0 +1,61 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>AzuraCast.NET.Tests</RootNamespace>
+    <IsPackable>False</IsPackable>
+    <IsTestProject>True</IsTestProject>
+  </PropertyGroup>
+
+  <!-- The tests run in the test host, not in a published application. -->
+  <PropertyGroup>
+    <IsAotCompatible>False</IsAotCompatible>
+    <IsTrimmable>False</IsTrimmable>
+    <IsPublishable>False</IsPublishable>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <!-- The log tests read the records of the library, which brings Microsoft.Extensions.Logging in the version of each target framework. The registration tests build a configuration in memory. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <MicrosoftExtensionsConfiguration>10.0.16</MicrosoftExtensionsConfiguration>
+    <MicrosoftExtensionsDiagnosticsTesting>10.11.1</MicrosoftExtensionsDiagnosticsTesting>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <MicrosoftExtensionsConfiguration>11.0.1</MicrosoftExtensionsConfiguration>
+    <MicrosoftExtensionsDiagnosticsTesting>11.1.0</MicrosoftExtensionsDiagnosticsTesting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BinkyLabs.OpenApi.Overlays" />
+    <PackageReference Include="Microsoft.Extensions.Configuration" VersionOverride="$(MicrosoftExtensionsConfiguration)" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.Testing" VersionOverride="$(MicrosoftExtensionsDiagnosticsTesting)" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.OpenApi" />
+    <PackageReference Include="Microsoft.OpenApi.YamlReader" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
+    <ProjectReference Include="..\AzuraCast.NET.Testing\AzuraCast.NET.Testing.csproj" />
+  </ItemGroup>
+
+  <!-- The recorded responses are read from the output folder, so the tests need no network and no repository path. -->
+  <ItemGroup>
+    <Content Include="Fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The source of the library is read from the output folder, so the tests need no repository path. -->
+  <ItemGroup>
+    <Content Include="..\..\src\AzuraCast.NET\**\*.cs" Exclude="..\..\src\AzuraCast.NET\obj\**;..\..\src\AzuraCast.NET\bin\**" Link="LibrarySource\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The snapshot and its patches are read from the output folder, so the tests need no network and no repository path. -->
+  <ItemGroup>
+    <Content Include="..\..\openapi\openapi.yml;..\..\openapi\patches.yml;..\..\openapi\uncovered-operations.txt" Link="OpenApi\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/acme-log/missing.log",
+  "status": 404,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":404,\"type\":\"NotFoundException\",\"message\":\"File not found.\",\"formatted_message\":\"File not found.\",\"extra_data\":{\"class\":\"NotFoundException\",\"file\":\"/var/azuracast/www/backend/src/Exception/NotFoundException.php\",\"line\":29},\"success\":false}"
+}

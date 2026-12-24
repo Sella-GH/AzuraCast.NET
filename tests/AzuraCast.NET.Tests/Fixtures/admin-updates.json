@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/updates",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"current_release\":\"0.24.3\",\"latest_release\":\"0.24.3\",\"needs_rolling_update\":false,\"needs_release_update\":false,\"rolling_updates_available\":0,\"can_switch_to_stable\":false}"
+}

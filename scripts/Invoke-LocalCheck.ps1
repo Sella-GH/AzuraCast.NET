@@ -1,0 +1,161 @@
+#!/usr/bin/env pwsh
+#Requires -Version 7.4
+<#
+.SYNOPSIS
+Runs the checks of the repository in named parts: the general ones, and those that scripts/LocalCheckProject.psm1 adds for this project.
+
+.DESCRIPTION
+Without -Part a run takes the parts that the change against origin/<Base> needs, and of the tests of the scripts only the folders that the change reaches.
+In a repository without a remote the change is that against the local branch <Base>, and on that branch itself every part runs that does not wait for its name.
+The secret scan, the checks of the documents and of the conventions and the look for files that the run left behind belong to no part and always run.
+Every step runs, also after a failure, and the table at the end shows each one as PASS, FAIL or SKIP.
+A passed run on a clean working tree writes a stamp for the commit, and -Push then pushes the branch.
+Exit code 0 when no step failed, and 1 when one did or when -Push or -PostStatus could not do its work.
+It checks the repository that it lies in, and refuses to start from a folder of another one.
+docs/500-operations/030-local-check.md describes the parts, the steps, the stamp and the project module.
+
+.PARAMETER Part
+Runs these parts, as a list without spaces such as -Part docs,shell, because pwsh -File passes the list as one string.
+The name auto stands for the parts that the change needs, and all for every part that does not wait for its name.
+A part brings the parts that it needs.
+
+.PARAMETER Base
+The branch that the pull request targets, main by default.
+For a layer of stacked pull requests it is the branch below, so that the change is judged without the code of the lower layers.
+
+.PARAMETER Strict
+A skipped step fails the run.
+
+.PARAMETER Push
+After a passed run that wrote a stamp, pushes the checked commit to the current branch on origin and sets its upstream.
+The branch that -Base names and the default branch of origin are refused before the first step, and so is a branch on origin with commits that this branch never held.
+The push replaces the branch on origin only while it is at the commit that origin/<branch> named in this clone when the run started, so a rebased branch is pushed and a branch that someone else pushed to is not.
+A repository without a remote is refused.
+
+.PARAMETER PostStatus
+Runs no step.
+Checks the text of the open pull request of the branch and posts the commit status local-check on its head, from the stamp of the run on that commit.
+A repository without a remote is refused.
+
+.EXAMPLE
+pwsh scripts/Invoke-LocalCheck.ps1 -Push
+
+.EXAMPLE
+pwsh scripts/Invoke-LocalCheck.ps1 -Part all -Strict
+
+.EXAMPLE
+pwsh scripts/Invoke-LocalCheck.ps1 -PostStatus
+#>
+# pwsh -File splits -Part docs, shell into 'docs,' and 'shell', and no parameter may take the second by its position
+[CmdletBinding(DefaultParameterSetName = 'Run', PositionalBinding = $false)]
+param(
+    [Parameter(ParameterSetName = 'Run')]
+    [string[]]$Part = @('auto'),
+
+    [Parameter(ParameterSetName = 'Run')]
+    [ValidatePattern('^[A-Za-z0-9._/-]+$')]
+    [string]$Base = 'main',
+
+    [Parameter(ParameterSetName = 'Run')]
+    [switch]$Strict,
+
+    [Parameter(ParameterSetName = 'Run')]
+    [switch]$Push,
+
+    [Parameter(Mandatory, ParameterSetName = 'Status')]
+    [switch]$PostStatus
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$root = Split-Path -Parent $PSScriptRoot
+
+# A second run in one session must read the scripts again, and -Force reloads only the module that it names and not those that this one imports
+Get-Module -All | Where-Object { $_.Path -and (Split-Path -Parent $_.Path) -eq $PSScriptRoot } | Remove-Module -Force
+
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckDefinition.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckLocation.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckParts.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckPush.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckRun.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckStamp.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckStatus.psm1')
+
+$other = Get-LocalCheckOtherRepository -Root $root
+if ($other)
+{
+    Write-Host "Nothing was checked: this script checks the repository $root, but the current folder belongs to $other. Run the script of the repository that you want to check from its own folder." -ForegroundColor Red
+    exit 1
+}
+
+$definition = Get-LocalCheckDefinition -Root $root
+if ($PostStatus)
+{
+    exit (Invoke-LocalCheckPostStatus -Definition $definition -Root $root)
+}
+
+$before = Get-LocalCheckState -Path $root
+if ($Push)
+{
+    $lease = Get-LocalCheckPushLease -Root $root
+    $problem = Get-LocalCheckPushProblem -Root $root -Lease $lease -Base $Base
+    if ($problem)
+    {
+        exit (Write-LocalCheckRefusal "Not pushed: $problem")
+    }
+}
+$request = Resolve-LocalCheckRequest -Definition $definition -Path $root -Head $before.Head -Base $Base -Name $Part
+Write-Host "Parts: $($request.Part.Count -gt 0 ? $request.Part -join ', ' : 'none') ($($request.Source))"
+if ($request.Pester.Count -gt 0 -and 'tests/scripts' -notin $request.Pester)
+{
+    Write-Host "Pester folders: $($request.Pester -join ', ')"
+}
+
+$context = New-LocalCheckContext -Definition $definition -Root $root -Base $Base -Part $request.Part -PesterFolder $request.Pester
+Remove-LocalCheckStamp -Root $root -Commit $before.Head
+$ended = $false
+try
+{
+    $rows = @(Invoke-LocalCheckRun -Context $context)
+    $ended = $true
+}
+catch
+{
+    $ended = $true
+    throw
+}
+finally
+{
+    # An exit in an action, or a break to a label, passes every catch and would end the run with the exit code 0
+    if (-not $ended)
+    {
+        Remove-LocalCheckStamp -Root $root -Commit $before.Head
+        Write-Host 'Local check FAILED: the last step ended the whole run with exit or with a break to a label. An action returns its result instead.'
+        exit 1
+    }
+}
+
+$rows | Format-Table -Property Step, Status, Seconds, Detail -AutoSize -Wrap | Out-String | Write-Host
+$failed = @(Get-LocalCheckFailure -Row $rows -Strict:$Strict)
+if ($failed.Count -gt 0)
+{
+    # A run in another worktree can have written a stamp for the same commit in the meantime
+    Remove-LocalCheckStamp -Root $root -Commit $before.Head
+    Write-Host "Local check FAILED: $($failed.Count) step(s): $($failed.Step -join ', ')."
+    exit 1
+}
+$skipped = @($rows | Where-Object { $_.Status -eq 'SKIP' })
+Write-Host ($skipped.Count -gt 0 ? "Local check OK, but $($skipped.Count) step(s) did not run: $($skipped.Step -join ', ')." : 'Local check OK.')
+$stamp = Write-LocalCheckStamp -Context $context -Before $before -Row $rows
+Write-Host $stamp.Message
+if ($Push)
+{
+    if (-not $stamp.Written)
+    {
+        exit (Write-LocalCheckRefusal 'Not pushed: the run wrote no stamp.')
+    }
+    exit (Invoke-LocalCheckPush -Root $root -Lease $lease -Commit $before.Head)
+}
+exit 0

@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/admin/services/restart/cron",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Changes saved successfully.\",\"formatted_message\":\"Changes saved successfully.\"}"
+}

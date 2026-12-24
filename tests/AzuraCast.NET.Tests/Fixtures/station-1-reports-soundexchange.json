@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/reports/soundexchange",
+  "status": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "headers": {},
+  "body": "^NAME_OF_SERVICE^|^TRANSMISSION_CATEGORY^|^FEATURED_ARTIST^|^SOUND_RECORDING_TITLE^|^ISRC^|^ALBUM_TITLE^|^MARKETING_LABEL^|^ACTUAL_TOTAL_PERFORMANCES^"
+}

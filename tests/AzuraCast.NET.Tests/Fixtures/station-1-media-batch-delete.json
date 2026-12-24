@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/files/batch",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"errors\":[],\"files\":[\"rw88-c.mp3\"],\"directories\":[],\"record\":null}"
+}

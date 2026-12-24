@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/hls_stream/1",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"station_id\":1,\"name\":\"aac_lofi\",\"format\":\"aac\",\"bitrate\":64,\"listeners\":1,\"id\":1,\"links\":{\"self\":\"https://azuracast.example/api/station/1/hls_stream/1\"}}"
+}

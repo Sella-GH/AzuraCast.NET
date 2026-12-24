@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/sftp-users",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"username\":\"seed-sftp\",\"password\":\"\",\"publicKeys\":\"ssh-ed25519 AAAA\",\"id\":2,\"links\":{\"self\":\"https://azuracast.example/api/station/1/sftp-user/2\"}}]"
+}

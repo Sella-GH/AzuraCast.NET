@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/AzuraCast.NET.Samples.Console/AzuraCast.NET.Samples.Console.csproj" />
+    <Project Path="samples/AzuraCast.NET.Samples.NowPlaying/AzuraCast.NET.Samples.NowPlaying.csproj" />
+    <Project Path="samples/AzuraCast.NET.Samples.Webhooks/AzuraCast.NET.Samples.Webhooks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/AzuraCast.NET.Analyzers/AzuraCast.NET.Analyzers.csproj" />
+    <Project Path="src/AzuraCast.NET/AzuraCast.NET.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AzuraCast.NET.Analyzers.Tests/AzuraCast.NET.Analyzers.Tests.csproj" />
+    <Project Path="tests/AzuraCast.NET.AotCheck/AzuraCast.NET.AotCheck.csproj" />
+    <Project Path="tests/AzuraCast.NET.Documentation.Tests/AzuraCast.NET.Documentation.Tests.csproj" />
+    <Project Path="tests/AzuraCast.NET.ModelGenerator.Tests/AzuraCast.NET.ModelGenerator.Tests.csproj" />
+    <Project Path="tests/AzuraCast.NET.Recorder/AzuraCast.NET.Recorder.csproj" />
+    <Project Path="tests/AzuraCast.NET.Recorder.Tests/AzuraCast.NET.Recorder.Tests.csproj" />
+    <Project Path="tests/AzuraCast.NET.Testing/AzuraCast.NET.Testing.csproj" />
+    <Project Path="tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/AzuraCast.NET.ModelGenerator/AzuraCast.NET.ModelGenerator.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/podcast/rw88-unknown/episode/rw88-unknown-episode",
+  "status": 404,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":404,\"type\":\"NotFoundException\",\"message\":\"Podcast not found.\",\"formatted_message\":\"Podcast not found.\",\"extra_data\":{\"class\":\"NotFoundException\",\"file\":\"/var/azuracast/www/backend/src/Exception/NotFoundException.php\",\"line\":39},\"success\":false}"
+}

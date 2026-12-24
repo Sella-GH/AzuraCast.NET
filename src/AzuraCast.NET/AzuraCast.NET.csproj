@@ -1,0 +1,111 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <IsPackable>True</IsPackable>
+    <!-- Every pack fails when the public API of the net10.0 and the net11.0 assembly differs, and the strict mode also reports what only net11.0 has: https://learn.microsoft.com/dotnet/fundamentals/apicompat/package-validation/overview -->
+    <EnablePackageValidation>True</EnablePackageValidation>
+    <EnableStrictModeForCompatibleFrameworksInPackage>True</EnableStrictModeForCompatibleFrameworksInPackage>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <MicrosoftExtensionsConfigurationAbstractions>10.0.16</MicrosoftExtensionsConfigurationAbstractions>
+    <MicrosoftExtensionsConfigurationBinder>10.0.16</MicrosoftExtensionsConfigurationBinder>
+    <MicrosoftExtensionsDependencyInjectionAbstractions>10.0.16</MicrosoftExtensionsDependencyInjectionAbstractions>
+    <MicrosoftExtensionsHttp>10.0.16</MicrosoftExtensionsHttp>
+    <MicrosoftExtensionsHttpResilience>10.11.1</MicrosoftExtensionsHttpResilience>
+    <MicrosoftExtensionsLoggingAbstractions>10.0.16</MicrosoftExtensionsLoggingAbstractions>
+    <MicrosoftExtensionsOptions>10.0.16</MicrosoftExtensionsOptions>
+    <MicrosoftExtensionsOptionsConfigurationExtensions>10.0.16</MicrosoftExtensionsOptionsConfigurationExtensions>
+    <SystemTextJson>11.0.1</SystemTextJson>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <MicrosoftExtensionsConfigurationAbstractions>11.0.1</MicrosoftExtensionsConfigurationAbstractions>
+    <MicrosoftExtensionsConfigurationBinder>11.0.1</MicrosoftExtensionsConfigurationBinder>
+    <MicrosoftExtensionsDependencyInjectionAbstractions>11.0.1</MicrosoftExtensionsDependencyInjectionAbstractions>
+    <MicrosoftExtensionsHttp>11.0.1</MicrosoftExtensionsHttp>
+    <MicrosoftExtensionsHttpResilience>11.1.0</MicrosoftExtensionsHttpResilience>
+    <MicrosoftExtensionsLoggingAbstractions>11.0.1</MicrosoftExtensionsLoggingAbstractions>
+    <MicrosoftExtensionsOptions>11.0.1</MicrosoftExtensionsOptions>
+    <MicrosoftExtensionsOptionsConfigurationExtensions>11.0.1</MicrosoftExtensionsOptionsConfigurationExtensions>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" VersionOverride="$(MicrosoftExtensionsConfigurationAbstractions)" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" VersionOverride="$(MicrosoftExtensionsConfigurationBinder)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" VersionOverride="$(MicrosoftExtensionsDependencyInjectionAbstractions)" />
+    <PackageReference Include="Microsoft.Extensions.Http" VersionOverride="$(MicrosoftExtensionsHttp)" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" VersionOverride="$(MicrosoftExtensionsHttpResilience)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" VersionOverride="$(MicrosoftExtensionsLoggingAbstractions)" />
+    <PackageReference Include="Microsoft.Extensions.Options" VersionOverride="$(MicrosoftExtensionsOptions)" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" VersionOverride="$(MicrosoftExtensionsOptionsConfigurationExtensions)" />
+  </ItemGroup>
+
+  <!-- net10.0 has no union types: PolySharp adds the two the compiler needs for the union keyword, and System.Text.Json 11 reads and writes them. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PolySharpIncludeGeneratedTypes>System.Runtime.CompilerServices.UnionAttribute;System.Runtime.CompilerServices.IUnion</PolySharpIncludeGeneratedTypes>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="PolySharp" PrivateAssets="all" />
+    <PackageReference Include="System.Text.Json" VersionOverride="$(SystemTextJson)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\..\LICENSE" Pack="True" PackagePath="" Visible="False" />
+    <None Include="README.md" Pack="True" PackagePath="" />
+  </ItemGroup>
+
+  <!-- The package carries an SBOM in the CycloneDX format. The item is fixed here, because NuGet collects the files of the package before the target below runs. -->
+  <PropertyGroup>
+    <SbomFolder>$(BaseIntermediateOutputPath)sbom</SbomFolder>
+    <SbomFileName>$(MSBuildProjectName).cdx.json</SbomFileName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="$(SbomFolder)/$(SbomFileName)" Pack="True" PackagePath="sbom/" Visible="False" />
+  </ItemGroup>
+
+  <!-- Every pack writes the SBOM anew from the restored packages of both frameworks, so it never names an older version. The tool reads the index of nuget.org even when every package is cached, so a pack without a network fails. Its base path is the folder that holds the obj folders of all projects, where it finds the one of this project by name. -->
+  <Target Name="WriteSbom" BeforeTargets="GenerateNuspec">
+    <Exec Command="dotnet tool restore" StandardOutputImportance="low" WorkingDirectory="$(MSBuildThisFileDirectory)" />
+    <Exec Command="dotnet tool run dotnet-CycloneDX -- &quot;$(MSBuildProjectFullPath)&quot; --output &quot;$(SbomFolder)&quot; --filename &quot;$(SbomFileName)&quot; --output-format Json --base-intermediate-output-path &quot;$(ArtifactsPath)/obj&quot; --disable-package-restore --include-project-references --set-type Library --set-name &quot;$(PackageId)&quot; --set-version &quot;$(PackageVersion)&quot; --set-nuget-purl" StandardOutputImportance="low" WorkingDirectory="$(MSBuildThisFileDirectory)" />
+  </Target>
+
+  <!-- The tests reach the internal JSON context and its converters, and the AOT check publishes a consumer of the context. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="AzuraCast.NET.Tests" />
+    <InternalsVisibleTo Include="AzuraCast.NET.AotCheck" />
+  </ItemGroup>
+
+  <!-- The package version as a constant of the library, so the user agent needs no reflection. -->
+  <Target Name="WriteAzuraCastVersion" BeforeTargets="CoreCompile;BeforeCompile">
+    <PropertyGroup>
+      <AzuraCastVersionFile>$(IntermediateOutputPath)AzuraCastVersion.g.cs</AzuraCastVersionFile>
+      <!-- WriteLinesToFile ends each line with the newline of the platform, so on Linux and macOS a carriage return before it keeps the CRLF of RCS0044. -->
+      <AzuraCastVersionLineEnd Condition="!$([MSBuild]::IsOSPlatform('Windows'))">%0D</AzuraCastVersionLineEnd>
+    </PropertyGroup>
+    <ItemGroup>
+      <AzuraCastVersionLine Include="// Written by the target WriteAzuraCastVersion of src/AzuraCast.NET/AzuraCast.NET.csproj. Do not edit by hand.%0D%0A" />
+      <AzuraCastVersionLine Include="namespace AzuraCast.Api.Http%3B%0D%0A" />
+      <AzuraCastVersionLine Include="/// &lt;summary&gt;" />
+      <AzuraCastVersionLine Include="/// The version of the package, which the user agent of the HTTP core sends." />
+      <AzuraCastVersionLine Include="/// &lt;/summary&gt;" />
+      <AzuraCastVersionLine Include="internal static class AzuraCastVersion" />
+      <AzuraCastVersionLine Include="{" />
+      <AzuraCastVersionLine Include="%20%20%20%20/// &lt;summary&gt;" />
+      <AzuraCastVersionLine Include="%20%20%20%20/// The package version." />
+      <AzuraCastVersionLine Include="%20%20%20%20/// &lt;/summary&gt;" />
+      <AzuraCastVersionLine Include="%20%20%20%20internal const string Value = &quot;$(Version)&quot;%3B" />
+      <AzuraCastVersionLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(AzuraCastVersionFile)" Lines="@(AzuraCastVersionLine->'%(Identity)$(AzuraCastVersionLineEnd)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(AzuraCastVersionFile)" />
+      <FileWrites Include="$(AzuraCastVersionFile)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

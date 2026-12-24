@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/files/list?currentDirectory=rw88-dir",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"path\":\"rw88-dir/rw88-d.mp3\",\"path_short\":\"rw88-d.mp3\",\"text\":\"rw88 - rw88 tone\",\"type\":\"media\",\"timestamp\":1798029707,\"size\":8518,\"media\":{\"id\":21,\"unique_id\":\"6a420af011e94b1b2d016643\",\"song_id\":\"8846f469c0ca81d9da0116dca7aae8ce\",\"art\":\"/api/station/1/art/6a420af011e94b1b2d016643\",\"path\":\"rw88-dir/rw88-d.mp3\",\"size\":8518,\"mtime\":1798029707,\"uploaded_at\":1798029707,\"art_updated_at\":0,\"length\":2,\"length_text\":\"0:02\",\"custom_fields\":{},\"extra_metadata\":{},\"playlists\":[{\"id\":8,\"name\":\"rw88-extra\",\"short_name\":\"rw88-extra\",\"folder\":\"rw88-dir\",\"count\":1}],\"text\":\"rw88 - rw88 tone\",\"artist\":\"rw88\",\"title\":\"rw88 tone\",\"album\":null,\"genre\":null,\"isrc\":null,\"lyrics\":null,\"links\":{\"self\":\"/api/station/1/file/21\",\"play\":\"https://azuracast.example/api/station/1/file/21/play\",\"art\":\"/api/station/1/art/21\",\"waveform\":\"/api/station/1/waveform/6a420af011e94b1b2d016643-0.json\",\"waveform_cache\":\"/api/station/1/waveform/6a420af011e94b1b2d016643\"}},\"dir\":null,\"links\":{\"download\":\"/api/station/1/files/download?file=rw88-dir%2Frw88-d.mp3\",\"rename\":\"/api/station/1/files/rename?file=rw88-dir%2Frw88-d.mp3\"}}]"
+}

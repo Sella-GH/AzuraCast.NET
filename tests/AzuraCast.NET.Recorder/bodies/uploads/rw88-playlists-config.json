@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "type": "station",
+  "station": { "name": "rw88-station", "timezone": "UTC" },
+  "media": {},
+  "playlists": [
+    {
+      "ref": "rw88-imported",
+      "name": "rw88-imported",
+      "config": { "type": "default", "source": "songs", "order": "shuffle", "weight": 3, "is_enabled": true },
+      "folders": [],
+      "media": [],
+      "schedules": [],
+      "members": []
+    }
+  ]
+}

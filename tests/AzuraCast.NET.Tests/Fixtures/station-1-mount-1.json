@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/mount/1",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"name\":\"/radio.mp3\",\"display_name\":\"/radio.mp3 (128kbps MP3)\",\"is_visible_on_public_pages\":true,\"is_default\":true,\"is_public\":false,\"fallback_mount\":null,\"relay_url\":null,\"authhash\":null,\"max_listener_duration\":0,\"enable_autodj\":true,\"autodj_format\":\"mp3\",\"autodj_bitrate\":128,\"custom_listen_url\":null,\"intro_path\":null,\"frontend_config\":null,\"listeners_unique\":4,\"listeners_total\":4,\"id\":1,\"links\":{\"self\":\"https://azuracast.example/api/station/1/mount/1\",\"intro\":\"https://azuracast.example/api/station/1/mount/1/intro\",\"listen\":\"https://azuracast.example/listen/station_1/radio.mp3\"}}"
+}

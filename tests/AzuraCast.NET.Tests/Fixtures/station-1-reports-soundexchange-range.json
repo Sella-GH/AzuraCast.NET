@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/reports/soundexchange?start_date=2026-12-01&end_date=2026-12-10",
+  "status": 200,
+  "contentType": "text/plain; charset=utf-8",
+  "headers": {},
+  "body": "^NAME_OF_SERVICE^|^TRANSMISSION_CATEGORY^|^FEATURED_ARTIST^|^SOUND_RECORDING_TITLE^|^ISRC^|^ALBUM_TITLE^|^MARKETING_LABEL^|^ACTUAL_TOTAL_PERFORMANCES^\n^Station 1^|^A^|^PROBE DJ^|^FIRST LIVE SONG^|^^|^^|^^|0\n^Station 1^|^A^|^AZURACAST.NET^|^ROCK & ROLL #1^|^^|^^|^^|13\n^Station 1^|^A^|^QUIET WAVE^|^LONG TONE^|^^|^LONG PLAY^|^^|0\n^Station 1^|^A^|^THE SMALL HOURS^|^GOLDEN HOUR^|^^|^LOW TIDE^|^^|0\n^Station 1^|^A^|^NORTHERN LIGHTS^|^MORNING LIGHT^|^^|^DAYBREAK^|^^|0\n^Station 1^|^A^|^QUIET WAVE^|^WAVE OF SILENCE^|^^|^LONG PLAY^|^^|0\n^Station 1^|^A^|^CITY ECHOES^|^MIDNIGHT TRAIN^|^^|^NIGHT DRIVE^|^^|13\n^Station 1^|^A^|^SLOW WAVE^|^LONG TONE^|^^|^LONG PLAY^|^^|0\n^Station 1^|^A^|^RW88^|^RW88 TONE BULK^|^^|^^|^^|0\n^Station 1^|^A^|^THE SMALL HOURS^|^PAPER BOATS^|^^|^LOW TIDE^|^^|0\n^Station 1^|^A^|^QUIET WAVE^|^HUSH TONE^|^^|^LONG PLAY^|^^|0\n^Station 1^|^A^|^QUIET WAVE^|^CALM TONE^|^^|^LONG PLAY^|^^|0\n^Station 1^|^A^|^AZURACAST.NET^|^TEST TONE A^|^^|^^|^^|2\n^Station 1^|^A^|^QUIET WAVE^|^DEEP SLOW WAVE^|^^|^LONG PLAY^|^^|0\n^Station 1^|^A^|^QUIET WAVE^|^SLOW WAVE LONG^|^^|^LONG PLAY^|^^|0\n^Station 1^|^A^|^CITY ECHOES^|^NEON STREETS^|^^|^NIGHT DRIVE^|^^|9\n^Station 1^|^A^|^RECORDED ARTIST^|^RECORDED TITLE^|^^|^^|^^|0\n^Station 1^|^A^|^NORTHERN LIGHTS^|^QUIET HARBOUR^|^^|^DAYBREAK^|^^|0"
+}

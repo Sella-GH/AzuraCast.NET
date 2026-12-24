@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/roles",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"id\":2,\"name\":\"Demo Account\",\"permissions\":{\"global\":[],\"station\":[{\"id\":1,\"permissions\":[\"manage station automation\",\"manage station media\",\"manage station mounts\",\"manage station profile\",\"manage station remotes\",\"manage station streamers\",\"view station management\",\"view station reports\"]}]},\"is_super_admin\":false,\"links\":{\"self\":\"https://azuracast.example/api/admin/role/2\"}},{\"id\":3,\"name\":\"Station Operator\",\"permissions\":{\"global\":[],\"station\":[{\"id\":1,\"permissions\":[\"view station management\",\"view station reports\"]}]},\"is_super_admin\":false,\"links\":{\"self\":\"https://azuracast.example/api/admin/role/3\"}},{\"id\":1,\"name\":\"Super Administrator\",\"permissions\":{\"global\":[\"administer all\"],\"station\":[]},\"is_super_admin\":true,\"links\":{\"self\":\"https://azuracast.example/api/admin/role/1\"}}]"
+}

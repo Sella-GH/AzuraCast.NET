@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/playlist/8/toggle",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Playlist enabled.\",\"formatted_message\":\"Playlist enabled.\"}"
+}

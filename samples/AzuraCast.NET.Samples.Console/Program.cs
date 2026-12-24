@@ -1,0 +1,29 @@
+using System.Threading;
+using System.Threading.Tasks;
+
+using AzuraCast.Api;
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace AzuraCast.NET.Samples.Console;
+
+internal sealed class Program
+{
+    private Program()
+    { }
+
+    public static async Task Main()
+    {
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder();
+        builder.Configuration.AddUserSecrets<Program>(optional: true);
+
+        builder.Services.AddAzuraCast(SampleService.InstanceName, builder.Configuration.GetSection("AzuraCast"));
+
+        builder.Services.AddHostedService<SampleService>();
+
+        using IHost host = builder.Build();
+        await host.RunAsync(CancellationToken.None);
+    }
+}

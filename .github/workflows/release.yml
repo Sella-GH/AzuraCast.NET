@@ -1,0 +1,142 @@
+# Releases the package from a release branch (release/<azuracast version>), started by hand only.
+# A release from the newest release branch publishes its site as well, because the site shows one version.
+# It attests the build provenance of the package before the push and attaches the package to a GitHub release after it.
+# A dry run (the default) runs CI, the release conditions as warnings and the check of the package, and pushes and publishes nothing.
+# docs/500-operations/025-releases.md is the runbook.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Dry run: build and check the package, with no attestation, no push to nuget.org, no tag and no GitHub release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  verify:
+    needs: ci
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.conditions.outputs.version }}
+      site: ${{ steps.conditions.outputs.site }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Check the release conditions
+        id: conditions
+        shell: pwsh
+        env:
+          BRANCH: ${{ github.ref_name }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: ./scripts/Test-Release.ps1 -Branch $env:BRANCH -DryRun:($env:DRY_RUN -eq 'true')
+
+      # The package of ci is the one that built, tested and went through the part package, so nothing packs again.
+      - name: Download the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+
+      - name: Check the package
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.conditions.outputs.version }}
+        run: |
+          $expected = "AzuraCast.NET.$env:VERSION.nupkg", "AzuraCast.NET.$env:VERSION.snupkg"
+          $found = @(Get-ChildItem -Path package -File | ForEach-Object Name)
+          if (Compare-Object $expected $found)
+          {
+              throw "The artifact package holds '$($found -join ', ')', but only '$($expected -join ', ')' is expected."
+          }
+
+  publish:
+    needs: verify
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      attestations: write # the build provenance
+      contents: write # the tag and the GitHub release
+      id-token: write # the signature of the provenance and NuGet trusted publishing
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Download the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+
+      # Before the push, so a failed attestation publishes nothing.
+      - name: Attest the build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            package/*.nupkg
+            package/*.snupkg
+
+      - name: Log in to nuget.org
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: dotnet nuget push "package/AzuraCast.NET.${VERSION}.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
+
+      - name: Tag the release
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          git tag "v${VERSION}" "${GITHUB_SHA}"
+          git push origin "v${VERSION}"
+
+      # nuget.org signs its copy of the .nupkg, which changes the hash, so only the files of this release match the attestation.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEWEST: ${{ needs.verify.outputs.site }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" package/*.nupkg package/*.snupkg --verify-tag --latest="${NEWEST}" --title "v${VERSION}" \
+            --notes "See the [changelog](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/v${VERSION}/CHANGELOG.md) for what changed."
+
+  site:
+    needs: [verify, publish]
+    if: ${{ needs.verify.outputs.site == 'true' }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write # the Pages deployment
+    uses: ./.github/workflows/site.yml

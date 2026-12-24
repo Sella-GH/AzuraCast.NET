@@ -1,0 +1,90 @@
+# CodeQL analysis of the C# code and the workflows, started every week and by hand (docs/500-operations/005-ci.md).
+name: CodeQL
+
+on:
+  schedule:
+    # Monday, away from the start of the hour, when GitHub delays or drops scheduled runs
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyse (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: csharp
+            build-mode: manual
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialise CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          config-file: ./.github/codeql/codeql-config.yml
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: ${{ matrix.language == 'csharp' && 'security-and-quality' || '' }}
+
+      - name: Set up .NET
+        if: matrix.build-mode == 'manual'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        if: matrix.build-mode == 'manual'
+        run: dotnet build AzuraCast.NET.slnx -c Release --no-incremental
+
+      - name: Analyse the workflows
+        if: matrix.language == 'actions'
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"
+
+      - name: Analyse the C# code
+        if: matrix.language == 'csharp'
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"
+          output: sarif-results
+          upload: failure-only
+
+      # The filter removes the alerts of build output and the reviewed false positives before the upload, and the local check applies the same file. filter-sarif knows no comments and no counts, so this step removes them, and the carriage returns of the checkout.
+      - name: Read the SARIF filter
+        if: matrix.language == 'csharp'
+        id: sarif-filter
+        run: |
+          {
+            echo 'patterns<<SARIF_FILTER_END'
+            tr -d '\r' < .github/codeql/sarif-filter.txt | grep -v -E '^[[:space:]]*(#|$)' | sed -E 's/[[:space:]]+=[0-9]+$//'
+            echo 'SARIF_FILTER_END'
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Filter the SARIF results
+        if: matrix.language == 'csharp'
+        uses: advanced-security/filter-sarif@2da736ff05ef065cb2894ac6892e47b5eac2c3c0 # v1.1
+        with:
+          patterns: ${{ steps.sarif-filter.outputs.patterns }}
+          input: sarif-results/csharp.sarif
+          output: sarif-results/csharp.sarif
+
+      - name: Upload the SARIF results
+        if: matrix.language == 'csharp'
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: sarif-results/csharp.sarif

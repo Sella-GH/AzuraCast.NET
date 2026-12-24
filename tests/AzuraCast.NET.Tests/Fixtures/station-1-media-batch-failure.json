@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/files/batch",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":false,\"errors\":[\"rw88-missing: Unable to move file from rw88-missing to rw88-dir/rw88-missing, because rename(/var/azuracast/stations/station_1/media/rw88-missing,/var/azuracast/stations/station_1/media/rw88-dir/rw88-missing): No such file or directory\"],\"files\":[],\"directories\":[\"rw88-missing\"],\"record\":null}"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/backups/log/backup_d0fb450f.log",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"contents\":\"\\nAzuraCast Backup\\n================\\n\\nPlease wait while a backup is generated...\\n\\nBacking up MariaDB...\\n---------------------\\n\\n\\nCreating backup archive...\\n--------------------------\\n\\n  adding: var/azuracast/storage/uploads/ (stored 0%)\\n  adding: var/azuracast/storage/uploads/station_1/ (stored 0%)\\n  adding: var/azuracast/storage/uploads/album_art.png (deflated 87%)\\n  adding: tmp/azuracast_backup_mariadb/db.sql (deflated 92%)\\n\\nCleaning up temporary files...\\n------------------------------\\n\\n\\n [OK] Backup complete in 0.30 seconds.                                          \\n\",\"eof\":false,\"position\":580}"
+}

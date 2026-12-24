@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/quota/station_media",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"used\":\"192.7 KB\",\"used_bytes\":\"197409\",\"used_percent\":1,\"available\":\"0.9 TB\",\"available_bytes\":\"1081101176832\",\"quota\":null,\"quota_bytes\":\"\",\"is_full\":false,\"num_files\":8}"
+}

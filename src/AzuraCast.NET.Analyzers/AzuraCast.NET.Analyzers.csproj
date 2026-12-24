@@ -1,0 +1,39 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Roslyn loads an analyser into the compiler host, which supports netstandard2.0 on every SDK. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>AzuraCast.NET.Analyzers</RootNamespace>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <!-- Reports analyser code that breaks the rules of the compiler host (RS1035 and others). -->
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <IsPackable>False</IsPackable>
+  </PropertyGroup>
+
+  <!-- Directory.Build.props turns on what a library for applications needs. An analyser runs inside the compiler, so it needs none of it. -->
+  <PropertyGroup>
+    <IsAotCompatible>False</IsAotCompatible>
+    <IsTrimmable>False</IsTrimmable>
+    <IsPublishable>False</IsPublishable>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <!-- Roslynator's code fixes and refactorings report nothing in a build, and the banned-symbol list is for the library, so this project takes neither. -->
+  <ItemGroup>
+    <GlobalPackageReference Remove="Microsoft.CodeAnalysis.BannedApiAnalyzers" />
+    <GlobalPackageReference Remove="Roslynator.CodeFixes" />
+    <GlobalPackageReference Remove="Roslynator.Refactorings" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+    <PackageReference Include="PolySharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AzuraCast.NET.Analyzers.Tests" />
+  </ItemGroup>
+
+</Project>

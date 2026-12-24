@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/reports/overview/by-country",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"all\":[],\"top_listeners\":{\"labels\":[],\"datasets\":[{\"label\":\"Listeners\",\"data\":[]}],\"alt\":[{\"label\":\"Listeners\",\"values\":[]}]},\"top_connected_time\":{\"labels\":[],\"datasets\":[{\"label\":\"Connected Seconds\",\"data\":[]}],\"alt\":[{\"label\":\"Connected Seconds\",\"values\":[]}]}}"
+}

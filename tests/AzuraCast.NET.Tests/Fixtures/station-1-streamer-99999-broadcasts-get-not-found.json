@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/streamer/99999/broadcasts",
+  "status": 404,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":404,\"type\":\"Error\",\"message\":\"Record not found\",\"formatted_message\":\"Record not found\",\"extra_data\":[],\"success\":false}"
+}

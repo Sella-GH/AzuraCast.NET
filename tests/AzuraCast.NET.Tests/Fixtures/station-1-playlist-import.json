@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/playlist/36/import",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Playlist successfully imported; 1 of 1 files were successfully matched.\",\"formatted_message\":\"Playlist successfully imported; 1 of 1 files were successfully matched.\",\"import_results\":[{\"path\":\"rw88-a.mp3\",\"match\":\"rw88-a.mp3\"}]}"
+}

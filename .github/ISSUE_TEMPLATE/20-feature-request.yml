@@ -1,0 +1,57 @@
+name: Feature request
+description: Suggest a new ability of the library, such as an option, a helper or a better shape of the API.
+type: Feature
+assignees:
+  - Sella-GH
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for suggesting a feature for AzuraCast.NET.
+        This form is for a new ability of the library.
+        For an AzuraCast operation, field or value that the library lacks, use the [API coverage form](https://github.com/Sella-GH/AzuraCast.NET/issues/new?template=30-api-coverage.yml), and for anything else the [chooser](https://github.com/Sella-GH/AzuraCast.NET/issues/new/choose).
+        To talk an idea through first, start a [discussion](https://github.com/Sella-GH/AzuraCast.NET/discussions).
+
+        **An issue is public.**
+        Leave out every API key, host name and personal data.
+        Report a vulnerability privately, as the [security policy](https://github.com/Sella-GH/AzuraCast.NET/blob/main/SECURITY.md) describes.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: "What you want to do with the library and what stops you today. Link a related issue by its number, such as #12."
+      placeholder: I want to [...], but the library [...].
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your proposal
+      description: What the library could offer, and what a call of it would look like.
+      placeholder: I would like to see [...].
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Other ways to reach the same goal, such as code of your own, and why they fall short.
+
+  - type: textarea
+    id: more-info
+    attributes:
+      label: Anything else
+      description: Whether you would like to work on it yourself, or anything else that helps.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [open and closed issues](https://github.com/Sella-GH/AzuraCast.NET/issues?q=is%3Aissue) and found none for this feature.
+          required: false
+        - label: I removed every API key, host name and personal data from this issue.
+          required: true

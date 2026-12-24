@@ -1,0 +1,1 @@
+{"name":"Morning show","type":"default","source":"songs","order":"shuffle","weight":2,"is_enabled":true,"include_in_requests":true,"include_in_on_demand":true,"schedule_items":[{"start_time":900,"end_time":1000,"start_date":null,"end_date":null,"days":[1,2,3,4,5],"loop_once":false}]}

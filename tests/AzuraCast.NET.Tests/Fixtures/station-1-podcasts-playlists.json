@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/podcasts/playlists",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"value\":1,\"text\":\"default\",\"description\":null},{\"value\":2,\"text\":\"Morning show\",\"description\":null},{\"value\":3,\"text\":\"Evening mix\",\"description\":null},{\"value\":4,\"text\":\"Station IDs\",\"description\":null}]"
+}

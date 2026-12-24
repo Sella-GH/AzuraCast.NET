@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"id\":1,\"name\":\"Station 1\",\"shortcode\":\"station_1\",\"description\":\"A test radio station.\",\"frontend\":\"icecast\",\"backend\":\"liquidsoap\",\"timezone\":\"UTC\",\"listen_url\":\"https://azuracast.example/listen/station_1/radio.mp3\",\"url\":null,\"public_player_url\":\"https://azuracast.example/public/station_1\",\"playlist_pls_url\":\"https://azuracast.example/public/station_1/playlist.pls\",\"playlist_m3u_url\":\"https://azuracast.example/public/station_1/playlist.m3u\",\"is_public\":true,\"requests_enabled\":true,\"mounts\":[{\"id\":1,\"name\":\"/radio.mp3 (128kbps MP3)\",\"url\":\"https://azuracast.example/listen/station_1/radio.mp3\",\"bitrate\":128,\"format\":\"mp3\",\"listeners\":{\"total\":4,\"unique\":4,\"current\":4},\"path\":\"/radio.mp3\",\"is_default\":true},{\"id\":2,\"name\":\"/mobile.mp3 (64kbps MP3)\",\"url\":\"https://azuracast.example/listen/station_1/mobile.mp3\",\"bitrate\":64,\"format\":\"mp3\",\"listeners\":{\"total\":0,\"unique\":0,\"current\":0},\"path\":\"/mobile.mp3\",\"is_default\":false}],\"remotes\":[],\"hls_enabled\":true,\"hls_is_default\":false,\"hls_url\":\"https://azuracast.example/hls/station_1/live.m3u8\",\"hls_listeners\":1}"
+}

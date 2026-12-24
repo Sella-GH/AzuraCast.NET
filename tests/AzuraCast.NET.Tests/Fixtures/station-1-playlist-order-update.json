@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/playlist/8/order",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"3\":1,\"4\":2,\"5\":3}"
+}

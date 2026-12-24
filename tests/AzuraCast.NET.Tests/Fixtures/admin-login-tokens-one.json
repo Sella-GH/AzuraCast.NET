@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/login_token/4c6d6cd09f516803",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"user\":{\"email\":\"rw88-user@example.com\",\"auth_password\":\"\",\"name\":\"rw88-user-renamed\",\"locale\":\"en_US\",\"show_24_hour_time\":true,\"two_factor_secret\":null,\"created_at\":1798029867,\"updated_at\":1798029867,\"roles\":[{\"name\":\"rw88-role-renamed\",\"id\":5}],\"api_keys\":[],\"passkeys\":[],\"login_tokens\":[\"4c6d6cd09f516803\"],\"relays\":[],\"id\":4},\"type\":\"login\",\"comment\":\"rw88 token\",\"created_at\":1798029867,\"expires_at\":1798030467,\"id\":\"4c6d6cd09f516803\",\"links\":{\"self\":\"https://azuracast.example/api/admin/login_token/4c6d6cd09f516803\"}}"
+}

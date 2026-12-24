@@ -1,0 +1,8 @@
+{
+  "method": "DELETE",
+  "path": "/api/station/1/streamer/99999/art",
+  "status": 404,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":404,\"type\":\"NotFoundException\",\"message\":\"Record not found.\",\"formatted_message\":\"Record not found.\",\"extra_data\":{\"class\":\"NotFoundException\",\"file\":\"/var/azuracast/www/backend/src/Exception/NotFoundException.php\",\"line\":24},\"success\":false}"
+}

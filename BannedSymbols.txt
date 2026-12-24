@@ -1,0 +1,8 @@
+T:System.ComponentModel.DescriptionAttribute;Read an enum's display data through a switch expression instead of a DescriptionAttribute lookup, which needs reflection.
+T:System.DateTime;Use DateTimeOffset, which carries the offset of a point in time, and convert a DateTime that a framework API returns at once.
+P:System.DateTime.Now;Use a TimeProvider, whose clock a test can replace.
+P:System.DateTime.Today;Use a TimeProvider, whose clock a test can replace.
+P:System.DateTime.UtcNow;Use a TimeProvider, whose clock a test can replace.
+P:System.DateTimeOffset.Now;Use a TimeProvider, whose clock a test can replace.
+P:System.DateTimeOffset.UtcNow;Use a TimeProvider, whose clock a test can replace.
+T:System.Linq.Enumerable;Use loops and pre-sized collections instead of LINQ in an AOT-compatible project.

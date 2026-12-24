@@ -1,0 +1,61 @@
+name: Documentation
+description: A page, a readme or an XML documentation comment is wrong, missing or unclear.
+type: Docs
+assignees:
+  - Sella-GH
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping to improve the documentation of AzuraCast.NET.
+        This form covers the pages under `docs/`, the API reference site, the readmes, the contributor guide and the documentation comments that your editor shows for the library.
+        For a problem of the code itself, pick another form in the [chooser](https://github.com/Sella-GH/AzuraCast.NET/issues/new/choose).
+
+        **An issue is public.**
+        Leave out every API key, host name and personal data.
+        Report a vulnerability privately, as the [security policy](https://github.com/Sella-GH/AzuraCast.NET/blob/main/SECURITY.md) describes.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      options:
+        - Wrong, it does not match what the code does
+        - Missing, I could not find it
+        - Unclear, I did not understand it
+        - Broken, a link or a command does not work
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: Page or symbol
+      description: The link or path of the page, or the type or member whose documentation comment is affected.
+      placeholder: docs/200-development/005-setup.md or AzuraCastClientOptions.AttemptTimeout
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+      description: Quote the sentence or the command, and say what you expected to find.
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Your suggestion
+      description: The text you would write instead, if you have one.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [open and closed issues](https://github.com/Sella-GH/AzuraCast.NET/issues?q=is%3Aissue) and found none for this page.
+          required: false
+        - label: I removed every API key, host name and personal data from this issue.
+          required: true

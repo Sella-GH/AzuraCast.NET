@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/debug/clear-cache",
+  "status": 403,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":403,\"type\":\"PermissionDeniedException\",\"message\":\"You do not have permission to access this portion of the site.\",\"formatted_message\":\"You do not have permission to access this portion of the site.\",\"extra_data\":{\"class\":\"PermissionDeniedException\",\"file\":\"/var/azuracast/www/backend/src/Exception/Http/PermissionDeniedException.php\",\"line\":24},\"success\":false}"
+}

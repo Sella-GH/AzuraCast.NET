@@ -1,0 +1,8 @@
+{
+  "method": "DELETE",
+  "path": "/api/station/1/playlist/36/queue",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Playlist queue cleared.\",\"formatted_message\":\"Playlist queue cleared.\"}"
+}

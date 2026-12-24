@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/public/podcast/00000000-0000-4000-8000-000000000001",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"storage_location_id\":5,\"source\":\"manual\",\"playlist_id\":null,\"playlist_auto_publish\":true,\"title\":\"rw88 podcast\",\"link\":\"https://example.com/rw88\",\"description\":\"The podcast of the rw88 recordings.\",\"description_short\":\"The podcast of the rw88 recordings.\",\"explicit\":false,\"is_enabled\":true,\"branding_config\":{\"enable_op3_prefix\":false,\"public_custom_html\":null},\"language\":\"en\",\"language_name\":\"English\",\"author\":\"rw88\",\"email\":\"rw88@example.com\",\"has_custom_art\":true,\"art\":\"https://azuracast.example/api/station/1/public/podcast/00000000-0000-4000-8000-000000000001/art-1797523855.jpg\",\"art_updated_at\":1798029700,\"guid\":\"00000000-0000-4000-8000-000000000002\",\"is_published\":true,\"episodes\":1,\"categories\":[{\"category\":\"Technology\",\"text\":\"Technology\",\"title\":\"Technology\",\"subtitle\":null}],\"links\":{\"self\":\"https://azuracast.example/api/station/1/public/podcast/00000000-0000-4000-8000-000000000001\",\"episodes\":\"https://azuracast.example/api/station/1/public/podcast/00000000-0000-4000-8000-000000000001/episodes\",\"public_episodes\":\"https://azuracast.example/public/1/podcast/00000000-0000-4000-8000-000000000001\",\"public_feed\":\"https://azuracast.example/public/1/podcast/00000000-0000-4000-8000-000000000001/feed\"}}"
+}

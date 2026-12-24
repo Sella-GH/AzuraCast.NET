@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/reports/overview/by-client",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"all\":[{\"client_raw\":\"desktop\",\"listeners\":5,\"connected_seconds\":\"61409.518704\",\"client\":\"Desktop Browser\"},{\"client_raw\":\"mobile\",\"listeners\":4,\"connected_seconds\":\"3959.752778\",\"client\":\"Mobile Device\"},{\"client_raw\":\"non_browser\",\"listeners\":3,\"connected_seconds\":\"16794.451093\",\"client\":\"Non-Browser\"}],\"top_listeners\":{\"labels\":[\"Desktop Browser\",\"Mobile Device\",\"Non-Browser\"],\"datasets\":[{\"label\":\"Listeners\",\"data\":[5,4,3]}],\"alt\":[{\"label\":\"Listeners\",\"values\":[{\"label\":\"Desktop Browser\",\"type\":\"string\",\"value\":\"5 Listeners\"},{\"label\":\"Mobile Device\",\"type\":\"string\",\"value\":\"4 Listeners\"},{\"label\":\"Non-Browser\",\"type\":\"string\",\"value\":\"3 Listeners\"}]}]},\"top_connected_time\":{\"labels\":[\"Desktop Browser\",\"Non-Browser\",\"Mobile Device\"],\"datasets\":[{\"label\":\"Connected Seconds\",\"data\":[61409,16794,3959]}],\"alt\":[{\"label\":\"Connected Seconds\",\"values\":[{\"label\":\"Desktop Browser\",\"type\":\"string\",\"value\":\"61409.518704 Connected Seconds\"},{\"label\":\"Non-Browser\",\"type\":\"string\",\"value\":\"16794.451093 Connected Seconds\"},{\"label\":\"Mobile Device\",\"type\":\"string\",\"value\":\"3959.752778 Connected Seconds\"}]}]}}"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/webhooks/2/test-log/webhook_test_2_053e15ae.log",
+  "status": 405,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":405,\"type\":\"HttpMethodNotAllowedException\",\"message\":\"Method not allowed. Must be one of: OPTIONS\",\"formatted_message\":\"Method not allowed. Must be one of: OPTIONS\",\"extra_data\":{\"class\":\"HttpMethodNotAllowedException\",\"file\":\"/var/azuracast/www/vendor/slim/slim/Slim/Middleware/RoutingMiddleware.php\",\"line\":79},\"success\":false}"
+}

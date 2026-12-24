@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/playlist/36/queue",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"spm_id\":6,\"media_id\":18,\"song_id\":\"8846f469c0ca81d9da0116dca7aae8ce\",\"artist\":\"rw88\",\"title\":\"rw88 tone bulk\",\"last_played\":1798029666},{\"spm_id\":78,\"media_id\":62,\"song_id\":\"8846f469c0ca81d9da0116dca7aae8ce\",\"artist\":\"rw88\",\"title\":\"rw88 tone\",\"last_played\":0}]"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/admin/roles",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"id\":5,\"name\":\"rw88-role\",\"permissions\":{\"global\":[],\"station\":[]},\"is_super_admin\":false,\"links\":{\"self\":\"https://azuracast.example/api/admin/role/5\"}}"
+}

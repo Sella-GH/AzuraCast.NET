@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/debug/station/9/nextsong",
+  "status": 500,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":500,\"type\":\"RuntimeException\",\"message\":\"Queue is empty!\",\"formatted_message\":\"Queue is empty!\",\"extra_data\":{\"class\":\"RuntimeException\",\"file\":\"/var/azuracast/www/backend/src/Radio/AutoDJ/Annotations.php\",\"line\":60},\"success\":false}"
+}

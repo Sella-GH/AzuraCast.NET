@@ -1,0 +1,8 @@
+{
+  "method": "DELETE",
+  "path": "/api/admin/custom_field/2",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Record deleted successfully.\",\"formatted_message\":\"Record deleted successfully.\"}"
+}

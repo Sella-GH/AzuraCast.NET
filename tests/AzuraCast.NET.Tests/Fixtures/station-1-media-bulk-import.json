@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/files/bulk",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"1 files processed.\",\"formatted_message\":\"1 files processed.\",\"import_results\":[{\"id\":18,\"title\":\"rw88 tone\",\"artist\":\"rw88\",\"success\":true,\"error\":null}]}"
+}

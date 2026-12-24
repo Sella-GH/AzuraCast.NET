@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the coverage run of the local check measures (docs/200-development/025-build-and-test.md#measure-the-coverage). The settings: https://github.com/microsoft/codecoverage/blob/main/docs/configuration.md -->
+<Configuration>
+  <CodeCoverage>
+    <ModulePaths>
+      <Include>
+        <ModulePath>[\\/]AzuraCast\.NET\.dll$</ModulePath>
+      </Include>
+    </ModulePaths>
+    <!-- The output of the source generators of .NET. The committed *.g.cs files of the model generator count. -->
+    <Sources>
+      <Exclude>
+        <Source>.*[\\/]artifacts[\\/]obj[\\/].*</Source>
+      </Exclude>
+    </Sources>
+  </CodeCoverage>
+</Configuration>

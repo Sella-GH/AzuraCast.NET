@@ -1,0 +1,18 @@
+blank_issues_enabled: false
+
+contact_links:
+  - name: Get support on Discord
+    url: https://discord.gg/8j6kRAJ5AY
+    about: Ask how to use the library and get help from the community and the maintainer on the Discord server.
+
+  - name: Talk an idea through
+    url: https://github.com/Sella-GH/AzuraCast.NET/discussions
+    about: Share an idea in the discussions before it becomes a feature request.
+
+  - name: Read the documentation
+    url: https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/README.md
+    about: Find the guides, the reference pages and the rules of the repository.
+
+  - name: Report a vulnerability
+    url: https://github.com/Sella-GH/AzuraCast.NET/security/policy
+    about: Report a security problem privately, never in a public issue.

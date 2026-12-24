@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/hls_streams",
+  "status": 400,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"code\":400,\"type\":\"ValidationException\",\"message\":\"Object(App\\\\Entity\\\\StationHlsStream).name:\\n    This value should not be blank. (code 00000000-0000-4000-8000-000000000001)\\n\",\"formatted_message\":\"Object(App\\\\Entity\\\\StationHlsStream).name:\\n    This value should not be blank. (code 00000000-0000-4000-8000-000000000001)\\n\",\"extra_data\":{\"class\":\"ValidationException\",\"file\":\"/var/azuracast/www/backend/src/Exception/ValidationException.php\",\"line\":37},\"success\":false}"
+}

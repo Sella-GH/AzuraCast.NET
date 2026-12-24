@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/nowplaying/1/art",
+  "status": 302,
+  "contentType": "text/html; charset=utf-8",
+  "headers": {
+    "Location": "https://azuracast.example/api/station/station_1/art/6904d0ebba8813e8c311b73b"
+  },
+  "body": null
+}

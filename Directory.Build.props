@@ -1,0 +1,48 @@
+<Project>
+  <!-- The settings that every project shares come first, so the values below win. -->
+  <Import Project="$(MSBuildThisFileDirectory)Shared.Build.props" />
+
+  <!-- Build Properties -->
+  <PropertyGroup>
+    <Configurations>Debug;Release</Configurations>
+    <DebugType>portable</DebugType>
+    <!-- Enables the AOT, trim and single-file analysers: https://learn.microsoft.com/dotnet/core/deploying/native-aot/ -->
+    <IsAotCompatible>True</IsAotCompatible>
+    <IsTrimmable>True</IsTrimmable>
+    <RootNamespace>AzuraCast.Api</RootNamespace>
+  </PropertyGroup>
+
+  <!-- File Properties -->
+  <PropertyGroup>
+    <Product>AzuraCast.NET</Product>
+    <Title>$(Product)</Title>
+    <Authors>Sella-GH, AzuraCast.NET Contributors</Authors>
+    <!-- The year is the fallback, and Directory.Build.targets replaces it with the year of the commit. -->
+    <CopyrightYear>2026</CopyrightYear>
+    <Copyright>© $(CopyrightYear) - $(Authors)</Copyright>
+    <Description>A .NET client for the web radio API of AzuraCast, with a method for every operation that the AzuraCast version in the package version answers. Typed models, one exception tree, dependency injection with named instances, and a factory for connections made at run time. Compatible with native AOT and trimming.</Description>
+    <NeutralLanguage>en</NeutralLanguage>
+    <!-- The AzuraCast version the package covers, and a change of the wrapper alone adds a fourth number (0.24.1.1) -->
+    <VersionPrefix>0.24.3</VersionPrefix>
+  </PropertyGroup>
+
+  <!-- NuGet Properties -->
+  <PropertyGroup>
+    <!-- Publish Properties -->
+    <!-- A separate .snupkg symbol package: https://learn.microsoft.com/nuget/create-packages/symbol-packages-snupkg -->
+    <IncludeSymbols>True</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+
+    <!-- Package Properties -->
+    <PackageId>$(AssemblyName)</PackageId>
+    <!-- The SPDX expression nuget.org recognises, without the acceptance prompt -->
+    <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
+    <!-- RepositoryUrl first: the release notes copy its value while this file is evaluated, top to bottom. -->
+    <RepositoryUrl>https://github.com/Sella-GH/AzuraCast.NET</RepositoryUrl>
+    <PackageProjectUrl>https://azuracast-dotnet.github.sellara.dev/</PackageProjectUrl>
+    <PackageTags>azuracast;radio;web-radio;streaming;api-client;rest-api;dependency-injection;native-aot;aot;trimming</PackageTags>
+    <PackageReleaseNotes>See $(RepositoryUrl)/blob/main/CHANGELOG.md for what changed in each release.</PackageReleaseNotes>
+    <PublishRepositoryUrl>True</PublishRepositoryUrl>
+    <RepositoryType>Git</RepositoryType>
+  </PropertyGroup>
+</Project>

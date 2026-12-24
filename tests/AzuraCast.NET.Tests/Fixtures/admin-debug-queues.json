@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/admin/debug/queues",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"name\":\"high_priority\",\"count\":0,\"url\":\"/api/admin/debug/clear-queue/high_priority\"},{\"name\":\"normal_priority\",\"count\":0,\"url\":\"/api/admin/debug/clear-queue/normal_priority\"},{\"name\":\"low_priority\",\"count\":0,\"url\":\"/api/admin/debug/clear-queue/low_priority\"},{\"name\":\"media\",\"count\":0,\"url\":\"/api/admin/debug/clear-queue/media\"},{\"name\":\"backup\",\"count\":0,\"url\":\"/api/admin/debug/clear-queue/backup\"}]"
+}

@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/streamer/1/art",
+  "status": 302,
+  "contentType": "text/html; charset=utf-8",
+  "headers": {
+    "Location": "/static/uploads/album_art.1797523855.png"
+  },
+  "body": null
+}

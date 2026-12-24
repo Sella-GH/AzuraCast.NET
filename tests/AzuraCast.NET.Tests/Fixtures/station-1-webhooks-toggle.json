@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/station/1/webhook/2/toggle",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Web hook enabled.\",\"formatted_message\":\"Web hook enabled.\"}"
+}

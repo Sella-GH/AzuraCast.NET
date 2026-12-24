@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/podcast/00000000-0000-4000-8000-000000000001/batch",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"errors\":[],\"episodes\":[],\"records\":[]}"
+}

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/playlist/8/apply-to",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"playlist\":{\"id\":8,\"name\":\"rw88-extra\"},\"directories\":[{\"path\":\"\",\"name\":\"/ (Base Directory)\"},{\"path\":\"archive\",\"name\":\"/archive\"},{\"path\":\"jingles\",\"name\":\"/jingles\"},{\"path\":\"rw88-dir\",\"name\":\"/rw88-dir\"}]}"
+}

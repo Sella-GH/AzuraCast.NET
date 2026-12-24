@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/webhook/1",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"station_id\":1,\"name\":\"probe receiver\",\"type\":\"generic\",\"is_enabled\":true,\"triggers\":[\"station_offline\",\"station_online\"],\"config\":{\"webhook_url\":\"http://azuracast.example:9000/hook\",\"timeout\":\"5\"},\"metadata\":{\"last_message_sent\":1798029032},\"id\":1,\"links\":{\"self\":\"https://azuracast.example/api/station/1/webhook/1\",\"clone\":\"https://azuracast.example/api/station/1/webhook/1/clone\",\"toggle\":\"https://azuracast.example/api/station/1/webhook/1/toggle\",\"test\":\"https://azuracast.example/api/station/1/webhook/1/test\"}}"
+}

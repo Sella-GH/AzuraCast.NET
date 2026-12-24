@@ -1,0 +1,20 @@
+{
+    "name": "AzuraCast.NET",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": ".."
+    },
+    "onCreateCommand": {
+        "hooks": "git config core.hooksPath .githooks",
+        "modules": "pwsh -NoProfile -File .devcontainer/Install-PinnedModules.ps1"
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "EditorConfig.EditorConfig",
+                "ms-dotnettools.csdevkit",
+                "ms-vscode.powershell"
+            ]
+        }
+    }
+}

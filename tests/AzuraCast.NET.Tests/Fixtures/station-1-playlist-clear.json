@@ -1,0 +1,8 @@
+{
+  "method": "DELETE",
+  "path": "/api/station/1/playlist/8/empty",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"success\":true,\"message\":\"Playlist emptied.\",\"formatted_message\":\"Playlist emptied.\"}"
+}

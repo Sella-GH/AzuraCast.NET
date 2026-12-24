@@ -1,0 +1,5 @@
+[
+  {"name": "livefeed-upload", "method": "POST", "path": "/api/station/1/files/upload", "uploadFile": "bodies/uploads/rw88-long.mp3", "setup": true},
+  {"name": "livefeed-playlist-create", "method": "POST", "path": "/api/station/1/playlists", "bodyFile": "bodies/livefeed-playlist.json", "capture": {"longPlaylist": "id"}, "setup": true},
+  {"name": "livefeed-batch-playlist", "method": "PUT", "path": "/api/station/1/files/batch", "bodyFile": "bodies/livefeed-batch-playlist.json", "delaySeconds": 10, "setup": true}
+]

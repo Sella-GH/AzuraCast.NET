@@ -1,0 +1,8 @@
+{
+  "method": "PUT",
+  "path": "/api/admin/acme",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "{\"logUrl\":\"/api/admin/acme-log/acme_test_9899f70c.log\"}"
+}

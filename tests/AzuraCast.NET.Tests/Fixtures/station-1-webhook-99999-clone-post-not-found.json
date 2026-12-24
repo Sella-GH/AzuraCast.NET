@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/station/1/webhook/99999/clone",
+  "status": 404,
+  "contentType": "text/html; charset=utf-8",
+  "headers": {},
+  "body": null
+}

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/station/1/reports/requests",
+  "status": 200,
+  "contentType": "application/json",
+  "headers": {},
+  "body": "[{\"timestamp\":\"2026-12-23T12:41:00.732750Z\",\"skip_delay\":false,\"ip\":\"192.0.2.1\",\"played_at\":null,\"id\":3,\"track\":{\"unique_id\":\"ca52bdfb2ff7483ba938d14f\",\"genre\":null,\"lyrics\":null,\"isrc\":null,\"length\":6.0343541648562,\"size\":24647,\"path\":\"rock-roll-1.mp3\",\"mtime\":1797621017,\"uploaded_at\":1797621017,\"art_updated_at\":0,\"extra_metadata_raw\":{\"amplify\":null,\"cross_start_next\":null,\"cue_in\":null,\"cue_out\":null,\"fade_in\":null,\"fade_out\":null},\"id\":2,\"song_id\":\"2100c0a70713177ef01d5bf97e09a8ce\",\"text\":\"AzuraCast.NET - Rock & Roll #1\",\"artist\":\"AzuraCast.NET\",\"title\":\"Rock & Roll #1\",\"album\":null},\"links\":[]}]"
+}
