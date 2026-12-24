@@ -194,13 +194,47 @@ internal sealed class HttpLocalServer : IDisposable
             headers[lines[index][..colon]] = lines[index][(colon + 1)..].Trim();
         }
 
-        byte[] body = (headers.TryGetValue("Content-Length", out string? length))
-            ? new byte[int.Parse(length, CultureInfo.InvariantCulture)]
-            : [];
-
-        await stream.ReadExactlyAsync(body, _stop.Token);
-
+        byte[] body = await ReadBodyAsync(stream, headers);
         Uri uri = new($"{Uri.UriSchemeHttp}://{headers["Host"]}{requestLine[1]}");
         return new HttpSeenRequest(new HttpMethod(requestLine[0]), uri, headers, body);
+    }
+
+    private async Task<byte[]> ReadBodyAsync(NetworkStream stream, Dictionary<string, string> headers)
+    {
+        if (headers.TryGetValue("Content-Length", out string? length))
+        {
+            byte[] whole = new byte[int.Parse(length, CultureInfo.InvariantCulture)];
+            await stream.ReadExactlyAsync(whole, _stop.Token);
+            return whole;
+        }
+
+        if (!headers.ContainsKey("Transfer-Encoding"))
+            return [];
+
+        // A JSON body announces no length and comes in chunks. Bytes that stay unread would be taken for the next request of the connection.
+        List<byte> body = [];
+        while (true)
+        {
+            byte[] chunk = new byte[int.Parse(await ReadLineAsync(stream), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)];
+            await stream.ReadExactlyAsync(chunk, _stop.Token);
+            await ReadLineAsync(stream);
+            if (chunk.Length is 0)
+                return [.. body];
+
+            body.AddRange(chunk);
+        }
+    }
+
+    private async Task<string> ReadLineAsync(NetworkStream stream)
+    {
+        List<byte> line = [];
+        byte[] one = new byte[1];
+        while (line.Count is < 2 || !(line[^2] is 13 && line[^1] is 10))
+        {
+            await stream.ReadExactlyAsync(one, _stop.Token);
+            line.Add(one[0]);
+        }
+
+        return Encoding.ASCII.GetString([.. line[..^2]]);
     }
 }
