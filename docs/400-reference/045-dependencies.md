@@ -3,7 +3,7 @@ title: Dependencies
 type: reference
 summary: Every NuGet package of the repository with its version, the projects that use it and why, and the per-framework versions of the library and of the test projects.
 audience: [agent, human]
-covers: [Directory.Packages.props, Directory.Build.targets, global.json, src/AzuraCast.NET/AzuraCast.NET.csproj, samples/**/*.csproj, src/AzuraCast.NET.Analyzers/AzuraCast.NET.Analyzers.csproj, tools/AzuraCast.NET.ModelGenerator/AzuraCast.NET.ModelGenerator.csproj, tests/**/*.csproj]
+covers: [Directory.Packages.props, Shared.Build.targets, global.json, src/AzuraCast.NET/AzuraCast.NET.csproj, samples/**/*.csproj, src/CodeRules.Analyzers/CodeRules.Analyzers.csproj, tools/AzuraCast.NET.ModelGenerator/AzuraCast.NET.ModelGenerator.csproj, tests/**/*.csproj]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -26,26 +26,22 @@ Its `PackageVersion` entries are referenced by name in the project files:
 | Package | Version | Used by | Why |
 |---|---|---|---|
 | `BinkyLabs.OpenApi.Overlays` | 3.0.1 | [model generator](../../tools/AzuraCast.NET.ModelGenerator/), [library tests](../../tests/AzuraCast.NET.Tests/) | Applies the OpenAPI Overlay [openapi/patches.yml](../../openapi/patches.yml) to the snapshot ([OpenApiDocumentLoader.cs](../../tools/AzuraCast.NET.ModelGenerator/OpenApiDocumentLoader.cs)); the contract tests read the patched document the same way |
-| `Microsoft.CodeAnalysis.Analyzers` | 5.12.0 | [analysers](../../src/AzuraCast.NET.Analyzers/) | The rules for writing a Roslyn analyser; private to the analyser project |
-| `Microsoft.CodeAnalysis.CSharp` | 5.12.0 | analysers, [documentation tests](../../tests/AzuraCast.NET.Documentation.Tests/) | The Roslyn compiler API of the analysers, private to the analyser project, and of the documentation tests, which compile the code blocks of the guides |
-| `Microsoft.CodeAnalysis.CSharp.Analyzer.Testing` | 1.1.4 | [analyser tests](../../tests/AzuraCast.NET.Analyzers.Tests/) | The test harness that runs an analyser on source text |
-| `Microsoft.CodeAnalysis.CSharp.Workspaces` | 5.12.0 | analyser tests | Workspace API that the analyser tests need |
+| `Microsoft.CodeAnalysis.CSharp` | 5.12.0 | [documentation tests](../../tests/AzuraCast.NET.Documentation.Tests/) | The Roslyn compiler API of the documentation tests, which compile the code blocks of the guides and run the source generators of the SDK |
 | `Microsoft.Extensions.Hosting` | 11.0.1 | [console sample](../../samples/AzuraCast.NET.Samples.Console/), [now-playing sample](../../samples/AzuraCast.NET.Samples.NowPlaying/), [recorder](../../tests/AzuraCast.NET.Recorder/) | The generic host: configuration, user secrets, dependency injection and the hosted service of the samples, and the host of the recorder |
 | `Microsoft.Extensions.TimeProvider.Testing` | 11.1.0 | library tests, [recorder tests](../../tests/AzuraCast.NET.Recorder.Tests/) | `FakeTimeProvider`, which makes timeouts and `Retry-After` waits testable without waiting and gives the recorder tests a fixed clock |
 | `Microsoft.OpenApi` | 3.11.1 | model generator, library tests, [generator tests](../../tests/AzuraCast.NET.ModelGenerator.Tests/) | The object model of the OpenAPI document that the generator and the contract tests read |
 | `Microsoft.OpenApi.YamlReader` | 3.11.1 | model generator, library tests | Reads the YAML of the snapshot and of the patches |
 | `Microsoft.Testing.Extensions.CodeCoverage` | 18.12.0 | library tests | Measures the [coverage](../200-development/025-build-and-test.md#measure-the-coverage) of the library and does nothing without the option `--coverage`; it needs Microsoft.Testing.Platform 2.5.0 or newer, which `xunit.v3` brings; its licence is that of the Microsoft .NET libraries, which allows the use for development and tests, and no package of this repository holds it |
-| `PolySharp` | 1.17.1 | analysers, [library](../../src/AzuraCast.NET/AzuraCast.NET.csproj) on net10.0 | Source-generated polyfills: in the analysers `IsExternalInit` and the required-member attributes that netstandard2.0 lacks, so they write a `readonly record struct` with `required` `init` properties; in the library on net10.0 only `UnionAttribute` and `IUnion` (`PolySharpIncludeGeneratedTypes`), which the `union` keyword of the generated models needs and only .NET 11 has; internal types in the assembly, private to both projects (`PrivateAssets="all"`), so no consumer references it; MIT licence, no dependencies |
-| `System.Security.Cryptography.Pkcs` | 11.0.1 | analyser tests | A direct reference that lifts the vulnerable version the analyser testing package brings; the comment in `Directory.Packages.props` names the two advisories, and the pin goes when that package brings a fixed version |
-| `xunit.v3` | 4.0.4 | library, analyser, generator, recorder and documentation tests | The test framework; the runner is the one set in [global.json](../../global.json) |
+| `PolySharp` | 1.17.1 | [library](../../src/AzuraCast.NET/AzuraCast.NET.csproj) on net10.0 | Source-generated polyfills: only `UnionAttribute` and `IUnion` (`PolySharpIncludeGeneratedTypes`), which the `union` keyword of the generated models needs and only .NET 11 has; internal types in the assembly, private to the project (`PrivateAssets="all"`), so no consumer references it; MIT licence, no dependencies |
+| `xunit.v3` | 4.0.4 | library, generator, recorder and documentation tests | The test framework; the runner is the one set in [global.json](../../global.json) |
 
 The [webhook sample](../../samples/AzuraCast.NET.Samples.Webhooks/) references no package: its SDK `Microsoft.NET.Sdk.Web` brings the ASP.NET Core shared framework.
 The central versions apply to every target framework of the project that uses them, so the library tests on net10.0 also use `Microsoft.Extensions.TimeProvider.Testing` 11.1.0.
-The Roslyn packages follow the compiler of the SDK that `global.json` pins, because an analyser built against a newer Roslyn does not load in an older compiler (comment in `Directory.Packages.props`).
+`Microsoft.CodeAnalysis.CSharp` follows the compiler of the SDK that `global.json` pins (comment in `Directory.Packages.props`).
 
 ## Analysers
 
-`GlobalPackageReference` entries reach every project, with the rules that [analysers and warnings](../000-handbook/125-json-and-build-rules.md#analysers-and-warnings) lists:
+`GlobalPackageReference` entries reach every project except the two of the [RUL analysers](#packages-of-the-rul-analysers), with the rules that [analysers and warnings](../000-handbook/125-json-and-build-rules.md#analysers-and-warnings) lists:
 
 | Package | Version | Why |
 |---|---|---|
@@ -58,8 +54,20 @@ The Roslyn packages follow the compiler of the SDK that `global.json` pins, beca
 | `Roslynator.Refactorings` | 5.1.0 | Refactorings in the editor; reports nothing in the build |
 | `SonarAnalyzer.CSharp` | 10.38.0.16364 | Bugs and code smells (S rules) |
 
-The [analyser project](../../src/AzuraCast.NET.Analyzers/AzuraCast.NET.Analyzers.csproj) removes `BannedApiAnalyzers`, `Roslynator.CodeFixes` and `Roslynator.Refactorings` from its own build.
-The repository's own analysers ([AZN rules](../../src/AzuraCast.NET.Analyzers/)) are a project reference, not a package.
+The [RUL analysers](../000-handbook/240-rul-analysers.md) are a project reference of [Shared.Build.targets](../../Shared.Build.targets), not a package.
+
+## Packages of the RUL analysers
+
+[CodeRules.Analyzers.csproj](../../src/CodeRules.Analyzers/CodeRules.Analyzers.csproj) and [CodeRules.Analyzers.Tests.csproj](../../tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj) hold their versions themselves, and Dependabot leaves both projects out:
+
+| Package | Version | Project | Why |
+|---|---|---|---|
+| `Microsoft.CodeAnalysis.CSharp` | 5.9.0 | analysers | The Roslyn compiler API, in the version of the compiler of SDK 10.0.400, because an older compiler than that version refuses the analysers |
+| `Microsoft.CodeAnalysis.CSharp.Analyzer.Testing` | 1.1.4 | tests | The test harness that runs an analyser on source text |
+| `Microsoft.CodeAnalysis.CSharp.Workspaces` | 5.9.0 | tests | The workspace API that the harness needs |
+| `PolySharp` | 1.17.1 | analysers | `IsExternalInit` and the required-member attributes, which netstandard2.0 lacks |
+| `System.Security.Cryptography.Pkcs` | 11.0.1 | tests | A direct reference that lifts the vulnerable version that the testing package brings, until that package brings a fixed one |
+| `xunit.v3` | 4.0.4 | tests | The test framework |
 
 ## Library packages per framework
 

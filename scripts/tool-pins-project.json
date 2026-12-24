@@ -1,5 +1,5 @@
 {
-  "$comment": "The pinned tools that only this repository uses, in the form of tool-pins.json beside this file. Update-ToolPin.ps1 moves a pin. The bundle of CodeQL for macOS serves both architectures, and there is none for Windows on Arm. One archive of oasdiff for macOS holds the binary of both architectures.",
+  "$comment": "The pinned tools of this project, in the form of tool-pins.json beside this file. Update-ToolPin.ps1 moves a pin. The bundle of CodeQL for macOS serves both architectures, and there is none for Windows on Arm. One archive of oasdiff for macOS holds the binary of both architectures.",
   "codeql": {
     "version": "2.27.7",
     "repository": "github/codeql-action",

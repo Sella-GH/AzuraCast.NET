@@ -41,7 +41,7 @@ Describe 'The path rules of this repository' {
         @{ Path = 'tests/githooks/test.sh'; Part = @('shell', 'hooks') }
         @{ Path = 'tests/scripts/X/X.Tests.ps1'; Part = @('powershell') }
         @{ Path = 'src/AzuraCast.NET/AzuraCastClient.cs'; Part = @('debug', 'build', 'package', 'aot', 'site') }
-        @{ Path = 'src/AzuraCast.NET.Analyzers/A.cs'; Part = @('debug', 'build', 'package', 'aot', 'site') }
+        @{ Path = 'src/CodeRules.Analyzers/A.cs'; Part = @('debug', 'build', 'package', 'aot', 'site') }
         @{ Path = 'samples/AzuraCast.NET.Samples.Console/Program.cs'; Part = @('debug', 'build', 'aot') }
         @{ Path = 'tests/AzuraCast.NET.AotCheck/Program.cs'; Part = @('debug', 'build', 'aot') }
         @{ Path = 'samples/AzuraCast.NET.Samples.Webhooks/Program.cs'; Part = @('debug', 'build') }

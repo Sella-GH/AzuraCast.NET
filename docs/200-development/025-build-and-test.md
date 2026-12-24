@@ -3,7 +3,7 @@ title: Build, pack and test
 type: guide
 summary: Restore, build, pack and test the solution from the command line, run every check at once with the local check, measure the coverage of the library, and list what to check before a pull request.
 audience: [agent, human]
-covers: [AzuraCast.NET.slnx, Shared.Build.props, Shared.Build.targets, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, src/AzuraCast.NET/AzuraCast.NET.csproj, .github/workflows/pull-request.yml, scripts/LocalCheckProject.psm1, scripts/LocalCheckCoverage.psm1, scripts/Test-Documentation.ps1, global.json, tests/*/*.csproj, tests/code-coverage.xml, tests/AzuraCast.NET.Tests/ErrorMatrixTests.cs, tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs, tests/AzuraCast.NET.Documentation.Tests/**, tests/AzuraCast.NET.Analyzers.Tests/AnalyzerRunner.cs]
+covers: [AzuraCast.NET.slnx, Shared.Build.props, Shared.Build.targets, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, src/AzuraCast.NET/AzuraCast.NET.csproj, .github/workflows/pull-request.yml, scripts/LocalCheckProject.psm1, scripts/LocalCheckCoverage.psm1, scripts/Test-Documentation.ps1, global.json, tests/*/*.csproj, tests/code-coverage.xml, tests/AzuraCast.NET.Tests/ErrorMatrixTests.cs, tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs, tests/AzuraCast.NET.Documentation.Tests/**, tests/CodeRules.Analyzers.Tests/AnalyzerRunner.cs]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -60,7 +60,7 @@ All build output goes below `artifacts/` (`UseArtifactsOutput`), which Git ignor
 
 ### Run the tests
 
-Run the tests of [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) (the library, on net10.0 and net11.0), [tests/AzuraCast.NET.Analyzers.Tests/](../../tests/AzuraCast.NET.Analyzers.Tests/), [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/).
+Run the tests of [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) (the library, on net10.0 and net11.0), [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/), [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/).
 [tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/) compiles the C# blocks of the guides and of the package readme against the library on net10.0 and net11.0.
 They run on xunit v3 on Microsoft.Testing.Platform ([global.json](../../global.json) selects the runner):
 
@@ -160,7 +160,8 @@ reportgenerator -reports:artifacts/coverage/coverage.cobertura.xml -targetdir:ar
 ## Reproducible builds
 
 Two builds of one commit produce byte-identical assemblies.
-The copyright year comes from the commit date ([Directory.Build.targets](../../Directory.Build.targets)), and `ContinuousIntegrationBuild` ([Shared.Build.props](../../Shared.Build.props)) normalises the source paths and is switched on when `GITHUB_ACTIONS` or `CI` is `true`.
+The copyright year comes from the commit date, and every build but `Debug` writes `/_/` for the folder of the repository ([files that a build writes](../000-handbook/125-json-and-build-rules.md#files-that-a-build-writes)).
+`ContinuousIntegrationBuild` ([Shared.Build.props](../../Shared.Build.props)) is switched on when `GITHUB_ACTIONS` or `CI` is `true`.
 To check it, run this block twice and compare the two hashes:
 
 ```bash

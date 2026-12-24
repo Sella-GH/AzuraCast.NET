@@ -45,7 +45,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [C# language features](000-handbook/100-csharp-language.md) | The C# language version, the language features the code uses and where, collection arguments, labelled jumps, closed hierarchies and unions, and the form of records and structs. |
 | [Language features in this repository](000-handbook/105-language-features.md) | Where this repository goes further than the C# language rules or departs from them - polyfills, public extension methods, the unions of the models, record bases and one mutable struct. |
 | [C# coding rules](000-handbook/110-csharp-coding.md) | Types and names, one type per file, braces, patterns, collections, wrapped expressions, constants, points in time, argument validation, asynchronous methods, logging and tests. |
-| [Coding rules and the AZN analysers](000-handbook/115-coding-rules-and-analysers.md) | What the AZN analysers of this repository report and skip for each C# coding rule, where endpoint paths and query keys come from, and how the log events are kept. |
+| [Coding rules of the library](000-handbook/115-coding-rules-and-analysers.md) | The C# coding rules that come from the library itself - what a client returns, where endpoint paths and query keys come from, which clock the library reads, and how the log events are kept. |
 | [C# rules for JSON, Native AOT and analysers](000-handbook/120-csharp-json-aot-and-analysers.md) | Source-generated JSON, Native AOT and trimming, invariant formatting, the analysers, nullable, suppressions with reason and date, zero warnings, banned symbols and Runtime Async. |
 | [JSON and build rules of this repository](000-handbook/125-json-and-build-rules.md) | The JSON contexts and generated models, the converters, Native AOT checks, the analyser packages and the rules that are off, the banned symbols, generated code and Runtime Async. |
 | [C# rules for published libraries](000-handbook/130-csharp-libraries.md) | Target frameworks, the public API and its compatibility, area folders and namespaces, full XML documentation, and awaits in a library that others install as a package. |
@@ -54,6 +54,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Move the library to a new .NET major version](000-handbook/155-dotnet-major-move-of-the-library.md) | What each phase of a move to a new .NET major version changes in this repository, which release branches stay as they are, and how to check the package afterwards. |
 | [PowerShell rules](000-handbook/170-powershell.md) | The PowerShell version, the form of a script, the analyser and formatter with one settings file, suppressions, Pester tests and the pitfalls of the language. |
 | [Working on Windows](000-handbook/200-windows-tooling.md) | Pitfalls of a Windows workstation and their solutions - line endings, Git Bash paths, the executable bit, signed commits, texts for GitHub, containers and screenshots. |
+| [The RUL analysers for C#](000-handbook/240-rul-analysers.md) | What each of the analysers RUL0001 to RUL0009 in src/CodeRules.Analyzers reports and skips, how a project gets them, and how one is switched off. |
 
 ## Architecture
 

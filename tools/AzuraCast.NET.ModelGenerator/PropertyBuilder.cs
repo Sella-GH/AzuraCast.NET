@@ -96,7 +96,7 @@ internal sealed class PropertyBuilder
             OwnerTypeName = (fromSchema) ? ModelRegistry.ResponseTypeName(property.Origin) : namingOwner,
             PropertyName = property.WireName,
             ForRequest = forRequest,
-            Dependencies = dependencies
+            AddDependency = name => dependencies.Add(name)
         };
 
         ResolvedType type = _resolver.Resolve(property.Schema, context, topLevel: true, isItem: false);

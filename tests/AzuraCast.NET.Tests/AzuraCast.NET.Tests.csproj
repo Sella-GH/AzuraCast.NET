@@ -53,6 +53,11 @@
     <Content Include="..\..\src\AzuraCast.NET\**\*.cs" Exclude="..\..\src\AzuraCast.NET\obj\**;..\..\src\AzuraCast.NET\bin\**" Link="LibrarySource\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The XML documentation of the library is read from the output folder too. Shared.Build.targets keeps it from being copied with the reference, and it exists as soon as the library is built. -->
+  <ItemGroup>
+    <None Include="$(ArtifactsPath)\bin\AzuraCast.NET\$(Configuration.ToLowerInvariant())_$(TargetFramework)\AzuraCast.NET.xml" Link="AzuraCast.NET.xml" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
   <!-- The snapshot and its patches are read from the output folder, so the tests need no network and no repository path. -->
   <ItemGroup>
     <Content Include="..\..\openapi\openapi.yml;..\..\openapi\patches.yml;..\..\openapi\uncovered-operations.txt" Link="OpenApi\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

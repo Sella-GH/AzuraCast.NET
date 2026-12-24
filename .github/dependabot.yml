@@ -52,6 +52,10 @@ updates:
   # Patches only: a new minor or major is a task of its own (docs/000-handbook/010-working-rules.md#dependencies).
   - package-ecosystem: "nuget"
     directory: "/"
+    # The analysers are built against the compiler of SDK 10.0.400, so the packages of the two projects move together, by hand
+    exclude-paths:
+      - "src/CodeRules.Analyzers/**"
+      - "tests/CodeRules.Analyzers.Tests/**"
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -69,10 +73,8 @@ updates:
         update-types:
           - "version-update:semver-major"
           - "version-update:semver-minor"
-      # The analyser project compiles against the Roslyn of the SDK that global.json pins, so these move with that pin, by hand.
-      - dependency-name: "Microsoft.CodeAnalysis.Analyzers"
+      # The documentation tests need the compiler of the SDK that global.json pins, so this moves with that pin, by hand.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
-      - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
     groups:
       analyzers:
         applies-to: version-updates

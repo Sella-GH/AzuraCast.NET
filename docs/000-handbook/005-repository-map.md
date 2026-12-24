@@ -17,14 +17,14 @@ This page lists what the folders of this repository hold and where the facts of 
 | Path | What it is |
 |---|---|
 | [src/AzuraCast.NET/](../../src/AzuraCast.NET/) | The library: a .NET client for the web radio API of [AzuraCast](https://github.com/AzuraCast/AzuraCast), packed as a NuGet package, AOT-compatible and trimmable |
-| [src/AzuraCast.NET.Analyzers/](../../src/AzuraCast.NET.Analyzers/) | The repository's own Roslyn analysers ([the AZN rules](115-coding-rules-and-analysers.md)), netstandard2.0, run in every build and never packed |
+| [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) | The Roslyn analysers of the C# rules ([the RUL analysers](240-rul-analysers.md)), netstandard2.0, run in every build and never packed |
 | [samples/AzuraCast.NET.Samples.Console/](../../samples/AzuraCast.NET.Samples.Console/) | A console sample that calls a real AzuraCast instance ([guide](../200-development/035-run-the-sample.md)) |
 | [samples/AzuraCast.NET.Samples.Webhooks/](../../samples/AzuraCast.NET.Samples.Webhooks/) | An ASP.NET Core sample that receives the webhook calls of a station ([guide](../300-guides/receive-webhooks.md)) |
 | [samples/AzuraCast.NET.Samples.NowPlaying/](../../samples/AzuraCast.NET.Samples.NowPlaying/) | A console sample that follows the live feed of stations ([guide](../300-guides/watch-now-playing.md)) |
 | [tools/AzuraCast.NET.ModelGenerator/](../../tools/AzuraCast.NET.ModelGenerator/) | The model generator, which writes the `*.g.cs` files of the library from the OpenAPI document ([guide](../200-development/135-model-generator.md)) |
 | [openapi/](../../openapi/) | The OpenAPI snapshot of AzuraCast and its patches, which the model generator reads |
 | [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) | The tests of the library, which replay recorded responses ([recording](../200-development/055-record-fixtures.md)) |
-| [tests/AzuraCast.NET.Analyzers.Tests/](../../tests/AzuraCast.NET.Analyzers.Tests/) and [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) | The tests of the analysers and of the model generator |
+| [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/) and [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) | The tests of the analysers and of the model generator |
 | [tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/) | The tests that compile the C# blocks of the guides and of the package readme ([guides and the site](035-guides-and-the-site.md#c-code-in-a-guide)) |
 | [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/) | The consumer that the local check publishes with Native AOT ([the AOT check](../500-operations/005-ci.md#the-aot-check)) |
 | [tests/AzuraCast.NET.Recorder/](../../tests/AzuraCast.NET.Recorder/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/) | The recorder of the fixtures and its tests |

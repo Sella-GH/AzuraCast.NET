@@ -1,7 +1,7 @@
 # AzuraCast.NET
 
 AzuraCast.NET is an AOT-compatible, trimmable .NET client for the web radio API of [AzuraCast](https://github.com/AzuraCast/AzuraCast), packed as a NuGet package for net10.0 and net11.0.
-Besides the library in [src/AzuraCast.NET/](src/AzuraCast.NET/) the repository holds the net11.0 samples in [samples/](samples/), its own analysers [src/AzuraCast.NET.Analyzers/](src/AzuraCast.NET.Analyzers/) and the [model generator](tools/AzuraCast.NET.ModelGenerator/), the last two with tests in [tests/](tests/).
+Besides the library in [src/AzuraCast.NET/](src/AzuraCast.NET/) the repository holds the net11.0 samples in [samples/](samples/), the analysers in [src/CodeRules.Analyzers/](src/CodeRules.Analyzers/) and the [model generator](tools/AzuraCast.NET.ModelGenerator/), the last two with tests in [tests/](tests/).
 The [issues](https://github.com/Sella-GH/AzuraCast.NET/issues) list the work that is still open; check them before larger changes.
 
 ## Source of truth

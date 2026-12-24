@@ -31,7 +31,7 @@ The DocFX site is where the guides are read, and [Build the API reference site](
    A guide links the page of the type in the API reference with an xref link, such as ``[`IAzuraCastClient`](xref:AzuraCast.Api.IAzuraCastClient)``, because that page tells its reader more than the source does.
    An xref link leads nowhere on GitHub, which is accepted.
 3. **A guide links a file that the site does not build by its absolute address on GitHub,** another document included, because a relative link breaks on the site.
-4. **Other files use only absolute links:** the release tracking of the analysers (`AnalyzerReleases.*.md`), the package readme, which is shown on nuget.org, and the issue forms ([rules for every file](090-community-files.md#rules-for-every-file)).
+4. **Other files use only absolute links:** the package readme, which is shown on nuget.org, and the issue forms ([rules for every file](090-community-files.md#rules-for-every-file)).
    Everywhere else a link to this repository is relative, because an absolute one shows `main` and not the branch or the fork of the reader.
 
 ## Alerts and tabs

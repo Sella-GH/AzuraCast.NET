@@ -82,7 +82,7 @@ internal sealed class TypeResolver
             if (IsComposite(schema))
             {
                 ObjectNode composite = _records.CompositeNode(schema);
-                context.Dependencies.Add(composite.TypeName);
+                context.AddDependency(composite.TypeName);
                 return new ResolvedType() { Name = composite.TypeName, IsNullable = schema.Type.GetValueOrDefault().HasFlag(JsonSchemaType.Null) };
             }
 
@@ -273,7 +273,7 @@ internal sealed class TypeResolver
         {
             EnsureInProperty(context);
             ObjectNode node = _records.InlineObjectNode(schema, context, isItem);
-            context.Dependencies.Add(node.TypeName);
+            context.AddDependency(node.TypeName);
             return new ResolvedType() { Name = node.TypeName, IsNullable = nullable };
         }
 
@@ -301,7 +301,7 @@ internal sealed class TypeResolver
                 return new ResolvedType() { Name = "string", IsNullable = nullable || EnumBuilder.AllowsNull(target) };
 
             EnumNode enumNode = _enums.ForSchema(id);
-            context.Dependencies.Add(enumNode.TypeName);
+            context.AddDependency(enumNode.TypeName);
             return new ResolvedType() { Name = enumNode.TypeName, IsNullable = nullable || EnumBuilder.AllowsNull(target) };
         }
 
@@ -309,7 +309,7 @@ internal sealed class TypeResolver
         {
             ObjectNode node = (context.ForRequest) ? _records.RequestTwin(id) : _records.ResponseNode(id);
 
-            context.Dependencies.Add(node.TypeName);
+            context.AddDependency(node.TypeName);
             return new ResolvedType() { Name = node.TypeName, IsNullable = nullable };
         }
 

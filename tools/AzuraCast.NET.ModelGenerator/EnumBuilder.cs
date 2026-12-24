@@ -96,7 +96,7 @@ internal sealed class EnumBuilder
             Add(typeName, DescriptionOf(schema), isInteger, MembersOf(values, isInteger, names, key));
         }
 
-        context.Dependencies.Add(typeName);
+        context.AddDependency(typeName);
         return new ResolvedType() { Name = typeName, IsNullable = nullable };
     }
 
