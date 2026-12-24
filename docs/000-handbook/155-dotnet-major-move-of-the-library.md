@@ -60,7 +60,7 @@ A move may drop no version, and then what names `<old>` does not apply.
 
 Set every package to the latest stable patch of its line: the packages of the library for each remaining version, `Microsoft.Extensions.Hosting` of the samples for the newest one, and the packages of [Directory.Packages.props](../../Directory.Packages.props) within their minor line.
 The test projects need the same for their [per-framework packages](../400-reference/045-dependencies.md#per-framework-packages-of-the-test-projects), with one `PropertyGroup` for each target framework.
-The exception is `Microsoft.CodeAnalysis.Analyzers`, `.CSharp` and `.CSharp.Workspaces`, which move by hand to the [Roslyn version of the new SDK](../400-reference/045-dependencies.md#central-packages).
+The exception is `Microsoft.CodeAnalysis.CSharp`, which moves by hand to the [Roslyn version of the new SDK](../400-reference/045-dependencies.md#central-packages).
 `System.Text.Json` is among the packages of the library only for net10.0, where it stays on the 11.0 line.
 Read the versions from NuGet:
 

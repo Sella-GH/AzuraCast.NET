@@ -36,8 +36,8 @@ function Get-LocalCheckProject
             @{ Name = 'codeql'; OnRequest = $true }
         )
         Path = @(
-            # The library is packed, published with native AOT and documented, and Directory.Build.targets builds the analyser into it
-            @{ Pattern = 'src/AzuraCast.NET/*', 'src/AzuraCast.NET.Analyzers/*'; Part = 'debug', 'build', 'package', 'aot', 'site' }
+            # The library is packed, published with native AOT and documented, and Shared.Build.targets runs the analysers over it
+            @{ Pattern = 'src/AzuraCast.NET/*', 'src/CodeRules.Analyzers/*'; Part = 'debug', 'build', 'package', 'aot', 'site' }
             # The AOT check publishes the console sample and the consumer
             @{ Pattern = 'samples/AzuraCast.NET.Samples.Console/*', 'tests/AzuraCast.NET.AotCheck/*'; Part = 'debug', 'build', 'aot' }
             # The tests read the OpenAPI snapshot and compile the code blocks of the guides

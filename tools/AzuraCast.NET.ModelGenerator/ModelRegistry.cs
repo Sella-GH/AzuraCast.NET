@@ -26,10 +26,11 @@ internal sealed partial class ModelRegistry
         ArgumentNullException.ThrowIfNull(report);
 
         Report = report;
-        Schemas = document.Components?.Schemas ?? throw new InvalidOperationException("The document has no component schemas.");
+        IDictionary<string, IOpenApiSchema> schemas = document.Components?.Schemas ?? throw new InvalidOperationException("The document has no component schemas.");
+        Schemas = schemas.AsReadOnly();
     }
 
-    public IDictionary<string, IOpenApiSchema> Schemas { get; }
+    public IReadOnlyDictionary<string, IOpenApiSchema> Schemas { get; }
     public GeneratorReport Report { get; }
 
     /// <summary>

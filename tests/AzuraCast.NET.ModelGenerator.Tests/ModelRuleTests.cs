@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 using AzuraCast.NET.ModelGenerator.Model;
@@ -61,18 +60,14 @@ public sealed class ModelRuleTests
         => Generated.Source("AzuraCastThing");
 
     private static TypeContext When()
-    {
-        HashSet<string> dependencies = [with(StringComparer.Ordinal)];
-
-        return new()
+        => new()
         {
             OwnerKey = "Thing",
             OwnerTypeName = "AzuraCastThing",
             PropertyName = "when",
             ForRequest = false,
-            Dependencies = dependencies
+            AddDependency = static _ => { }
         };
-    }
 
     [Fact]
     public void ARecordIsSealedAndItsPropertiesAreInitOnly()

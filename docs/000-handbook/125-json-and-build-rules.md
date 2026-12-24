@@ -14,11 +14,11 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
 
 ## The build files
 
-1. **[Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets) hold the general settings of every project:** the language version, nullable, the analysis level, the errors, the banned symbols and Runtime Async.
-2. **[Directory.Build.props](../../Directory.Build.props) and [Directory.Build.targets](../../Directory.Build.targets) import them first and add what depends on the library:** the root namespace, the settings for AOT and trimming, the metadata of the package, the AZN analysers and the year of the copyright.
+1. **[Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets) hold the general settings of every project:** the language version, nullable, the analysis level, the errors, the banned symbols, the RUL analysers, the [files that a build writes](#files-that-a-build-writes) and Runtime Async.
+2. **[Directory.Build.props](../../Directory.Build.props) and [Directory.Build.targets](../../Directory.Build.targets) import them first and add what depends on the library:** the root namespace, the settings for AOT and trimming, the metadata of the package and the invariant culture of a program.
    A value there wins over the general one, because it is set later.
 3. **The [.editorconfig](../../.editorconfig) is divided in the same way.**
-   The general settings stand between the lines `# Shared settings: start` and `# Shared settings: end`, and the sections for single folders and for the AZN rules follow below, so that they win.
+   The general settings stand between the lines `# Shared settings: start` and `# Shared settings: end`, and the sections for single folders follow below, so that they win.
 
 ## JSON and serialisation
 
@@ -61,7 +61,7 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
 ## Analysers and warnings
 
 1. **Every project gets these packages** as `GlobalPackageReference` entries of [Directory.Packages.props](../../Directory.Packages.props), next to the analysers of the .NET SDK.
-   The analyser project drops the banned-symbol analyser, because the list is for the library, and the code fixes and the refactorings, because they report nothing in a build:
+   Only the two projects of the RUL analysers get none of them:
 
    | Package | Rules | What it reports |
    |---|---|---|
@@ -71,10 +71,10 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
    | `Roslynator.Analyzers`, `Roslynator.CodeAnalysis.Analyzers`, `Roslynator.Formatting.Analyzers` | RCS | Style, simplification and formatting |
    | `Roslynator.CodeFixes`, `Roslynator.Refactorings` | none | Code fixes and refactorings in the editor, and nothing in the build |
    | `SonarAnalyzer.CSharp` | S | Bugs and code smells |
-   | [AzuraCast.NET.Analyzers](../../src/AzuraCast.NET.Analyzers/) | AZN | The [rules of this repository](115-coding-rules-and-analysers.md). [Directory.Build.targets](../../Directory.Build.targets) gives it to every project except itself, as an analyser that never enters the package of the library |
+   | [CodeRules.Analyzers](../../src/CodeRules.Analyzers/) | RUL | The [C# coding rules](240-rul-analysers.md) that no package checks. [Shared.Build.targets](../../Shared.Build.targets) gives it to every project, as an analyser that never enters the package of the library |
 
-2. **The code of the analysers project is checked by hand against the AZN rules,** because an analyser cannot analyse the project that builds it.
-   The other packages analyse it like every project.
+2. **No package analyses [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) and its tests,** because their own `Directory.Build.props` takes only [Shared.Build.props](../../Shared.Build.props) from the root folder and turns the analysers off.
+   [SelfCheckTests.cs](../../tests/CodeRules.Analyzers.Tests/SelfCheckTests.cs) runs the RUL rules over the sources of both.
 3. **These rules are off because they contradict a convention,** and the [.editorconfig](../../.editorconfig) gives the reason for each other one:
 
    | Rule | Why it is off |
@@ -100,6 +100,19 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
    A handler that binds parameters needs reflection or the request delegate generator, and the code of that generator uses LINQ, which is banned ([receive webhooks](../300-guides/receive-webhooks.md#run-the-sample)).
 3. **The list bans** `System.ComponentModel.DescriptionAttribute`, `System.DateTime`, the static clocks of `System.DateTime` and `System.DateTimeOffset`, and `System.Linq.Enumerable`, each with its reason in the file.
 4. **A new entry names its symbol by its documentation ID** (`T:` for a type, `M:` for a method, `P:` for a property), because the analyser reads that form.
+
+## Files that a build writes
+
+[Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets) set these for every project:
+
+1. **A build with another configuration than `Debug` writes `/_/` for the folder of the repository** (`DeterministicSourcePaths`), so no compiled file holds a path of the machine that built it, and Source Link still leads to the source.
+   A `Debug` build keeps the real paths, because a debugger finds no breakpoint without them.
+2. **The year of the copyright comes from the commit and never from the clock,** and the variable `SOURCE_DATE_EPOCH` wins over the commit.
+   [Directory.Build.props](../../Directory.Build.props) writes `{year}`, and the target `ResolveSourceDate` replaces it.
+3. **Only a project that is packed keeps its XML documentation in the output folder,** because the others write the file only for the checks of the compiler, and a published folder holds none.
+   It is not copied with a reference either, so the [library tests](../../tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj), which read it, copy it themselves.
+4. **A Native AOT program for Windows loads the libraries of its import table only from the system folder,** so a planted library beside it is not loaded, and it names its `.pdb` file without a path.
+5. **A restore warns about an SDK that has a known vulnerability or gets no more releases** (NETSDK1238 to NETSDK1240).
 
 ## Generated code
 

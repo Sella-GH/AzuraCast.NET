@@ -56,7 +56,7 @@ internal sealed class UnionBuilder
             return null;
 
         HashSet<string> dependencies = [with(StringComparer.Ordinal)];
-        TypeContext caseContext = context with { Dependencies = dependencies };
+        TypeContext caseContext = context with { AddDependency = name => dependencies.Add(name) };
         List<UnionCase> cases = [];
         for (int index = 0; index < members.Count; index++)
         {
@@ -92,7 +92,7 @@ internal sealed class UnionBuilder
 
         _registry.Report.Add("Unions", $"{label} -> {node.TypeName}");
 
-        context.Dependencies.Add(node.TypeName);
+        context.AddDependency(node.TypeName);
         return new ResolvedType() { Name = node.TypeName, IsNullable = nullable };
     }
 

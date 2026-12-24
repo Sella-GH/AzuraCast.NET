@@ -71,7 +71,7 @@ internal sealed class ModelBuilder
             OwnerTypeName = string.Empty,
             PropertyName = string.Empty,
             ForRequest = false,
-            Dependencies = dependencies
+            AddDependency = name => dependencies.Add(name)
         };
         string typeName = _records.Resolver.ResolveRootSchema(schema, context);
         if (typeName.Contains('<', StringComparison.Ordinal))
@@ -149,7 +149,7 @@ internal sealed class ModelBuilder
             OwnerTypeName = string.Empty,
             PropertyName = string.Empty,
             ForRequest = true,
-            Dependencies = mapDependencies
+            AddDependency = name => mapDependencies.Add(name)
         };
         string map = $"{TypeResolver.MapPrefix}{_records.Resolver.ResolveRootElement(target.AdditionalProperties, mapContext)}>";
         _registry.AddContextType(map);

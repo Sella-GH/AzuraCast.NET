@@ -49,7 +49,7 @@ Describe 'Get-SarifFilterEntry' {
     }
 
     It 'matches no line for <Uri> <Rule>' -ForEach @(
-        @{ Uri = 'src/AzuraCast.NET.Analyzers/A.cs'; Rule = 'cs/linq/missed-where' }
+        @{ Uri = 'src/CodeRules.Analyzers/A.cs'; Rule = 'cs/linq/missed-where' }
         @{ Uri = 'src/AzuraCast.NET/A.cs'; Rule = 'cs/path-combine' }
         @{ Uri = 'src/C.g.cs'; Rule = 'cs/x' }
     ) {

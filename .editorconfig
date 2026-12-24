@@ -1218,6 +1218,9 @@ dotnet_diagnostic.S4790.severity = warning
 ## This one is doubled (CA1866)
 dotnet_diagnostic.S6610.severity = none
 
+## RUL0007: Braces around the one-line body of an "if" without "else" are not needed
+dotnet_diagnostic.rul0007.severity = error
+
 # Xml project files
 [*.{csproj,vbproj,vcxproj,vcxproj.filters,proj,nativeproj,locproj}]
 indent_size = 2
@@ -1230,7 +1233,7 @@ charset = utf-8
 indent_size = 2
 # Shared settings: end
 
-# The settings for single folders and for the AZN rules, which win over the ones above
+# The settings for single folders, which win over the ones above
 
 # Every file that our own code writes is analysed like hand-written code: the committed output of the model generator and the version file of the library build.
 # Only the output of the framework and of packages (source generators, the SDK) stays exempt.
@@ -1239,12 +1242,6 @@ generated_code = false
 
 [artifacts/obj/AzuraCast.NET/**/AzuraCastVersion.g.cs]
 generated_code = false
-
-# C# files
-[*.cs]
-# The AZN rules
-## AZN0007: Braces around the one-line body of an "if" without "else" are not needed
-dotnet_diagnostic.azn0007.severity = error
 
 # The library
 ## A consumer with a synchronisation context that blocks on a call would deadlock without ConfigureAwait(false), so every await of the library has it (docs/000-handbook/130-csharp-libraries.md), and every public method of it documents its parameters.

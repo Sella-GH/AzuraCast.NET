@@ -34,7 +34,7 @@ With `auto` a changed path needs the parts of every [general rule](030-local-che
 
 | Paths | Parts | Why |
 |---|---|---|
-| `src/AzuraCast.NET/*`, `src/AzuraCast.NET.Analyzers/*` | `debug`, `build`, `package`, `aot`, `site` | The library is packed, published with native AOT and documented, and [Directory.Build.targets](../../Directory.Build.targets) builds the analyser into it |
+| `src/AzuraCast.NET/*`, `src/CodeRules.Analyzers/*` | `debug`, `build`, `package`, `aot`, `site` | The library is packed, published with native AOT and documented, and [Shared.Build.targets](../../Shared.Build.targets) runs the analysers over it |
 | `samples/AzuraCast.NET.Samples.Console/*`, `tests/AzuraCast.NET.AotCheck/*` | `debug`, `build`, `aot` | The AOT check publishes the console sample and the consumer |
 | `samples/*`, `src/*`, `tests/*` except `tests/scripts/*` and `tests/githooks/*`, `tools/*`, `openapi/*`, `docs/300-guides/*` | `debug`, `build` | The builds compile them (the samples are only built), the tests read the OpenAPI snapshot and compare the committed `*.g.cs` files with the generator output, and the [documentation tests](../000-handbook/035-guides-and-the-site.md#c-code-in-a-guide) compile the code blocks of the guides |
 | `*.csproj` | `package` | A project file can make a project packable, which the step Package refuses |

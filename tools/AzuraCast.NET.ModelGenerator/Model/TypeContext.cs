@@ -1,9 +1,10 @@
+using System;
 using System.Collections.Generic;
 
 namespace AzuraCast.NET.ModelGenerator.Model;
 
 /// <summary>
-/// Where a schema is resolved: the owner it belongs to, for names, and the set that collects the generated types it uses.
+/// Where a schema is resolved: the owner it belongs to, for names, and the callback that takes the generated types it uses.
 /// </summary>
 internal sealed record class TypeContext
 {
@@ -28,9 +29,9 @@ internal sealed record class TypeContext
     public required bool ForRequest { get; init; }
 
     /// <summary>
-    /// Collects the names of the generated types the schema uses.
+    /// Takes the name of each generated type that the schema uses.
     /// </summary>
-    public required ISet<string> Dependencies { get; init; }
+    public required Action<string> AddDependency { get; init; }
 
     /// <summary>
     /// The schemas without a record that the resolving went through, so that it stops when one of them holds itself.
