@@ -54,6 +54,10 @@ The pack writes an SBOM, the list of the packages that the library depends on, a
 The target `WriteSbom` of the project restores the tools of [.config/dotnet-tools.json](../../.config/dotnet-tools.json) and runs CycloneDX, which reads the index of nuget.org, so a pack without a network fails with `MSB3073`.
 The SBOM carries the time of the pack and a new serial number, so two packs of one commit differ in it.
 
+The `.snupkg` holds the symbols, with which a debugger steps into the library.
+Source Link gives each source file its address on GitHub at the packed commit, and a generated file is embedded.
+[The check of the symbols](../500-operations/005-ci.md#the-check-of-the-symbols) fails when a file has neither, for example because a `PathMap` renames the files.
+
 The `.nupkg` and the `.snupkg` symbol package land in `artifacts/package/release/`.
 A pack of the Debug configuration writes to `artifacts/package/debug/`.
 All build output goes below `artifacts/` (`UseArtifactsOutput`), which Git ignores.

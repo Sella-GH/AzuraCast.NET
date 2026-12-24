@@ -1,7 +1,7 @@
 ---
 title: C# rules for published libraries
 type: rules
-summary: Target frameworks, the public API and its compatibility, area folders and namespaces, full XML documentation, and awaits in a library that others install as a package.
+summary: Target frameworks, the public API and its compatibility, area folders and namespaces, full XML documentation, symbols that link to the source, and awaits in a library that others install as a package.
 audience: [agent, human]
 covers: [.editorconfig]
 last_reviewed: 2026-12-24
@@ -73,6 +73,21 @@ The compiler writes the comments into the package, so they are part of the produ
    A page of the project holds the standard texts, for example for the cancellation token.
 7. **The members of the class behind an interface carry `<inheritdoc/>`, and the class itself `<inheritdoc cref="IName"/>`,** so each text exists once.
    The class names its source, because MA0197 reports the plain form on a type.
+
+## Symbols
+
+1. **The package has symbols that lead a debugger to the source,** in a `.snupkg` with [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink), because a consumer steps into the library to understand a failure.
+2. **The local check proves the links after the pack,** with the [NuGet package validation tool of Meziantou](https://www.nuget.org/packages/Meziantou.Framework.NuGetPackageValidation.Tool).
+   A `PathMap` that renames the source files breaks every link, and neither the build nor the pack reports it.
+   `.config/dotnet-tools.json` pins the tool, and it finds the `.snupkg` beside the `.nupkg`:
+
+   ```bash
+   dotnet tool run meziantou.validate-nuget-package artifacts/package/release/<package>.nupkg --rules Symbols --excluded-rule-ids 119
+   ```
+
+   A missing `.snupkg` fails it too.
+   Rule 119 is off because it asks the server for each source file, which takes minutes and fails before the commit is pushed.
+   So the tool does not notice a link to another commit or to a file that does not exist.
 
 ## Tests, tools and samples
 
