@@ -1,7 +1,7 @@
 ---
 title: The API of the library
 type: rules
-summary: Which .NET versions the library and the samples target, and which changes of the public API are allowed before the first release and within one AzuraCast version after it.
+summary: Which .NET versions the library and the samples target, and which changes of the public API are allowed within one AzuraCast version.
 audience: [agent, human]
 covers: [src/AzuraCast.NET/AzuraCast.NET.csproj, src/AzuraCast.NET/IAzuraCastConnectionResolver.cs, samples/*/*.csproj]
 last_reviewed: 2026-12-24
@@ -22,8 +22,7 @@ These rules complete the [C# rules for published libraries](130-csharp-libraries
 
 ## Compatibility
 
-Not in force yet (the first published package): until then the public API changes freely, because no consumer depends on it, and there is no compatibility check, no deprecation step and no change of the version for it.
-From the first release on these rules apply, and the pull request of that release removes this paragraph and replaces the hard rule on the missing promise in [AGENTS.md](../../AGENTS.md) with the rule **Within one AzuraCast version nothing breaks**.
+No check compares a version with the one before it yet ([issue 2](https://github.com/Sella-GH/AzuraCast.NET/issues/2)), so the review watches over these rules.
 
 1. **Within one AzuraCast version nothing breaks.**
    In the releases `<x.y.z>`, `<x.y.z>.1` and so on no public type or member is removed.
@@ -34,8 +33,3 @@ From the first release on these rules apply, and the pull request of that releas
 3. **[IAzuraCastConnectionResolver](../../src/AzuraCast.NET/IAzuraCastConnectionResolver.cs) is the exception,** because an application implements it in production.
    A new member without a default implementation is a breaking change there.
 4. **The version that [may carry a breaking change](130-csharp-libraries.md#compatibility) is the next AzuraCast version,** and the change is listed under `### Breaking` in the section of that version in [CHANGELOG.md](../../CHANGELOG.md).
-
-## The changelog before the first release
-
-**Until the first release the only entry of [CHANGELOG.md](../../CHANGELOG.md) is the first release itself,** because nothing is released that a consumer could compare with.
-From then on a change that a consumer notices gets an entry under `## [Unreleased]`.

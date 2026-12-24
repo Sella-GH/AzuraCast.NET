@@ -32,7 +32,7 @@ Run every command from the root of the repository.
 Each line sums up a rule that no check enforces, and the linked page owns its reason and detail.
 
 - No new reflection, not even a member of `System.Type`, and every serialised type goes into a source-generated JSON context ([JSON](docs/000-handbook/120-csharp-json-aot-and-analysers.md#json-and-serialisation), [AOT](docs/000-handbook/125-json-and-build-rules.md#native-aot-and-trimming)).
-- Nothing is released yet, so the public API may change freely ([compatibility](docs/000-handbook/135-library-api.md#compatibility)).
+- Within one AzuraCast version nothing breaks: no public type or member goes away, and no signature changes in a way that breaks a caller ([compatibility](docs/000-handbook/135-library-api.md#compatibility)).
 - Every public type of the library has the prefix `AzuraCast` ([names](docs/000-handbook/075-library-layout.md#names)).
 - Endpoint paths come from the generated request descriptions, never from a literal in a client ([constants](docs/000-handbook/115-coding-rules-and-analysers.md#constants)).
 - No secret, API key, real host name or personal data in code, tests, logs or documents, except in `Trace` records while `LogSensitiveData` is on ([security](docs/000-handbook/080-security.md#secrets-and-identifiers), [the API key](docs/000-handbook/085-api-key-and-logs.md#the-api-key)).

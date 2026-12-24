@@ -83,15 +83,6 @@ Do this for each stable AzuraCast release the package covers.
 1. On the release branch, in a pull request against it: move the entries under `## [Unreleased]` of [CHANGELOG.md](../../CHANGELOG.md) into a new section `## [<version>] - <YYYY-MM-DD>`, and raise the fourth number of `VersionPrefix` when the AzuraCast version was released before (`0.24.1` becomes `0.24.1.1`).
    At the end of the file, add the link `[<version>]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v<version>` and let the link of `[Unreleased]` compare from `v<version>` to `HEAD`.
    Merge it once its checks pass.
-   For the first release the section and both links are already there, so the pull request adds the date to the heading instead.
-   It also replaces every text that is true only until then: the state and the install in the [README](../../README.md), the supported versions in [SECURITY.md](../../SECURITY.md) and the hard rule on the public API in [AGENTS.md](../../AGENTS.md).
-   The guides that the site publishes with the release need it too: [connect to an installation](../300-guides/connect-to-an-installation.md) and [verify the package](../300-guides/verify-the-package.md).
-   This search lists these texts and those of the handbook, the architecture, the reference and the skills; decide for each hit whether it still holds:
-
-   ```bash
-   git grep -n -i -E "nothing is (released|published)|no (package|version|release) (is|has|exists)|first release|first published package" -- "*.md"
-   ```
-
    **Expect:** the pull request is merged and the branch holds the new section and version.
    **Otherwise:** fix what the local check reports in the same pull request.
 2. Check the conditions without `-DryRun`:
@@ -189,7 +180,7 @@ The release publishes the site of its branch; publish it again when a guide, the
 
    **Expect:** both name `<version>`.
    **Otherwise:** the release is wrong; do not move the tag, raise the fourth number and release again.
-3. Bring the changelog section of a release to `main` as well, so `main` keeps the full history, and after the first release also the texts that its pull request replaced.
+3. Bring the changelog section of a release to `main` as well, so `main` keeps the full history.
 
    **Expect:** `main` holds the section `## [<version>]`.
    **Otherwise:** open a pull request against `main` that adds it.

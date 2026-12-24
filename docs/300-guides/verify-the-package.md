@@ -13,8 +13,6 @@ status: current
 Each release attests where its package was built, and the package carries an SBOM (software bill of materials), the list of the packages that the library depends on.
 Use this guide when your project has to prove where a dependency comes from or what it brings along.
 
-Not in force yet (the first release): no release exists, so until then only the SBOM of a package that you pack yourself can be read.
-
 ## Before you start
 
 - The [GitHub CLI](https://cli.github.com/), signed in with any GitHub account, for the provenance.

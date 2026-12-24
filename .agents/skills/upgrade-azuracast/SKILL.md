@@ -96,7 +96,7 @@ A song ID comes from the artist and the title, so it does not tell a stray file 
 These choices are the owner's; ask each with its options, their consequences and a recommendation first:
 
 - Removing support for the old version that the new one no longer needs, such as a converter or a generator rule that existed only for answers of the old server.
-- A public type or member that goes away; nothing is released yet, so it may, but the owner decides.
+- A public type or member that goes away: a new AzuraCast version [may carry a breaking change](../../../docs/000-handbook/135-library-api.md#compatibility), but the owner decides.
 - A fixture that stays from the old version.
 - Where a change that is not part of the upgrade goes, such as a fix of a script that the run found: its own pull request is the default.
 - A change of an issue.
