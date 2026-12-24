@@ -18,7 +18,7 @@ These points complete the baseline of the [code review](060-code-review.md#basel
    The library targets the newest AzuraCast release, so check against the API document of that version ([the OpenAPI snapshot](../500-operations/105-openapi-snapshot.md)).
 2. **The design of the public API.**
    A new public type or member follows the names and shapes of the [library layout](075-library-layout.md), the [C# coding rules](110-csharp-coding.md) and the [XML documentation](130-csharp-libraries.md#xml-documentation) of a published library: the `AzuraCast` prefix, read-only collections and an XML summary.
-   The pull request lists every change of the public API under *Call-outs*, also while the [compatibility rules](135-library-api.md#compatibility) are not in force, so the reviewer sees it.
+   The pull request lists every change of the public API under *Call-outs*, so the reviewer holds it against the [compatibility rules](135-library-api.md#compatibility).
 3. **Registered types and no reflection.**
    A type that is read or written as JSON is registered in the matching context, and nothing new uses reflection ([JSON](120-csharp-json-aot-and-analysers.md#json-and-serialisation), [Native AOT](120-csharp-json-aot-and-analysers.md#native-aot-and-trimming)).
    A type that is not registered compiles and fails on its first use, so the reviewer looks for it.

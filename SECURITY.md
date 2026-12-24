@@ -12,8 +12,8 @@ A weakness in AzuraCast itself belongs to the [AzuraCast project](https://github
 
 ## Supported versions
 
-No version has been released yet, so only the `main` branch receives fixes.
-Report a problem against `main`, with the commit you tested.
+The newest version of the package receives fixes, and a fix reaches the `main` branch first.
+Update to it before you report a problem, and name the version you tested.
 
 ## Reporting a vulnerability
 
