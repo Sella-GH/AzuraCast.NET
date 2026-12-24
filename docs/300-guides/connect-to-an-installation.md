@@ -26,8 +26,6 @@ A client of the library needs the address of an AzuraCast installation and, for 
 
 ### Add the package
 
-Not in force yet (the first release): no package is published, so until then build the library from a clone ([Get started](https://github.com/Sella-GH/AzuraCast.NET/blob/main/README.md#get-started)) and reference the project or the package in `artifacts/package/release/`.
-
 ```bash
 dotnet add package AzuraCast.NET
 ```
@@ -286,8 +284,6 @@ IAzuraCastClient script = AzuraCastClient.Create(new AzuraCastConnection(new Uri
 
 Run a complete program that registers the installation from configuration, makes one public call and one account call.
 The public call needs no key, and the account call shows that the key works.
-
-Not in force yet (the first release): no package is published, so reference your build in place of `dotnet add package AzuraCast.NET`, as [Add the package](#add-the-package) describes.
 
 Make the project, add the packages that the generic host and the library need, and keep the key in user secrets ([Create and store an API key](create-and-store-an-api-key.md)):
 

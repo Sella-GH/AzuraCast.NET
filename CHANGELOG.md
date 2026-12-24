@@ -6,7 +6,7 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ## [Unreleased]
 
-## [0.24.3]
+## [0.24.3] - 2026-12-24
 
 ### Added
 

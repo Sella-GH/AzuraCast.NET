@@ -99,7 +99,7 @@ A coding agent follows it through the skill [upgrade-azuracast](../../.agents/sk
    git grep -n "<old version>"
    ```
 
-   Change each mention of the version that the library covers: the [endpoint coverage](../400-reference/065-endpoint-coverage.md), the install of [Record test fixtures](../200-development/055-record-fixtures.md#install-azuracast-with-docker), the placeholders of the issue forms and, until the first release, the heading, the entry and the two links of [CHANGELOG.md](../../CHANGELOG.md).
+   Change each mention of the version that the library covers: the [endpoint coverage](../400-reference/065-endpoint-coverage.md), the install of [Record test fixtures](../200-development/055-record-fixtures.md#install-azuracast-with-docker) and the placeholders of the issue forms.
    Move a link to the source of AzuraCast to the new tag when the release left its file unchanged.
    A claim about the behaviour of the server, such as a remark of a client interface or a comment of a script, names the new version once the new fixtures or the unchanged source show it still holds.
    Keep a mention that records what a server of that version did on a given day, such as the reasons in `patches.yml`, unless the new recording shows something else.

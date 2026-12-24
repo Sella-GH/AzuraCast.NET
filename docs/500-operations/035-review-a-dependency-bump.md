@@ -158,7 +158,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
    - **Per-framework package:** change the version of both frameworks' properties in the library project, or only the one whose line moved.
    - **Text that users see:** exception and log messages, documents and comments follow the [writing style](../000-handbook/050-writing-style.md), and log messages also the [logging rules](../000-handbook/110-csharp-coding.md#logging).
    - **Configuration:** set a new analyser option in [.editorconfig](../../.editorconfig) with the reason as a comment.
-   - **Changelog:** from the first release on, [CHANGELOG.md](../../CHANGELOG.md), under `[Unreleased]`, when a consumer of the library notices the change.
+   - **Changelog:** [CHANGELOG.md](../../CHANGELOG.md), under `[Unreleased]`, when a consumer of the library notices the change.
    - **Releases:** a release of the library is a separate task; do not start one from a review.
 
    **Expect:** the diff holds only what a finding of the review asks for.
