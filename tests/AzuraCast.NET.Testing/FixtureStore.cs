@@ -85,11 +85,16 @@ public static class FixtureStore
     /// <param name="fixture">The fixture to write.</param>
     /// <param name="cancellationToken">A token to cancel the write.</param>
     /// <returns>A task that completes when the file is written.</returns>
-    public static async Task WriteAsync(string file, RecordedFixture fixture, CancellationToken cancellationToken = default)
+    public static Task WriteAsync(string file, RecordedFixture fixture, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
         ArgumentNullException.ThrowIfNull(fixture);
 
+        return WriteCoreAsync(file, fixture, cancellationToken);
+    }
+
+    private static async Task WriteCoreAsync(string file, RecordedFixture fixture, CancellationToken cancellationToken)
+    {
         string json = JsonSerializer.Serialize(fixture, Context.RecordedFixture).ReplaceLineEndings("\r\n") + "\r\n";
         string? folder = Path.GetDirectoryName(Path.GetFullPath(file));
         if (folder is not null)
