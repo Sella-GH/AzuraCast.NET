@@ -37,16 +37,16 @@ Describe 'Invoke-AotCheckStep' {
         $result = Invoke-Step 'net1.0', 'net2.0'
         $result.Status | Should -Be 'PASS'
         $result.Detail | Should -BeLike 'net1.0, net2.0 and the console sample on *'
-        Should -Invoke -ModuleName LocalCheckAot Invoke-Logged -Times 3 -Exactly -ParameterFilter { $File -eq 'dotnet' -and $Arguments[0] -eq 'publish' -and $Arguments -contains '-warnaserror' }
-        Should -Invoke -ModuleName LocalCheckAot Invoke-Logged -Times 2 -Exactly -ParameterFilter { $File -like '*AzuraCast.NET.AotCheck*' }
+        Should -Invoke -ModuleName LocalCheckAot Invoke-Logged -Times 3 -Exactly -ParameterFilter { $FilePath -eq 'dotnet' -and $Arguments[0] -eq 'publish' -and $Arguments -contains '-warnaserror' }
+        Should -Invoke -ModuleName LocalCheckAot Invoke-Logged -Times 2 -Exactly -ParameterFilter { $FilePath -like '*AzuraCast.NET.AotCheck*' }
         Should -Invoke -ModuleName LocalCheckAot Invoke-Logged -Times 5 -Exactly
     }
 
     It 'fails when <Case>' -ForEach @(
-        @{ Case = 'a publish fails'; Published = @('net1.0', 'net2.0'); Code = { $File -eq 'dotnet' -and $Arguments -contains 'net1.0' ? 3 : 0 }; Detail = 'net1.0 publish exit code 3' }
+        @{ Case = 'a publish fails'; Published = @('net1.0', 'net2.0'); Code = { $FilePath -eq 'dotnet' -and $Arguments -contains 'net1.0' ? 3 : 0 }; Detail = 'net1.0 publish exit code 3' }
         @{ Case = 'a publish writes no executable'; Published = @('net2.0'); Code = { 0 }; Detail = 'net1.0 executable missing' }
-        @{ Case = 'an executable fails'; Published = @('net1.0', 'net2.0'); Code = { $File -like '*net2.0*' ? 4 : 0 }; Detail = 'net2.0 executable exit code 4' }
-        @{ Case = 'the publish of the sample fails'; Published = @('net1.0', 'net2.0'); Code = { $File -eq 'dotnet' -and $Arguments -notcontains '-f' ? 5 : 0 }; Detail = 'sample publish exit code 5' }
+        @{ Case = 'an executable fails'; Published = @('net1.0', 'net2.0'); Code = { $FilePath -like '*net2.0*' ? 4 : 0 }; Detail = 'net2.0 executable exit code 4' }
+        @{ Case = 'the publish of the sample fails'; Published = @('net1.0', 'net2.0'); Code = { $FilePath -eq 'dotnet' -and $Arguments -notcontains '-f' ? 5 : 0 }; Detail = 'sample publish exit code 5' }
     ) {
         Mock -ModuleName LocalCheckAot Invoke-Logged $Code
         $result = Invoke-Step $Published

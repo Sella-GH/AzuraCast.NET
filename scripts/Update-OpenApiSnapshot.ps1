@@ -73,7 +73,7 @@ $GeneratorProject = 'tools/AzuraCast.NET.ModelGenerator'
 $GeneratedLibraryDirectory = 'src/AzuraCast.NET'
 $GeneratedContractFile = 'tests/AzuraCast.NET.Tests/Contract/SchemaTypes.g.cs'
 $MaximumBodyLength = 60000
-$WorkDirectory = Join-Path (Get-LocalCheckWorkDirectory) ("azuracast-net-openapi-{0:yyyyMMdd-HHmmss}-{1}" -f [System.TimeProvider]::System.GetLocalNow(), [guid]::NewGuid().ToString('N').Substring(0, 6))
+$WorkDirectory = Join-Path (Initialize-LocalCheckWorkDirectory) ("azuracast-net-openapi-{0:yyyyMMdd-HHmmss}-{1}" -f [System.TimeProvider]::System.GetLocalNow(), [guid]::NewGuid().ToString('N').Substring(0, 6))
 
 function Write-Step([string] $Message)
 {
@@ -160,7 +160,7 @@ try
     foreach ($entry in $unmatched) { Write-Warning "patch target without a match in the $($entry.Document) snapshot: $($entry.Target)" }
 
     Write-Step 'Comparing the patched documents'
-    $oasdiff = Get-PinnedTool -Name oasdiff
+    $oasdiff = Install-PinnedTool -Name oasdiff
     $flags = @('--include-path-params')
     $summary = Invoke-Oasdiff -Oasdiff $oasdiff -Arguments (@('summary') + $flags + @($patchedOld, $patchedNew)) -WorkingDirectory $Root
     $changelog = Invoke-Oasdiff -Oasdiff $oasdiff -Arguments (@('changelog') + $flags + @('--format', 'markdown', $patchedOld, $patchedNew)) -WorkingDirectory $Root
@@ -199,7 +199,7 @@ try
 
     if ($DryRun)
     {
-        if (-not $PullRequestFile) { $PullRequestFile = Join-Path (Get-LocalCheckWorkDirectory) 'azuracast-net-openapi-pull-request.md' }
+        if (-not $PullRequestFile) { $PullRequestFile = Join-Path (Initialize-LocalCheckWorkDirectory) 'azuracast-net-openapi-pull-request.md' }
         # .NET resolves a relative path against the folder of the process, and a bare file name has no parent folder to create
         $PullRequestFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PullRequestFile)
         Write-LfFile -Path $PullRequestFile -Text ("$title`n`n" + $context.Body)

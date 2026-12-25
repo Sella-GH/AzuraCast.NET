@@ -32,7 +32,7 @@ Describe 'Update-OpenApiSnapshot.ps1' {
 
         Mock Write-Host { $TestState.Written.Add("$Object") }
         Mock Write-Warning { $TestState.Written.Add("WARNING: $Message") }
-        Mock Get-LocalCheckWorkDirectory { $TestState.Work }
+        Mock Initialize-LocalCheckWorkDirectory { $TestState.Work }
         # The worktree of origin/main holds what the script reads of it
         Mock Invoke-Git {
             $TestState.GitCalls.Add($ArgumentList -join ' ')
@@ -54,7 +54,7 @@ Describe 'Update-OpenApiSnapshot.ps1' {
         }
         Mock Restore-DotnetTool { }
         Mock Invoke-Overlay { [pscustomobject]@{ Unmatched = @(); OtherWarnings = @() } }
-        Mock Get-PinnedTool { 'oasdiff' }
+        Mock Install-PinnedTool { 'oasdiff' }
         Mock Invoke-Oasdiff { $Arguments -contains 'json' ? '[]' : 'text' }
         Mock Invoke-ModelGenerator { @(' M src/AzuraCast.NET/A.g.cs') }
         Mock Publish-Update { $TestState.Published = $Context }

@@ -36,7 +36,7 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckStamp.psm1')
 
 $root = Split-Path -Parent $PSScriptRoot
 $definition = Get-LocalCheckDefinition -Root $root
-$needed = Get-LocalCheckNeededPart -Definition $definition -Path $root -Head (Get-LocalCheckState -Path $root).Head -Base $Base
+$needed = Get-LocalCheckNeededPart -Definition $definition -Root $root -Head (Get-LocalCheckState -Root $root).Head -Base $Base
 
 # pwsh -File passes a list as one string
 $chosen = @(Select-LocalCheckJobPart -Definition $definition -Part ($Part -split ',') -Needed $needed.Part) -join ','

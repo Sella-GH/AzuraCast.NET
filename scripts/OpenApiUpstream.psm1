@@ -24,7 +24,7 @@ function Get-NewestStableTag
     )
 
     $tags = @(Invoke-GitHubApi -Uri "repos/$Repository/tags?per_page=100" -WorkingDirectory $WorkingDirectory)
-    $tag = Select-NewestStableTag -Name @($tags | ForEach-Object { $_.name })
+    $tag = Select-NewestStableTag -Names @($tags | ForEach-Object { $_.name })
     if (-not $tag)
     {
         throw "no release tag found on $Repository"
