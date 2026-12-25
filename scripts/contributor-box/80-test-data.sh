@@ -8,10 +8,14 @@ secrets="$HOME/azuracast-secrets.env"
 if [ ! -f "$secrets" ]; then
     (
         umask 077
+        # Statements of their own, because a failed command inside an argument of echo does not end the script
+        password=$(openssl rand -hex 16)
+        key_id=$(openssl rand -hex 8)
+        key_secret=$(openssl rand -hex 16)
         {
             echo "INIT_ADMIN_EMAIL=admin@example.com"
-            echo "INIT_ADMIN_PASSWORD=$(openssl rand -hex 16)"
-            echo "INIT_ADMIN_API_KEY=$(openssl rand -hex 8):$(openssl rand -hex 16)"
+            echo "INIT_ADMIN_PASSWORD=$password"
+            echo "INIT_ADMIN_API_KEY=$key_id:$key_secret"
         } > "$secrets"
     )
 fi

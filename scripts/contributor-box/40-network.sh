@@ -6,8 +6,10 @@ set -euo pipefail
 . "$(dirname "$0")/box-common.sh"
 export DEBIAN_FRONTEND=noninteractive
 
-if ! systemctl is-active --quiet azn-web-forward.service && [ -n "$(ss -ltnH "sport = :$BOX_WEB_PORT")" ]; then
-    die "Port $BOX_WEB_PORT is taken in the WSL network. Choose another web port."
+if ! systemctl is-active --quiet azn-web-forward.service; then
+    # A statement of its own, because a failed ss inside a condition reads like a free port
+    listeners=$(ss -ltnH "sport = :$BOX_WEB_PORT") || die "ss could not list the ports of the WSL network"
+    [ -z "$listeners" ] || die "Port $BOX_WEB_PORT is taken in the WSL network. Choose another web port."
 fi
 
 log "Installing the network tools"

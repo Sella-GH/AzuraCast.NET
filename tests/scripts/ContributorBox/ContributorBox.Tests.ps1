@@ -2,7 +2,8 @@
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '../TestHelpers.ps1')
-    Import-ScriptModule 'ContributorBox'
+    # LocalCheckSteps finds the bash that runs the shell tests
+    Import-ScriptModule 'LocalCheckSteps', 'ContributorBox'
 
     function script:New-WslResult
     {
@@ -132,5 +133,54 @@ Describe 'New-ContributorBox.ps1' {
         $refusal = 'ParameterArgumentValidationError,New-ContributorBox.ps1'
         { & (Join-Path $script:Scripts 'New-ContributorBox.ps1') @argument } |
             Should-Throw -ExceptionMessage "*$Parameter*" -FullyQualifiedErrorId $refusal
+    }
+}
+
+Describe 'The provisioning scripts of the box' {
+    BeforeAll {
+        $script:Bash = Find-Bash
+
+        # Runs a script of the box with stand-ins first on PATH and a home folder of its own
+        function script:Invoke-BoxScript
+        {
+            [CmdletBinding()]
+            [OutputType([pscustomobject])]
+            param([string]$Path, [hashtable]$Program)
+
+            $name = [guid]::NewGuid().ToString('N')
+            $folder = (New-Item -ItemType Directory -Path (Join-Path $TestDrive $name)).FullName
+            foreach ($name in $Program.Keys)
+            {
+                [System.IO.File]::WriteAllText((Join-Path $folder $name), "#!/bin/sh`n$($Program[$name])`n")
+            }
+
+            # pwd gives the folder in the form that bash takes on PATH, on Windows too
+            $start = 'cd "$1" && chmod +x ./* && HOME="$PWD" PATH="$PWD:$PATH" BOX_WEB_PORT=18080 exec bash "$2" 2>&1'
+            $output = & $script:Bash -c $start box $folder.Replace('\', '/') $Path.Replace('\', '/')
+            return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Text = $output -join "`n"; Folder = $folder }
+        }
+    }
+
+    It 'keeps no secrets file when openssl makes no <Value>' -ForEach @(
+        @{ Value = 'password'; OpenSsl = 'exit 1' }
+        @{ Value = 'API key'; OpenSsl = '[ "$3" = 8 ] && exit 1; echo 0123456789abcdef' }
+    ) {
+        $path = Join-Path $script:Scripts 'contributor-box/80-test-data.sh'
+        $run = Invoke-BoxScript $path @{ openssl = $OpenSsl; docker = 'echo reached docker; exit 9' }
+        $run.ExitCode | Should-Be 1
+        Test-Path -LiteralPath (Join-Path $run.Folder 'azuracast-secrets.env') | Should-BeFalse
+        $run.Text | Should-NotBeLikeString '*reached docker*'
+    }
+
+    It 'installs nothing when the web port <Case>' -ForEach @(
+        @{ Case = 'cannot be checked'; Ss = 'exit 1'; Message = '*ss could not list the ports of the WSL network*' }
+        @{ Case = 'is taken'; Ss = 'echo LISTEN'; Message = '*Port 18080 is taken in the WSL network*' }
+    ) {
+        $path = Join-Path $script:Scripts 'contributor-box/40-network.sh'
+        $program = @{ systemctl = 'exit 3'; ss = $Ss; 'apt-get' = 'echo reached apt-get; exit 9' }
+        $run = Invoke-BoxScript $path $program
+        $run.ExitCode | Should-Be 1
+        $run.Text | Should-BeLikeString -CaseSensitive $Message
+        $run.Text | Should-NotBeLikeString '*reached apt-get*'
     }
 }
