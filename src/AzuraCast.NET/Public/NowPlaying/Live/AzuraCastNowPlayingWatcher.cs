@@ -101,7 +101,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
             AzuraCastLiveEnding.Disconnect => (session.DisconnectCode is { } code)
                 ? string.Create(CultureInfo.InvariantCulture, $"a disconnect with the code {code}")
                 : "a disconnect without a code",
-            _ => DescribeFailureType(failure)
+            AzuraCastLiveEnding.Failure or _ => DescribeFailureType(failure)
         };
 
         string health = (session.IsHealthy) ? "healthy" : "unhealthy";

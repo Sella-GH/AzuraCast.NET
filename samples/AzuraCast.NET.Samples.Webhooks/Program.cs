@@ -45,7 +45,7 @@ internal sealed class Program
         }
 
         // A RequestDelegate binds no parameters, so the endpoint needs neither reflection nor the request delegate generator.
-        app.MapPost("/webhooks/azuracast/{secret}", async (HttpContext context) =>
+        app.MapPost("/webhooks/azuracast/{secret}", async context =>
         {
             string secret = context.Request.RouteValues["secret"] as string ?? string.Empty;
             if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(secret), expected))

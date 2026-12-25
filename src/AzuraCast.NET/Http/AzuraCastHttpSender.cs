@@ -484,7 +484,7 @@ internal sealed class AzuraCastHttpSender
         try
         {
             HttpResponseMessage response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, sendToken).ConfigureAwait(false);
-            // A handler of the consumer that answers by itself can leave the request out, which the errors and a download read from the answer
+            // A handler of the consumer that answers by itself can leave the request out, which the errors and a download read from the answer.
             response.RequestMessage ??= message;
             if (Logger.IsEnabled(LogLevel.Debug))
                 Logger.ResponseReceived(message.Method, AzuraCastRequestPath.Get(GetUri(message)), AzuraCastStatusCodes.ToNumber(response.StatusCode), TimeProvider.GetElapsedTime(started));

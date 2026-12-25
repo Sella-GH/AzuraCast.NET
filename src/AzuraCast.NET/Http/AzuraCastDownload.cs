@@ -136,7 +136,7 @@ public sealed class AzuraCastDownload : IAsyncDisposable, IDisposable
 
     private static string? ReadHeaderFileName(HttpContentHeaders headers)
     {
-        // AzuraCast writes the name of a playlist export without quotation marks and in UTF-8, which is no valid header, so the framework gives no name for one with a bracket, a comma or a letter outside ASCII
+        // AzuraCast writes the name of a playlist export without quotation marks and in UTF-8, which is no valid header, so the framework gives no name for one with a bracket, a comma or a letter outside ASCII.
         if (headers.NonValidated.TryGetValues(AzuraCastFileContent.DispositionHeader, out HeaderStringValues values))
         {
             string value = values.ToString();

@@ -21,10 +21,10 @@ internal static class AzuraCastOrigin
     {
         ArgumentNullException.ThrowIfNull(connectionBase);
 
-        return target is { IsAbsoluteUri: true } &&
-            string.Equals(connectionBase.Scheme, target.Scheme, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(connectionBase.IdnHost, target.IdnHost, StringComparison.OrdinalIgnoreCase) &&
-            connectionBase.Port == target.Port;
+        return target is { IsAbsoluteUri: true }
+            && string.Equals(connectionBase.Scheme, target.Scheme, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(connectionBase.IdnHost, target.IdnHost, StringComparison.OrdinalIgnoreCase)
+            && connectionBase.Port == target.Port;
     }
 
     /// <summary>

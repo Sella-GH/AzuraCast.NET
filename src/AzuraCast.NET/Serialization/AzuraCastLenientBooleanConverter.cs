@@ -23,7 +23,7 @@ public sealed class AzuraCastLenientBooleanConverter : JsonConverter<bool>
             JsonTokenType.False => false,
             JsonTokenType.Number => reader.GetDouble() is not 0,
             JsonTokenType.String => IsOn(reader.GetString()),
-            _ => throw new JsonException($"A {reader.TokenType} cannot be read as a switch.")
+            JsonTokenType.None or JsonTokenType.StartObject or JsonTokenType.EndObject or JsonTokenType.StartArray or JsonTokenType.EndArray or JsonTokenType.PropertyName or JsonTokenType.Comment or JsonTokenType.Null or _ => throw new JsonException($"A {reader.TokenType} cannot be read as a switch.")
         };
     }
 

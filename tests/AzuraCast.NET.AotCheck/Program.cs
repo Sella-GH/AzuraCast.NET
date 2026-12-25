@@ -192,7 +192,7 @@ internal static class Program
         using ActivityListener spans = new()
         {
             ShouldListenTo = static source => string.Equals(source.Name, Name, StringComparison.Ordinal),
-            Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            Sample = static (ref _) => ActivitySamplingResult.AllData,
             ActivityStopped = span => recorded.Add($"{span.OperationName} {span.GetTagItem("error.type")}")
         };
         ActivitySource.AddActivityListener(spans);

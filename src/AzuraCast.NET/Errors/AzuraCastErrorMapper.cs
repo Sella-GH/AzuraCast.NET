@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.ObjectModel;
 using System.Net;
 using System.Net.Http;
@@ -139,6 +140,7 @@ internal static class AzuraCastErrorMapper
             _ => ClassifyStatus(statusCode)
         };
 
+    [SuppressMessage("Style", "IDE0072:Add missing cases", Justification = "HttpStatusCode is a long list of the framework, of which only these members choose a kind and no new one needs a decision here (2026-12-25).")]
     private static AzuraCastErrorKind ClassifyStatus(HttpStatusCode statusCode)
         => statusCode switch
         {
