@@ -57,8 +57,8 @@ internal sealed class PropertyBuilder
         HashSet<string> names = [with(StringComparer.Ordinal)];
         foreach (FlatProperty property in flat)
         {
-            if (string.Equals(property.WireName, discriminator, StringComparison.Ordinal) ||
-                IsOfTheOtherSide(property, forRequest))
+            if (string.Equals(property.WireName, discriminator, StringComparison.Ordinal)
+                || IsOfTheOtherSide(property, forRequest))
             {
                 continue;
             }
@@ -96,10 +96,10 @@ internal sealed class PropertyBuilder
             OwnerTypeName = (fromSchema) ? ModelRegistry.ResponseTypeName(property.Origin) : namingOwner,
             PropertyName = property.WireName,
             ForRequest = forRequest,
-            Dependencies = dependencies
+            AddDependency = name => dependencies.Add(name)
         };
 
-        ResolvedType type = _resolver.Resolve(property.Schema, context, topLevel: true, isItem: false);
+        ResolvedType type = _resolver.Resolve(property.Schema, context, SchemaPosition.Property);
         string? converter = type.Converter ?? ObjectConverterFor(property.WireName, type.Name) ?? LenientConverterFor(property, type.Name, forRequest);
         string description = DescriptionOf(property, forRequest);
         // A response property is nullable only when the document allows null. A request property that is not required stays nullable, because it may be left out or sent as null to clear a value.
@@ -114,6 +114,7 @@ internal sealed class PropertyBuilder
             Name = name,
             TypeName = type.Name,
             IsNullable = nullable,
+            IsSecret = IsSecret(property, type.Name),
             IsRequiredMember = required && !nullable,
             Converter = converter,
             HidesBase = hides,
@@ -121,6 +122,28 @@ internal sealed class PropertyBuilder
             Example = ExampleOf(property.Schema),
             Initializer = InitializerOf(type.Name, nullable, required)
         };
+    }
+
+    /// <summary>
+    /// Whether the text of the record leaves the property out, as <see cref="SecretProperties"/> says or the format <c language="text">password</c> of the schema.
+    /// A property that has neither and looks like a secret, or is only written, is noted as undecided.
+    /// </summary>
+    private bool IsSecret(FlatProperty property, string typeName)
+    {
+        // A record writes its own text, so its own properties decide what that shows.
+        if (_registry.Objects.ContainsKey(typeName))
+            return false;
+
+        if (SecretProperties.Decide(property.Origin, property.WireName) is { } decided)
+            return decided;
+
+        if (string.Equals(property.Schema.Format, "password", StringComparison.Ordinal))
+            return true;
+
+        if (property.Schema.WriteOnly || SecretProperties.LooksSecret(property.WireName))
+            _registry.AddUndecidedSecret($"{property.Origin}.{property.WireName}");
+
+        return false;
     }
 
     /// <summary>
@@ -224,8 +247,8 @@ internal sealed class PropertyBuilder
 
     private static bool IsServerOwned(FlatProperty property)
     {
-        return property.Schema.ReadOnly ||
-            GeneratorRules.ServerOwnedMixins.Contains(property.Origin) ||
-            (GeneratorRules.ServerOwnedProperties.TryGetValue(property.Origin, out IReadOnlyList<string>? owned) && owned.Contains(property.WireName, StringComparer.Ordinal));
+        return property.Schema.ReadOnly
+            || GeneratorRules.ServerOwnedMixins.Contains(property.Origin)
+            || (GeneratorRules.ServerOwnedProperties.TryGetValue(property.Origin, out IReadOnlyList<string>? owned) && owned.Contains(property.WireName, StringComparer.Ordinal));
     }
 }

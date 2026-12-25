@@ -3,8 +3,8 @@ title: Writing style and comments
 type: rules
 summary: British English, no em or en dashes, no semicolons in user texts and comments, the capitals of interface text, the spellings an identifier keeps, and when to comment.
 audience: [agent, human]
-covers: [scripts/DashRule.psm1, scripts/CommentSemicolonRule.psm1, scripts/UserTextSemicolonRule.psm1, scripts/UserTextScriptRule.psm1, scripts/TitleCaseRule.psm1]
-last_reviewed: 2026-12-24
+covers: [scripts/DashRule.psm1, scripts/CommentSemicolonRule.psm1, scripts/UserTextSemicolonRule.psm1, scripts/UserTextScriptRule.psm1, scripts/SentenceCaseRule.psm1]
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -18,7 +18,7 @@ These rules apply to documents, code comments, texts that users read, commit mes
    One variety everywhere keeps the text uniform and the spelling searchable.
 2. **An identifier keeps its spelling.**
    A member of a framework, a package, a JSON name, a database name or a style property is spelled as its owner spells it, so a reader can match the code to the original.
-   Do not rename an identifier only to satisfy this rule.
+   Do not rename such an identifier only to satisfy this rule.
 3. **A translation follows the rules of its own language,** its punctuation and its dashes included, because its reader expects them.
    The dash check skips the message files of Russian, Ukrainian and Chinese.
    A message file of another language that needs dashes is exempted under `conventions.exempt.dash` in `scripts/checks.json` ([configuration](../500-operations/010-text-checks.md#the-configuration)).
@@ -55,21 +55,30 @@ The reviewer covers every other message, such as one in an interface file or one
 
 These rules apply where the project has a user interface in English.
 
-1. **Short labels use Title Case, and sentences use sentence case,** so a label and a sentence can be told apart.
-   A label is the title of a window, page or dialogue, a section header, a button, a link, a navigation item, a column header, the label of a field and an option of a list.
-   A sentence is a description, a tooltip, a message, a progress text or a name that only a screen reader reads.
-2. **Articles, short conjunctions and short prepositions stay lower case inside a label** (a, an, the, and, or, to, for, in, on, of, with), as in "Check for Updates", so that every label follows one pattern.
-3. **Capitals never serve as emphasis,** because a screen reader may spell them out.
+1. **Every text of the interface uses sentence case, titles and labels included,** as in "Check for updates", because Windows itself writes that way, and one form for every text needs no decision.
+   The first word and names have a capital.
+   A name is that of a product, of a feature that the program itself calls by a name, or of a key or a button of a controller, such as "Right Control", because the user looks for it as it is printed there.
+   The rule `sentence-case` of the [conventions check](../500-operations/010-text-checks.md#the-conventions-check) reads the labels where the project switches it on, and `conventions.names` in its settings lists the names.
+2. **Capitals never serve as emphasis,** because a screen reader may spell them out.
    They stay in names and abbreviations.
-4. **An ellipsis is the single character `…` directly after the word,** so it never breaks across lines.
-5. **The project writes its exceptions into a page of its own,** for example names that copy the wording of another product, because a general page states no fact of a project.
+3. **An ellipsis is the single character `…` directly after the word,** so it never breaks across lines.
+4. **A label is a noun or a short phrase without a colon, and a button names its action with a verb,** because short texts of one form are quick to read and easy to translate.
+5. **A label, a button and an option end without a full stop, and a full sentence ends with one,** because the full stop tells the reader that the text is a sentence.
+6. **The program speaks as "we" or by its name and never as "I".**
+   "I" stands only where the user speaks, on a button or an option, so nobody has to guess who is meant.
+7. **A text uses the active voice, and a contraction where it sounds natural,** because a text that names who does what is shorter, and one without any contraction sounds stiff.
+8. **An error message says what happened and what the user can do now, in plain words and without blame,** because the user wants to get back to work.
+   The text of an exception is never the message and stands at most below it as a detail.
+9. **A text holds no slang, no metaphor and no abbreviation that we made up,** because not every reader knows it and a translator can only guess.
+   A term that the users of the program know may stay.
+10. **The project writes its exceptions into a page of its own,** for example names that copy the wording of another product, because a general page states no fact of a project.
 
 ## Comments
 
 1. **A comment says only what the code cannot.**
    Write one for a non-obvious reason, a constraint or a workaround.
    Leave out a comment that repeats the code or a name, and delete it when you change the code around it, because a repeated statement goes stale.
-   A documentation comment that the page of the language requires stays.
+   A documentation comment that the page of the language requires stays, such as the one above [a shell function](330-shell.md#functions), which has no signature that names its arguments.
 2. **A comment never records why a step of a plan was taken.**
    That belongs in the commit message or the pull request, because the source outlives the plan.
 3. **A suppression says why the finding does not apply, and carries its date.**

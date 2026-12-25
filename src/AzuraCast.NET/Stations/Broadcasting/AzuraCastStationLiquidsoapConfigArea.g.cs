@@ -1,5 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
+
 namespace AzuraCast.Api.Stations.Broadcasting;
 
 /// <summary>
@@ -29,4 +32,11 @@ public sealed record class AzuraCastStationLiquidsoapConfigArea
         get;
         init => field = value ?? string.Empty;
     } = string.Empty;
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"IsField = {IsField}");
+        builder.Append(CultureInfo.CurrentCulture, $", FieldName = {FieldName}");
+        return true;
+    }
 }

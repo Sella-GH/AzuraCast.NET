@@ -23,21 +23,24 @@ A green build proves nothing for the rules that no analyser enforces.
    New behaviour comes with a test that fails without the change.
    Where a part has no tests, the pull request says how the change was tried.
    A test that was weakened, skipped or deleted to get green is a defect.
-4. **Framework first.**
+4. **A changed screen that somebody has looked at.**
+   A build does not show a layout that clips, a text that is missing or a control that does nothing.
+   The author runs the program and uses what changed, and the pull request shows a screenshot of what users see and says what was tried and what was not ([the running program](010-working-rules.md#the-running-program)).
+5. **Framework first.**
    New code does not rebuild what the platform, a package in use or this repository already offers.
    A check can see only the form of the [line](010-working-rules.md#framework-first), so the review judges whether the search was real and whether the reason holds.
-5. **Conventions that the build does not enforce.**
+6. **Conventions that the build does not enforce.**
    Check every changed line against the pages of the handbook for its language, above all the rules that no analyser reports.
-6. **Suppressions and warnings.**
+7. **Suppressions and warnings.**
    A finding is fixed, or [suppressed](050-writing-style.md#comments) as narrowly as possible.
    A suppression of something that the code could fix is a finding of the review.
-7. **Secrets, identifiers and outside input.**
+8. **Secrets, identifiers and outside input.**
    Nothing that the [security rules](080-security.md) keep out of files appears in the diff, the commit messages or the text of the pull request, and a value from outside is checked before it is used.
-8. **Shared state.**
+9. **Shared state.**
    A change of a workflow, a release step, a tag, a secret or a permission follows the rules for [workflows](010-working-rules.md#workflows) and [releases](010-working-rules.md#releases), because its mistake reaches everyone at once.
-9. **Documentation.**
-   The [documentation pass](030-documentation.md#after-every-change) was done, and documents that the change makes stale are corrected in the same pull request.
-10. **Attribution.**
+10. **Documentation.**
+    The [documentation pass](030-documentation.md#after-every-change) was done, and documents that the change makes stale are corrected in the same pull request.
+11. **Attribution.**
     Commits and the pull request name only human authors ([attribution](040-commits-and-prs.md#attribution)).
     The review reads for a wording that the check does not know.
 

@@ -47,7 +47,7 @@ internal abstract class AzuraCastFileContent : HttpContent
         // The overload with a file name writes one outside ASCII as an encoded word, which PHP takes for the name itself, and refuses a quotation mark.
         // PHP removes the backslash escapes, and a line break has no escape that it reads.
         string escaped = fileName
-            .Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("""\""", """\\""", StringComparison.Ordinal)
             .Replace("\"", "\\\"", StringComparison.Ordinal)
             .Replace("\r", "%0D", StringComparison.Ordinal)
             .Replace("\n", "%0A", StringComparison.Ordinal);

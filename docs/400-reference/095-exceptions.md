@@ -49,7 +49,7 @@ All are `init` properties of [AzuraCastException](../../src/AzuraCast.NET/Errors
 | `ErrorType` | `string?` | AzuraCast's class of the error, such as `NotFoundException` |
 | `ErrorCode` | `long?` | AzuraCast's numeric error code |
 | `FormattedMessage` | `string?` | AzuraCast's HTML-formatted description |
-| `ExtraData` | `IReadOnlyDictionary<string, JsonElement>` | Supplemental data of the error; never part of `Message` or `ToString()` |
+| `ExtraData` | `IReadOnlyDictionary<string, JsonElement>` | Supplemental data of the error; never part of `Message` |
 | `ContentType` | `string?` | The media type of an answer that was not the expected JSON or whose body cannot be decompressed or decoded |
 | `ResponseExcerpt` | `string?` | The start of such a body or of a webhook body, redacted for an answer of the server and not for a webhook body, whose sender's host the library does not know; never in a message or a log record |
 
@@ -61,6 +61,20 @@ These properties belong to only some of the types:
 | [AzuraCastValidationException](../../src/AzuraCast.NET/Errors/AzuraCastValidationException.cs) | `FieldMessages` | Messages per rejected field name, parsed by [AzuraCastValidationMessages.cs](../../src/AzuraCast.NET/Errors/AzuraCastValidationMessages.cs); empty when the server named no field |
 | [AzuraCastLiveDisconnectedException](../../src/AzuraCast.NET/Errors/AzuraCastLiveDisconnectedException.cs) | `DisconnectCode` | The code of the disconnect |
 | [AzuraCastLiveDisconnectedException](../../src/AzuraCast.NET/Errors/AzuraCastLiveDisconnectedException.cs) | `DisconnectReason` | The reason of the disconnect as the server sent it; `null` when it sent none |
+
+## The text of an exception
+
+`ToString()` gives what the framework gives (the type, the message, the inner exception and the stack trace), followed by one line for each property that has a value, in the form `name: value`.
+An entry of `ExtraData` or `FieldMessages` has a line of its own with its key in brackets, such as `ExtraData[class]: Error`.
+The messages of a field are joined with spaces, and a value of `ExtraData` that is no string is compact JSON.
+Numbers and times are written for the invariant culture.
+
+The text holds what the server sent, so treat it as untrusted.
+A value is one line, in which every run of whitespace and control characters is one space, and it is cut ([redaction and caps](#redaction-and-caps)).
+For an exception that the library created for an answer, the query, the host, the API key and the cookie value of the request are removed from the server's text, while the properties keep it as it came.
+The library removes them while it builds the exception, so the exception keeps none of them for its text.
+What an inner exception says is the framework's text and stays as it is.
+An exception that you create yourself shows its properties as you set them.
 
 ## Which answer becomes which type
 
@@ -96,6 +110,7 @@ Other triggers of `AzuraCastApiException`:
 | Type | Trigger | Message |
 |---|---|---|
 | [`AzuraCastTransportException`](../../src/AzuraCast.NET/Errors/AzuraCastTransportException.cs) | An `HttpRequestException`, an `IOException` (a failed read of the body of a success answer; a failed read of an error body leaves the exception of the status), an `ExecutionRejectedException` of the resilience pipeline, an `OperationCanceledException` while the caller's token is not cancelled (a timeout), or any exception of the caller's stream while a chunk of an upload is read from it | `<METHOD> <path> got no answer, because <reason>.` with the reason `the request timed out` (a timeout or `TimeoutRejectedException`), `the circuit breaker of the server is open` (`BrokenCircuitException`), `the resilience pipeline rejected the request` (any other rejection) or `the connection failed`; the inner exception is the cause |
+| `AzuraCastTransportException` | The body of an answer that the library reads is longer than the [`MaxResponseContentBufferSize`](../100-architecture/025-request-pipeline.md#the-limit-of-an-answer) of the client, or another limit of the HTTP client is passed | `<METHOD> <path> got an answer that passes a limit of the HTTP client, such as MaxResponseContentBufferSize.`; the inner exception is an `HttpRequestException` with `HttpRequestError.ConfigurationLimitExceeded` |
 | `AzuraCastTransportException` | The live feed ends, or sends a disconnect message with a code in one of the ranges of the next row or without a code | `<METHOD> <path> got no answer, because the stream ended.` or `... because the stream was disconnected by the server with the code <n> (<reason>).`, without the code or the reason that the server did not send |
 | [`AzuraCastLiveDisconnectedException`](../../src/AzuraCast.NET/Errors/AzuraCastLiveDisconnectedException.cs) | The live feed sends a disconnect message with a code outside 3000 to 3499 and 4000 to 4499 ([AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs)) | `<METHOD> <path> ended, because the stream was disconnected by the server with the code <n> (<reason>), which tells a client not to reconnect.`, with `DisconnectCode` and `DisconnectReason`; the reason is untrusted text of the server, which the message redacts and caps ([redaction and caps](#redaction-and-caps)) and no record at `Debug` or above carries |
 | [`AzuraCastConnectionException`](../../src/AzuraCast.NET/Errors/AzuraCastConnectionException.cs) | The [connection resolver](../../src/AzuraCast.NET/IAzuraCastConnectionResolver.cs) threw anything except an `AzuraCastException` or the caller's cancellation, or returned `null` ([AzuraCastClientContext.cs](../../src/AzuraCast.NET/AzuraCastClientContext.cs)); also invalid options of an instance, or of the host for a client of a connection or a resolver whose `Create` options do not set every property | `The connection resolver failed to supply a connection.`; the inner exception is the resolver's, or an `InvalidOperationException` (`The connection resolver supplied no connection.`) for `null` |
@@ -110,7 +125,7 @@ Other triggers of `AzuraCastApiException`:
 The model-mismatch failure can also come from the live feed: a message of the stream, or the now-playing data of a publication, that does not fit its model ([AzuraCastLiveStream.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveStream.cs), [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs)).
 The watch reconnects only after an `AzuraCastTransportException`, an `AzuraCastServerException` or an `AzuraCastRateLimitException`; every other failure ends it.
 A disconnect message of the feed with a code outside 3000 to 3499 and 4000 to 4499 ends it at once with an `AzuraCastLiveDisconnectedException`, which a reconnect never follows ([the live feed](../100-architecture/045-live-feed.md)).
-The transport message names no host, but the inner exception is the framework's and can name the host and port, so log `Message` and not `ToString()` where the host must stay out of the log.
+The transport message names no host, but the inner exception is the framework's and can name the host and port, so log `Message` and not `ToString()` where the host or the text of the server must stay out of the log.
 
 ## What is never wrapped
 
@@ -125,8 +140,10 @@ The transport message names no host, but the inner exception is the framework's 
 |---|---|---|
 | Server text quoted in a message, the reason of a live disconnect included | At most 500 UTF-16 code units, whitespace collapsed, followed by `...` when cut; a character is never split | [AzuraCastText.cs](../../src/AzuraCast.NET/Errors/AzuraCastText.cs) |
 | `ResponseExcerpt` | At most 300 characters, whitespace collapsed, followed by `...` when cut | [AzuraCastResponseExcerpt.cs](../../src/AzuraCast.NET/Errors/AzuraCastResponseExcerpt.cs), [AzuraCastWebhookPayload.cs](../../src/AzuraCast.NET/Stations/Webhooks/AzuraCastWebhookPayload.cs) |
+| Body of an answer that the library reads | `HttpClient.MaxResponseContentBufferSize` of the client, 2 GiB by default ([the limit of an answer](../100-architecture/025-request-pipeline.md#the-limit-of-an-answer)) | [AzuraCastHttpSender.cs](../../src/AzuraCast.NET/Http/AzuraCastHttpSender.cs) |
 | Body read for an error or a status | The first 64 KiB | [AzuraCastBodyReader.cs](../../src/AzuraCast.NET/Errors/AzuraCastBodyReader.cs) |
+| Each value in `ToString()`, a key of `ExtraData` or `FieldMessages` included | At most 500 UTF-16 code units, followed by `...` when cut | [AzuraCastExceptionText.cs](../../src/AzuraCast.NET/Errors/AzuraCastExceptionText.cs) |
 | Error type in a message | At most 500 UTF-16 code units, redacted like the server text | [AzuraCastErrorMapper.cs](../../src/AzuraCast.NET/Errors/AzuraCastErrorMapper.cs) |
-| Host, query, API key and the session cookie of a passkey registration | Removed from `Message` and `ResponseExcerpt`, except from the excerpt of a webhook body, whose sender the library does not know; the query goes also percent-decoded or HTML-escaped, and the key also percent-encoded or HTML-escaped; the host is removed after `//` or `@`, and as a whole word when it is a dotted name, an address or a host with a port; `FormattedMessage`, `ErrorType`, `ExtraData`, `FieldMessages` and `DisconnectReason` keep the server's text as it came | [AzuraCastRequestRedaction.cs](../../src/AzuraCast.NET/Errors/AzuraCastRequestRedaction.cs) |
+| Host, query, API key and the session cookie of a passkey registration | Removed from `Message`, `ResponseExcerpt` and `ToString()`, except from the excerpt of a webhook body, whose sender the library does not know; the query goes also percent-decoded or HTML-escaped, and the key also percent-encoded or HTML-escaped; the host is removed after `//` or `@`, and as a whole word when it is a dotted name, an address or a host with a port; the properties `FormattedMessage`, `ErrorType`, `ContentType`, `ExtraData`, `FieldMessages` and `DisconnectReason` keep the server's text as it came | [AzuraCastRequestRedaction.cs](../../src/AzuraCast.NET/Errors/AzuraCastRequestRedaction.cs) |
 | Request in a message | Method and path only, from [AzuraCastRequestPath.cs](../../src/AzuraCast.NET/Errors/AzuraCastRequestPath.cs) | |
-| `ExtraData` | Never in `Message` or `ToString()` | [AzuraCastException.cs](../../src/AzuraCast.NET/Errors/AzuraCastException.cs) |
+| `ExtraData` | Never in `Message` | [AzuraCastException.cs](../../src/AzuraCast.NET/Errors/AzuraCastException.cs) |

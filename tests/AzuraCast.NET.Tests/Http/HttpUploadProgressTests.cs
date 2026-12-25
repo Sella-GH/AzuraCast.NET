@@ -36,15 +36,15 @@ public sealed class HttpUploadProgressTests
     [InlineData(ChunkSize, false)]
     public async Task AFileInOneRequestReportsItsSizeOnceAsync(int length, bool canSeek)
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(length, canSeek);
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        await UploadAsync(host, file, progress);
+        await UploadAsync(host, file, mockProgress);
 
-        Assert.Equal([length], progress.Values);
-        Assert.Single(server.Seen);
+        Assert.Equal([length], mockProgress.Values);
+        Assert.Single(mockServer.Seen);
     }
 
     [Theory]
@@ -58,14 +58,14 @@ public sealed class HttpUploadProgressTests
     {
         ArgumentNullException.ThrowIfNull(values);
 
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(length, canSeek);
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        await UploadAsync(host, file, progress);
+        await UploadAsync(host, file, mockProgress);
 
-        Assert.Equal(values, string.Join(',', progress.Values));
+        Assert.Equal(values, string.Join(',', mockProgress.Values));
     }
 
     [Theory]
@@ -73,15 +73,15 @@ public sealed class HttpUploadProgressTests
     [InlineData(8, "8,12")]
     public async Task AStreamThatStartsInTheMiddleCountsOnlyItsRestAsync(int position, string values)
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
         file.Position = position;
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        await UploadAsync(host, file, progress);
+        await UploadAsync(host, file, mockProgress);
 
-        Assert.Equal(values, string.Join(',', progress.Values));
+        Assert.Equal(values, string.Join(',', mockProgress.Values));
     }
 
     [Theory]
@@ -90,55 +90,52 @@ public sealed class HttpUploadProgressTests
     [InlineData(5, true)]
     public async Task AnEmptyRestReportsASingleZeroAsync(int position, bool canSeek)
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
-        await using Stream file = HttpChunkedUploadTestKit.CreateStream(position, canSeek);
-        if (canSeek)
-            file.Position = position;
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
+        await using Stream file = CreateStreamAt(position, canSeek);
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        HttpUploadProgressRecorder progress = new();
+        await UploadAsync(host, file, mockProgress);
 
-        await UploadAsync(host, file, progress);
-
-        Assert.Equal([0L], progress.Values);
+        Assert.Equal([0L], mockProgress.Values);
     }
 
     [Fact]
     public async Task APositionPastTheEndReportsZeroAsync()
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(3, canSeek: true);
         file.Position = 10;
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        await UploadAsync(host, file, progress);
+        await UploadAsync(host, file, mockProgress);
 
-        Assert.Equal([0L], progress.Values);
+        Assert.Equal([0L], mockProgress.Values);
     }
 
     [Fact]
     public async Task AChunkThatIsSentAgainCountsOnceAsync()
     {
         TimeSpan retryAfter = TimeSpan.FromSeconds(7);
-        HttpTimerClock clock = new();
+        FakeHttpTimerClock stubClock = new();
         int requests = 0;
-        using HttpFakeHandler server = HttpFakeHandler.Answering(request => (Interlocked.Increment(ref requests) is 2)
-            ? HttpFakeHandler.CreateRetryLater(in retryAfter)
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(request => (Interlocked.Increment(ref requests) is 2)
+            ? FakeHttpHandler.CreateRetryLater(in retryAfter)
             : HttpChunkedUploadTestKit.AnswerChunk(request));
 
-        using HttpTestHost host = new(server, timeProvider: clock, uploadChunkSize: ChunkSize);
+        using HttpTestHost host = new(mockServer, timeProvider: stubClock, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        Task<Exception?> failure = Record.ExceptionAsync(async () => await UploadAsync(host, file, progress)).AsTask();
-        await clock.WaitForTimerAsync(retryAfter);
-        Assert.Equal([8L], progress.Values);
-        clock.Advance(retryAfter);
+        Task<Exception?> failure = Record.ExceptionAsync(async () => await UploadAsync(host, file, mockProgress)).AsTask();
+        await stubClock.WaitForTimerAsync(retryAfter);
+        Assert.Equal([8L], mockProgress.Values);
+        stubClock.Advance(retryAfter);
 
         Assert.Null(await failure);
-        Assert.Equal([8L, 16L, 20L], progress.Values);
-        Assert.Equal(4, server.Seen.Count);
+        Assert.Equal([8L, 16L, 20L], mockProgress.Values);
+        Assert.Equal(4, mockServer.Seen.Count);
     }
 
     [Theory]
@@ -147,17 +144,17 @@ public sealed class HttpUploadProgressTests
     public async Task ARefusedChunkNeverReportsTheSizeAsync(int refused, string values)
     {
         int requests = 0;
-        using HttpFakeHandler server = HttpFakeHandler.Answering(request => (Interlocked.Increment(ref requests) == refused)
-            ? HttpFakeHandler.Respond(HttpStatusCode.BadRequest, MediaTypeNames.Text.Plain, "no")
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(request => (Interlocked.Increment(ref requests) == refused)
+            ? FakeHttpHandler.Respond(HttpStatusCode.BadRequest, MediaTypeNames.Text.Plain, "no")
             : HttpChunkedUploadTestKit.AnswerChunk(request));
 
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await UploadAsync(host, file, progress));
+        await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await UploadAsync(host, file, mockProgress));
 
-        Assert.Equal(values, string.Join(',', progress.Values));
+        Assert.Equal(values, string.Join(',', mockProgress.Values));
     }
 
     [Theory]
@@ -165,48 +162,48 @@ public sealed class HttpUploadProgressTests
     [InlineData(20, "8,16")]
     public async Task AStatusWithoutSuccessNeverReportsTheSizeAsync(int length, string values)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (HttpChunkedUploadTestKit.IsLast(request))
-            ? HttpFakeHandler.Json(RecordedKit.RefusedBody)
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static request => (HttpChunkedUploadTestKit.IsLast(request))
+            ? FakeHttpHandler.Json(RecordedKit.RefusedBody)
             : new HttpResponseMessage(HttpStatusCode.OK));
 
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(length, canSeek: true);
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await UploadAsync(host, file, progress));
+        await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await UploadAsync(host, file, mockProgress));
 
-        Assert.Equal(values, string.Join(',', progress.Values));
+        Assert.Equal(values, string.Join(',', mockProgress.Values));
     }
 
     [Fact]
     public async Task ANoContentAnswerToTheLastChunkNeverReportsTheSizeAsync()
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateNoContentServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateNoContentServer();
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await UploadAsync(host, file, progress));
+        await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await UploadAsync(host, file, mockProgress));
 
-        Assert.Equal([8L, 16L], progress.Values);
+        Assert.Equal([8L, 16L], mockProgress.Values);
     }
 
     [Fact]
     public async Task ACancellationBetweenChunksReportsOnlyWhatWasConfirmedAsync()
     {
         using CancellationTokenSource cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(40, canSeek: true);
         // A cancellation by the report itself falls between two chunks.
 #pragma warning disable MA0045 // A report is synchronous (2026-12-23).
-        HttpUploadProgressRecorder progress = new(_ => cancel.Cancel());
+        FakeHttpUploadProgressRecorder mockProgress = new(_ => cancel.Cancel());
 #pragma warning restore MA0045
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await UploadWithTokenAsync(host, file, progress, cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await UploadWithTokenAsync(host, file, cancel.Token, mockProgress));
 
-        Assert.Equal([8L], progress.Values);
-        Assert.Single(server.Seen);
+        Assert.Equal([8L], mockProgress.Values);
+        Assert.Single(mockServer.Seen);
     }
 
     [Theory]
@@ -214,34 +211,34 @@ public sealed class HttpUploadProgressTests
     [InlineData(LogLevel.Information)]
     public async Task TheValuesDoNotDependOnTheLogLevelAsync(LogLevel level)
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, minimumLevel: level, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, minimumLevel: level, uploadChunkSize: ChunkSize);
         await using Stream large = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
         await using Stream small = HttpChunkedUploadTestKit.CreateStream(5, canSeek: true);
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        await UploadAsync(host, large, progress);
-        await UploadAsync(host, small, progress);
+        await UploadAsync(host, large, mockProgress);
+        await UploadAsync(host, small, mockProgress);
 
-        Assert.Equal([8L, 16L, 20L, 5L], progress.Values);
+        Assert.Equal([8L, 16L, 20L, 5L], mockProgress.Values);
     }
 
     [Fact]
     public async Task AJsonAnswerReportsTooAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (HttpChunkedUploadTestKit.IsLast(request))
-            ? HttpFakeHandler.Json(HttpChunkedUploadTestKit.ImportAnswer)
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static request => (HttpChunkedUploadTestKit.IsLast(request))
+            ? FakeHttpHandler.Json(HttpChunkedUploadTestKit.ImportAnswer)
             : new HttpResponseMessage(HttpStatusCode.OK));
 
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStationBulkMediaImport> request = new(StationsMediaOperations.PostStationBulkMediaUpload);
-        request.With("station_id", 1).WithChunkedFile("file", file, "a.csv", progress: progress);
+        request.With("station_id", 1).WithChunkedFile("file", file, "a.csv", progress: mockProgress);
 
         await host.Sender.SendAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken);
 
-        Assert.Equal([8L, 16L, 20L], progress.Values);
+        Assert.Equal([8L, 16L, 20L], mockProgress.Values);
     }
 
     [Theory]
@@ -251,15 +248,15 @@ public sealed class HttpUploadProgressTests
     public async Task AThrowingProgressObjectChangesNothingAndIsWarnedOfOnceAsync(int kind)
     {
         Exception thrown = CreateFailure(kind);
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
-        HttpUploadProgressRecorder progress = new(_ => throw thrown);
+        FakeHttpUploadProgressRecorder mockProgress = new(_ => throw thrown);
 
-        await UploadAsync(host, file, progress);
+        await UploadAsync(host, file, mockProgress);
 
-        Assert.Equal([8L, 16L, 20L], progress.Values);
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal([8L, 16L, 20L], mockProgress.Values);
+        Assert.Equal(3, mockServer.Seen.Count);
         FakeLogRecord warning = Assert.Single(LoggingTestKit.WithId(host.Logs, WarningId));
         Assert.Equal(LogLevel.Warning, warning.Level);
         Assert.Equal("UploadProgressFailed", warning.Id.Name);
@@ -274,14 +271,14 @@ public sealed class HttpUploadProgressTests
     [Fact]
     public async Task EveryUploadWithAThrowingProgressObjectHasItsOwnWarningAsync()
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
         await using Stream first = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
         await using Stream second = HttpChunkedUploadTestKit.CreateStream(5, canSeek: true);
-        HttpUploadProgressRecorder progress = new(static _ => throw CreateFailure(0));
+        FakeHttpUploadProgressRecorder stubProgress = new(static _ => throw CreateFailure(0));
 
-        await UploadAsync(host, first, progress);
-        await UploadAsync(host, second, progress);
+        await UploadAsync(host, first, stubProgress);
+        await UploadAsync(host, second, stubProgress);
 
         Assert.Equal(2, LoggingTestKit.WithId(host.Logs, WarningId).Count);
     }
@@ -289,15 +286,15 @@ public sealed class HttpUploadProgressTests
     [Fact]
     public async Task ALogProviderThatThrowsOnTheWarningDoesNotFailTheUploadAsync()
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, configureBuilders: static builders => builders.Client.Services.AddSingleton<ILoggerProvider>(static _ => new LoggingThrowingProvider(WarningId)), uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, configureBuilders: static builders => builders.Client.Services.AddSingleton<ILoggerProvider>(static _ => new FakeLoggingThrowingProvider(WarningId)), uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
-        HttpUploadProgressRecorder progress = new(static _ => throw CreateFailure(0));
+        FakeHttpUploadProgressRecorder mockProgress = new(static _ => throw CreateFailure(0));
 
-        await UploadAsync(host, file, progress);
+        await UploadAsync(host, file, mockProgress);
 
-        Assert.Equal([8L, 16L, 20L], progress.Values);
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal([8L, 16L, 20L], mockProgress.Values);
+        Assert.Equal(3, mockServer.Seen.Count);
     }
 
     [Fact]
@@ -320,10 +317,19 @@ public sealed class HttpUploadProgressTests
             _ => new OperationCanceledException(FailureText)
         };
 
-    private static async Task UploadAsync(HttpTestHost host, Stream file, IProgress<long> progress)
-        => await UploadWithTokenAsync(host, file, progress, TestContext.Current.CancellationToken);
+    private static Stream CreateStreamAt(int position, bool canSeek)
+    {
+        Stream file = HttpChunkedUploadTestKit.CreateStream(position, canSeek);
+        if (canSeek)
+            file.Position = position;
 
-    private static async Task UploadWithTokenAsync(HttpTestHost host, Stream file, IProgress<long> progress, CancellationToken cancellationToken)
+        return file;
+    }
+
+    private static async Task UploadAsync(HttpTestHost host, Stream file, IProgress<long> progress)
+        => await UploadWithTokenAsync(host, file, TestContext.Current.CancellationToken, progress);
+
+    private static async Task UploadWithTokenAsync(HttpTestHost host, Stream file, CancellationToken cancellationToken, IProgress<long> progress)
     {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> request = new(StationsMediaOperations.PostUploadFile);
         request.With("station_id", 1).WithChunkedFile("file", file, "a.mp3", progress: progress);

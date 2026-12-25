@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.IO;
@@ -35,6 +36,7 @@ namespace AzuraCast.NET.AotCheck;
 /// <summary>
 /// A consumer of the library that is published with native AOT, so the publish reports every trimming and AOT warning of the code it reaches.
 /// </summary>
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "The check calls as much of the library as it can, so that the publish sees the warnings of that code, and a split would only move the same calls apart (2026-12-25).")]
 internal static class Program
 {
 #pragma warning disable S1075 // The address is a stub that no request leaves the process for (2026-12-13).
@@ -47,7 +49,7 @@ internal static class Program
         ServiceCollection services = new();
         services.AddAzuraCast("main", ConfigureAreas);
 
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = BuildProvider(services);
         _ = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
         using HttpClient client = provider.GetRequiredService<IHttpClientFactory>().CreateClient();
 #if AOT_CHECK_UNSAFE
@@ -71,7 +73,7 @@ internal static class Program
         ServiceCollection services = new();
         services.AddLogging();
         services.AddAzuraCastHttpClient(AzuraCastHttpClientNames.Shared).Client.ConfigurePrimaryHttpMessageHandler(static () => new AreaHandler());
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = BuildProvider(services);
         AzuraCastHttpSender sender = new
         (
             provider.GetRequiredService<IHttpClientFactory>(),
@@ -109,7 +111,7 @@ internal static class Program
         ServiceCollection services = new();
         services.AddLogging();
         services.AddAzuraCast("main", configuration.GetSection("AzuraCast:Main"), static builder => builder.ConfigurePrimaryHttpMessageHandler(static () => new AreaHandler()));
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = BuildProvider(services);
         AzuraCastClientOptions options = provider.GetRequiredService<IOptionsMonitor<AzuraCastClientOptions>>().Get("main");
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
         if (client is not AzuraCastApiClient api)
@@ -133,7 +135,7 @@ internal static class Program
         ServiceCollection services = new();
         services.AddLogging();
         services.AddAzuraCast("areas", ConfigureAreas, static builder => builder.ConfigurePrimaryHttpMessageHandler(static () => new AreaHandler()));
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = BuildProvider(services);
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("areas");
         IAzuraCastStation station = client.Station(1L);
         AzuraCastStationWebhookDiscordCreateRequest hook = new() { Name = "Hook" };
@@ -192,7 +194,7 @@ internal static class Program
         using ActivityListener spans = new()
         {
             ShouldListenTo = static source => string.Equals(source.Name, Name, StringComparison.Ordinal),
-            Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            Sample = static (ref _) => ActivitySamplingResult.AllData,
             ActivityStopped = span => recorded.Add($"{span.OperationName} {span.GetTagItem("error.type")}")
         };
         ActivitySource.AddActivityListener(spans);
@@ -209,7 +211,7 @@ internal static class Program
 
         ServiceCollection services = new();
         services.AddAzuraCast("telemetry", ConfigureAreas, static builder => builder.ConfigurePrimaryHttpMessageHandler(static () => new AreaHandler()));
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = BuildProvider(services);
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("telemetry");
         _ = await client.Public.GetStatusAsync(CancellationToken.None).ConfigureAwait(false);
         try
@@ -225,6 +227,11 @@ internal static class Program
         Console.WriteLine(text);
         return string.Equals(text, "azuracast.client.operation.duration 3|getStatus |azuracast.client.operation.duration 4|getFiles AzuraCast.Api.Errors.AzuraCastResponseFormatException", StringComparison.Ordinal);
     }
+
+#pragma warning disable RS0030 // Each check is a program without a host, which builds its own provider and disposes it (2026-12-25).
+    private static ServiceProvider BuildProvider(ServiceCollection services)
+        => services.BuildServiceProvider();
+#pragma warning restore RS0030
 
     private static void ConfigureAreas(AzuraCastClientOptions options)
     {

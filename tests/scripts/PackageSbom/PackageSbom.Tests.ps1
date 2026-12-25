@@ -11,17 +11,31 @@ BeforeAll {
 </dependencies></metadata></package>
 '@
 
-    function script:New-Sbom([string]$Name = 'Test.Package', [string]$Version = '1.2.3', [object[]]$Component = @(
-            @{ name = 'Some.Library'; version = '10.0.1'; scope = 'required' }
-            @{ name = 'Some.Library'; version = '11.0.1' }
-        ))
+    function script:New-Sbom
     {
-        return @{ bomFormat = 'CycloneDX'; metadata = @{ component = @{ name = $Name; version = $Version } }; components = $Component } | ConvertTo-Json -Depth 5
+        [CmdletBinding()]
+        [OutputType([string])]
+        param(
+            [string]$Name = 'Test.Package',
+            [string]$Version = '1.2.3',
+            [object[]]$Component = @(
+                @{ name = 'Some.Library'; version = '10.0.1'; scope = 'required' }
+                @{ name = 'Some.Library'; version = '11.0.1' }
+            )
+        )
+
+        $metadata = @{ component = @{ name = $Name; version = $Version } }
+
+        return @{ bomFormat = 'CycloneDX'; metadata = $metadata; components = $Component } | ConvertTo-Json -Depth 5
     }
 
     # A package with the files of the table, by their paths inside it
-    function script:New-Package([hashtable]$File)
+    function script:New-Package
     {
+        [CmdletBinding()]
+        [OutputType([string])]
+        param([hashtable]$File)
+
         $path = Join-Path $TestDrive "$([guid]::NewGuid().ToString('N')).nupkg"
         $archive = [System.IO.Compression.ZipFile]::Open($path, 'Create')
         try
@@ -40,23 +54,30 @@ BeforeAll {
         return $path
     }
 
-    function script:Get-Problem([hashtable]$File)
+    function script:Get-Problem
     {
+        [CmdletBinding()]
+        [OutputType([object[]])]
+        param([hashtable]$File)
+
         return @(Get-PackageSbomProblem -Path (New-Package $File) -Id 'Test.Package' -Version '1.2.3')
     }
 }
 
 Describe 'Get-PackageSbomProblem' {
     It 'finds nothing in an SBOM that names the package and every dependency of both frameworks' {
-        Get-Problem @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = (New-Sbom) } | Should -BeNullOrEmpty
+        $files = @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = (New-Sbom) }
+        Get-Problem $files | Should-BeCollection @()
     }
 
     It 'reports a package without an SBOM' {
-        Get-Problem @{ 'Test.Package.nuspec' = $script:Nuspec } | Should -Be 'sbom/Test.Package.cdx.json missing in the package'
+        $expected = 'sbom/Test.Package.cdx.json missing in the package'
+        Get-Problem @{ 'Test.Package.nuspec' = $script:Nuspec } | Should-BeCollection @($expected)
     }
 
     It 'reports a package without a nuspec' {
-        Get-Problem @{ 'sbom/Test.Package.cdx.json' = (New-Sbom) } | Should -Be 'Test.Package.nuspec missing in the package'
+        $expected = 'Test.Package.nuspec missing in the package'
+        Get-Problem @{ 'sbom/Test.Package.cdx.json' = (New-Sbom) } | Should-BeCollection @($expected)
     }
 
     It 'reports an SBOM that <Case>' -ForEach @(
@@ -64,22 +85,32 @@ Describe 'Get-PackageSbomProblem' {
         @{ Case = 'is empty JSON'; Text = '{}'; Problem = 'the SBOM is not in the CycloneDX format' }
         @{ Case = 'has another format'; Text = '{ "spdxVersion": "SPDX-2.2" }'; Problem = 'the SBOM is not in the CycloneDX format' }
     ) {
-        Get-Problem @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = $Text } | Should -Be $Problem
+        $files = @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = $Text }
+        Get-Problem $files | Should-BeCollection @($Problem)
     }
 
     It 'reports the SBOM of another <Case>' -ForEach @(
         @{ Case = 'version'; Name = 'Test.Package'; Version = '1.2.2' }
         @{ Case = 'package'; Name = 'Other.Package'; Version = '1.2.3' }
     ) {
-        Get-Problem @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = (New-Sbom -Name $Name -Version $Version) } | Should -Be "the SBOM describes '$Name $Version'"
+        $sbom = New-Sbom -Name $Name -Version $Version
+        $files = @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = $sbom }
+        Get-Problem $files | Should-BeCollection @("the SBOM describes '$Name $Version'")
     }
 
     It 'reports a dependency whose version of one framework is excluded' {
-        $sbom = New-Sbom -Component @{ name = 'Some.Library'; version = '10.0.1'; scope = 'required' }, @{ name = 'Some.Library'; version = '11.0.1'; scope = 'excluded' }
-        Get-Problem @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = $sbom } | Should -Be 'the SBOM lacks the dependency Some.Library 11.0.1'
+        $component = @(
+            @{ name = 'Some.Library'; version = '10.0.1'; scope = 'required' }
+            @{ name = 'Some.Library'; version = '11.0.1'; scope = 'excluded' }
+        )
+        $sbom = New-Sbom -Component $component
+        $files = @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = $sbom }
+        Get-Problem $files | Should-BeCollection @('the SBOM lacks the dependency Some.Library 11.0.1')
     }
 
     It 'reports every dependency when the SBOM lists no component' {
-        Get-Problem @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = (New-Sbom -Component @()) } | Should -HaveCount 2
+        $sbom = New-Sbom -Component @()
+        $files = @{ 'Test.Package.nuspec' = $script:Nuspec; 'sbom/Test.Package.cdx.json' = $sbom }
+        Get-Problem $files | Should-BeCollection -Count 2
     }
 }

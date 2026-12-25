@@ -1,5 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -64,4 +66,17 @@ public sealed record class AzuraCastStationWebhookConfigBluesky
     /// The <c language="text">rate_limit</c> property of the AzuraCast API.
     /// </summary>
     public JsonElement? RateLimit { get; init; }
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Handle = {Handle}");
+        builder.Append(CultureInfo.CurrentCulture, $", Message = {Message}");
+        builder.Append(CultureInfo.CurrentCulture, $", MessageSongChangedLive = {MessageSongChangedLive}");
+        builder.Append(CultureInfo.CurrentCulture, $", MessageLiveConnect = {MessageLiveConnect}");
+        builder.Append(CultureInfo.CurrentCulture, $", MessageLiveDisconnect = {MessageLiveDisconnect}");
+        builder.Append(CultureInfo.CurrentCulture, $", MessageStationOffline = {MessageStationOffline}");
+        builder.Append(CultureInfo.CurrentCulture, $", MessageStationOnline = {MessageStationOnline}");
+        builder.Append(CultureInfo.CurrentCulture, $", RateLimit = {RateLimit}");
+        return true;
+    }
 }

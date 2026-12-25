@@ -6,8 +6,13 @@ Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
 
 $script:UsageErrorId = 'ConventionUsage'
 $script:MaximumBytes = 5MB
-$script:SkippedPath = [regex]::new('(?:(?:^|/)(?:obj|bin|node_modules|\.git)/|\.Designer\.cs$|\.lock$|\.min\.(?:js|css)$|(?:^|/)(?:package-lock\.json|packages\.lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb|Cargo\.lock|poetry\.lock|composer\.lock)$)', 'IgnoreCase')
-$script:BinaryExtension = @('.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp', '.bmp', '.zip', '.7z', '.gz', '.tgz', '.dll', '.exe', '.pdb', '.nupkg', '.woff', '.woff2', '.ttf', '.otf', '.mp3', '.mp4', '.wav', '.ogg', '.pfx', '.snk', '.db', '.sqlite', '.pdf', '.bin', '.dds', '.fbx', '.psd')
+$script:SkippedPath = [regex]::new(
+    '(?:(?:^|/)(?:obj|bin|node_modules|\.git)/|\.Designer\.cs$|\.lock$|\.min\.(?:js|css)$|(?:^|/)(?:package-lock\.json|packages\.lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb|Cargo\.lock|poetry\.lock|composer\.lock)$)',
+    'IgnoreCase')
+$script:BinaryExtension = @(
+    '.png', '.jpg', '.jpeg', '.gif', '.ico', '.webp', '.bmp', '.zip', '.7z', '.gz', '.tgz', '.dll', '.exe', '.pdb',
+    '.nupkg', '.woff', '.woff2', '.ttf', '.otf', '.mp3', '.mp4', '.wav', '.ogg', '.pfx', '.snk', '.db', '.sqlite',
+    '.pdf', '.bin', '.dds', '.fbx', '.psd')
 
 function Stop-ConventionRun
 {
@@ -18,11 +23,14 @@ function Stop-ConventionRun
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Message
+        [string]$Message,
+
+        [AllowNull()]
+        [System.Exception]$InnerException = $null
     )
 
     $record = [System.Management.Automation.ErrorRecord]::new(
-        [System.InvalidOperationException]::new($Message),
+        [System.InvalidOperationException]::new($Message, $InnerException),
         $script:UsageErrorId,
         [System.Management.Automation.ErrorCategory]::InvalidArgument,
         $null)
@@ -34,8 +42,11 @@ function Invoke-ConventionGit
     <#
     .SYNOPSIS
     Runs git in a directory with unquoted paths and ends the run when git cannot be started.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with ExitCode, Output, Error and Lines, the non-empty lines of both streams.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         [string]$Root,
@@ -48,9 +59,9 @@ function Invoke-ConventionGit
     {
         return Invoke-Git -Path $Root -ArgumentList $ArgumentList -OnFailure Result -UnquotedPaths
     }
-    catch
+    catch [System.ComponentModel.Win32Exception]
     {
-        Stop-ConventionRun -Message "git could not be started: $($_.Exception.Message)"
+        Stop-ConventionRun -Message "git could not be started: $($_.Exception.Message)" -InnerException $_.Exception
     }
 }
 
@@ -59,8 +70,10 @@ function Read-ConventionLine
     <#
     .SYNOPSIS
     The lines of a text file, from the working tree or the index, or $null for a file that is binary, too large, missing or skipped as generated.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Line, the lines of the file.
     #>
-    [OutputType([object[]])]
+    [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
@@ -72,7 +85,8 @@ function Read-ConventionLine
         [switch]$Staged
     )
 
-    if ($script:SkippedPath.IsMatch($RelativePath) -or ([System.IO.Path]::GetExtension($RelativePath).ToLowerInvariant() -in $script:BinaryExtension))
+    if ($script:SkippedPath.IsMatch($RelativePath) -or
+        ([System.IO.Path]::GetExtension($RelativePath).ToLowerInvariant() -in $script:BinaryExtension))
     {
         return $null
     }
@@ -108,7 +122,8 @@ function Read-ConventionLine
         $lines.RemoveAt($lines.Count - 1)
     }
 
-    return , $lines.ToArray()
+    # An empty file has no lines, which a list returned by itself could not tell from a file that is not read
+    return [pscustomobject]@{ Line = $lines.ToArray() }
 }
 
 function Get-ConventionFile
@@ -138,13 +153,13 @@ function Get-ConventionFile
     return [string[]]$listed.Output.Split([char]0, [System.StringSplitOptions]::RemoveEmptyEntries)
 }
 
-function Get-RepositoryPathSet
+function Get-RepositoryPath
 {
     <#
     .SYNOPSIS
     The files that git tracks or would add (untracked and not ignored) and the folders above them, repository-relative with /.
     #>
-    [OutputType([System.Collections.Generic.HashSet[string]])]
+    [OutputType([string[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
@@ -155,13 +170,16 @@ function Get-RepositoryPathSet
     foreach ($entry in Get-ConventionFile -Root $Root)
     {
         $null = $set.Add($entry)
-        for ($slash = $entry.LastIndexOf('/'); $slash -gt 0; $slash = $entry.LastIndexOf('/', $slash - 1))
+        for ($slash = $entry.LastIndexOf('/', [System.StringComparison]::Ordinal)
+            $slash -gt 0
+            $slash = $entry.LastIndexOf('/', $slash - 1, [System.StringComparison]::Ordinal))
         {
             $null = $set.Add($entry.Substring(0, $slash))
         }
     }
 
-    $PSCmdlet.WriteObject($set, $false)
+    return [string[]]$set
 }
 
-Export-ModuleMember -Function Stop-ConventionRun, Invoke-ConventionGit, Read-ConventionLine, Get-ConventionFile, Get-RepositoryPathSet
+Export-ModuleMember -Function Stop-ConventionRun, Invoke-ConventionGit, Read-ConventionLine, Get-ConventionFile,
+Get-RepositoryPath

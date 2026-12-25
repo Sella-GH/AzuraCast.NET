@@ -60,25 +60,27 @@ function Get-DocsCheckNumberingFinding
     A page in a numbered folder is named NNN-name.md, and the pages of one folder do not share a number.
     A README.md, the folders 300-guides, 800-plans and 900-templates and the globs of Unnumbered need no number.
     docs/site/ and docs/README.md are free of both rules, and any other file directly in docs/ is a finding.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document,
+        [pscustomobject[]]$Documents,
 
         [AllowEmptyCollection()]
         [string[]]$Unnumbered = @()
     )
 
-    $matcher = New-PathGlobMatcher -Glob $Unnumbered -DotSegment
+    $matcher = [regex[]]@(New-PathGlobMatcher -Globs $Unnumbered -DotSegment)
     $folders = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $numbers = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
-    foreach ($doc in $Document)
+    foreach ($doc in $Documents)
     {
         $path = $doc.Path
-        if (-not $path.StartsWith('docs/', [System.StringComparison]::Ordinal) -or $path -ceq 'docs/README.md' -or $path.StartsWith('docs/site/', [System.StringComparison]::Ordinal))
+        if ($path -cnotmatch '^docs/' -or $path -ceq 'docs/README.md' -or $path -cmatch '^docs/site/')
         {
             continue
         }
@@ -86,7 +88,7 @@ function Get-DocsCheckNumberingFinding
         $segments = $path.Split('/')
         if ($segments.Length -eq 2)
         {
-            New-DocsCheckFinding -Path $path -Line 1 -Rule 'numbering' -Message 'a document belongs in a numbered folder of docs/, and only README.md lies directly in docs/'
+            New-DocsCheckFinding -Path $path -LineNumber 1 -Rule 'numbering' -Message 'a document belongs in a numbered folder of docs/, and only README.md lies directly in docs/'
             continue
         }
 
@@ -96,12 +98,14 @@ function Get-DocsCheckNumberingFinding
             $problem = Get-DocsCheckFolderProblem -Name $folder
             if ($problem)
             {
-                New-DocsCheckFinding -Path $path -Line 1 -Rule 'numbering' -Message $problem
+                New-DocsCheckFinding -Path $path -LineNumber 1 -Rule 'numbering' -Message $problem
             }
         }
 
         $name = $segments[$segments.Length - 1]
-        if (-not $script:FolderName.IsMatch($folder) -or $script:FreeFolder -ccontains $folder -or $name -ceq 'README.md' -or (Test-PathGlob -Matcher $matcher -Path $path))
+        if (-not $script:FolderName.IsMatch($folder) -or $script:FreeFolder -ccontains $folder -or
+            $name -ceq 'README.md' -or
+            (Test-PathGlob -Matcher $matcher -Path $path))
         {
             continue
         }
@@ -109,7 +113,7 @@ function Get-DocsCheckNumberingFinding
         $match = $script:PageName.Match($name)
         if (-not $match.Success)
         {
-            New-DocsCheckFinding -Path $path -Line 1 -Rule 'numbering' -Message 'the page is not named NNN-name.md (three digits, then lower-case words with hyphens)'
+            New-DocsCheckFinding -Path $path -LineNumber 1 -Rule 'numbering' -Message 'the page is not named NNN-name.md (three digits, then lower-case words with hyphens)'
             continue
         }
 
@@ -117,7 +121,7 @@ function Get-DocsCheckNumberingFinding
         $first = $null
         if ($numbers.TryGetValue($key, [ref]$first))
         {
-            New-DocsCheckFinding -Path $path -Line 1 -Rule 'numbering' -Message "the number $($match.Groups[1].Value) is also that of $first"
+            New-DocsCheckFinding -Path $path -LineNumber 1 -Rule 'numbering' -Message "the number $($match.Groups[1].Value) is also that of $first"
         }
         else
         {

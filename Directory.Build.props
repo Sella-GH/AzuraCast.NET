@@ -17,13 +17,12 @@
     <Product>AzuraCast.NET</Product>
     <Title>$(Product)</Title>
     <Authors>Sella-GH, AzuraCast.NET Contributors</Authors>
-    <!-- The year is the fallback, and Directory.Build.targets replaces it with the year of the commit. -->
-    <CopyrightYear>2026</CopyrightYear>
-    <Copyright>© $(CopyrightYear) - $(Authors)</Copyright>
+    <!-- Shared.Build.targets writes the year of the commit in place of {year}, so two builds of one commit are identical. -->
+    <Copyright>© {year} - $(Authors)</Copyright>
     <Description>A .NET client for the web radio API of AzuraCast, with a method for every operation that the AzuraCast version in the package version answers. Typed models, one exception tree, dependency injection with named instances, and a factory for connections made at run time. Compatible with native AOT and trimming.</Description>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- The AzuraCast version the package covers, and a change of the wrapper alone adds a fourth number (0.24.1.1) -->
-    <VersionPrefix>0.24.3</VersionPrefix>
+    <VersionPrefix>0.24.3.1</VersionPrefix>
   </PropertyGroup>
 
   <!-- NuGet Properties -->

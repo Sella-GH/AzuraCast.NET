@@ -24,20 +24,20 @@ function Resolve-MentionPath
         [string]$Root,
 
         [AllowNull()]
-        $RepositoryPath = $null
+        [System.Collections.Generic.HashSet[string]]$RepositoryPaths = $null
     )
 
     $span = $Code.Trim()
-    if (-not $span -or $span -match '[\s*<>{}$|"''`\\#?():,;]' -or $span.StartsWith('..', [System.StringComparison]::Ordinal) -or $span[0] -in '/', '~')
+    if (-not $span -or $span -match '[\s*<>{}$|"''`\\#?():,;]' -or $span -cmatch '^\.\.' -or $span[0] -in '/', '~')
     {
         return $null
     }
 
-    while ($span.StartsWith('./', [System.StringComparison]::Ordinal))
+    while ($span -cmatch '^\./')
     {
         $span = $span.Substring(2)
     }
-    $folder = $span.EndsWith('/', [System.StringComparison]::Ordinal)
+    $folder = $span -cmatch '/\z'
     $span = $span.TrimEnd('/')
     if (-not $span -or (-not $folder -and $span -notmatch '/' -and $span -notmatch '\.[A-Za-z][A-Za-z0-9]*$'))
     {
@@ -54,7 +54,7 @@ function Resolve-MentionPath
 
         # A file that git ignores (a build output) is no file of the repository
         $relative = [System.IO.Path]::GetRelativePath($Root, $candidate).Replace('\', '/')
-        if ($null -eq $RepositoryPath -or $RepositoryPath.Contains($relative))
+        if ($null -eq $RepositoryPaths -or $RepositoryPaths.Contains($relative))
         {
             return $candidate
         }
@@ -68,6 +68,8 @@ function Find-LinkFirstMentionFinding
     <#
     .SYNOPSIS
     The inline code spans of a Markdown file that name an existing file or folder at its first mention in the document without linking it.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, which is 0.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -75,7 +77,7 @@ function Find-LinkFirstMentionFinding
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [Parameter(Mandatory)]
         [string]$Root,
@@ -84,7 +86,7 @@ function Find-LinkFirstMentionFinding
         [string]$RelativePath,
 
         [AllowNull()]
-        $RepositoryPath = $null
+        [System.Collections.Generic.HashSet[string]]$RepositoryPaths = $null
     )
 
     $full = [System.IO.Path]::GetFullPath((Join-Path $Root $RelativePath))
@@ -96,10 +98,10 @@ function Find-LinkFirstMentionFinding
     $spanPattern = [regex]::new('(?<!`)`(?<code>[^`]+)`(?!`)')
 
     $start = 0
-    if ($Line.Count -gt 0 -and $Line[0].TrimEnd() -eq '---')
+    if ($Lines.Count -gt 0 -and $Lines[0].TrimEnd() -eq '---')
     {
         $start = 1
-        while ($start -lt $Line.Count -and $Line[$start].TrimEnd() -ne '---')
+        while ($start -lt $Lines.Count -and $Lines[$start].TrimEnd() -ne '---')
         {
             $start++
         }
@@ -108,9 +110,9 @@ function Find-LinkFirstMentionFinding
 
     $fence = New-MarkdownFence
     $comment = $false
-    for ($n = $start; $n -lt $Line.Count; $n++)
+    for ($n = $start; $n -lt $Lines.Count; $n++)
     {
-        $text = $Line[$n]
+        $text = $Lines[$n]
         if (Step-MarkdownFence -Fence $fence -Line $text)
         {
             continue
@@ -147,7 +149,11 @@ function Find-LinkFirstMentionFinding
                     $inside = $true
                 }
             }
-            $mention.Add([pscustomobject]@{ Index = $span.Index; Kind = $(if ($inside) { 'linked' } else { 'span' }); Value = $span.Groups['code'].Value })
+            $mention.Add([pscustomobject]@{
+                    Index = $span.Index
+                    Kind = $(if ($inside) { 'linked' } else { 'span' })
+                    Value = $span.Groups['code'].Value
+                })
         }
 
         foreach ($item in ($mention | Sort-Object { $_.Index }))
@@ -155,10 +161,10 @@ function Find-LinkFirstMentionFinding
             if ($item.Kind -eq 'link')
             {
                 $target = $item.Value
-                if ($target -and -not $target.StartsWith('#', [System.StringComparison]::Ordinal) -and $target -notmatch '^[A-Za-z][A-Za-z0-9+.-]*:')
+                if ($target -and $target -cnotmatch '^#' -and $target -notmatch '^[A-Za-z][A-Za-z0-9+.-]*:')
                 {
                     $path = [System.Uri]::UnescapeDataString(($target -split '[#?]')[0]).TrimEnd('/')
-                    if ($path -and -not $path.StartsWith('/', [System.StringComparison]::Ordinal))
+                    if ($path -and $path -cnotmatch '^/')
                     {
                         $null = $seen.Add([System.IO.Path]::GetFullPath((Join-Path $directory $path)))
                     }
@@ -166,7 +172,13 @@ function Find-LinkFirstMentionFinding
                 continue
             }
 
-            $resolved = Resolve-MentionPath -Code $item.Value -DocumentDirectory $directory -Root $Root -RepositoryPath $RepositoryPath
+            $lookup = @{
+                Code = $item.Value
+                DocumentDirectory = $directory
+                Root = $Root
+                RepositoryPaths = $RepositoryPaths
+            }
+            $resolved = Resolve-MentionPath @lookup
             if (-not $resolved)
             {
                 continue
@@ -174,7 +186,7 @@ function Find-LinkFirstMentionFinding
             if ($seen.Add($resolved) -and $item.Kind -eq 'span')
             {
                 $relative = [System.IO.Path]::GetRelativePath($directory, $resolved).Replace('\', '/')
-                $found.Add((New-ConventionFinding -Line ($n + 1) -Rule 'link-first-mention' -Message "The first mention of ``$($item.Value.Trim())`` is not a link: write [``$($item.Value.Trim())``]($relative)."))
+                $found.Add((New-ConventionFinding -LineNumber ($n + 1) -Rule 'link-first-mention' -Message "The first mention of ``$($item.Value.Trim())`` is not a link: write [``$($item.Value.Trim())``]($relative)."))
             }
         }
     }

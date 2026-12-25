@@ -50,6 +50,10 @@ internal sealed class ModelBuilder
     public IReadOnlySet<string> ExtraContextTypes
         => _registry.ExtraContextTypes;
 
+    /// <inheritdoc cref="ModelRegistry.UndecidedSecrets"/>
+    public IReadOnlySet<string> UndecidedSecrets
+        => _registry.UndecidedSecrets;
+
     /// <inheritdoc cref="ModelRegistry.ContextTypeOf"/>
     public string ContextTypeOf(string typeName)
         => _registry.ContextTypeOf(typeName);
@@ -71,7 +75,7 @@ internal sealed class ModelBuilder
             OwnerTypeName = string.Empty,
             PropertyName = string.Empty,
             ForRequest = false,
-            Dependencies = dependencies
+            AddDependency = name => dependencies.Add(name)
         };
         string typeName = _records.Resolver.ResolveRootSchema(schema, context);
         if (typeName.Contains('<', StringComparison.Ordinal))
@@ -149,7 +153,7 @@ internal sealed class ModelBuilder
             OwnerTypeName = string.Empty,
             PropertyName = string.Empty,
             ForRequest = true,
-            Dependencies = mapDependencies
+            AddDependency = name => mapDependencies.Add(name)
         };
         string map = $"{TypeResolver.MapPrefix}{_records.Resolver.ResolveRootElement(target.AdditionalProperties, mapContext)}>";
         _registry.AddContextType(map);

@@ -4,7 +4,7 @@ type: guide
 summary: Create a fresh Ubuntu 26.04 WSL distribution that builds, tests and records fixtures for this repository, with a local AzuraCast and test data, ready for the seed, and remove it again.
 audience: [agent, human]
 covers: [scripts/New-ContributorBox.ps1, scripts/ContributorBox.psm1, scripts/contributor-box/**]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -16,7 +16,7 @@ The box ends ready for the [seed](095-seed-the-server.md): the seed list and the
 
 ## Before you start
 
-- Windows with [WSL](https://learn.microsoft.com/windows/wsl/install) 2.4 or newer, which `wsl.exe --install --name` needs, and PowerShell 7.4 or newer (`pwsh`).
+- Windows with [WSL](https://learn.microsoft.com/windows/wsl/install) 2.4 or newer, which `wsl.exe --install --name` needs, and PowerShell 7.6 or newer (`pwsh`).
 - About 15 minutes, several gigabytes of disk space and network access: the AzuraCast image alone is about 3 GB (2026-12-20).
 - Free ports: the web port (18080 by default) on `127.0.0.1` of Windows, and the same port in the WSL network.
 - The box holds no secret of yours: its key is made up and stays in the box.
@@ -33,6 +33,7 @@ pwsh scripts/New-ContributorBox.ps1
 
 `-Name` (default `azuracast-net`), `-Distribution` (`Ubuntu-26.04`), `-Repository` (what to clone, which can be a fork: a URL that needs no sign-in, because nobody is signed in to a Git host in the box, or the path of a clone on Windows such as `/mnt/s/src/Sella-GH/AzuraCast.NET`), `-UserName` (`contrib`) and `-WebPort` (`18080`) change the defaults.
 The script refuses a name that a distribution already has and a web port that is taken.
+With `-WhatIf` it names the box and installs nothing.
 
 ### Enter the box
 
@@ -63,7 +64,8 @@ It leaves out the namespace, the forward and `/etc/wsl.conf`, and AzuraCast list
 | The user, with passwordless sudo because the box is a throwaway | `contrib` |
 | The clone, with the Git hooks switched on and the solution restored | `~/src/AzuraCast.NET` |
 | The SDK of [global.json](../../global.json) and the .NET 10 runtime with ASP.NET Core | `~/.dotnet`, on the `PATH` through `~/.profile` |
-| PowerShell 7, ffmpeg, jq, Git, the linker of the AOT check and the libraries of the setup | system packages, `pwsh` in `/usr/local/bin` |
+| ffmpeg, jq, Git, the linker of the AOT check and the libraries of the setup | system packages |
+| The PowerShell that [tool-pins.json](../../scripts/tool-pins.json) pins as `oldest-powershell`, checked against its SHA-256. A machine that already has `pwsh` keeps its own | `/opt/microsoft/powershell/7`, linked as `/usr/local/bin/pwsh` |
 | Docker Engine and the stable AzuraCast | `/var/azuracast` |
 | The made-up administrator, password and key | `~/azuracast-secrets.env`, mode 0600, kept by a second run |
 | The user secrets of the recorder and `AzuraCast__BaseUrl` and `AzuraCast__ApiKey` | the secrets of [tests/AzuraCast.NET.Recorder](../../tests/AzuraCast.NET.Recorder/) and `~/.profile` |

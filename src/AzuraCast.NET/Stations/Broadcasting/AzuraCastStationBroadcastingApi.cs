@@ -82,10 +82,15 @@ internal sealed class AzuraCastStationBroadcastingApi(AzuraCastClientContext con
 
     /// <inheritdoc/>
     [AzuraCastOperation("putStationLiquidsoapConfig")]
-    public async Task UpdateLiquidsoapConfigAsync(AzuraCastStationLiquidsoapConfigUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateLiquidsoapConfigAsync(AzuraCastStationLiquidsoapConfigUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateLiquidsoapConfigCoreAsync(request, cancellationToken);
+    }
+
+    private async Task UpdateLiquidsoapConfigCoreAsync(AzuraCastStationLiquidsoapConfigUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationLiquidsoapConfigUpdateRequest, AzuraCastStatus> builder = new(StationsBroadcastingOperations.PutStationLiquidsoapConfig);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -103,11 +108,16 @@ internal sealed class AzuraCastStationBroadcastingApi(AzuraCastClientContext con
 
     /// <inheritdoc/>
     [AzuraCastOperation("importStationLiquidsoapConfig")]
-    public async Task ImportLiquidsoapConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task ImportLiquidsoapConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return ImportLiquidsoapConfigCoreAsync(content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task ImportLiquidsoapConfigCoreAsync(Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsBroadcastingOperations.ImportStationLiquidsoapConfig);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);
@@ -125,11 +135,16 @@ internal sealed class AzuraCastStationBroadcastingApi(AzuraCastClientContext con
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStereoToolConfiguration")]
-    public async Task UploadStereoToolConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadStereoToolConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadStereoToolConfigCoreAsync(content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadStereoToolConfigCoreAsync(Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsBroadcastingOperations.PostStereoToolConfiguration);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);

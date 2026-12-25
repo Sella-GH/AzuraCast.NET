@@ -6,7 +6,7 @@
     <IsPackable>False</IsPackable>
   </PropertyGroup>
 
-  <!-- Test tooling is never published or trimmed, so the AOT rules and the banned-symbol list of the library do not apply. -->
+  <!-- Test tooling is never published or trimmed, so the AOT rules do not apply. -->
   <PropertyGroup>
     <IsAotCompatible>False</IsAotCompatible>
     <IsTrimmable>False</IsTrimmable>

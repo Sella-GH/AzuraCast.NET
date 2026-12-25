@@ -34,7 +34,7 @@ public sealed class ErrorsMapperMatrixTests : ErrorMatrixTests
         new("400 in the Api_Status shape", 400, MediaTypeNames.Application.Json, """{"success":false,"message":"The station is not configured.","formatted_message":"The station is not configured."}""", typeof(AzuraCastValidationException), static exception =>
         {
             Expect(HttpStatusCode.BadRequest, errorType: null, "The station is not configured.")(exception);
-            AzuraCastException error = Assert.IsAssignableFrom<AzuraCastException>(exception);
+            AzuraCastException error = Assert.IsType<AzuraCastException>(exception, exactMatch: false);
             Assert.Null(error.ErrorCode);
             Assert.Equal("The station is not configured.", error.FormattedMessage);
             Assert.Null(error.ContentType);
@@ -52,12 +52,12 @@ public sealed class ErrorsMapperMatrixTests : ErrorMatrixTests
         new("extra_data is an empty array", 500, MediaTypeNames.Application.Json, """{"code":500,"type":"Error","message":"Boom.","formatted_message":"x","extra_data":[],"success":false}""", typeof(AzuraCastServerException), static exception =>
         {
             Expect(HttpStatusCode.InternalServerError, "Error", "Boom.")(exception);
-            Assert.Empty(Assert.IsAssignableFrom<AzuraCastException>(exception).ExtraData);
+            Assert.Empty(Assert.IsType<AzuraCastException>(exception, exactMatch: false).ExtraData);
         }),
         new("502 HTML page", 502, MediaTypeNames.Text.Html, "<html><body><h1>502 Bad Gateway</h1></body></html>", typeof(AzuraCastServerException), static exception =>
         {
             Expect(HttpStatusCode.BadGateway, errorType: null, messagePart: null)(exception);
-            AzuraCastException error = Assert.IsAssignableFrom<AzuraCastException>(exception);
+            AzuraCastException error = Assert.IsType<AzuraCastException>(exception, exactMatch: false);
             Assert.Equal(MediaTypeNames.Text.Html, error.ContentType);
             Assert.Equal("<html><body><h1>502 Bad Gateway</h1></body></html>", error.ResponseExcerpt);
             Assert.DoesNotContain("<html>", error.Message, StringComparison.Ordinal);
@@ -65,19 +65,19 @@ public sealed class ErrorsMapperMatrixTests : ErrorMatrixTests
         new("500 without body and content type", 500, contentType: null, body: null, typeof(AzuraCastServerException), static exception =>
         {
             Expect(HttpStatusCode.InternalServerError, errorType: null, messagePart: null)(exception);
-            Assert.Null(Assert.IsAssignableFrom<AzuraCastException>(exception).ResponseExcerpt);
+            Assert.Null(Assert.IsType<AzuraCastException>(exception, exactMatch: false).ResponseExcerpt);
         }),
         new("500 JSON body null", 500, MediaTypeNames.Application.Json, "null", typeof(AzuraCastServerException), static exception =>
         {
             Expect(HttpStatusCode.InternalServerError, errorType: null, messagePart: null)(exception);
-            Assert.Null(Assert.IsAssignableFrom<AzuraCastException>(exception).FormattedMessage);
+            Assert.Null(Assert.IsType<AzuraCastException>(exception, exactMatch: false).FormattedMessage);
         }),
         new("500 JSON empty body", 500, MediaTypeNames.Application.Json, string.Empty, typeof(AzuraCastServerException), Expect(HttpStatusCode.InternalServerError, errorType: null, messagePart: null)),
         new("500 JSON of neither shape", 500, MediaTypeNames.Application.Json, """{"unexpected":true}""", typeof(AzuraCastServerException), Expect(HttpStatusCode.InternalServerError, errorType: null, messagePart: null)),
         new("400 Flow upload as text labelled text/html", 400, MediaTypeNames.Text.Html, "Error: File size of 5242880 bytes exceeds the limit.", typeof(AzuraCastValidationException), static exception =>
         {
             Expect(HttpStatusCode.BadRequest, errorType: null, messagePart: null)(exception);
-            AzuraCastException error = Assert.IsAssignableFrom<AzuraCastException>(exception);
+            AzuraCastException error = Assert.IsType<AzuraCastException>(exception, exactMatch: false);
             Assert.DoesNotContain("File size", error.Message, StringComparison.Ordinal);
             Assert.Equal(MediaTypeNames.Text.Html, error.ContentType);
             Assert.Equal("Error: File size of 5242880 bytes exceeds the limit.", error.ResponseExcerpt);
@@ -95,7 +95,7 @@ public sealed class ErrorsMapperMatrixTests : ErrorMatrixTests
     private static Action<Exception> Expect(HttpStatusCode status, string? errorType, string? messagePart)
         => exception =>
         {
-            AzuraCastException error = Assert.IsAssignableFrom<AzuraCastException>(exception);
+            AzuraCastException error = Assert.IsType<AzuraCastException>(exception, exactMatch: false);
             Assert.Equal(HttpMethod.Get, error.Method);
             Assert.Equal(DefaultRequestPath, error.RequestPath);
             Assert.Equal(status, error.StatusCode);

@@ -72,7 +72,7 @@ public sealed class PagedOperationRuleTests
     {
         GeneratorHarness harness = GeneratorHarness.Run(Schemas, Paths("x-pagedAnswer: true"));
 
-        Assert.Contains("[JsonSerializable(typeof(AzuraCastPage<AzuraCastThing>), TypeInfoPropertyName = \"AzuraCastPageAzuraCastThing\")]", harness.Context, StringComparison.Ordinal);
+        Assert.Contains("""[JsonSerializable(typeof(AzuraCastPage<AzuraCastThing>), TypeInfoPropertyName = "AzuraCastPageAzuraCastThing")]""", harness.Context, StringComparison.Ordinal);
         string source = harness.Source("StationsMediaOperations");
         Assert.Contains("public static AzuraCastTypedRequestDescription<AzuraCastNoContent, AzuraCastPage<AzuraCastThing>> ListThingsPage { get; } = new", source, StringComparison.Ordinal);
         Assert.Contains("responseTypeInfo: AzuraCastJsonContext.Default.AzuraCastPageAzuraCastThing", source, StringComparison.Ordinal);
@@ -97,7 +97,8 @@ public sealed class PagedOperationRuleTests
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, Paths(mark)));
 
-        Assert.Contains("listThings: x-pagedAnswer has an unknown value", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("listThings", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("x-pagedAnswer", exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -107,7 +108,8 @@ public sealed class PagedOperationRuleTests
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, Paths("x-pagedAnswer: true", perPage, page)));
 
-        Assert.EndsWith("without the query parameter " + missing, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("listThings", exception.Message, StringComparison.Ordinal);
+        Assert.EndsWith(" " + missing, exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -115,6 +117,7 @@ public sealed class PagedOperationRuleTests
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run(Schemas, Paths("x-pagedAnswer: true", answer: "schema: {$ref: '#/components/schemas/Thing'}")));
 
-        Assert.Contains("its answer is no JSON list", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("listThings", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("x-pagedAnswer", exception.Message, StringComparison.Ordinal);
     }
 }

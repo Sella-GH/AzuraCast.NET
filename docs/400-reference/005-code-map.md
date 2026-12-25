@@ -3,7 +3,7 @@ title: Code map
 type: reference
 summary: Where to look first for every concern of the library, from the projects, the entry point and the request descriptions to the HTTP core, errors, serialisation and the live feed.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/*.cs, src/AzuraCast.NET/Operations/**, src/AzuraCast.NET/Http/**, src/AzuraCast.NET/Errors/**, src/AzuraCast.NET/Logging/**, src/AzuraCast.NET/Telemetry/**, src/AzuraCast.NET/Serialization/**, src/AzuraCast.NET/Public/NowPlaying/**, samples/*/*.csproj, src/AzuraCast.NET/AzuraCast.NET.csproj, src/AzuraCast.NET.Analyzers/*.csproj, tools/AzuraCast.NET.ModelGenerator/*.csproj, Directory.Build.props]
+covers: [src/AzuraCast.NET/*.cs, src/AzuraCast.NET/Operations/**, src/AzuraCast.NET/Http/**, src/AzuraCast.NET/Errors/**, src/AzuraCast.NET/Logging/**, src/AzuraCast.NET/Telemetry/**, src/AzuraCast.NET/Serialization/**, src/AzuraCast.NET/Public/NowPlaying/**, samples/*/*.csproj, src/AzuraCast.NET/AzuraCast.NET.csproj, src/CodeRules.Analyzers/*.csproj, tools/AzuraCast.NET.ModelGenerator/*.csproj, Directory.Build.props]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -23,7 +23,7 @@ The client and area interfaces are in the [code map of the areas](025-code-map-a
 | [samples/AzuraCast.NET.Samples.Console/](../../samples/AzuraCast.NET.Samples.Console/) | net11.0 | The console sample that reads each area once; the only sample that the AOT check publishes ([run it](../200-development/035-run-the-sample.md)) |
 | [samples/AzuraCast.NET.Samples.Webhooks/](../../samples/AzuraCast.NET.Samples.Webhooks/) | net11.0 | The ASP.NET Core sample that receives the webhook calls of a station ([guide](../300-guides/receive-webhooks.md#run-the-sample)) |
 | [samples/AzuraCast.NET.Samples.NowPlaying/](../../samples/AzuraCast.NET.Samples.NowPlaying/) | net11.0 | The console sample that follows the live feed with `WatchAsync` ([guide](../300-guides/watch-now-playing.md#run-the-sample)) |
-| [src/AzuraCast.NET.Analyzers/](../../src/AzuraCast.NET.Analyzers/) | netstandard2.0 | The repository's own Roslyn analysers (AZN rules); never part of the package |
+| [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) | netstandard2.0 | The Roslyn analysers of the C# rules ([RUL rules](../000-handbook/240-rul-analysers.md)); never part of the package |
 | [tools/AzuraCast.NET.ModelGenerator/](../../tools/AzuraCast.NET.ModelGenerator/) | net11.0 | Writes the models, enums, request descriptions and JSON context from the OpenAPI snapshot |
 
 ## Entry point and registration
@@ -114,6 +114,7 @@ The facts of one operation (method, path template, parameters, body kind, answer
 | [AzuraCastRetryAfter.cs](../../src/AzuraCast.NET/Errors/AzuraCastRetryAfter.cs), [AzuraCastMediaType.cs](../../src/AzuraCast.NET/Errors/AzuraCastMediaType.cs), [AzuraCastStatusCodes.cs](../../src/AzuraCast.NET/Errors/AzuraCastStatusCodes.cs) | Read the `Retry-After` header, tell a JSON content type and convert a status to its number |
 | [AzuraCastResultFailure.cs](../../src/AzuraCast.NET/Errors/AzuraCastResultFailure.cs) | The exception for a result whose `success` is `false` |
 | `AzuraCastErrorBody*.cs`, [AzuraCastValidationMessages.cs](../../src/AzuraCast.NET/Errors/AzuraCastValidationMessages.cs) | Parse the error body and the field messages of a validation error |
+| [AzuraCastExceptionText.cs](../../src/AzuraCast.NET/Errors/AzuraCastExceptionText.cs), [AzuraCastShownValues.cs](../../src/AzuraCast.NET/Errors/AzuraCastShownValues.cs), [AzuraCastExtraDataText.cs](../../src/AzuraCast.NET/Errors/AzuraCastExtraDataText.cs) | Write the properties into the text of an exception, with the server's text without the secrets of the request |
 | [AzuraCastRequestPath.cs](../../src/AzuraCast.NET/Errors/AzuraCastRequestPath.cs), [AzuraCastRequestRedaction.cs](../../src/AzuraCast.NET/Errors/AzuraCastRequestRedaction.cs), [AzuraCastResponseExcerpt.cs](../../src/AzuraCast.NET/Errors/AzuraCastResponseExcerpt.cs), [AzuraCastText.cs](../../src/AzuraCast.NET/Errors/AzuraCastText.cs), [AzuraCastBodyReader.cs](../../src/AzuraCast.NET/Errors/AzuraCastBodyReader.cs) | Keep host, query, API key and cookie value out of messages, cap their length and read the start of a body |
 
 The tree, triggers and caps are in [exceptions](095-exceptions.md).

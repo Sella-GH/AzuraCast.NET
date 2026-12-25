@@ -24,10 +24,10 @@ function Get-DocsCheckOrderedFinding
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Finding = @()
+        [pscustomobject[]]$Findings = @()
     )
 
-    $sorted = [pscustomobject[]]$Finding.Clone()
+    $sorted = [pscustomobject[]]$Findings.Clone()
     $compare = [System.Comparison[pscustomobject]] {
         param($first, $second)
         $result = [string]::CompareOrdinal($first.Path, $second.Path)
@@ -60,23 +60,23 @@ function Format-DocsCheckReport
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Finding = @(),
+        [pscustomobject[]]$Findings = @(),
 
         [Parameter(Mandatory)]
         [int]$FileCount
     )
 
-    if ($Finding.Count -eq 0)
+    if ($Findings.Count -eq 0)
     {
         return "docs-check: OK, $FileCount files checked"
     }
 
     $lines = [System.Collections.Generic.List[string]]::new()
-    foreach ($item in Get-DocsCheckOrderedFinding -Finding $Finding)
+    foreach ($item in Get-DocsCheckOrderedFinding -Findings $Findings)
     {
         $lines.Add("$($item.Path):$($item.Line): [$($item.Rule)] $($item.Message)")
     }
-    $lines.Add("docs-check: $($Finding.Count) finding(s)")
+    $lines.Add("docs-check: $($Findings.Count) finding(s)")
 
     return $lines.ToArray()
 }
@@ -108,10 +108,12 @@ function Get-DocsCheckResult
 {
     <#
     .SYNOPSIS
-    Runs every rule over the Markdown files of a repository and returns Findings, sorted, and FileCount.
+    Runs every rule over the Markdown files of a repository.
     .DESCRIPTION
     Today is the date as yyyy-MM-dd that last_reviewed must not exceed.
     When omitted it is the date of the clock that is furthest ahead of UTC, because the check can run in UTC while the author wrote the local date.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Findings, sorted, each with Path, Line, Rule and Message, and FileCount.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -119,22 +121,28 @@ function Get-DocsCheckResult
         [Parameter(Mandatory)]
         [string]$Root,
 
-        [string]$Today = [System.TimeProvider]::System.GetUtcNow().UtcDateTime.AddHours(14).ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+        [string]$Today = [System.TimeProvider]::System.GetUtcNow().UtcDateTime.AddHours(14).ToString(
+            'yyyy-MM-dd', [cultureinfo]::InvariantCulture)
     )
 
-    $configuration = (Get-CheckConfiguration -Root $Root).Documentation
-    $all = [pscustomobject[]]@(Get-DocsCheckDocument -Root $Root -Exclude $configuration.Exclude)
+    # The rules read files through .NET, which does not know the location of PowerShell
+    $full = Resolve-DocsCheckRoot -Path $Root
+    $configuration = (Get-CheckConfiguration -Root $full).Documentation
+    $all = [pscustomobject[]]@(Get-DocsCheckDocument -Root $full -Exclude $configuration.Exclude)
 
     $findings = [System.Collections.Generic.List[object]]::new()
-    $findings.AddRange([object[]]@(Get-DocsCheckLinkFinding -Document $all -Root $Root))
-    $findings.AddRange([object[]]@(Get-DocsCheckFrontMatterFinding -Document $all -Root $Root -Today $Today))
-    $findings.AddRange([object[]]@(Get-DocsCheckNumberingFinding -Document $all -Unnumbered $configuration.Unnumbered))
-    $findings.AddRange([object[]]@(Get-DocsCheckProseFinding -Document $all))
-    $findings.AddRange([object[]]@(Get-DocsCheckSentenceFinding -Document $all))
-    $findings.AddRange([object[]]@(Get-DocsCheckEntryPointFinding -Document $all))
-    $findings.AddRange([object[]]@(Get-DocsCheckIndexFinding -Document $all -Root $Root))
+    $findings.AddRange([object[]]@(Get-DocsCheckLinkFinding -Documents $all -Root $full))
+    $findings.AddRange([object[]]@(Get-DocsCheckFrontMatterFinding -Documents $all -Root $full -Today $Today))
+    $findings.AddRange([object[]]@(Get-DocsCheckNumberingFinding -Documents $all -Unnumbered $configuration.Unnumbered))
+    $findings.AddRange([object[]]@(Get-DocsCheckProseFinding -Documents $all))
+    $findings.AddRange([object[]]@(Get-DocsCheckSentenceFinding -Documents $all))
+    $findings.AddRange([object[]]@(Get-DocsCheckEntryPointFinding -Documents $all))
+    $findings.AddRange([object[]]@(Get-DocsCheckIndexFinding -Documents $all -Root $full))
 
-    return [pscustomobject]@{ Findings = @(Get-DocsCheckOrderedFinding -Finding $findings.ToArray()); FileCount = $all.Length }
+    return [pscustomobject]@{
+        Findings = @(Get-DocsCheckOrderedFinding -Findings $findings.ToArray())
+        FileCount = $all.Length
+    }
 }
 
 function Resolve-DocsCheckRoot
@@ -160,12 +168,13 @@ function Invoke-DocsCheck
 {
     <#
     .SYNOPSIS
-    Runs the documentation check, or the rewrites that the switches ask for, and returns ExitCode, Output and Error without printing anything.
+    Runs the documentation check, or the rewrites that the switches ask for, and returns the result without printing anything.
     .DESCRIPTION
     FixSentences rewrites the sentences first and WriteIndex then writes the index, and neither runs the rules.
     The exit code is 0 for no findings or a finished rewrite, 1 for findings and 2 for a root that is no directory.
     A rewrite that cannot be done and a configuration that cannot be read throw.
-    Output and Error are arrays of lines.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with ExitCode, Output and Error, the last two as arrays of lines.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -189,12 +198,14 @@ function Invoke-DocsCheck
         $output = [System.Collections.Generic.List[string]]::new()
         if ($FixSentences)
         {
-            $done = Repair-DocsCheckSentence -Root $full -Path ([string[]]@(Get-DocsCheckDocumentFile -Root $full -Exclude $exclude))
+            $paths = [string[]]@(Get-DocsCheckDocumentFile -Root $full -Exclude $exclude)
+            $done = Repair-DocsCheckSentence -Root $full -Paths $paths
             $output.Add("docs-check: $($done.Lines) line(s) rewritten in $($done.Files) file(s)")
         }
         if ($WriteIndex)
         {
-            $written = Write-DocsCheckIndex -Root $full -Document ([pscustomobject[]]@(Get-DocsCheckDocument -Root $full -Exclude $exclude))
+            $documents = [pscustomobject[]]@(Get-DocsCheckDocument -Root $full -Exclude $exclude)
+            $written = Write-DocsCheckIndex -Root $full -Documents $documents
             $output.Add("docs-check: docs/README.md $(if ($written) { 'written' } else { 'already current' })")
         }
 
@@ -206,7 +217,7 @@ function Invoke-DocsCheck
 
     return [pscustomobject]@{
         ExitCode = $(if ($findingCount -eq 0) { 0 } else { 1 })
-        Output = @(Format-DocsCheckReport -Finding $result.Findings -FileCount $result.FileCount)
+        Output = @(Format-DocsCheckReport -Findings $result.Findings -FileCount $result.FileCount)
         Error = @()
     }
 }

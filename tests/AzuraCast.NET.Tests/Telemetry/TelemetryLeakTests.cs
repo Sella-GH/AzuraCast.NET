@@ -29,8 +29,8 @@ public sealed class TelemetryLeakTests
     [Fact]
     public async Task ARefusedCallShowsNoneOfItsValuesAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, $$"""{"code":404,"type":"{{Message}}","message":"{{Message}}","formatted_message":"{{Message}}","extra_data":[],"success":false}""");
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, $$"""{"code":404,"type":"{{Message}}","message":"{{Message}}","formatted_message":"{{Message}}","extra_data":[],"success":false}""");
+        using TelemetryHost host = new(mockServer);
         await using MemoryStream file = new([1, 2, 3]);
         using TelemetryRecorder recorder = new();
 
@@ -38,8 +38,8 @@ public sealed class TelemetryLeakTests
         await Assert.ThrowsAnyAsync<AzuraCastException>(async () => await host.Client.Station(7).Media.UploadAsync(file, FileName, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains(Message, exception.Message, StringComparison.Ordinal);
-        Assert.Contains(PathValue, server.Seen[0].Uri.AbsolutePath, StringComparison.Ordinal);
-        Assert.Contains(Query, server.Seen[0].Uri.Query, StringComparison.Ordinal);
+        Assert.Contains(PathValue, mockServer.Seen[0].Uri.AbsolutePath, StringComparison.Ordinal);
+        Assert.Contains(Query, mockServer.Seen[0].Uri.Query, StringComparison.Ordinal);
         Assert.Equal(2, recorder.Spans.Count);
         AssertClean(recorder, [TelemetryHost.Host, TelemetryHost.Key, Query, PathValue, Message, FileName]);
     }
@@ -47,8 +47,8 @@ public sealed class TelemetryLeakTests
     [Fact]
     public async Task AFailureThatNamesTheHostShowsNoneOfItsTextAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => throw new HttpRequestException($"{Message} ({TelemetryHost.Host}:443)"));
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => throw new HttpRequestException($"{Message} ({TelemetryHost.Host}:443)"));
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await host.Client.Station(7).Media.GetWaveformAsync(PathValue, TestContext.Current.CancellationToken));

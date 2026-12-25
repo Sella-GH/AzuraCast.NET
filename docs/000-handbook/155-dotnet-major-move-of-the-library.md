@@ -4,7 +4,7 @@ type: guide
 summary: What each phase of a move to a new .NET major version changes in this repository, which release branches stay as they are, and how to check the package afterwards.
 audience: [agent, human]
 covers: [global.json, scripts/contributor-box/dotnet.sh, src/AzuraCast.NET/AzuraCast.NET.csproj, .github/workflows/ci.yml, .github/workflows/pull-request.yml, .github/workflows/openapi-snapshot.yml, docs/site/docfx.json, .github/dependabot.yml]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -19,8 +19,7 @@ A move may drop no version, and then what names `<old>` does not apply.
 ## Before you start
 
 - The SDK of the new version and the runtimes of every target version are installed ([setup](../200-development/005-setup.md)).
-- `dotnet build AzuraCast.NET.slnx -c Release` ends with 0 warnings on `main`.
-- The owner has agreed to the target frameworks and to every exception.
+- [What the general guide asks for](150-dotnet-major-move.md#before-you-start) holds, and the build of the baseline is `dotnet build AzuraCast.NET.slnx -c Release` on `main`.
 - The [support dates](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core) are read on the day of the move.
 
 [Dependabot](../../.github/dependabot.yml) leaves a new major version of the SDK to this guide.
@@ -60,7 +59,7 @@ A move may drop no version, and then what names `<old>` does not apply.
 
 Set every package to the latest stable patch of its line: the packages of the library for each remaining version, `Microsoft.Extensions.Hosting` of the samples for the newest one, and the packages of [Directory.Packages.props](../../Directory.Packages.props) within their minor line.
 The test projects need the same for their [per-framework packages](../400-reference/045-dependencies.md#per-framework-packages-of-the-test-projects), with one `PropertyGroup` for each target framework.
-The exception is `Microsoft.CodeAnalysis.Analyzers`, `.CSharp` and `.CSharp.Workspaces`, which move by hand to the [Roslyn version of the new SDK](../400-reference/045-dependencies.md#central-packages).
+The exception is `Microsoft.CodeAnalysis.CSharp`, which moves by hand to the [Roslyn version of the new SDK](../400-reference/045-dependencies.md#central-packages).
 `System.Text.Json` is among the packages of the library only for net10.0, where it stays on the 11.0 line.
 Read the versions from NuGet:
 

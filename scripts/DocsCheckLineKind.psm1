@@ -15,7 +15,9 @@ $script:Heading = [regex]::new('^ {0,3}#{1,6}(?:[ \t]|\z)', 'CultureInvariant')
 $script:ListItem = [regex]::new('^ {0,3}(?:[-*+]|[0-9]{1,9}[.)])(?:[ \t]|\z)', 'CultureInvariant')
 # A list item at any depth, with its indentation, its marker and the space before its text
 $script:AnyListItem = [regex]::new('^([ \t]*)([-*+]|[0-9]{1,9}[.)])([ \t]+(?=\S)|[ \t]*\z)', 'CultureInvariant')
-$script:FenceBehindMarker = [regex]::new('^[ \t]*(?:[-*+]|[0-9]{1,9}[.)])[ \t]+(?:>[ \t]?|(?:[-*+]|[0-9]{1,9}[.)])[ \t]+)*(?:`{3,}|~{3,})', 'CultureInvariant')
+$script:FenceBehindMarker = [regex]::new(
+    '^[ \t]*(?:[-*+]|[0-9]{1,9}[.)])[ \t]+(?:>[ \t]?|(?:[-*+]|[0-9]{1,9}[.)])[ \t]+)*(?:`{3,}|~{3,})',
+    'CultureInvariant')
 $script:BlockStart = [regex]::new('^ {0,3}(?:#{1,6}(?:[ \t]|\z)|>|`{3,}|~{3,}|([-*_])[ \t]*(?:\1[ \t]*){2,}\z)', 'CultureInvariant')
 
 function Get-IndentationWidth
@@ -46,13 +48,13 @@ function Get-ItemContentColumn
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         # The kinds of the lines before the line
         [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
-        [string[]]$Kind,
+        [string[]]$Kinds,
 
         # The index of the line that the item holds
         [Parameter(Mandatory)]
@@ -64,18 +66,18 @@ function Get-ItemContentColumn
     )
 
     # The smallest indentation between the item and the line, because a line that is indented less ends the item
-    $limit = Get-IndentationWidth -Text $Line[$Index]
+    $limit = Get-IndentationWidth -Text $Lines[$Index]
     $column = 0
-    for ($i = $Index - 1; $i -ge 0 -and $limit -gt 0 -and $Kind[$i] -cne 'fm'; $i--)
+    for ($i = $Index - 1; $i -ge 0 -and $limit -gt 0 -and $Kinds[$i] -cne 'fm'; $i--)
     {
-        $text = $Line[$i]
+        $text = $Lines[$i]
         if ($text.Trim() -eq '')
         {
             continue
         }
 
         $width = Get-IndentationWidth -Text $text
-        if ($Kind[$i] -ceq 'fence' -and -not $script:FenceBehindMarker.IsMatch($text))
+        if ($Kinds[$i] -ceq 'fence' -and -not $script:FenceBehindMarker.IsMatch($text))
         {
             $limit = [Math]::Min($limit, $width)
             continue
@@ -100,7 +102,8 @@ function Get-ItemContentColumn
         }
 
         # A line that continues a paragraph keeps the item, however little it is indented
-        $lazy = $i -gt 0 -and $Kind[$i - 1] -ceq 'text' -and $Line[$i - 1].Trim() -ne '' -and -not $script:BlockStart.IsMatch($text)
+        $lazy = $i -gt 0 -and $Kinds[$i - 1] -ceq 'text' -and $Lines[$i - 1].Trim() -ne '' -and
+        -not $script:BlockStart.IsMatch($text)
         if (-not $lazy)
         {
             # From here on the search is the one of that line, and without its result a long item takes quadratic time
@@ -128,13 +131,13 @@ function Test-DocsCheckHeading
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         # The kinds of the lines before the line
         [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
-        [string[]]$Kind,
+        [string[]]$Kinds,
 
         [Parameter(Mandatory)]
         [int]$Index,
@@ -148,13 +151,13 @@ function Test-DocsCheckHeading
         [hashtable]$Known
     )
 
-    if (-not $script:Heading.IsMatch((Remove-DocsCheckContainer -Line $Line[$Index].TrimStart())))
+    if (-not $script:Heading.IsMatch((Remove-DocsCheckContainer -Line $Lines[$Index].TrimStart())))
     {
         return $false
     }
 
-    $column = if ($InList) { Get-ItemContentColumn -Line $Line -Kind $Kind -Index $Index -Known $Known } else { 0 }
-    return (Get-IndentationWidth -Text $Line[$Index]) -le $column + 3
+    $column = if ($InList) { Get-ItemContentColumn -Lines $Lines -Kinds $Kinds -Index $Index -Known $Known } else { 0 }
+    return (Get-IndentationWidth -Text $Lines[$Index]) -le $column + 3
 }
 
 function Open-DocsCheckFence
@@ -171,13 +174,13 @@ function Open-DocsCheckFence
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         # The kinds of the lines before the line
         [Parameter(Mandatory)]
         [AllowEmptyString()]
         [AllowNull()]
-        [string[]]$Kind,
+        [string[]]$Kinds,
 
         [Parameter(Mandatory)]
         [int]$Index,
@@ -191,8 +194,8 @@ function Open-DocsCheckFence
         [hashtable]$Known
     )
 
-    $text = $Line[$Index]
-    $column = if ($InList) { Get-ItemContentColumn -Line $Line -Kind $Kind -Index $Index -Known $Known } else { 0 }
+    $text = $Lines[$Index]
+    $column = if ($InList) { Get-ItemContentColumn -Lines $Lines -Kinds $Kinds -Index $Index -Known $Known } else { 0 }
     if ((Get-IndentationWidth -Text $text) -ge $column + 4)
     {
         # The caller reads the indented code
@@ -211,7 +214,8 @@ function Open-DocsCheckFence
     $quoted = $prefix.Contains('>')
     $width = if ($quoted)
     {
-        Get-DocsCheckColumn -Prefix ($prefix.Substring($prefix.LastIndexOf('>') + 1) -creplace '^[ \t]', '')
+        Get-DocsCheckColumn -Prefix ($prefix.Substring(
+                $prefix.LastIndexOf('>', [System.StringComparison]::Ordinal) + 1) -creplace '^[ \t]', '')
     }
     elseif ($prefix -cne '')
     {
@@ -253,7 +257,8 @@ function Test-DocsCheckCommentOpen
     $from = 0
     while ($from -le $Line.Length)
     {
-        $edge = if ($Open) { $Line.IndexOf('-->', $from, [System.StringComparison]::Ordinal) } else { $spans.IndexOf('<!--', $from, [System.StringComparison]::Ordinal) }
+        $edge = if ($Open) { $Line.IndexOf('-->', $from, [System.StringComparison]::Ordinal) }
+        else { $spans.IndexOf('<!--', $from, [System.StringComparison]::Ordinal) }
         if ($edge -lt 0)
         {
             break
@@ -269,25 +274,28 @@ function Get-DocsCheckLineKind
 {
     <#
     .SYNOPSIS
-    The kind of every line, fm, fence or text, and whether a text line belongs to a raw HTML block, as the arrays Kind and Html.
+    The kind of every line, and whether it belongs to a raw HTML block.
     .DESCRIPTION
     A fence that opens behind a block quote or list marker is code too: it holds the lines that carry the quote prefix, or the indented and blank lines of the item.
     Such a fence ends at the latest at a line that is indented less than the text of the item.
     Indented code opens after a blank line, a heading, a fence or the front matter, at four columns more than the text of the item that holds the line.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Kind and Html, one entry for each line.
+    Kind is fm, fence or text, and Html says whether a text line belongs to a raw HTML block.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         # The number of front matter lines
         [int]$BodyStart = 0
     )
 
-    $kind = [string[]]::new($Line.Length)
-    $isHtml = [bool[]]::new($Line.Length)
+    $kind = [string[]]::new($Lines.Length)
+    $isHtml = [bool[]]::new($Lines.Length)
     for ($i = 0; $i -lt $BodyStart; $i++)
     {
         $kind[$i] = 'fm'
@@ -300,12 +308,13 @@ function Get-DocsCheckLineKind
     $comment = $false
     $inlineComment = $false
     $block = New-DocsCheckHtmlBlock
-    for ($i = $BodyStart; $i -lt $Line.Length; $i++)
+    for ($i = $BodyStart; $i -lt $Lines.Length; $i++)
     {
-        $text = $Line[$i]
+        $text = $Lines[$i]
         $kind[$i] = 'text'
         # A comment that opens inside a paragraph ends with it at the latest, so an unclosed one is text
-        if ($comment -and $inlineComment -and ($text.Trim() -eq '' -or $script:BlockStart.IsMatch($text) -or $script:ListItem.IsMatch($text)))
+        if ($comment -and $inlineComment -and
+            ($text.Trim() -eq '' -or $script:BlockStart.IsMatch($text) -or $script:ListItem.IsMatch($text)))
         {
             $comment = $false
         }
@@ -313,7 +322,7 @@ function Get-DocsCheckLineKind
         if ($null -eq $fence -and $null -eq $block.Close -and -not $comment -and $script:Paragraph.IsMatch($text))
         {
             $indentedCode = $false
-            $inList = $inList -and $i -gt $BodyStart -and $kind[$i - 1] -ceq 'text' -and $Line[$i - 1].Trim() -ne ''
+            $inList = $inList -and $i -gt $BodyStart -and $kind[$i - 1] -ceq 'text' -and $Lines[$i - 1].Trim() -ne ''
             continue
         }
         # A raw HTML block holds HTML up to its end, even a line that looks like code
@@ -335,13 +344,15 @@ function Get-DocsCheckLineKind
         if ($null -ne $fence)
         {
             $bare = $text.TrimStart()
-            $inside = if ($fence.Quoted) { $script:Quote.IsMatch($bare) } else { $bare -eq '' -or (Get-IndentationWidth -Text $text) -ge $fence.Floor }
+            $inside = if ($fence.Quoted) { $script:Quote.IsMatch($bare) }
+            else { $bare -eq '' -or (Get-IndentationWidth -Text $text) -ge $fence.Floor }
             if ($inside)
             {
                 # The quote prefix goes first, then the indentation of the item, up to its content column and three more spaces
                 $rest = if ($fence.Quoted) { $script:Quote.Replace($bare, '') } else { $text }
                 $closing = $script:FenceClosing.Match($rest.TrimStart())
-                if ($closing.Success -and (Get-IndentationWidth -Text $rest) -le $fence.Indent + 3 -and $closing.Groups[1].Value[0] -ceq $fence.Character -and $closing.Groups[1].Length -ge $fence.Length)
+                if ($closing.Success -and (Get-IndentationWidth -Text $rest) -le $fence.Indent + 3 -and
+                    $closing.Groups[1].Value[0] -ceq $fence.Character -and $closing.Groups[1].Length -ge $fence.Length)
                 {
                     $fence = $null
                 }
@@ -353,7 +364,7 @@ function Get-DocsCheckLineKind
         # Only a line with such a run can open a fence
         if ($text.Contains('```') -or $text.Contains('~~~'))
         {
-            $fence = Open-DocsCheckFence -Line $Line -Kind $kind -Index $i -InList $inList -Known $known
+            $fence = Open-DocsCheckFence -Lines $Lines -Kinds $kind -Index $i -InList $inList -Known $known
             if ($null -ne $fence)
             {
                 $inList = $fence.InList
@@ -374,9 +385,11 @@ function Get-DocsCheckLineKind
         }
         $indentedCode = $false
         $before = $i - 1
-        if ($indented -and -not $blank -and ($before -lt 0 -or $kind[$before] -cne 'text' -or $Line[$before].Trim() -eq '' -or (Test-DocsCheckHeading -Line $Line -Kind $kind -Index $before -InList $inList -Known $known)))
+        if ($indented -and -not $blank -and
+            ($before -lt 0 -or $kind[$before] -cne 'text' -or $Lines[$before].Trim() -eq '' -or
+            (Test-DocsCheckHeading -Lines $Lines -Kinds $kind -Index $before -InList $inList -Known $known)))
         {
-            $column = if ($inList) { Get-ItemContentColumn -Line $Line -Kind $kind -Index $i -Known $known } else { 0 }
+            $column = if ($inList) { Get-ItemContentColumn -Lines $Lines -Kinds $kind -Index $i -Known $known } else { 0 }
             $inList = $column -gt 0
             if ((Get-IndentationWidth -Text $text) -ge $column + 4)
             {
@@ -385,7 +398,14 @@ function Get-DocsCheckLineKind
                 if ($inList)
                 {
                     # Indented code has no closing run, so no character closes it
-                    $fence = [pscustomobject]@{ Character = [char]0; Length = 0; Quoted = $false; Indent = $column; Floor = $column + 4; InList = $true }
+                    $fence = [pscustomobject]@{
+                        Character = [char]0
+                        Length = 0
+                        Quoted = $false
+                        Indent = $column
+                        Floor = $column + 4
+                        InList = $true
+                    }
                 }
                 continue
             }
@@ -393,18 +413,22 @@ function Get-DocsCheckLineKind
         if (-not $blank -and -not $indented)
         {
             # A line without a marker after a text line continues the paragraph lazily and keeps the item, unless it starts a block
-            $lazy = $before -ge 0 -and $kind[$before] -ceq 'text' -and $Line[$before].Trim() -ne '' -and -not $script:BlockStart.IsMatch($text)
-            $inList = $script:ListItem.IsMatch($text) -or ($inList -and ($lazy -or (Get-ItemContentColumn -Line $Line -Kind $kind -Index $i -Known $known) -gt 0))
+            $lazy = $before -ge 0 -and $kind[$before] -ceq 'text' -and $Lines[$before].Trim() -ne '' -and
+            -not $script:BlockStart.IsMatch($text)
+            $inList = $script:ListItem.IsMatch($text) -or
+            ($inList -and ($lazy -or
+                (Get-ItemContentColumn -Lines $Lines -Kinds $kind -Index $i -Known $known) -gt 0))
         }
         if ($text.Contains('<!--'))
         {
             $comment = Test-DocsCheckCommentOpen -Line $text -Open $false
-            $inlineComment = -not (Remove-DocsCheckContainer -Line $text).TrimStart().StartsWith('<!--', [System.StringComparison]::Ordinal)
+            $inlineComment = (Remove-DocsCheckContainer -Line $text).TrimStart() -cnotmatch '^<!--'
         }
         if ($text.Contains('<'))
         {
-            $previous = if ($before -ge 0 -and $kind[$before] -ceq 'text' -and -not $isHtml[$before]) { $Line[$before] } else { $null }
-            $isHtml[$i] = Start-DocsCheckHtmlBlock -Block $block -Line $text -Previous $previous
+            $previous = if ($before -ge 0 -and $kind[$before] -ceq 'text' -and -not $isHtml[$before]) { $Lines[$before] }
+            else { $null }
+            $isHtml[$i] = Open-DocsCheckHtmlBlock -Block $block -Line $text -Previous $previous
         }
     }
 

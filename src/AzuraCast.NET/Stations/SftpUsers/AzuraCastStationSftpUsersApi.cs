@@ -24,7 +24,14 @@ internal sealed class AzuraCastStationSftpUsersApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getSftpUsers", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastSftpUser>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastSftpUser>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastSftpUser>> ListPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastSftpUser>> builder = new(StationsSftpUsersOperations.GetSftpUsersPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
@@ -44,10 +51,15 @@ internal sealed class AzuraCastStationSftpUsersApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("addSftpUser")]
-    public async Task<AzuraCastSftpUser> CreateAsync(AzuraCastSftpUserCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastSftpUser> CreateAsync(AzuraCastSftpUserCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastSftpUser> CreateCoreAsync(AzuraCastSftpUserCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastSftpUserCreateRequest, AzuraCastSftpUser> builder = new(StationsSftpUsersOperations.AddSftpUser);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -56,10 +68,15 @@ internal sealed class AzuraCastStationSftpUsersApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("editSftpUser")]
-    public async Task UpdateAsync(long sftpUserId, AzuraCastSftpUserUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long sftpUserId, AzuraCastSftpUserUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(sftpUserId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long sftpUserId, AzuraCastSftpUserUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastSftpUserUpdateRequest, AzuraCastStatus> builder = new(StationsSftpUsersOperations.EditSftpUser);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, sftpUserId);

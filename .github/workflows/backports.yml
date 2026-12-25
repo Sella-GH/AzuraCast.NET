@@ -1,5 +1,6 @@
 # Backports a merged pull request to a release branch when a maintainer comments "/backport to release/<version>" on it.
 # Every other comment skips the job, so it starts no runner. docs/500-operations/025-releases.md also shows the local way.
+# workflow-form: allow-concurrency - each comment asks for a backport of its own, and a group drops a run that waits when the next one comes
 name: Backports
 
 on:
@@ -38,9 +39,9 @@ jobs:
           echo "branch=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
 
       - name: Checkout
+        # workflow-form: allow-credentials - the next step pushes with the credentials of the checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The next step pushes with the credentials of the checkout.
           persist-credentials: true
 
       - name: Open the backport

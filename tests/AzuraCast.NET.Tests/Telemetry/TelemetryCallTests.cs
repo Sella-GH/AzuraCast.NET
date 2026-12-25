@@ -34,13 +34,13 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task ASuccessfulCallGivesOneSpanAndItsDurationAsync()
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UnixEpoch);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ =>
+        FakeTimeProvider stubClock = new(DateTimeOffset.UnixEpoch);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ =>
         {
-            clock.Advance(TimeSpan.FromSeconds(3));
-            return HttpFakeHandler.Json(RootTestKit.Directories);
+            stubClock.Advance(TimeSpan.FromSeconds(3));
+            return FakeHttpHandler.Json(RootTestKit.Directories);
         });
-        using TelemetryHost host = new(server, clock);
+        using TelemetryHost host = new(stubServer, stubClock);
         using TelemetryRecorder recorder = new();
 
         await host.Client.Station(7).Media.ListDirectoriesAsync(cancellationToken: TestContext.Current.CancellationToken);
@@ -53,8 +53,8 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task TheSpanIsAChildOfTheSpanOfTheHostWhichStaysCurrentAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
         using Activity parent = new("host");
         parent.Start();
@@ -79,8 +79,8 @@ public sealed class TelemetryCallTests
     {
         ArgumentNullException.ThrowIfNull(exceptionType);
 
-        using HttpFakeHandler server = HttpFakeHandler.Answering(status, MediaTypeNames.Application.Json, body);
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(status, MediaTypeNames.Application.Json, body);
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
         await Assert.ThrowsAsync(exceptionType, async () => await host.Client.Station(7).Media.ListDirectoriesAsync(cancellationToken: TestContext.Current.CancellationToken));
@@ -91,8 +91,8 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task ACallWithoutAnAnswerGivesTheTransportExceptionAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => throw new HttpRequestException($"No such host is known. ({TelemetryHost.Host}:443)"));
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => throw new HttpRequestException($"No such host is known. ({TelemetryHost.Host}:443)"));
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
         await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await host.Client.Station(7).Media.ListDirectoriesAsync(cancellationToken: TestContext.Current.CancellationToken));
@@ -103,15 +103,15 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task ABodyThatTimesOutIsAnErrorAndCountsItsWaitAsync()
     {
-        HttpTimerClock clock = new();
+        FakeHttpTimerClock stubClock = new();
         TimeSpan bodyTimeout = TimeSpan.FromSeconds(17);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        using TelemetryHost host = new(server, clock, options => options.BodyTimeout = bodyTimeout);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        using TelemetryHost host = new(stubServer, stubClock, options => options.BodyTimeout = bodyTimeout);
         using TelemetryRecorder recorder = new();
 
         Task call = host.Client.Station(7).Media.ListDirectoriesAsync(cancellationToken: TestContext.Current.CancellationToken);
-        await clock.WaitForTimerAsync(bodyTimeout);
-        clock.Advance(bodyTimeout);
+        await stubClock.WaitForTimerAsync(bodyTimeout);
+        stubClock.Advance(bodyTimeout);
         await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await call);
 
         recorder.AssertSingle(DirectoriesOperation, "GET", DirectoriesTemplate, "AzuraCast.Api.Errors.AzuraCastTransportException");
@@ -121,15 +121,15 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task AFailingResolverIsAnErrorOfTheCallAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        using TelemetryHost host = new(server);
-        IAzuraCastClient client = host.Factory.Create(new RootFailingResolver(new InvalidOperationException($"No key for {TelemetryHost.Host}.")));
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
+        using TelemetryHost host = new(mockServer);
+        IAzuraCastClient client = host.Factory.Create(new FakeRootFailingResolver(new InvalidOperationException($"No key for {TelemetryHost.Host}.")));
         using TelemetryRecorder recorder = new();
 
         await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await client.Station(7).Media.ListDirectoriesAsync(cancellationToken: TestContext.Current.CancellationToken));
 
         recorder.AssertSingle(DirectoriesOperation, "GET", DirectoriesTemplate, "AzuraCast.Api.Errors.AzuraCastConnectionException");
-        Assert.Empty(server.Seen);
+        Assert.Empty(mockServer.Seen);
     }
 
     [Theory]
@@ -137,8 +137,8 @@ public sealed class TelemetryCallTests
     [InlineData("""{"success":false,"errors":["No."],"files":[],"directories":[],"record":null}""", "AzuraCast.Api.Errors.AzuraCastApiException")]
     public async Task ABatchCallFollowsTheSuccessThatItsAnswerReportsAsync(string answer, string? errorType)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => HttpFakeHandler.Json(answer));
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => FakeHttpHandler.Json(answer));
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
         AzuraCastStationFileBatchUpdateRequest request = new() { Do = AzuraCastStationFileBatchAction.Delete };
 
@@ -153,8 +153,8 @@ public sealed class TelemetryCallTests
     [InlineData(RecordedKit.RefusedBody, "AzuraCast.Api.Errors.AzuraCastApiException")]
     public async Task AStatusAnswerFollowsItsSuccessAsync(string answer, string? errorType)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => HttpFakeHandler.Json(answer));
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => FakeHttpHandler.Json(answer));
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
         Exception? exception = await Record.ExceptionAsync(async () => await RootTestKit.UploadAsync(host.Client, TestContext.Current.CancellationToken));
@@ -166,8 +166,8 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task ATextAnswerGivesOneSpanAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, "text/x-yaml", "openapi: 3.0.0");
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, "text/x-yaml", "openapi: 3.0.0");
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
         await host.Client.Public.GetOpenApiSpecAsync(TestContext.Current.CancellationToken);
@@ -180,8 +180,8 @@ public sealed class TelemetryCallTests
     [InlineData(HttpStatusCode.Forbidden, "AzuraCast.Api.Errors.AzuraCastPermissionDeniedException")]
     public async Task ACallWithoutAResultGivesOneSpanAsync(HttpStatusCode status, string? errorType)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(status, MediaTypeNames.Application.Json, "{}");
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(status, MediaTypeNames.Application.Json, "{}");
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
         AzuraCastClientContext context = Assert.IsType<AzuraCastApiClient>(host.Client).Context;
@@ -233,14 +233,14 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task ADownloadEndsItsSpanWhenTheCallerGetsTheStreamAsync()
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UnixEpoch);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, "abc");
-        using TelemetryHost host = new(server, clock);
+        FakeTimeProvider stubClock = new(DateTimeOffset.UnixEpoch);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, "abc");
+        using TelemetryHost host = new(stubServer, stubClock);
         using TelemetryRecorder recorder = new();
 
         await using AzuraCastDownload download = await host.Client.Station(7).Media.DownloadByPathAsync("a.mp3", TestContext.Current.CancellationToken);
         Activity span = recorder.AssertSingle("getStationFileDownload", "GET", "/station/{station_id}/files/download");
-        clock.Advance(TimeSpan.FromHours(1));
+        stubClock.Advance(TimeSpan.FromHours(1));
         using StreamReader reader = new(download.Stream);
 
         Assert.Equal("abc", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
@@ -251,8 +251,8 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task ADownloadThatBreaksWhileTheCallerReadsItStaysASuccessAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new HttpFailingStream(new IOException("The connection dropped."))) });
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new FakeHttpFailingStream(new IOException("The connection dropped."))) });
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
         await using AzuraCastDownload download = await host.Client.Station(7).Media.DownloadByPathAsync("a.mp3", TestContext.Current.CancellationToken);
@@ -266,13 +266,13 @@ public sealed class TelemetryCallTests
     public async Task ACancellationOfTheCallerIsAnErrorWithOneFixedTypeAsync()
     {
         TaskCompletionSource received = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using HttpFakeHandler server = new(async (_, cancellationToken) =>
+        using FakeHttpHandler stubServer = new(async (_, cancellationToken) =>
         {
             received.SetResult();
             await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, cancellationToken);
             return new HttpResponseMessage(HttpStatusCode.OK);
         });
-        using TelemetryHost host = new(server);
+        using TelemetryHost host = new(stubServer);
         using CancellationTokenSource caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         using TelemetryRecorder recorder = new();
 
@@ -287,8 +287,8 @@ public sealed class TelemetryCallTests
     [Fact]
     public async Task AnAddressThatIsOnlyBuiltGivesNoSpanAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json("{}"));
-        using TelemetryHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json("{}"));
+        using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
         await host.Client.Public.NowPlaying.GetArtUriAsync(7, TestContext.Current.CancellationToken);

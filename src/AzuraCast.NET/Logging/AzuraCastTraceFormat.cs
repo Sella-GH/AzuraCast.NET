@@ -95,10 +95,15 @@ internal static class AzuraCastTraceFormat
     /// <param name="logSensitiveData"><see langword="true"/> to write the text.</param>
     /// <param name="cancellationToken">The token that stops the read.</param>
     /// <returns>The text for the log.</returns>
-    public static async Task<string> ResponseBodyAsync(HttpContent content, bool logSensitiveData, CancellationToken cancellationToken)
+    public static Task<string> ResponseBodyAsync(HttpContent content, bool logSensitiveData, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(content);
 
+        return ResponseBodyCoreAsync(content, logSensitiveData, cancellationToken);
+    }
+
+    private static async Task<string> ResponseBodyCoreAsync(HttpContent content, bool logSensitiveData, CancellationToken cancellationToken)
+    {
         return (logSensitiveData)
             ? await ReadTextAsync(content, cancellationToken).ConfigureAwait(false)
             : DescribeBody(content);

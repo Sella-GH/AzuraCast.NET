@@ -35,6 +35,7 @@ Step 9 is newer and **still untried**.
    **Expect:** `up to date`, or the title and the body of the pull request written to a file that the output names.
    **Otherwise:** when it stops on a schema without a generator rule, read the message and add the rule ([model generator](../200-development/135-model-generator.md)) before you go on.
    When it stops on an enum value without a summary, write the sentence in [EnumTexts.cs](../../tools/AzuraCast.NET.ModelGenerator/EnumTexts.cs) from the AzuraCast source of the new tag, and remove the sentence of a value that is gone.
+   When it stops on a property that looks like a secret, decide it in [SecretProperties.cs](../../tools/AzuraCast.NET.ModelGenerator/SecretProperties.cs) ([how a new property is decided](../200-development/135-model-generator.md#how-a-new-property-is-decided)).
    When it stops with `dotnet tool restore failed`, fix the cause that the output of the restore names, such as a package source that cannot be reached, and run the step again.
 2. Read the body: the version change, the summary and changelog of `oasdiff`, the patches that no longer match, the number of generated files that changed and the fixtures of changed operations.
 

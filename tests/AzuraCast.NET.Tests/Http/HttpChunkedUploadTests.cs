@@ -44,13 +44,13 @@ public sealed class HttpChunkedUploadTests
     public async Task AFileOfAtMostOneChunkGoesAsOnePlainRequestAsync(int length, bool canSeek)
     {
         byte[] bytes = HttpChunkedUploadTestKit.CreateBytes(length);
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(bytes, canSeek);
 
         await UploadAsync(host, file);
 
-        HttpFormBody body = HttpFormBody.Read(Assert.Single(server.Seen));
+        HttpFormBody body = HttpFormBody.Read(Assert.Single(mockServer.Seen));
         Assert.False(body.HasFlowFields);
         Assert.Equal(bytes, body.File.Data.ToArray());
         Assert.Equal("Jingles", body.Field("currentDirectory"));
@@ -72,13 +72,13 @@ public sealed class HttpChunkedUploadTests
         ArgumentNullException.ThrowIfNull(sizes);
 
         byte[] bytes = HttpChunkedUploadTestKit.CreateBytes(length);
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(bytes, canSeek);
 
         await UploadAsync(host, file);
 
-        AssertChunks(server.Seen, bytes, [.. sizes.Split(',').Select(static size => int.Parse(size, CultureInfo.InvariantCulture))]);
+        AssertChunks(mockServer.Seen, bytes, [.. sizes.Split(',').Select(static size => int.Parse(size, CultureInfo.InvariantCulture))]);
     }
 
     [Fact]
@@ -86,28 +86,28 @@ public sealed class HttpChunkedUploadTests
     {
         byte[] bytes = Encoding.ASCII.GetBytes("abcdefg0");
         byte[] longer = [.. bytes, .. "0"u8];
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(longer);
 
         await UploadAsync(host, file);
 
-        AssertChunks(server.Seen, longer, [ChunkSize - 1, 2]);
-        Assert.Equal("00"u8.ToArray(), HttpFormBody.Read(server.Seen[^1]).File.Data.ToArray());
+        AssertChunks(mockServer.Seen, longer, [ChunkSize - 1, 2]);
+        Assert.Equal("00"u8.ToArray(), HttpFormBody.Read(mockServer.Seen[^1]).File.Data.ToArray());
     }
 
     [Fact]
     public async Task OnlyTheRestOfAStreamAfterItsPositionIsSentAsync()
     {
         byte[] bytes = HttpChunkedUploadTestKit.CreateBytes(30);
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(bytes);
         file.Position = 10;
 
         await UploadAsync(host, file);
 
-        AssertChunks(server.Seen, bytes[10..], [ChunkSize, ChunkSize, 4]);
+        AssertChunks(mockServer.Seen, bytes[10..], [ChunkSize, ChunkSize, 4]);
         Assert.True(file.CanRead);
         Assert.Equal(bytes.Length, file.Position);
     }
@@ -116,27 +116,27 @@ public sealed class HttpChunkedUploadTests
     public async Task AStreamThatReturnsShortReadsFillsEveryChunkAsync()
     {
         byte[] bytes = HttpChunkedUploadTestKit.CreateBytes(29);
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
-        await using HttpScriptedStream file = new(bytes, maxRead: 3);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
+        await using FakeHttpScriptedStream stubFile = new(bytes, maxRead: 3);
 
-        await UploadAsync(host, file);
+        await UploadAsync(host, stubFile);
 
-        AssertChunks(server.Seen, bytes, [ChunkSize, ChunkSize, ChunkSize, 5]);
+        AssertChunks(mockServer.Seen, bytes, [ChunkSize, ChunkSize, ChunkSize, 5]);
     }
 
     [Fact]
     public async Task TwoUploadsCarryDifferentIdentifiersAsync()
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using MemoryStream first = new(HttpChunkedUploadTestKit.CreateBytes(20));
         await using MemoryStream second = new(HttpChunkedUploadTestKit.CreateBytes(20));
 
         await UploadAsync(host, first);
         await UploadAsync(host, second);
 
-        string?[] identifiers = [.. server.Seen.Select(static request => HttpFormBody.Read(request).Field("flowIdentifier"))];
+        string?[] identifiers = [.. mockServer.Seen.Select(static request => HttpFormBody.Read(request).Field("flowIdentifier"))];
         Assert.Equal(6, identifiers.Length);
         Assert.Equal(2, identifiers.Distinct(StringComparer.Ordinal).Count());
     }
@@ -145,54 +145,54 @@ public sealed class HttpChunkedUploadTests
     public async Task AChunkBeforeTheLastThatFailsWithAServerErrorIsSentAgainWithTheSameBytesAsync()
     {
         TimeSpan retryAfter = TimeSpan.FromSeconds(7);
-        HttpTimerClock clock = new();
+        FakeHttpTimerClock stubClock = new();
         int requests = 0;
-        using HttpFakeHandler server = HttpFakeHandler.Answering(request => (Interlocked.Increment(ref requests) is 1)
-            ? HttpFakeHandler.CreateRetryLater(in retryAfter)
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(request => (Interlocked.Increment(ref requests) is 1)
+            ? FakeHttpHandler.CreateRetryLater(in retryAfter)
             : HttpChunkedUploadTestKit.AnswerChunk(request));
 
-        using HttpTestHost host = new(server, timeProvider: clock, uploadChunkSize: ChunkSize);
+        using HttpTestHost host = new(mockServer, timeProvider: stubClock, uploadChunkSize: ChunkSize);
         byte[] bytes = HttpChunkedUploadTestKit.CreateBytes(20);
         await using MemoryStream file = new(bytes);
 
         Task<Exception?> failure = Record.ExceptionAsync(async () => await UploadAsync(host, file)).AsTask();
-        await clock.WaitForTimerAsync(retryAfter);
-        clock.Advance(retryAfter);
+        await stubClock.WaitForTimerAsync(retryAfter);
+        stubClock.Advance(retryAfter);
         Assert.Null(await failure);
 
-        Assert.Equal(4, server.Seen.Count);
-        HttpFormBody failed = HttpFormBody.Read(server.Seen[0]);
-        HttpFormBody repeated = HttpFormBody.Read(server.Seen[1]);
+        Assert.Equal(4, mockServer.Seen.Count);
+        HttpFormBody failed = HttpFormBody.Read(mockServer.Seen[0]);
+        HttpFormBody repeated = HttpFormBody.Read(mockServer.Seen[1]);
         Assert.Equal(failed.File.Data.ToArray(), repeated.File.Data.ToArray());
         Assert.Equal("1", repeated.Field("flowChunkNumber"));
-        AssertChunks([.. server.Seen.Skip(1)], bytes, [ChunkSize, ChunkSize, 4]);
+        AssertChunks([.. mockServer.Seen.Skip(1)], bytes, [ChunkSize, ChunkSize, 4]);
     }
 
     [Fact]
     public async Task TheLastChunkIsNotSentAgainAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (HttpChunkedUploadTestKit.IsLast(request))
-            ? HttpFakeHandler.CreateUnavailable()
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => (HttpChunkedUploadTestKit.IsLast(request))
+            ? FakeHttpHandler.CreateUnavailable()
             : new HttpResponseMessage(HttpStatusCode.OK));
 
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(HttpChunkedUploadTestKit.CreateBytes(20));
 
         await Assert.ThrowsAsync<AzuraCastServerException>(async () => await UploadAsync(host, file));
 
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal(3, mockServer.Seen.Count);
     }
 
     [Fact]
     public async Task AShortStreamWithoutALengthIsNotSentAgainAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.CreateUnavailable());
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.CreateUnavailable());
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using Stream file = HttpChunkedUploadTestKit.CreateStream(HttpChunkedUploadTestKit.CreateBytes(3), canSeek: false);
 
         await Assert.ThrowsAsync<AzuraCastServerException>(async () => await UploadAsync(host, file));
 
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 
     [Theory]
@@ -201,35 +201,35 @@ public sealed class HttpChunkedUploadTests
     [InlineData(HttpStatusCode.Found)]
     public async Task AChunkBeforeTheLastThatIsRefusedThrowsAndNoLaterChunkGoesOutAsync(HttpStatusCode status)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(status, MediaTypeNames.Text.Html, "<h1>no</h1>");
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(status, MediaTypeNames.Text.Html, "<h1>no</h1>");
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(HttpChunkedUploadTestKit.CreateBytes(20));
 
         AzuraCastApiException exception = await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await UploadAsync(host, file));
 
         Assert.Equal(status, exception.StatusCode);
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
         Assert.True(file.CanRead);
     }
 
     [Fact]
     public async Task ANoContentAnswerToTheLastChunkIsNoSuccessOfAStatusAsync()
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateNoContentServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateNoContentServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(HttpChunkedUploadTestKit.CreateBytes(20));
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await UploadAsync(host, file));
 
         Assert.Equal(HttpStatusCode.NoContent, exception.StatusCode);
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal(3, mockServer.Seen.Count);
     }
 
     [Fact]
     public async Task ANoContentAnswerToTheLastChunkIsNoSuccessOfAJsonAnswerAsync()
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateNoContentServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateNoContentServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(HttpChunkedUploadTestKit.CreateBytes(20));
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStationBulkMediaImport> request = new(StationsMediaOperations.PostStationBulkMediaUpload);
         request.With("station_id", 1).WithChunkedFile("file", file, "a.csv");
@@ -237,26 +237,26 @@ public sealed class HttpChunkedUploadTests
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await host.Sender.SendAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken));
 
         Assert.Equal(HttpStatusCode.NoContent, exception.StatusCode);
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal(3, mockServer.Seen.Count);
     }
 
     [Fact]
     public async Task OneTimeBudgetCoversEveryChunkAsync()
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UnixEpoch);
-        using HttpFakeHandler server = new((request, cancellationToken) =>
+        FakeTimeProvider stubClock = new(DateTimeOffset.UnixEpoch);
+        using FakeHttpHandler mockServer = new((request, cancellationToken) =>
         {
-            clock.Advance(TimeSpan.FromSeconds(25));
+            stubClock.Advance(TimeSpan.FromSeconds(25));
             cancellationToken.ThrowIfCancellationRequested();
             return Task.FromResult(HttpChunkedUploadTestKit.AnswerChunk(request));
         });
-        using HttpTestHost host = new(server, timeProvider: clock, transferTimeout: TimeSpan.FromSeconds(60), minimumLevel: LogLevel.Debug, uploadChunkSize: ChunkSize);
+        using HttpTestHost host = new(mockServer, timeProvider: stubClock, transferTimeout: TimeSpan.FromSeconds(60), minimumLevel: LogLevel.Debug, uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(HttpChunkedUploadTestKit.CreateBytes(40));
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await UploadAsync(host, file));
 
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal(3, mockServer.Seen.Count);
         FakeLogRecord elapsed = Assert.Single(LoggingTestKit.WithId(host.Logs, 2204));
         Assert.Equal(AzuraCastTimeoutNames.Transfer, LoggingTestKit.State(elapsed, "TimeoutName"));
     }
@@ -265,18 +265,18 @@ public sealed class HttpChunkedUploadTests
     public async Task TheTimeBudgetCoversTheWaitBeforeARetryAsync()
     {
         TimeSpan retryAfter = TimeSpan.FromSeconds(23);
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => HttpFakeHandler.CreateRetryLater(in retryAfter));
-        using HttpTestHost host = new(server, timeProvider: clock, transferTimeout: TimeSpan.FromSeconds(10), uploadChunkSize: ChunkSize);
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(_ => FakeHttpHandler.CreateRetryLater(in retryAfter));
+        using HttpTestHost host = new(mockServer, timeProvider: mockClock, transferTimeout: TimeSpan.FromSeconds(10), uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(HttpChunkedUploadTestKit.CreateBytes(20));
 
         Task<Exception?> failure = Record.ExceptionAsync(async () => await UploadAsync(host, file)).AsTask();
-        await clock.WaitForTimerAsync(retryAfter);
-        await HttpTestHost.AssertRunsOutAsync(failure, clock, TimeSpan.FromSeconds(10));
+        await mockClock.WaitForTimerAsync(retryAfter);
+        await HttpTestHost.AssertRunsOutAsync(failure, mockClock, TimeSpan.FromSeconds(10));
 
         AzuraCastTransportException exception = Assert.IsType<AzuraCastTransportException>(await failure);
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 
     [Theory]
@@ -284,19 +284,19 @@ public sealed class HttpChunkedUploadTests
     [InlineData(ChunkSize + 4)]
     public async Task TheTimeBudgetCoversTheReadingOfTheCallersStreamAsync(int stallAfter)
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UnixEpoch);
+        FakeTimeProvider mockClock = new(DateTimeOffset.UnixEpoch);
         TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, timeProvider: clock, transferTimeout: TimeSpan.FromSeconds(10), uploadChunkSize: ChunkSize);
-        await using HttpScriptedStream file = new(HttpChunkedUploadTestKit.CreateBytes(40), interruptAfter: stallAfter, step: async token =>
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, timeProvider: mockClock, transferTimeout: TimeSpan.FromSeconds(10), uploadChunkSize: ChunkSize);
+        await using FakeHttpScriptedStream stubFile = new(HttpChunkedUploadTestKit.CreateBytes(40), interruptAfter: stallAfter, step: async token =>
         {
             stalled.TrySetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, clock, token);
+            await Task.Delay(Timeout.InfiniteTimeSpan, mockClock, token);
         });
 
-        Task<Exception?> failure = Record.ExceptionAsync(async () => await UploadAsync(host, file)).AsTask();
+        Task<Exception?> failure = Record.ExceptionAsync(async () => await UploadAsync(host, stubFile)).AsTask();
         await stalled.Task.WaitAsync(TimeSpan.FromMinutes(1), TimeProvider.System, TestContext.Current.CancellationToken);
-        await HttpTestHost.AssertRunsOutAsync(failure, clock, TimeSpan.FromSeconds(10));
+        await HttpTestHost.AssertRunsOutAsync(failure, mockClock, TimeSpan.FromSeconds(10));
 
         AzuraCastTransportException exception = Assert.IsType<AzuraCastTransportException>(await failure);
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
@@ -306,17 +306,17 @@ public sealed class HttpChunkedUploadTests
     public async Task TheCallersCancellationBetweenChunksPassesUnwrappedAsync()
     {
         using CancellationTokenSource cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
-        await using HttpScriptedStream file = new(HttpChunkedUploadTestKit.CreateBytes(40), interruptAfter: ChunkSize + 2, step: async token =>
+        using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(mockServer, uploadChunkSize: ChunkSize);
+        await using FakeHttpScriptedStream mockFile = new(HttpChunkedUploadTestKit.CreateBytes(40), interruptAfter: ChunkSize + 2, step: async token =>
         {
             await cancel.CancelAsync();
             token.ThrowIfCancellationRequested();
         });
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await UploadWithTokenAsync(host, file, cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await UploadWithTokenAsync(host, mockFile, cancel.Token));
 
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 
     [Theory]
@@ -334,22 +334,22 @@ public sealed class HttpChunkedUploadTests
             1 => new ObjectDisposedException("file"),
             _ => new InvalidOperationException("The source failed.")
         };
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, uploadChunkSize: ChunkSize);
-        await using HttpScriptedStream file = new(HttpChunkedUploadTestKit.CreateBytes(40), interruptAfter: failAfter, step: _ => throw cause);
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
+        await using FakeHttpScriptedStream mockFile = new(HttpChunkedUploadTestKit.CreateBytes(40), interruptAfter: failAfter, step: _ => throw cause);
 
-        AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await UploadAsync(host, file));
+        AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await UploadAsync(host, mockFile));
 
         HttpRequestException inner = Assert.IsType<HttpRequestException>(exception.InnerException);
         Assert.Same(cause, inner.InnerException);
-        Assert.True(file.CanRead);
+        Assert.True(mockFile.CanRead);
     }
 
     [Fact]
     public async Task EveryChunkHasItsOwnUploadEventsAsync()
     {
-        using HttpFakeHandler server = HttpChunkedUploadTestKit.CreateFlowServer();
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Debug, uploadChunkSize: ChunkSize);
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Debug, uploadChunkSize: ChunkSize);
         await using MemoryStream file = new(HttpChunkedUploadTestKit.CreateBytes(20));
 
         await UploadAsync(host, file);

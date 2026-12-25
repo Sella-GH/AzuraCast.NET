@@ -6,7 +6,7 @@ Import-Module (Join-Path $PSScriptRoot 'DocsCheckLineKind.psm1')
 Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 
 $script:LineBreak = [regex]::new('\r?\n', 'CultureInvariant')
-$script:Heading = [regex]::new('^ {0,3}(#{1,6})[ \t]+([^\r\n\u2028\u2029]*?)(?:[ \t]+#+)?[ \t]*$', 'CultureInvariant')
+$script:Heading = [regex]::new('^ {0,3}(#{1,6})[ \t]+([^\r\n\u2028\u2029]*?)(?:[ \t]+#+)?[ \t]*\z', 'CultureInvariant')
 $script:AnchorTag = [regex]::new('<[Aa]\s[^>]*?(?<![A-Za-z0-9_])(?:[Ii][Dd]|[Nn][Aa][Mm][Ee])\s*=\s*["'']([^"'']+)["'']', 'CultureInvariant')
 $script:SlugLink = [regex]::new('!?\[([^\]]*)\]\([^)]*\)', 'CultureInvariant')
 # GitHub keeps the text of a code span, so a tag counts only outside one
@@ -14,7 +14,8 @@ $script:SlugTag = [regex]::new("(?<code>$(Get-MarkdownCodeSpanPattern))|<[^>]+>"
 $script:SlugDropped = [regex]::new('[^\p{L}\p{N}\p{M}\s_-]', 'CultureInvariant')
 $script:SlugSpace = [regex]::new('\s', 'CultureInvariant')
 $script:Surrogate = [regex]::new('[\uD800-\uDFFF]', 'CultureInvariant')
-$script:SlugCategory = [System.Collections.Generic.HashSet[System.Globalization.UnicodeCategory]]::new([System.Globalization.UnicodeCategory[]]@(
+$script:SlugCategory = [System.Collections.Generic.HashSet[System.Globalization.UnicodeCategory]]::new(
+    [System.Globalization.UnicodeCategory[]]@(
         'UppercaseLetter', 'LowercaseLetter', 'TitlecaseLetter', 'ModifierLetter', 'OtherLetter'
         'NonSpacingMark', 'SpacingCombiningMark', 'EnclosingMark'
         'DecimalDigitNumber', 'LetterNumber', 'OtherNumber'))
@@ -50,7 +51,8 @@ function ConvertTo-DocsCheckSlug
         {
             $null = $slug.Append('-')
         }
-        elseif ($rune.Value -eq 0x5F -or $rune.Value -eq 0x2D -or $script:SlugCategory.Contains([System.Text.Rune]::GetUnicodeCategory($rune)))
+        elseif ($rune.Value -eq 0x5F -or $rune.Value -eq 0x2D -or
+            $script:SlugCategory.Contains([System.Text.Rune]::GetUnicodeCategory($rune)))
         {
             $null = $slug.Append($rune.ToString())
         }
@@ -88,9 +90,12 @@ function ConvertTo-DocsCheckDocument
     .SYNOPSIS
     Parses the text of a Markdown file into its lines, front matter bounds, headings and anchors.
     .DESCRIPTION
-    Kind and Html are the arrays of Get-DocsCheckLineKind, one entry for each line.
     ByteCount is the size of the file, and the size of the text in UTF-8 when omitted.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Lines, Kind, Html, BodyStart, HasFrontMatter, FrontMatterEnd, Headings, Anchors and Bytes.
+    Kind and Html are the arrays of Get-DocsCheckLineKind, one entry for each line.
     FrontMatterEnd is the index of the closing line, and -1 when the front matter is absent or not closed.
+    Headings have Line, Level and Text, and Bytes is the size of the file.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -131,7 +136,7 @@ function ConvertTo-DocsCheckDocument
         }
     }
 
-    $scanned = Get-DocsCheckLineKind -Line $lines -BodyStart $bodyStart
+    $scanned = Get-DocsCheckLineKind -Lines $lines -BodyStart $bodyStart
 
     $headings = [System.Collections.Generic.List[object]]::new()
     $anchors = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
@@ -153,7 +158,11 @@ function ConvertTo-DocsCheckDocument
             }
             $null = $used.Add($unique)
             $null = $anchors.Add($unique)
-            $headings.Add([pscustomobject]@{ Line = $i + 1; Level = $heading.Groups[1].Length; Text = $heading.Groups[2].Value.Trim() })
+            $headings.Add([pscustomobject]@{
+                    Line = $i + 1
+                    Level = $heading.Groups[1].Length
+                    Text = $heading.Groups[2].Value.Trim()
+                })
         }
         if ($lines[$i].Contains('<'))
         {

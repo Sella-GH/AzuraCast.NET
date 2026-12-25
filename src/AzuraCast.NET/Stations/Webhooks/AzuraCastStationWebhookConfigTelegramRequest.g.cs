@@ -1,5 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 
 using AzuraCast.Api.Serialization;
@@ -105,4 +107,14 @@ public sealed record class AzuraCastStationWebhookConfigTelegramRequest : IAzura
             "rate_limit" => _setProperties.IsMarked(5),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"ChatId = {ChatId}");
+        builder.Append(CultureInfo.CurrentCulture, $", Text = {Text}");
+        builder.Append(CultureInfo.CurrentCulture, $", Api = {Api}");
+        builder.Append(CultureInfo.CurrentCulture, $", ParseMode = {ParseMode}");
+        builder.Append(CultureInfo.CurrentCulture, $", RateLimit = {RateLimit}");
+        return true;
+    }
 }

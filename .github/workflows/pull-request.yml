@@ -1,4 +1,5 @@
 # Runs the parts of the local check that a pull request needs, with the coverage of the library, also for a pull request from a fork (docs/500-operations/005-ci.md#the-gate-of-main).
+# The parts run in parallel jobs, the last job is the check that main requires, and a test of tests/scripts/LocalCheckJob fails when the jobs miss a part.
 # It runs the code of the pull request, so it never gets a secret or a write permission and never starts on pull_request_target.
 name: Pull request
 
@@ -13,10 +14,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Pull request check
+  local-check:
+    name: Local check (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The script tests took 9 minutes in one run of 2026-12-25 and more than 11 in another
+    timeout-minutes: 25
+    strategy:
+      # Every step runs, also after a failure in another job
+      fail-fast: false
+      matrix:
+        include:
+          - name: scripts and documents
+            part: docs,workflows,powershell,shell,dockerfiles
+          - name: script tests
+            part: pester,hooks,linux
+          - name: Debug build
+            part: debug
+          - name: Release build, package and coverage
+            part: build,package,coverage
+          - name: native AOT
+            part: aot
+          - name: site
+            part: site
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,7 +43,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Choose the parts
+        id: choice
+        shell: pwsh
+        env:
+          PART: ${{ matrix.part }}
+        run: ./scripts/Select-LocalCheckJobPart.ps1 -Base $env:GITHUB_BASE_REF -Part $env:PART
+
       - name: Set up .NET
+        if: steps.choice.outputs.part != ''
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -32,17 +59,41 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Install the native AOT linker
+        if: contains(steps.choice.outputs.part, 'aot')
         # The AOT check of the local check links with clang and zlib (docs/500-operations/005-ci.md).
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang zlib1g-dev
 
       - name: Run the local check
+        if: steps.choice.outputs.part != ''
         shell: pwsh
-        run: ./scripts/Invoke-LocalCheck.ps1 -Base $env:GITHUB_BASE_REF -Part auto,coverage -Strict
+        env:
+          PART: ${{ steps.choice.outputs.part }}
+        run: ./scripts/Invoke-LocalCheck.ps1 -Base $env:GITHUB_BASE_REF -Part $env:PART -Strict
 
       - name: Upload the coverage report
+        if: contains(steps.choice.outputs.part, 'coverage')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
           path: artifacts/coverage/coverage.cobertura.xml
           if-no-files-found: error
           retention-days: 7
+
+  check:
+    name: Pull request check
+    # GitHub counts a skipped check as passed, so this job also runs after a failed or cancelled one
+    if: always()
+    needs: [local-check]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in ${RESULTS}; do
+            if [ "${result}" != success ]; then
+              echo "::error::A job of the local check ended with the result ${result}."
+              exit 1
+            fi
+          done

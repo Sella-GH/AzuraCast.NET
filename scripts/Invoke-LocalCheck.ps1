@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Runs the checks of the repository in named parts: the general ones, and those that scripts/LocalCheckProject.psm1 adds for this project.
@@ -53,7 +54,6 @@ param(
     [string[]]$Part = @('auto'),
 
     [Parameter(ParameterSetName = 'Run')]
-    [ValidatePattern('^[A-Za-z0-9._/-]+$')]
     [string]$Base = 'main',
 
     [Parameter(ParameterSetName = 'Run')]
@@ -66,8 +66,19 @@ param(
     [switch]$PostStatus
 )
 
+# This stands first because the runtime reads the limit once, when the process runs its first pattern.
+# A pattern that a text from outside keeps busy for longer then ends with an error, so the run fails and never passes.
+[System.AppContext]::SetData('REGEX_DEFAULT_MATCH_TIMEOUT', [timespan]::FromSeconds(1))
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+# Not a validation attribute of the parameter, which runs its pattern before the limit above is set
+if ($Base -notmatch '^[A-Za-z0-9._/-]+\z')
+{
+    $message = "Nothing was checked: -Base takes the name of a branch of letters, digits, dots, underscores, slashes and hyphens, not '$Base'."
+    Write-Host $message -ForegroundColor Red
+    exit 1
+}
 
 $root = Split-Path -Parent $PSScriptRoot
 
@@ -86,34 +97,44 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckStatus.psm1')
 $other = Get-LocalCheckOtherRepository -Root $root
 if ($other)
 {
-    Write-Host "Nothing was checked: this script checks the repository $root, but the current folder belongs to $other. Run the script of the repository that you want to check from its own folder." -ForegroundColor Red
+    $message = "Nothing was checked: this script checks the repository $root, but the current folder belongs to $other. Run the script of the repository that you want to check from its own folder."
+    Write-Host $message -ForegroundColor Red
     exit 1
 }
 
 $definition = Get-LocalCheckDefinition -Root $root
 if ($PostStatus)
 {
-    exit (Invoke-LocalCheckPostStatus -Definition $definition -Root $root)
+    [int]$code = Invoke-LocalCheckPostStatus -Definition $definition -Root $root
+    exit $code
 }
 
-$before = Get-LocalCheckState -Path $root
+$before = Get-LocalCheckState -Root $root
 if ($Push)
 {
     $lease = Get-LocalCheckPushLease -Root $root
     $problem = Get-LocalCheckPushProblem -Root $root -Lease $lease -Base $Base
     if ($problem)
     {
-        exit (Write-LocalCheckRefusal "Not pushed: $problem")
+        [int]$code = Write-LocalCheckRefusal "Not pushed: $problem"
+        exit $code
     }
 }
-$request = Resolve-LocalCheckRequest -Definition $definition -Path $root -Head $before.Head -Base $Base -Name $Part
+$request = Resolve-LocalCheckRequest -Definition $definition -Root $root -Head $before.Head -Base $Base -Part $Part
 Write-Host "Parts: $($request.Part.Count -gt 0 ? $request.Part -join ', ' : 'none') ($($request.Source))"
 if ($request.Pester.Count -gt 0 -and 'tests/scripts' -notin $request.Pester)
 {
     Write-Host "Pester folders: $($request.Pester -join ', ')"
 }
 
-$context = New-LocalCheckContext -Definition $definition -Root $root -Base $Base -Part $request.Part -PesterFolder $request.Pester
+$contextRequest = @{
+    Definition = $definition
+    Root = $root
+    Base = $Base
+    Part = $request.Part
+    PesterFolder = $request.Pester
+}
+$context = New-LocalCheckContext @contextRequest
 Remove-LocalCheckStamp -Root $root -Commit $before.Head
 $ended = $false
 try
@@ -147,15 +168,18 @@ if ($failed.Count -gt 0)
     exit 1
 }
 $skipped = @($rows | Where-Object { $_.Status -eq 'SKIP' })
-Write-Host ($skipped.Count -gt 0 ? "Local check OK, but $($skipped.Count) step(s) did not run: $($skipped.Step -join ', ')." : 'Local check OK.')
-$stamp = Write-LocalCheckStamp -Context $context -Before $before -Row $rows
+Write-Host ($skipped.Count -gt 0 ?
+    "Local check OK, but $($skipped.Count) step(s) did not run: $($skipped.Step -join ', ')." : 'Local check OK.')
+$stamp = Write-LocalCheckStamp -Context $context -StateBefore $before -Row $rows
 Write-Host $stamp.Message
 if ($Push)
 {
     if (-not $stamp.Written)
     {
-        exit (Write-LocalCheckRefusal 'Not pushed: the run wrote no stamp.')
+        [int]$code = Write-LocalCheckRefusal 'Not pushed: the run wrote no stamp.'
+        exit $code
     }
-    exit (Invoke-LocalCheckPush -Root $root -Lease $lease -Commit $before.Head)
+    [int]$code = Invoke-LocalCheckPush -Root $root -Lease $lease -Commit $before.Head
+    exit $code
 }
 exit 0

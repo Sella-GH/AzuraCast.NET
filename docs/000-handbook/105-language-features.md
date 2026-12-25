@@ -4,7 +4,7 @@ type: rules
 summary: Where this repository goes further than the C# language rules or departs from them - polyfills, public extension methods, the unions of the models, record bases and one mutable struct.
 audience: [agent, human]
 covers: [src/AzuraCast.NET/Serialization/RequestPropertySet.cs, src/AzuraCast.NET/Http/MediaTypeMap.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/Public/NowPlaying/AzuraCastNowPlayingWatchOptions.cs]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -15,11 +15,10 @@ These rules complete the [C# language features](100-csharp-language.md), and eac
 ## Two frameworks with one compiler
 
 1. **The SDK of [global.json](../../global.json) compiles both target frameworks,** so every language feature works on net10.0 too as long as the types that it needs exist there.
-2. **A type that net10.0 lacks comes from a maintained package where there is one.**
-   PolySharp gives the two types that the `union` keyword needs, and System.Text.Json 11 gives net10.0 the unions and the generic `GetTypeInfo<T>()` ([unions](../100-architecture/055-serialisation.md#unions)).
-3. **Without a package, the polyfill is an internal copy inside `#if !NET11_0_OR_GREATER` in the namespace of its folder,** under the name and signature of the API, so both frameworks send and return the same.
-   Its header names the source, the version and the licence, and a net11.0 test compares it with the framework, as [MediaTypeMap.cs](../../src/AzuraCast.NET/Http/MediaTypeMap.cs) and its test do.
-4. **A difference of the runtime that no polyfill removes goes behind `#if NET11_0_OR_GREATER`,** with the net10.0 code in `#else`, as small as the difference allows.
+2. **PolySharp gives net10.0 the two types that the `union` keyword needs,** and System.Text.Json 11 gives it the unions and the generic `GetTypeInfo<T>()` ([unions](../100-architecture/055-serialisation.md#unions)).
+   Every other type that it lacks follows the general rule for [target frameworks](130-csharp-libraries.md#target-frameworks).
+3. **A copy of our own is an internal type inside `#if !NET11_0_OR_GREATER` in the namespace of its folder,** because net11.0 has the type itself.
+   [MediaTypeMap.cs](../../src/AzuraCast.NET/Http/MediaTypeMap.cs) and its test show the form.
 
 ## Extension methods
 
@@ -43,7 +42,7 @@ These rules complete the [C# language features](100-csharp-language.md), and eac
    A case is the type that the API document gives, such as `long` or `string`, and no `sealed record class`, because a wrapper would not match the JSON of the server.
    No classifier is named, because the kind of the first JSON token picks the case, and a value of a kind that no case takes fails to be read.
    Code switches over the cases without a discard arm, so that a new case is reported where it is missing.
-   Any other union needs the agreement of the owner ([C# 15 features](100-csharp-language.md#c-15-features), [measurements](../400-reference/125-union-measurements.md)).
+   What a union does at the boundary of an assembly is in the [union measurements](../400-reference/125-union-measurements.md).
 4. **A union is kept only while the publish with Native AOT shows no new warning and both target frameworks build,** because its types come from a polyfill on net10.0 ([the AOT check](../500-operations/005-ci.md#the-aot-check)).
 5. **A union that CA1508 reports as "always true" gets a narrow suppression that names [dotnet/sdk#57085](https://github.com/dotnet/sdk/issues/57085),** and IDE0079 reports it once the analyser understands unions.
 

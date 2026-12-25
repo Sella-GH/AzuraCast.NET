@@ -17,7 +17,8 @@ Import-Module (Join-Path $PSScriptRoot 'PathGlob.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PullRequestCheck.psm1')
 
 $script:Name = 'documentation-coverage-check'
-$script:Waiver = [regex]::new('^\s*(?:[-*+]\s+)?documentation\s*:\s*(none needed|not reviewed)\s*[-:](.*)$', 'IgnoreCase, CultureInvariant')
+# An en dash or an em dash counts as the separator too, because an editor or a bot may write one
+$script:Waiver = [regex]::new('^\s*(?:[-*+]\s+)?documentation\s*:\s*(none needed|not reviewed)\s*[\u2013\u2014:-](.*)\z', 'IgnoreCase, CultureInvariant')
 # A uses: line pinned to a full commit, with an optional comment that names the tag
 $script:PinLine = [regex]::new('^(\s*(?:-\s+)?uses:\s*[^@\s]+@)[0-9a-f]{40}(?:\s+#\s*\S+)?\s*\z', 'CultureInvariant')
 $script:Shown = 5
@@ -26,7 +27,9 @@ function Get-DocumentationCoverageWaiver
 {
     <#
     .SYNOPSIS
-    What the pull request text waives, as All and Review, from the lines that give a real reason.
+    What the pull request text waives, from the lines that give a real reason.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with All, which waives every finding, and Review, which waives the findings about the review date.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -103,7 +106,7 @@ function Test-DocumentationCoveragePinOnly
     $inHunk = $false
     foreach ($line in $Diff -split "`r?`n")
     {
-        if ($line.StartsWith('@@', [System.StringComparison]::Ordinal))
+        if ($line -cmatch '^@@')
         {
             $inHunk = $true
             continue
@@ -134,10 +137,12 @@ function Get-DocumentationCoverageChange
 {
     <#
     .SYNOPSIS
-    The changed paths of the pull request, as All, every one, Trigger, those that count for a covering document, and Renamed, the old path of each new one.
+    The changed paths of the pull request.
     .DESCRIPTION
     Without a head the working tree counts: staged, unstaged and untracked files.
     A rename or a copy counts with both paths, and a file that only moves action pins is no trigger.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with All, every changed path, Trigger, those that count for a covering document, and Renamed, the old path of each new one.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -170,7 +175,8 @@ function Get-DocumentationCoverageChange
         }
         if ($entry.Status -ceq 'M')
         {
-            $diff = Invoke-PullRequestCheckGit -Root $Root -ArgumentList @('diff', '-U0', '--no-color', '--no-ext-diff', $range, '--', ":(literal)$($entry.Path[0])")
+            $diff = Invoke-PullRequestCheckGit -Root $Root -ArgumentList @(
+                'diff', '-U0', '--no-color', '--no-ext-diff', $range, '--', ":(literal)$($entry.Path[0])")
             if (Test-DocumentationCoveragePinOnly -Diff $diff)
             {
                 $null = $pins.Add($entry.Path[0])
@@ -179,7 +185,8 @@ function Get-DocumentationCoverageChange
     }
     if (-not $Head)
     {
-        foreach ($path in (Invoke-PullRequestCheckGit -Root $Root -ArgumentList @('ls-files', '--others', '--exclude-standard', '-z')).Split([char]0))
+        foreach ($path in (Invoke-PullRequestCheckGit -Root $Root -ArgumentList @(
+                    'ls-files', '--others', '--exclude-standard', '-z')).Split([char]0))
         {
             if ($path -ne '')
             {
@@ -188,7 +195,11 @@ function Get-DocumentationCoverageChange
         }
     }
 
-    return [pscustomobject]@{ All = [string[]]@($all); Trigger = [string[]]@($all | Where-Object { -not $pins.Contains($_) }); Renamed = $renamed }
+    return [pscustomobject]@{
+        All = [string[]]@($all)
+        Trigger = [string[]]@($all | Where-Object { -not $pins.Contains($_) })
+        Renamed = $renamed
+    }
 }
 
 function Get-DocumentationCoverageValue
@@ -220,42 +231,50 @@ function Get-DocumentationCoverageFinding
 {
     <#
     .SYNOPSIS
-    The findings of the documents under docs/ for a pull request, as objects with Where and Message.
+    The findings of the documents under docs/ for a pull request.
     .DESCRIPTION
-    Argument is what Read-PullRequestCheckArgument returns, and Now the instant that decides which date is today.
+    CheckArgument is what Read-PullRequestCheckArgument returns, and Now the instant that decides which date is today.
     A document whose covers globs match a changed file, and that is not changed itself, needs a review.
     A changed document that is no index and no record needs a new last_reviewed, also when it was renamed, and a rename alone changes no document.
     A document reviewed today passes both.
     With a head the documents of the head count, also when the working tree holds others.
+    Place names the text that can waive a finding.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Where and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [pscustomobject]$Argument,
+        [pscustomobject]$CheckArgument,
 
-        [System.DateTimeOffset]$Now = [System.TimeProvider]::System.GetUtcNow()
+        [System.DateTimeOffset]$Now = [System.TimeProvider]::System.GetUtcNow(),
+
+        [ValidateSet('pull request', 'commit message')]
+        [string]$Place = 'pull request'
     )
 
-    $root = $Argument.Root
-    $range = Resolve-PullRequestCheckRange -Argument $Argument
+    $root = $CheckArgument.Root
+    $range = Resolve-PullRequestCheckRange -CheckArgument $CheckArgument
     $mergeBase = (Invoke-PullRequestCheckGit -Root $root -ArgumentList @('merge-base', $range.Base, $range.Head)).Trim()
     # The working tree is compared with the merge base too, so that what the base gained since does not count
-    $from = if ($Argument.Head) { $range.Base } else { $mergeBase }
-    $change = Get-DocumentationCoverageChange -Root $root -Base $from -Head $Argument.Head
+    $from = if ($CheckArgument.Head) { $range.Base } else { $mergeBase }
+    $change = Get-DocumentationCoverageChange -Root $root -Base $from -Head $CheckArgument.Head
     $changed = [System.Collections.Generic.HashSet[string]]::new([string[]]$change.All, [System.StringComparer]::Ordinal)
-    $waived = Get-DocumentationCoverageWaiver -Body $Argument.Body
+    $waived = Get-DocumentationCoverageWaiver -Body $CheckArgument.Body
     $exclude = (Get-CheckConfiguration -Root $root).Documentation.Exclude
     # A workflow checks out the merge of the pull request with its base, whose documents can hold a date or a name that only the base gained
     $merged = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
-    if ($Argument.Head)
+    if ($CheckArgument.Head)
     {
-        $status = Invoke-PullRequestCheckGit -Root $root -ArgumentList @('diff', '--name-status', '-M', '-z', $Argument.Head, '--', 'docs')
+        $status = Invoke-PullRequestCheckGit -Root $root -ArgumentList @(
+            'diff', '--name-status', '-M', '-z', $CheckArgument.Head, '--', 'docs')
         foreach ($entry in ConvertFrom-PullRequestCheckNameStatus -Output $status)
         {
             $merged[$entry.Path[-1]] = $entry.Path[0]
         }
-        foreach ($untracked in (Invoke-PullRequestCheckGit -Root $root -ArgumentList @('ls-files', '--others', '--exclude-standard', '-z', '--', 'docs')).Split([char]0))
+        foreach ($untracked in (Invoke-PullRequestCheckGit -Root $root -ArgumentList @(
+                    'ls-files', '--others', '--exclude-standard', '-z', '--', 'docs')).Split([char]0))
         {
             $merged[$untracked] = $untracked
         }
@@ -263,7 +282,8 @@ function Get-DocumentationCoverageFinding
 
     foreach ($path in Get-DocsCheckDocumentFile -Root $root -Exclude $exclude)
     {
-        if (-not (Test-DocsCheckDocsFile -Path $path) -or -not [System.IO.File]::Exists([System.IO.Path]::Combine($root, $path)))
+        if (-not (Test-DocsCheckDocsFile -Path $path) -or
+            -not [System.IO.File]::Exists([System.IO.Path]::Combine($root, $path)))
         {
             continue
         }
@@ -271,7 +291,8 @@ function Get-DocumentationCoverageFinding
         if ($merged.ContainsKey($path))
         {
             $path = $merged[$path]
-            $committed = Invoke-Git -Path $root -ArgumentList @('show', "$($Argument.Head):$path") -OnFailure Result
+            $committed = Invoke-Git -Path $root -ArgumentList @(
+                'show', "$($CheckArgument.Head):$path") -OnFailure Result
             if ($committed.ExitCode -ne 0)
             {
                 continue
@@ -303,7 +324,7 @@ function Get-DocumentationCoverageFinding
             {
                 continue
             }
-            $matcher = New-PathGlobMatcher -Glob $covers.Items -DotSegment
+            $matcher = [regex[]]@(New-PathGlobMatcher -Globs $covers.Items -DotSegment)
             $hits = @($change.Trigger | Where-Object { Test-PathGlob -Matcher $matcher -Path $_ })
             if ($hits.Count -gt 0)
             {
@@ -312,7 +333,7 @@ function Get-DocumentationCoverageFinding
                 {
                     $shown = "$shown and $($hits.Count - $script:Shown) more"
                 }
-                [pscustomobject]@{ Where = $path; Message = "covered files changed ($shown). Review this document and update last_reviewed, or write `"Documentation: none needed - <reason>`" in the pull request" }
+                [pscustomobject]@{ Where = $path; Message = "covered files changed ($shown). Review this document and update last_reviewed, or write `"Documentation: none needed - <reason>`" in the $Place" }
             }
             continue
         }
@@ -322,10 +343,11 @@ function Get-DocumentationCoverageFinding
         {
             continue
         }
-        $before = Get-DocumentationCoverageValue -Document (ConvertTo-DocsCheckDocument -Path $path -Text $old.Output) -Key 'last_reviewed'
+        $oldDocument = ConvertTo-DocsCheckDocument -Path $path -Text $old.Output
+        $before = Get-DocumentationCoverageValue -Document $oldDocument -Key 'last_reviewed'
         if ($before -ceq $reviewed)
         {
-            [pscustomobject]@{ Where = $path; Message = "the document changed but last_reviewed is still $reviewed. Update it after checking the document against the code, or write `"Documentation: not reviewed - <reason>`" in the pull request" }
+            [pscustomobject]@{ Where = $path; Message = "the document changed but last_reviewed is still $reviewed. Update it after checking the document against the code, or write `"Documentation: not reviewed - <reason>`" in the $Place" }
         }
     }
 }
@@ -337,6 +359,8 @@ function Invoke-DocumentationCoverageCheck
     Runs the check for the arguments of the command line and returns the result of Invoke-PullRequestCheck.
     .DESCRIPTION
     --pending, for a run before the pull request has a text, prints the findings and ends with exit code 0 unless the check itself failed.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with ExitCode, Output and Error.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -348,9 +372,9 @@ function Invoke-DocumentationCoverageCheck
     )
 
     $rest = [string[]]@($ArgumentList | Where-Object { $_ -cne '--pending' })
-    $result = Invoke-PullRequestCheck -Name $script:Name -ArgumentList $rest -Environment $Environment -Check {
-        param($argument)
-        Get-DocumentationCoverageFinding -Argument $argument
+    $result = Invoke-PullRequestCheck -Name $script:Name -ArgumentList $rest -Environment $Environment -ScriptBlock {
+        param($checkArgument)
+        Get-DocumentationCoverageFinding -CheckArgument $checkArgument
     }
     if ($rest.Count -lt $ArgumentList.Count -and $result.ExitCode -eq 1)
     {
@@ -360,4 +384,6 @@ function Invoke-DocumentationCoverageCheck
     return $result
 }
 
-Export-ModuleMember -Function Get-DocumentationCoverageWaiver, Test-DocumentationCoverageToday, Test-DocumentationCoveragePinOnly, Get-DocumentationCoverageChange, Get-DocumentationCoverageFinding, Invoke-DocumentationCoverageCheck
+Export-ModuleMember -Function Get-DocumentationCoverageWaiver, Test-DocumentationCoverageToday,
+Test-DocumentationCoveragePinOnly, Get-DocumentationCoverageChange, Get-DocumentationCoverageFinding,
+Invoke-DocumentationCoverageCheck

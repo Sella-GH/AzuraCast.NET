@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Makes a fresh Ubuntu 26.04 WSL distribution that is ready to build, test and record fixtures for this repository, with a local AzuraCast and its test data.
@@ -11,6 +12,7 @@ The box ends ready for docs/200-development/095-seed-the-server.md, and it takes
 No output holds the key.
 It stays in the home folder of the box user.
 Remove the box with wsl --unregister and its name.
+With -WhatIf it names the box and installs nothing.
 
 .PARAMETER Name
 The name of the new WSL distribution.
@@ -31,18 +33,18 @@ The port on 127.0.0.1 of Windows that reaches the AzuraCast web interface and AP
 .EXAMPLE
 pwsh scripts/New-ContributorBox.ps1 -Name my-box -WebPort 18090
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
 param(
-    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')]
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z')]
     [string]$Name = 'azuracast-net',
 
-    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')]
+    [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*\z')]
     [string]$Distribution = 'Ubuntu-26.04',
 
-    [ValidatePattern('^[A-Za-z0-9 ._~:/@%+=-]+$')]
+    [ValidatePattern('^[A-Za-z0-9 ._~:/@%+=-]+\z')]
     [string]$Repository = 'https://github.com/Sella-GH/AzuraCast.NET.git',
 
-    [ValidatePattern('^(?!root$)[a-z_][a-z0-9_-]{0,31}$', Options = 'None')]
+    [ValidatePattern('^(?!root\z)[a-z_][a-z0-9_-]{0,31}\z', Options = 'None')]
     [string]$UserName = 'contrib',
 
     [ValidateRange(1024, 65535)]
@@ -58,6 +60,12 @@ if (-not $IsWindows)
     exit 2
 }
 
+if (-not $PSCmdlet.ShouldProcess("WSL distribution $Name", "Install $Distribution"))
+{
+    return
+}
+
 Import-Module (Join-Path $PSScriptRoot 'ContributorBox.psm1') -Force
 
-Install-ContributorBox -Name $Name -Distribution $Distribution -Repository $Repository -UserName $UserName -WebPort $WebPort | ForEach-Object { Write-Host $_ }
+$box = @{ Name = $Name; Distribution = $Distribution; Repository = $Repository; UserName = $UserName; WebPort = $WebPort }
+Install-ContributorBox @box | ForEach-Object { Write-Host $_ }

@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Checks that the current commit can be released and prints the package version.
@@ -17,14 +18,21 @@ The branch to release from. Defaults to the current branch.
 
 .PARAMETER DryRun
 Reports the failed conditions as warnings instead of failing.
+
+.EXAMPLE
+pwsh scripts/Test-Release.ps1 -DryRun
+
+.EXAMPLE
+pwsh scripts/Test-Release.ps1 -Branch release/0.24.1
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Branch,
 
     [switch]$DryRun
 )
 
+[System.AppContext]::SetData('REGEX_DEFAULT_MATCH_TIMEOUT', [timespan]::FromSeconds(1))
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -33,7 +41,7 @@ Import-Module (Join-Path $PSScriptRoot 'DotnetCommand.psm1')
 Import-Module (Join-Path $PSScriptRoot 'ReleaseBranch.psm1')
 
 $root = Split-Path -Parent $PSScriptRoot
-Push-Location $root
+Push-Location -LiteralPath $root
 try
 {
     if (-not $Branch)
@@ -42,8 +50,9 @@ try
         $Branch = Get-GitCurrentBranch -Path $root
         if (-not $Branch) { $Branch = 'HEAD' }
     }
-    $version = Get-MSBuildProperty -Project 'src/AzuraCast.NET/AzuraCast.NET.csproj' -Name 'Version' -Configuration 'Release'
-    if ($version -notmatch '^(\d+\.\d+\.\d+)(\.\d+)?$')
+    $project = 'src/AzuraCast.NET/AzuraCast.NET.csproj'
+    $version = Get-MSBuildProperty -Project $project -Name 'Version' -Configuration 'Release'
+    if ($version -notmatch '^([0-9]+\.[0-9]+\.[0-9]+)(\.[0-9]+)?\z')
     {
         throw "The package version '$version' is not <x.y.z> or <x.y.z.n>."
     }
@@ -59,7 +68,8 @@ try
     }
 
     $localTag = Invoke-Git -Path $root -ArgumentList @('tag', '--list', $tag)
-    $remoteTag = Invoke-Git -Path $root -ArgumentList @('ls-remote', '--tags', 'origin', "refs/tags/$tag") -OnFailure Result
+    $query = @('ls-remote', '--tags', 'origin', "refs/tags/$tag")
+    $remoteTag = Invoke-Git -Path $root -ArgumentList $query -OnFailure Result
     if ($localTag -or ($remoteTag.ExitCode -eq 0 -and $remoteTag.Output))
     {
         $problems.Add("The tag $tag exists already. Raise the fourth number of VersionPrefix in Directory.Build.props.")
@@ -69,8 +79,15 @@ try
         $problems.Add("origin did not answer the question whether the tag $tag exists. Start the release again later.")
     }
 
-    $packageId = (Get-MSBuildProperty -Project 'src/AzuraCast.NET/AzuraCast.NET.csproj' -Name 'PackageId' -Configuration 'Release').ToLowerInvariant()
-    $published = Invoke-RestMethod -Uri "https://api.nuget.org/v3-flatcontainer/$packageId/index.json" -SkipHttpErrorCheck -StatusCodeVariable publishedStatus
+    $packageId = (Get-MSBuildProperty -Project $project -Name 'PackageId' -Configuration 'Release').ToLowerInvariant()
+    $request = @{
+        Uri = "https://api.nuget.org/v3-flatcontainer/$packageId/index.json"
+        SkipHttpErrorCheck = $true
+        StatusCodeVariable = 'publishedStatus'
+        ConnectionTimeoutSeconds = 30
+        OperationTimeoutSeconds = 30
+    }
+    $published = Invoke-RestMethod @request
     if ($publishedStatus -eq 200 -and $published.versions -contains $listedVersion)
     {
         $problems.Add("Version $version is on nuget.org already. Raise the fourth number of VersionPrefix in Directory.Build.props.")
@@ -81,11 +98,15 @@ try
     }
     elseif ($publishedStatus -eq 200)
     {
-        $previous = $published.versions | Where-Object { $_ -match '^\d+(\.\d+){2,3}$' -and [version]$_ -lt [version]$listedVersion } | Sort-Object { [version]$_ } | Select-Object -Last 1
-        $baseline = Get-MSBuildProperty -Project 'src/AzuraCast.NET/AzuraCast.NET.csproj' -Name 'PackageValidationBaselineVersion' -Configuration 'Release'
+        $previous = $published.versions |
+            Where-Object { $_ -match '^[0-9]+(\.[0-9]+){2,3}\z' -and [version]$_ -lt [version]$listedVersion } |
+            Sort-Object { [version]$_ } |
+            Select-Object -Last 1
+        $baseline = Get-MSBuildProperty -Project $project -Name 'PackageValidationBaselineVersion' -Configuration 'Release'
         if ($previous -and $baseline -ne $previous)
         {
-            $problems.Add("The API baseline is '$baseline', but the newest release below $version is $previous. Raise PackageValidationBaselineVersion in src/AzuraCast.NET/AzuraCast.NET.csproj.")
+            $found = "The API baseline is '$baseline', but the newest release below $version is $previous."
+            $problems.Add("$found Raise PackageValidationBaselineVersion in $project.")
         }
     }
 
@@ -100,11 +121,17 @@ try
         if ($DryRun) { Write-Warning $problem } else { Write-Host "::error::$problem" }
     }
 
-    $releaseBranches = @(Invoke-Git -Path $root -ArgumentList @('for-each-ref', '--format=%(refname)', 'refs/heads/release/', 'refs/remotes/origin/release/')) -replace '^refs/(heads|remotes/origin)/', ''
+    $listing = @('for-each-ref', '--format=%(refname)', 'refs/heads/release/', 'refs/remotes/origin/release/')
+    $releaseBranches = @(Invoke-Git -Path $root -ArgumentList $listing) -replace '^refs/(heads|remotes/origin)/', ''
     $newest = Test-NewestReleaseBranch -Branch $Branch -ReleaseBranch $releaseBranches
 
-    if ($env:GITHUB_OUTPUT) { "version=$version", "site=$($newest.ToString().ToLowerInvariant())" | Add-Content -Path $env:GITHUB_OUTPUT }
-    Write-Host "Version: $version, tag: $tag, branch: $Branch, newest release branch: $newest, dry run: $([bool] $DryRun)"
+    if ($env:GITHUB_OUTPUT)
+    {
+        $outputs = "version=$version", "site=$($newest.ToString().ToLowerInvariant())"
+        $outputs | Add-Content -LiteralPath $env:GITHUB_OUTPUT
+    }
+    $summary = "Version: $version, tag: $tag, branch: $Branch, newest release branch: $newest"
+    Write-Host "$summary, dry run: $([bool] $DryRun)"
 
     if ($problems.Count -gt 0 -and -not $DryRun) { exit 1 }
     exit 0

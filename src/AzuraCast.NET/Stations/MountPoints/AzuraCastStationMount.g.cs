@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 
 namespace AzuraCast.Api.Stations.MountPoints;
 
@@ -117,4 +119,25 @@ public sealed record class AzuraCastStationMount
     /// </summary>
     /// <example>12</example>
     public long ListenersTotal { get; init; }
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Id = {Id}");
+        builder.Append(CultureInfo.CurrentCulture, $", Name = {Name}");
+        builder.Append(CultureInfo.CurrentCulture, $", DisplayName = {DisplayName}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsVisibleOnPublicPages = {IsVisibleOnPublicPages}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsDefault = {IsDefault}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsPublic = {IsPublic}");
+        builder.Append(CultureInfo.CurrentCulture, $", FallbackMount = {FallbackMount}");
+        builder.Append(CultureInfo.CurrentCulture, $", RelayUrl = {RelayUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", MaxListenerDuration = {MaxListenerDuration}");
+        builder.Append(CultureInfo.CurrentCulture, $", EnableAutodj = {EnableAutodj}");
+        builder.Append(CultureInfo.CurrentCulture, $", AutodjFormat = {AutodjFormat}");
+        builder.Append(CultureInfo.CurrentCulture, $", AutodjBitrate = {AutodjBitrate}");
+        builder.Append(CultureInfo.CurrentCulture, $", CustomListenUrl = {CustomListenUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", FrontendConfig = {FrontendConfig}");
+        builder.Append(CultureInfo.CurrentCulture, $", ListenersUnique = {ListenersUnique}");
+        builder.Append(CultureInfo.CurrentCulture, $", ListenersTotal = {ListenersTotal}");
+        return true;
+    }
 }

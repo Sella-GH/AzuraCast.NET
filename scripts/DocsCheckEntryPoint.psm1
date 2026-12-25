@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckFinding.psm1')
 
 $script:MaximumHardRules = 12
-$script:HardRulesHeading = [regex]::new('^## Hard rules\s*$', 'CultureInvariant')
+$script:HardRulesHeading = [regex]::new('^## Hard rules\s*\z', 'CultureInvariant')
 $script:AnyHeading = [regex]::new('^#{1,2} ', 'CultureInvariant')
 $script:ListItem = [regex]::new('^(?:[-*+]|[0-9]+\.) ', 'CultureInvariant')
 
@@ -15,16 +15,18 @@ function Get-DocsCheckEntryPointFinding
     <#
     .SYNOPSIS
     The finding of AGENTS.md when its Hard rules section holds more than twelve items, which are the list items outside fences up to the next heading of level one or two.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document
+        [pscustomobject[]]$Documents
     )
 
-    $doc = $Document | Where-Object { $_.Path -ceq 'AGENTS.md' } | Select-Object -First 1
+    $doc = $Documents | Where-Object { $_.Path -ceq 'AGENTS.md' } | Select-Object -First 1
     if ($null -eq $doc)
     {
         return
@@ -61,7 +63,7 @@ function Get-DocsCheckEntryPointFinding
     }
     if ($items -gt $script:MaximumHardRules)
     {
-        New-DocsCheckFinding -Path $doc.Path -Line ($start + 1) -Rule 'hard-rules' -Message "*Hard rules* has $items items, the limit is $script:MaximumHardRules"
+        New-DocsCheckFinding -Path $doc.Path -LineNumber ($start + 1) -Rule 'hard-rules' -Message "*Hard rules* has $items items, the limit is $script:MaximumHardRules"
     }
 }
 

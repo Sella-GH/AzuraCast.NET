@@ -1,10 +1,10 @@
 ---
 title: The local check
 type: reference
-summary: The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the tests, the stamp, the push, the commit status, the pinned tools and the folders.
+summary: The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the stamp, the push, the commit status, the pinned tools and the folders.
 audience: [agent, human]
 covers: [scripts/Invoke-LocalCheck.ps1, scripts/GitBase.psm1, scripts/LocalCheck*.psm1, scripts/Pinned*.psm1, scripts/ToolPin.psm1, scripts/Update-ToolPin.ps1, scripts/tool-pins.json]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -17,7 +17,7 @@ The general steps and the rules for a push are in these scripts, and [`scripts/L
 pwsh scripts/Invoke-LocalCheck.ps1 -Push
 ```
 
-It needs git and PowerShell 7.4 or later, and `-PostStatus` needs [gh](https://cli.github.com/).
+It needs git and PowerShell 7.6 or later, and `-PostStatus` needs [gh](https://cli.github.com/).
 It downloads [its other tools](#the-pinned-tools).
 It checks the repository that it lies in, and refuses to start from a folder of another one.
 Every step runs, also after a failure, and a table at the end shows each one as `PASS`, `FAIL` or `SKIP`.
@@ -43,13 +43,15 @@ A part is a named set of steps:
 
 | Part | Steps |
 |---|---|
-| None, so they always run | gitleaks, Documentation check, Documentation coverage, Conventions check, Clean working tree |
+| None, so they always run | gitleaks, Documentation check, Documentation coverage, Line endings, Conventions check, British spelling, Clean working tree |
 | `docs` | Documentation check tests |
-| `workflows` | Workflow triggers, actionlint |
+| `workflows` | Workflow triggers, Workflow form, actionlint |
 | `powershell` | PSScriptAnalyzer |
 | `shell` | ShellCheck, Executable bits |
+| `dockerfiles` | Dockerfile check |
 | `pester` | Pester |
 | `hooks` | Git hook tests |
+| `linux` | [Script tests on Linux](080-script-tests-on-linux.md) |
 
 The project adds its own parts after these, for example one for its build.
 A part brings the parts that it needs, and one that takes long can wait for its name.
@@ -68,8 +70,8 @@ The change of a run is measured against the base, which follows from the branch 
 | The clone | The base |
 |---|---|
 | Has `origin/<Base>` | `origin/<Base>` |
-| Has no remote at all | The local branch `<Base>`. On that branch itself a clean working tree holds no change, so every automatic part runs and the two checks that compare with the base find nothing |
-| Has a remote but no `origin/<Base>` | None, because the clone is incomplete. The two checks that compare with the base are skipped, so the run writes no stamp |
+| Has no remote at all | The local branch `<Base>`. On that branch itself a clean working tree holds no change, so every automatic part runs and the checks that compare with the base find nothing |
+| Has a remote but no `origin/<Base>` | None, because the clone is incomplete. The checks that compare with the base are skipped, so the run writes no stamp |
 
 Without a remote there is nothing to push to and no pull request, so `-Push` and `-PostStatus` refuse.
 The scripts of the checks of the changed lines, the documentation coverage and the pull request text take `main` in the same way when nobody names a base.
@@ -83,14 +85,17 @@ With `auto` each path that differs between the merge base with [the base](#the-b
 | `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1`, `.gitattributes`, `.gitignore` | All, with every test folder | They can change the result of any step |
 | `*.ps1`, `*.psm1`, `*.psd1` | `powershell` | PSScriptAnalyzer reads them |
 | `*.sh`, `.githooks/*` | `shell` | ShellCheck reads them |
+| `Dockerfile` and `*.Dockerfile` in any folder, `.dockerignore`, `*.dockerignore` | `dockerfiles` | Docker reads them |
 | `scripts/*`, `tests/scripts/*`, `PSScriptAnalyzerSettings.psd1` | `docs` or `pester`, for the folders of [the test graph](#the-test-graph) | Only a test that names the file reads it |
-| `.githooks/*`, `tests/githooks/*`, and a script that a hook depends on | `hooks` | The hook runs it |
+| `.githooks/*`, `.claude/hooks/*`, `tests/githooks/*`, and a script that a hook depends on | `hooks` | The hook runs it |
 | [scripts/tool-pins.json](../../scripts/tool-pins.json), `scripts/tool-pins-project.json` | `workflows`, `powershell`, `shell`, with every test folder | They name the versions of the tools |
-| `.github/workflows/*`, `.github/actionlint.*` | `workflows` | The two steps read them |
+| `.github/workflows/*`, `.github/actions/*`, `.github/actionlint.*` | `workflows` | The steps of the part read them |
 | Other files of `.github/`, `docs/*`, `*.md`, `.gitleaks.toml`, `.gitleaksignore`, `.vscode/*`, `.devcontainer/*`, `.claude/*`, `.agents/*` | None | Only steps that always run read them, or a step whose part waits for its name |
 | A path that a rule of the project matches | Those of that rule | It adds to the rules above |
 | A path without a rule | All, with every test folder | Nobody has said yet what reads it |
 
+Every set of test folders that the change needs brings the part `linux` too, so a run without it does not cover the change.
+The one exception is a set that only documents ask for, `docs/*` and `*.md`: [it runs without the container](080-script-tests-on-linux.md).
 An empty change and a missing base need all parts too.
 A pattern is matched with `-like`, which ignores the case and lets `*` span a `/`.
 A test fails when a tracked file has no rule, so a new kind of file gets one in the same change.
@@ -98,25 +103,7 @@ A test fails when a tracked file has no rule, so a new kind of file gets one in 
 ### The test graph
 
 The steps Pester and Documentation check tests run only the folders of `tests/scripts/` that the change can reach.
-[LocalCheckTestGraph.psm1](../../scripts/LocalCheckTestGraph.psm1) finds them:
-
-- A file depends on each file that it names in the arguments of `Import-Module`, `Import-ScriptModule`, `Join-Path` or a dot-source, directly or through other files.
-- A name anywhere else is no dependency, so a test names each script that it reads, runs or imports in one of those forms.
-- A script that does not parse selects every folder.
-- The folders of the documentation check and of the checks of the pull request text belong to the part `docs`, all others to `pester`.
-- A part `docs` or `pester` that is named runs all its folders.
-
-A test fails on a string that hides the name of a script from the graph.
-Where the string is only data, a comment on the line or the line above says so, and one for the whole file stands anywhere in it:
-
-```powershell
-# test-graph: allow-data - <reason>
-# test-graph: allow-file - <reason>
-```
-
-A waiver without a reason or without a string that needs it fails too.
-A string with a variable that ends in the extension of a file of `scripts/` fails too, because the graph cannot read it.
-The guard does not see a name that is joined from several strings or found by listing a folder.
+[The choice of the script tests](090-choice-of-the-script-tests.md) says how the local check finds them, which of them it leaves out and how they run.
 
 ## The general steps
 
@@ -124,16 +111,41 @@ The guard does not see a name that is joined from several strings or found by li
 |---|---|
 | gitleaks | [gitleaks](https://github.com/gitleaks/gitleaks) finds a secret in a commit that `HEAD` reaches. The output never shows the secret. A reviewed finding goes into `.gitleaksignore`, with its reason above it |
 | Documentation check | A Markdown file breaks a rule of the [documentation check](010-text-checks.md#the-documentation-check) |
-| Documentation coverage | The check itself cannot run. It lists the documents that the change should review, and the text of the pull request settles them. Only a repository with `scripts/Test-DocumentationCoverage.ps1` has the step |
+| Documentation coverage | The check itself cannot run. It lists the documents that the change should review, and the text of the pull request settles them |
 | Documentation check tests, Pester | A test fails. The last lines name the failed tests, ten at most |
 | Workflow triggers | A workflow starts by itself on an event that the project module does not allow it, or its `on` key has a form that the step cannot read. It reads a block, one event, and a list in brackets on one line |
+| Workflow form | A workflow or an action of the repository breaks a rule of [the form of a workflow](#the-form-of-a-workflow) |
 | actionlint | [actionlint](https://github.com/rhysd/actionlint) or ShellCheck finds something in a workflow. ShellCheck leaves out a workflow with a block script of nearly 4 KiB or more (nearly 64 KiB on Linux), because [actionlint would wait for ever](https://github.com/rhysd/actionlint/issues/763), and the result names it |
+| Line endings | A tracked file has other line endings than `.gitattributes` says, in the repository or in the working copy. A file with `-text` and one without an attribute pass |
 | Conventions check | A changed line breaks a rule of the [conventions check](010-text-checks.md#the-conventions-check) |
-| PSScriptAnalyzer | The [check of the PowerShell scripts](020-powershell-check.md) finds something |
-| ShellCheck | [ShellCheck](https://www.shellcheck.net/) finds something in a `*.sh` file or a file of `.githooks/`. Settings of the machine do not count |
+| British spelling | A changed file holds an American word that the [spelling check](010-text-checks.md#the-spelling-check) reports |
+| PSScriptAnalyzer | The [check of the PowerShell scripts](020-powershell-check.md) finds something in a changed script, or in any when it cannot tell what changed |
+| ShellCheck | [ShellCheck](https://www.shellcheck.net/) finds something in a `*.sh` file or a file of `.githooks/`, with [all its optional checks](../000-handbook/330-shell.md#shellcheck). Settings of the machine do not count |
 | Executable bits | One of those files is not executable in the index of Git, so it would not start on Linux |
-| Git hook tests | A test of [tests/githooks/test.sh](../../tests/githooks/test.sh) fails |
+| Dockerfile check | [`docker build --check`](https://docs.docker.com/build/checks/) reports a warning or an error for a tracked `Dockerfile` or `<name>.Dockerfile`. It builds nothing, and the root of the repository is its context. It asks the registry for the syntax and the base images that the file names, so it needs Docker and a network. Without a Dockerfile it passes |
+| Git hook tests | A test of [the hooks](050-hooks.md) fails |
+| Script tests on Linux | A test fails in [the Linux container](080-script-tests-on-linux.md). It passes without a test folder, and on Linux itself, where the tests ran there already |
 | Clean working tree | The run changed or left a file that `.gitignore` does not cover |
+
+### The form of a workflow
+
+The step reads the files of `.github/workflows/` and every `action.yml` below `.github/actions/`:
+
+| Rule | Refuses | Reason |
+|---|---|---|
+| `pin` | An action without a full commit SHA or without its version in a comment, and an image without a digest. The version is a release such as `# v1.2.3`, or `# main on 2026-12-24` for an action without releases. An action of the own repository needs no version | A tag can be moved to other code, and a SHA alone tells nobody which release it is |
+| `secrets` | `secrets: inherit` | The caller does not see what it gives away |
+| `credentials` | `actions/checkout` without `persist-credentials: false` | The token stays in the clone, where every later step can read it |
+| `permissions` | A job without `permissions`, when the workflow has none either | The token gets the default permissions of the repository |
+| `timeout` | A job on a runner without `timeout-minutes` | A stuck job runs for six hours |
+| `concurrency` | A workflow without `concurrency`, unless other workflows can call it | An outdated run goes on beside the new one. In a called workflow the group of the caller holds |
+| `form` | A job or a step in braces, steps in brackets, and an anchor at `uses` | The check reads line by line and would miss what stands there |
+
+A comment on the line or the line above waives a rule there, with its reason, and `allow-concurrency` stands anywhere in the file:
+
+```yaml
+# workflow-form: allow-credentials - the last step pushes a branch
+```
 
 ### Skipped steps
 
@@ -141,6 +153,7 @@ A step is skipped when it cannot run here, for example when a tool cannot be dow
 A skipped step is not a pass, so the run writes no stamp, pushes nothing and posts no status.
 
 The project can allow the skip of a step of its own, with the reason in `MaySkip` of [its module](#the-project-module).
+Of the general steps only *Script tests on Linux* can be allowed, with the key `MaySkip` of the module, because who changes a Dockerfile needs Docker anyway and every machine can run the others.
 Such a run counts, and the table still shows the step as `SKIP`, with the reason.
 The stamp and the commit status name the step, and the pull request has to name it too.
 
@@ -158,6 +171,8 @@ The function returns a hashtable, and an unknown key or a name that does not exi
 | `Step` | The steps in the order of a run, each with `Name`, `Action` and optionally `Part` and `MaySkip`. A step without a part always runs |
 | `Trigger` | The events on which a workflow may start by itself, such as `@{ 'ci.yml' = 'push' }`. A start by hand or from another workflow is always allowed |
 | `GitleaksConfiguration` | The configuration of gitleaks when it is not `.gitleaks.toml` in the root |
+| `MaySkip` | A general step that may be [skipped](#skipped-steps), with the reason, as in `@{ 'Script tests on Linux' = '<reason>' }`. No other general step can stand there |
+| `LeaveOut` | The same step with a reason [never to run it](080-script-tests-on-linux.md#leaving-the-step-out) |
 
 `Test` of a path rule is `Graph` for the folders of the test graph, `All` for every folder, `None` for no folder, or folders such as `tests/scripts/Version`.
 A rule whose parts run Pester folders takes `All` when it names none, because the step would pass without a test.
@@ -173,6 +188,7 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
 function Get-LocalCheckProject
 {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Context', Justification = 'Every action declares both parameters, 2026-12-24')]
+    [OutputType([hashtable])]
     [CmdletBinding()]
     param()
 
@@ -181,7 +197,7 @@ function Get-LocalCheckProject
         Part = @(@{ Name = 'build' }, @{ Name = 'package'; Needs = 'build' })
         Path = @(@{ Pattern = 'src/*'; Part = 'build' })
         Step = @(
-            @{ Name = 'Build'; Part = 'build'; Action = { param($Context, $Log) Invoke-CommandStep $Log pwsh @('-NoProfile', '-File', 'scripts/Build.ps1') } }
+            @{ Name = 'Build'; Part = 'build'; Action = { param($Context, $Log) Invoke-CommandStep $Log pwsh @('-NoProfile', '-NonInteractive', '-File', 'scripts/Build.ps1') } }
         )
     }
 }
@@ -192,7 +208,7 @@ function Get-LocalCheckProject
 | `New-StepResult` | The result: `PASS`, `FAIL` or `SKIP` with a detail for the table |
 | `Invoke-CommandStep` | Runs a program with its output in the log and returns `PASS` or `FAIL` by its exit code |
 | `Invoke-Logged` | Runs a program with its output in the log and returns the exit code |
-| `Get-PinnedTool` of [LocalCheckTools.psm1](../../scripts/LocalCheckTools.psm1) | The path of a [pinned tool](#the-pinned-tools), downloaded when it is missing |
+| `Install-PinnedTool` of [LocalCheckTools.psm1](../../scripts/LocalCheckTools.psm1) | The path of a [pinned tool](#the-pinned-tools), downloaded when it is missing |
 
 The first three are in [LocalCheckCommon.psm1](../../scripts/LocalCheckCommon.psm1).
 The context has the properties `Root`, `Base`, `Part`, `Step`, `StepName`, `LogDirectory`, `RunStart`, `Pester` and `Definition`.
@@ -201,6 +217,7 @@ An action returns exactly one result with the status `PASS`, `FAIL` or `SKIP`.
 A step with no result, several of them or another status has failed, and so has one that leaves its action with `break` or `continue`.
 An `exit` in an action ends the whole run, which then has failed.
 One that throws has failed, but a `NotSupportedException` or a `WebException` means that it was skipped.
+A regular expression in an action that sets no limit of its own has one second, [as everywhere in the run](../000-handbook/300-powershell-code.md#web-calls-and-security), and throws after that.
 Every action declares both parameters, so `Get-LocalCheckProject` suppresses `PSReviewUnusedParameter` for `Context` when an action does not read it.
 
 ## The stamp
@@ -255,15 +272,21 @@ After a change of the text alone, only `-PostStatus` runs again.
 ## The pinned tools
 
 [scripts/tool-pins.json](../../scripts/tool-pins.json) names the version of each tool, and for a downloaded one the SHA-256 of its download for Windows, Linux and macOS, on x64 and Arm.
-A PowerShell module comes from the PowerShell Gallery.
+For a PowerShell module it names the SHA-256 of its package in the PowerShell Gallery.
+The image of [the script tests on Linux](080-script-tests-on-linux.md) is pinned by the digest of all its architectures, with its tag as the version.
+A pin with `line` stays on that line of versions, as `oldest-powershell` does for [the script tests on Linux](080-script-tests-on-linux.md#the-oldest-powershell).
 A project adds its own tools in `scripts/tool-pins-project.json`, in the same form.
 A name in both files is an error.
 
 A program on `PATH` that reports the pinned version is used as it is.
 Otherwise the copy in the [folder of the tools](#the-folders) is used, and a missing one is downloaded.
 A download whose checksum differs is deleted, and the step fails.
+A missing module goes into [the module folder of the current user](020-powershell-check.md#the-pinned-modules) instead of the folder of the tools.
 The folder of a tool has its version and the start of the checksum in its name, so a corrected checksum downloads it again.
 [scripts/Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) moves a pin to another version and writes the checksums.
+For a module it writes the SHA-256 only when the downloaded package has the SHA-512 that the PowerShell Gallery publishes for it.
+Review a new version before you move its pin, because a checksum only says that a download is the pinned one.
+A new version of ShellCheck can bring new optional checks, which are on at once, so correct what they find in the same change.
 A pin in `scripts/tool-pins.json` moves only with `-General`.
 The pins of this project are in `scripts/tool-pins-project.json`.
 

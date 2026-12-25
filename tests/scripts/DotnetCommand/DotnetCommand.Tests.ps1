@@ -10,16 +10,19 @@ BeforeAll {
 
 Describe 'Get-MSBuildProperty' {
     It 'returns the trimmed value of a property' {
-        Get-MSBuildProperty -Project $script:Project -Name 'Answer' | Should -BeExactly '42'
-        Get-MSBuildProperty -Project $script:Project -Name 'Frameworks' | Should -BeExactly 'net10.0;net11.0'
+        Get-MSBuildProperty -Project $script:Project -Name 'Answer' | Should-BeString '42' -CaseSensitive
+        Get-MSBuildProperty -Project $script:Project -Name 'Frameworks' |
+            Should-BeString 'net10.0;net11.0' -CaseSensitive
     }
 
     It 'evaluates the property for the configuration' {
-        Get-MSBuildProperty -Project $script:Project -Name 'Kind' | Should -BeExactly ''
-        Get-MSBuildProperty -Project $script:Project -Name 'Kind' -Configuration 'Release' | Should -BeExactly 'release'
+        Get-MSBuildProperty -Project $script:Project -Name 'Kind' | Should-BeString '' -CaseSensitive
+        Get-MSBuildProperty -Project $script:Project -Name 'Kind' -Configuration 'Release' |
+            Should-BeString 'release' -CaseSensitive
     }
 
     It 'throws with the name of the property when dotnet fails' {
-        { Get-MSBuildProperty -Project (Join-Path $TestDrive 'missing.proj') -Name 'Answer' } | Should -Throw '*could not read Answer*'
+        { Get-MSBuildProperty -Project (Join-Path $TestDrive 'missing.proj') -Name 'Answer' } |
+            Should-Throw -ExceptionMessage '*could not read Answer*'
     }
 }

@@ -12,6 +12,7 @@ namespace AzuraCast.Api;
 /// The pipeline and its service provider are built on the first call, log nothing and are never disposed, because they live as long as the process.
 /// A client takes the defaults of <see cref="AzuraCastSharedClientOptions"/>, or the options passed to the overload that makes it, whose <see cref="AzuraCastSharedClientOptions.LogSensitiveData"/> has no effect here because nothing is logged.
 /// A host with a service collection uses <see cref="AzuraCastServiceCollectionExtensions"/> instead, which logs through the host and shares its pipeline with nothing else.
+/// Every method can be called from several threads at once, and each client that it returns can be used by several threads at once.
 /// </remarks>
 /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
 public static class AzuraCastClient
@@ -61,8 +62,9 @@ public static class AzuraCastClient
         ServiceCollection services = [];
         _ = services.AddAzuraCastClientFactory();
 #pragma warning disable CA2000 // The provider lives as long as the process (2026-12-13).
+#pragma warning disable RS0030 // A caller without a container has no provider to take, so the client builds one of its own on purpose (2026-12-25).
         ServiceProvider provider = services.BuildServiceProvider();
-#pragma warning restore CA2000
+#pragma warning restore CA2000, RS0030
         return provider.GetRequiredService<IAzuraCastClientFactory>();
     }
 }

@@ -7,6 +7,8 @@ function New-DocsCheckFinding
     <#
     .SYNOPSIS
     A finding of one rule on one line of a document.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -15,7 +17,7 @@ function New-DocsCheckFinding
         [string]$Path,
 
         [Parameter(Mandatory)]
-        [int]$Line,
+        [int]$LineNumber,
 
         [Parameter(Mandatory)]
         [string]$Rule,
@@ -24,7 +26,7 @@ function New-DocsCheckFinding
         [string]$Message
     )
 
-    return [pscustomobject]@{ Path = $Path; Line = $Line; Rule = $Rule; Message = $Message }
+    return [pscustomobject]@{ Path = $Path; Line = $LineNumber; Rule = $Rule; Message = $Message }
 }
 
 Export-ModuleMember -Function New-DocsCheckFinding

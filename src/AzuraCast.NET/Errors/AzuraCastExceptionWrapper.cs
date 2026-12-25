@@ -77,7 +77,10 @@ internal static class AzuraCastExceptionWrapper
             _ => "the connection failed"
         };
         string requestPath = AzuraCastRequestPath.Get(requestUri);
-        string message = $"{AzuraCastRequestPath.Describe(method, requestPath)} got no answer, because {reason}.";
+        string message = (inner is HttpRequestException { HttpRequestError: HttpRequestError.ConfigurationLimitExceeded })
+            ? $"{AzuraCastRequestPath.Describe(method, requestPath)} got an answer that passes a limit of the HTTP client, such as MaxResponseContentBufferSize."
+            : $"{AzuraCastRequestPath.Describe(method, requestPath)} got no answer, because {reason}.";
+
         return new AzuraCastTransportException(message, inner)
         {
             Method = method,
@@ -135,8 +138,10 @@ internal static class AzuraCastExceptionWrapper
     /// <param name="statusCode">The HTTP status of the answer.</param>
     /// <param name="contentType">The media type of the answer, or <see langword="null"/> for none.</param>
     /// <param name="inner">The exception of the read, which stays the inner exception.</param>
+    /// <param name="apiKey">The key of the connection of the request, which the text of the exception never carries, or <see langword="null"/> for none.</param>
+    /// <param name="cookieValue">The value of the cookie of the request, which the text of the exception never carries, or <see langword="null"/> for none.</param>
     /// <returns>The exception to throw.</returns>
-    public static AzuraCastResponseFormatException CreateUnreadable(HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string? contentType, Exception inner)
+    public static AzuraCastResponseFormatException CreateUnreadable(HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string? contentType, Exception inner, string? apiKey = null, string? cookieValue = null)
     {
         ArgumentNullException.ThrowIfNull(inner);
 
@@ -147,7 +152,8 @@ internal static class AzuraCastExceptionWrapper
             Method = method,
             RequestPath = requestPath,
             StatusCode = statusCode,
-            ContentType = contentType
+            ContentType = contentType,
+            Shown = AzuraCastShownValues.ForContentType(contentType, requestUri, apiKey, cookieValue)
         };
     }
 
@@ -159,8 +165,10 @@ internal static class AzuraCastExceptionWrapper
     /// <param name="statusCode">The HTTP status of the answer.</param>
     /// <param name="contentType">The media type of the answer, or <see langword="null"/> for none.</param>
     /// <param name="cookieName">The name of the cookie.</param>
+    /// <param name="apiKey">The key of the connection of the request, which the text of the exception never carries, or <see langword="null"/> for none.</param>
+    /// <param name="cookieValue">The value of the cookie of the request, which the text of the exception never carries, or <see langword="null"/> for none.</param>
     /// <returns>The exception to throw.</returns>
-    public static AzuraCastResponseFormatException CreateMissingCookie(HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string? contentType, string cookieName)
+    public static AzuraCastResponseFormatException CreateMissingCookie(HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string? contentType, string cookieName, string? apiKey = null, string? cookieValue = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(cookieName);
 
@@ -171,7 +179,8 @@ internal static class AzuraCastExceptionWrapper
             Method = method,
             RequestPath = requestPath,
             StatusCode = statusCode,
-            ContentType = contentType
+            ContentType = contentType,
+            Shown = AzuraCastShownValues.ForContentType(contentType, requestUri, apiKey, cookieValue)
         };
     }
 
@@ -203,7 +212,8 @@ internal static class AzuraCastExceptionWrapper
             RequestPath = requestPath,
             StatusCode = statusCode,
             ContentType = contentType,
-            ResponseExcerpt = AzuraCastResponseExcerpt.Create(body, requestUri, apiKey, cookieValue)
+            ResponseExcerpt = AzuraCastResponseExcerpt.Create(body, requestUri, apiKey, cookieValue),
+            Shown = AzuraCastShownValues.ForContentType(contentType, requestUri, apiKey, cookieValue)
         };
     }
 }

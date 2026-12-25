@@ -504,7 +504,7 @@ internal sealed class AzuraCastRequestBuilder<TBody, TResponse>
         {
             AzuraCastBodyKind.Json => CreateJsonContent(),
             AzuraCastBodyKind.Multipart => CreateMultipartContent(chunk),
-            _ => null
+            AzuraCastBodyKind.None or _ => null
         };
 #pragma warning restore CA2000
 

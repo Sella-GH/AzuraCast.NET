@@ -29,7 +29,8 @@ function Get-LocalCheckOtherRepository
     {
         return ''
     }
-    $top = @(Invoke-Git -Path $Location -ArgumentList @('rev-parse', '--show-toplevel') -OnFailure Null) | Select-Object -First 1
+    $top = @(Invoke-Git -Path $Location -ArgumentList @('rev-parse', '--show-toplevel') -OnFailure Null) |
+        Select-Object -First 1
 
     return "$($top ? $top : $here)"
 }

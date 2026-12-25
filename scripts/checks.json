@@ -1,9 +1,66 @@
 {
   "$comment": "The configuration of the text checks in this repository. docs/500-operations/010-text-checks.md#the-configuration describes the keys.",
   "conventions": {
-    "$diagnostics": "The messages of the AZN rules are texts that a contributor reads",
+    "$rules": "The build files hold targets of their own, whose faults no build reports",
+    "rules": [
+      "project-file"
+    ],
+    "$diagnostics": "The messages of the RUL rules are texts that a contributor reads",
     "diagnostics": [
-      "src/AzuraCast.NET.Analyzers/**"
+      "src/CodeRules.Analyzers/**"
+    ]
+  },
+  "spelling": {
+    "allow": [
+      {
+        "path": [
+          "docs/200-development/085-record-webhook-payloads.md",
+          "scripts/AzuraCastWebhooks.psm1"
+        ],
+        "words": [
+          "harbor"
+        ],
+        "reason": "Liquidsoap calls the input that takes the stream of a DJ harbor"
+      },
+      {
+        "path": [
+          "src/AzuraCast.NET/Http/MediaTypeMap.cs"
+        ],
+        "words": [
+          "license"
+        ],
+        "reason": "The licence header of the copied file keeps the wording of its authors"
+      },
+      {
+        "path": [
+          "src/AzuraCast.NET/Logging/AzuraCastTraceFormat.cs",
+          "tests/AzuraCast.NET.Recorder.Tests/FixtureRecorderTests.cs",
+          "tests/AzuraCast.NET.Tests/Logging/LoggingTraceFormatTests.cs"
+        ],
+        "words": [
+          "authorization"
+        ],
+        "reason": "Authorization is a header of HTTP"
+      },
+      {
+        "path": [
+          "tests/AzuraCast.NET.ModelGenerator.Tests/OutputWriterTests.cs",
+          "tools/AzuraCast.NET.ModelGenerator/ContextEmitter.cs"
+        ],
+        "words": [
+          "serialization"
+        ],
+        "reason": "Serialization is a folder of the library"
+      },
+      {
+        "path": [
+          "tests/AzuraCast.NET.Tests/Errors/ErrorsWrapperTests.cs"
+        ],
+        "words": [
+          "canceled"
+        ],
+        "reason": "The test throws the message of HttpClient"
+      }
     ]
   }
 }

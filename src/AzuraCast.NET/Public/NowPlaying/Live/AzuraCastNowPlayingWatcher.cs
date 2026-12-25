@@ -101,7 +101,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
             AzuraCastLiveEnding.Disconnect => (session.DisconnectCode is { } code)
                 ? string.Create(CultureInfo.InvariantCulture, $"a disconnect with the code {code}")
                 : "a disconnect without a code",
-            _ => DescribeFailureType(failure)
+            AzuraCastLiveEnding.Failure or _ => DescribeFailureType(failure)
         };
 
         string health = (session.IsHealthy) ? "healthy" : "unhealthy";
@@ -182,12 +182,12 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
         return channels;
     }
 
-#pragma warning disable CA2000, MA0214 // The caller disposes the stream, and the task is passed on, so an attempt without a listener allocates nothing for the telemetry (2026-12-23).
+#pragma warning disable CA2000, RUL0012 // The caller disposes the stream, and the task is passed on, so an attempt without a listener allocates nothing for the telemetry (2026-12-25).
     private Task<AzuraCastLiveStream> OpenAsync(AzuraCastLiveSession session, CancellationToken cancellationToken)
         => (context.Telemetry.IsEnabled)
             ? context.Telemetry.MeasureAsync(ConnectOperation, HttpMethod.Get, FeedTemplate, (Watcher: this, Session: session), static (state, token) => state.Watcher.OpenCoreAsync(state.Session, token), cancellationToken)
             : OpenCoreAsync(session, cancellationToken);
-#pragma warning restore CA2000, MA0214
+#pragma warning restore CA2000, RUL0012
 
     private async Task<AzuraCastLiveStream> OpenCoreAsync(AzuraCastLiveSession session, CancellationToken cancellationToken)
     {

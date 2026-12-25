@@ -43,7 +43,7 @@ internal sealed class EnumBuilder
         List<string> names = [];
         if (schema.Extensions is not null && schema.Extensions.TryGetValue("x-enumNames", out IOpenApiExtension? extension) && extension is JsonNodeExtension { Node: JsonArray array })
         {
-            // The names stand at the indices of the listed values, so the name of a null goes with it
+            // The names stand at the indices of the listed values, so the name of a null goes with it.
             for (int index = 0; index < array.Count; index++)
             {
                 if (index < schema.Enum!.Count && TypeResolver.IsNullValue(schema.Enum[index]))
@@ -96,7 +96,7 @@ internal sealed class EnumBuilder
             Add(typeName, DescriptionOf(schema), isInteger, MembersOf(values, isInteger, names, key));
         }
 
-        context.Dependencies.Add(typeName);
+        context.AddDependency(typeName);
         return new ResolvedType() { Name = typeName, IsNullable = nullable };
     }
 
@@ -152,7 +152,7 @@ internal sealed class EnumBuilder
                     throw new InvalidOperationException($"The enum {owner} lists the value {value.ToJsonString()}, which is no whole number. Correct it with a patch.");
 
                 string text = number.ToString(CultureInfo.InvariantCulture);
-                EnumMember member = new() { Name = name ?? "Value" + text, WireValue = text, IntegerValue = number };
+                EnumMember member = new() { Name = name ?? $"Value{text}", WireValue = text, IntegerValue = number };
                 members.Add(member);
             }
             else

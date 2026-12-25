@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Checks the Markdown files of the repository against docs/000-handbook/030-documentation.md.
@@ -20,26 +21,33 @@ Writes the generated index into docs/README.md and checks nothing.
 .PARAMETER FixSentences
 Puts every sentence of a line of prose on its own line and checks nothing.
 
+.PARAMETER ArgumentList
+What no other parameter takes, which ends the run as an unknown argument.
+
 .EXAMPLE
 pwsh scripts/Test-Documentation.ps1
 
 .EXAMPLE
 pwsh scripts/Test-Documentation.ps1 -FixSentences -WriteIndex
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Root = '.',
 
     [switch]$WriteIndex,
 
-    [switch]$FixSentences
+    [switch]$FixSentences,
+
+    [Parameter(ValueFromRemainingArguments)]
+    [string[]]$ArgumentList = @()
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-if ($args.Count -gt 0)
+if ($ArgumentList.Count -gt 0)
 {
-    [Console]::Error.WriteLine("docs-check: unknown argument `"$($args[0])`"")
+    [Console]::Error.WriteLine("docs-check: unknown argument `"$($ArgumentList[0])`"")
     exit 2
 }
 
@@ -50,6 +58,7 @@ try
 }
 catch
 {
+    # Whatever failed, the check could not run, which has an exit code of its own
     [Console]::Error.WriteLine("docs-check: the check failed: $($_.Exception.Message)")
     exit 2
 }
@@ -62,4 +71,5 @@ foreach ($line in $result.Error)
 {
     [Console]::Error.WriteLine($line)
 }
-exit $result.ExitCode
+[int]$code = $result.ExitCode
+exit $code

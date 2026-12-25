@@ -34,4 +34,9 @@
     <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
   </ItemGroup>
 
+  <!-- The trimmer otherwise analyses only the members of the library that the check calls. -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="AzuraCast.NET" />
+  </ItemGroup>
+
 </Project>

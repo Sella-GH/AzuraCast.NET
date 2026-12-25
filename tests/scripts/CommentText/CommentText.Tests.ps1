@@ -12,120 +12,122 @@ Describe 'Get-CommentExtension' {
         @{ Path = '.editorconfig'; Extension = '.editorconfig' }
         @{ Path = '.githooks/pre-commit'; Extension = '.sh' }
     ) {
-        Get-CommentExtension -RelativePath $Path | Should -BeExactly $Extension
+        Get-CommentExtension -RelativePath $Path | Should-BeString $Extension -CaseSensitive
     }
 
-    It 'gives nothing for <_>' -ForEach 'README.md', 'bin/tool', 'logo.png' {
-        Get-CommentExtension -RelativePath $_ | Should -BeNullOrEmpty
+    It 'gives nothing for <_>' -ForEach 'README.md', 'bin/tool', 'logo.png', 'xgithooks/pre-commit' {
+        Get-CommentExtension -RelativePath $_ | Should-BeNull
     }
 }
 
 Describe 'Get-CommentText' {
     It 'reads a line comment of a TypeScript file and nothing for code' {
-        $text = Get-CommentText -Line @('var a = 1; // note', 'var b = 2;') -Extension '.ts'
-        $text[0] | Should -Be ' note'
-        $text[1] | Should -BeNullOrEmpty
+        $text = @(Get-CommentText -Lines @('var a = 1; // note', 'var b = 2;') -Extension '.ts')
+        $text[0] | Should-BeString ' note'
+        $text[1] | Should-BeNull
     }
 
     It 'ignores a marker inside a string' {
-        $text = Get-CommentText -Line @('var url = "http://x"; var c = ''//'';') -Extension '.ts'
-        $text[0] | Should -BeNullOrEmpty
+        $text = @(Get-CommentText -Lines @('var url = "http://x"; var c = ''//'';') -Extension '.ts')
+        $text[0] | Should-BeNull
     }
 
     It 'does not end a string at an escaped quote' {
-        $text = Get-CommentText -Line @('var s = "a\"// b"; // c') -Extension '.ts'
-        $text[0] | Should -Be ' c'
+        $text = @(Get-CommentText -Lines @('var s = "a\"// b"; // c') -Extension '.ts')
+        $text[0] | Should-BeString ' c'
     }
 
     It 'reads a block comment over several lines' {
-        $text = Get-CommentText -Line @('a /* one', 'two', 'three */ b') -Extension '.ts'
-        $text[0] | Should -Be ' one'
-        $text[1] | Should -Be 'two'
-        $text[2] | Should -Be 'three '
+        $text = @(Get-CommentText -Lines @('a /* one', 'two', 'three */ b') -Extension '.ts')
+        $text[0] | Should-BeString ' one'
+        $text[1] | Should-BeString 'two'
+        $text[2] | Should-BeString 'three '
     }
 
     It 'reads a hash comment of a script only after whitespace or at the start' {
-        $text = Get-CommentText -Line @('# first', 'echo a#b', 'echo c # d') -Extension '.sh'
-        $text[0] | Should -Be ' first'
-        $text[1] | Should -BeNullOrEmpty
-        $text[2] | Should -Be ' d'
+        $text = @(Get-CommentText -Lines @('# first', 'echo a#b', 'echo c # d') -Extension '.sh')
+        $text[0] | Should-BeString ' first'
+        $text[1] | Should-BeNull
+        $text[2] | Should-BeString ' d'
     }
 
     It 'reads a block comment of PowerShell' {
-        $text = Get-CommentText -Line @('<#', 'text', '#>') -Extension '.ps1'
-        $text[1] | Should -Be 'text'
+        $text = @(Get-CommentText -Lines @('<#', 'text', '#>') -Extension '.ps1')
+        $text[1] | Should-BeString 'text'
     }
 
     It 'reads an HTML comment of a XAML file' {
-        $text = Get-CommentText -Line @('<A><!-- note --></A>') -Extension '.xaml'
-        $text[0] | Should -Be ' note '
+        $text = @(Get-CommentText -Lines @('<A><!-- note --></A>') -Extension '.xaml')
+        $text[0] | Should-BeString ' note '
     }
 
     It 'reads an HTML comment after an apostrophe in the text of a <_> file' -ForEach '.xaml', '.vue' {
-        $text = Get-CommentText -Line @('<A>Don''t</A> <!-- note -->') -Extension $_
-        $text[0] | Should -Be ' note '
+        $text = @(Get-CommentText -Lines @('<A>Don''t</A> <!-- note -->') -Extension $_)
+        $text[0] | Should-BeString ' note '
     }
 
     It 'reads an MSBuild comment without reading a quote in the text around it' {
-        $text = Get-CommentText -Line @('<A>It''s</A> <!-- note -->', '<B Value="x" />') -Extension '.props'
-        $text[0] | Should -Be ' note '
-        $text[1] | Should -BeNullOrEmpty
+        $text = @(Get-CommentText -Lines @('<A>It''s</A> <!-- note -->', '<B Value="x" />') -Extension '.props')
+        $text[0] | Should-BeString ' note '
+        $text[1] | Should-BeNull
     }
 
-    It 'reads a # comment of an EditorConfig file, a TOML file and an ignore file' -ForEach @('.editorconfig', '.toml', '.gitignore', '.psd1') {
-        $text = Get-CommentText -Line @('key = value # note', '# whole line') -Extension $_
-        $text[0] | Should -Be ' note'
-        $text[1] | Should -Be ' whole line'
+    It 'reads a # comment of an EditorConfig file, a TOML file and an ignore file' -ForEach @(
+        '.editorconfig', '.toml', '.gitignore', '.psd1'
+    ) {
+        $text = @(Get-CommentText -Lines @('key = value # note', '# whole line') -Extension $_)
+        $text[0] | Should-BeString ' note'
+        $text[1] | Should-BeString ' whole line'
     }
 
     It 'reads no line of a PowerShell here-string as a comment' {
-        $text = Get-CommentText -Line @('$a = @"', '# no', '<# no #>', '"@ # yes') -Extension '.ps1'
-        $text[1] | Should -BeNullOrEmpty
-        $text[2] | Should -BeNullOrEmpty
-        $text[3] | Should -BeExactly ' yes'
+        $text = @(Get-CommentText -Lines @('$a = @"', '# no', '<# no #>', '"@ # yes') -Extension '.ps1')
+        $text[1] | Should-BeNull
+        $text[2] | Should-BeNull
+        $text[3] | Should-BeString ' yes' -CaseSensitive
     }
 
     It 'reads a comment in the code of a PowerShell string' {
-        $text = Get-CommentText -Line @('$a = "$( 1 # note', ')"') -Extension '.ps1'
-        $text[0] | Should -BeExactly ' note'
+        $text = @(Get-CommentText -Lines @('$a = "$( 1 # note', ')"') -Extension '.ps1')
+        $text[0] | Should-BeString ' note' -CaseSensitive
     }
 
     It 'reads the comments of a PowerShell file that does not parse' {
-        $text = Get-CommentText -Line @('function { # one', '<# two') -Extension '.ps1'
-        $text[0] | Should -BeExactly ' one'
-        $text[1] | Should -BeExactly ' two'
+        $text = @(Get-CommentText -Lines @('function { # one', '<# two') -Extension '.ps1')
+        $text[0] | Should-BeString ' one' -CaseSensitive
+        $text[1] | Should-BeString ' two' -CaseSensitive
     }
 
     It 'counts no line at a lone carriage return of a PowerShell file' {
-        $text = Get-CommentText -Line @("`$a = 1`r`r # one", '# two') -Extension '.ps1'
-        $text | Should -Be @(' one', ' two')
+        $text = @(Get-CommentText -Lines @("`$a = 1`r`r # one", '# two') -Extension '.ps1')
+        $text | Should-BeCollection @(' one', ' two')
     }
 
     It 'joins two PowerShell comments of one line' {
-        $text = Get-CommentText -Line @('<# a #> 1 # b') -Extension '.ps1'
-        $text[0] | Should -BeExactly ' a  b'
+        $text = @(Get-CommentText -Lines @('<# a #> 1 # b') -Extension '.ps1')
+        $text[0] | Should-BeString ' a  b' -CaseSensitive
     }
 
     It 'opens no YAML string at an apostrophe after a letter' {
-        $text = Get-CommentText -Line @('name: Check the author''s text # note') -Extension '.yml'
-        $text[0] | Should -BeExactly ' note'
+        $text = @(Get-CommentText -Lines @('name: Check the author''s text # note') -Extension '.yml')
+        $text[0] | Should-BeString ' note' -CaseSensitive
     }
 
     It 'treats a backtick string of TypeScript as a string' {
-        $text = Get-CommentText -Line @('const a = `// x`; // y') -Extension '.ts'
-        $text[0] | Should -Be ' y'
+        $text = @(Get-CommentText -Lines @('const a = `// x`; // y') -Extension '.ts')
+        $text[0] | Should-BeString ' y'
     }
 
     It 'finds no comment in a file type it does not know' {
-        $text = Get-CommentText -Line @('// not a comment') -Extension '.txt'
-        $text[0] | Should -BeNullOrEmpty
+        $text = @(Get-CommentText -Lines @('// not a comment') -Extension '.txt')
+        $text[0] | Should-BeNull
     }
 
     It 'keeps one entry per line, also for no line' {
-        $three = Get-CommentText -Line @('a', '', 'b') -Extension '.ts'
-        $three.Count | Should -Be 3
-        $none = Get-CommentText -Line @() -Extension '.ts'
-        $none.Count | Should -Be 0
+        $three = @(Get-CommentText -Lines @('a', '', 'b') -Extension '.ts')
+        $three.Count | Should-Be 3
+        $none = @(Get-CommentText -Lines @() -Extension '.ts')
+        $none.Count | Should-Be 0
     }
 }
 
@@ -146,28 +148,34 @@ Describe 'Get-CommentText in the other languages' {
         @{ Extension = '.uxml'; Line = '<A><!-- note --></A>'; Text = ' note ' }
         @{ Extension = '.env'; Line = 'A=it''s # note'; Text = ' note' }
     ) {
-        (Get-CommentText -Line @($Line) -Extension $Extension)[0] | Should -BeExactly $Text
+        @(Get-CommentText -Lines @($Line) -Extension $Extension)[0] | Should-BeString $Text -CaseSensitive
     }
 
     It 'reads no line of a raw string of C++ and the comment after it' {
-        $text = Get-CommentText -Line @('auto a = R"(one', '// no', '/* no )" ;', 'int b; // yes') -Extension '.cpp'
-        $text[0] | Should -BeNullOrEmpty
-        $text[1] | Should -BeNullOrEmpty
-        $text[2] | Should -BeNullOrEmpty
-        $text[3] | Should -BeExactly ' yes'
+        $text = @(Get-CommentText -Lines @('auto a = R"(one', '// no', '/* no )" ;', 'int b; // yes') -Extension '.cpp')
+        $text[0] | Should-BeNull
+        $text[1] | Should-BeNull
+        $text[2] | Should-BeNull
+        $text[3] | Should-BeString ' yes' -CaseSensitive
     }
 
     It 'reads a Python docstring over lines and no line of a string' {
-        $text = Get-CommentText -Line @('def f():', '    """One', '    two', '    """', '    x = """', '    # no', '    """  # yes') -Extension '.py'
-        $text[1] | Should -BeExactly 'One'
-        $text[2] | Should -BeExactly '    two'
-        $text[5] | Should -BeNullOrEmpty
-        $text[6] | Should -BeExactly ' yes'
+        $text = @(
+            Get-CommentText -Lines @(
+                'def f():', '    """One', '    two', '    """', '    x = """', '    # no', '    """  # yes'
+            ) -Extension '.py'
+        )
+        $text[1] | Should-BeString 'One' -CaseSensitive
+        $text[2] | Should-BeString '    two' -CaseSensitive
+        $text[5] | Should-BeNull
+        $text[6] | Should-BeString ' yes' -CaseSensitive
     }
 
     It 'does not take a string after a docstring for a docstring' {
-        $text = Get-CommentText -Line @('def f():', '    """Doc."""', '    g(', '        """no""",', '    )') -Extension '.py'
-        $text[1] | Should -BeExactly 'Doc.'
-        $text[3] | Should -BeNullOrEmpty
+        $text = @(
+            Get-CommentText -Lines @('def f():', '    """Doc."""', '    g(', '        """no""",', '    )') -Extension '.py'
+        )
+        $text[1] | Should-BeString 'Doc.' -CaseSensitive
+        $text[3] | Should-BeNull
     }
 }

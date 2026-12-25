@@ -25,19 +25,8 @@ public sealed class RecordedPageTests
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-media-files", "station-1-media-files-page-1", "station-1-media-files-page-2", "station-1-media-files-page-3");
         IReadOnlyList<AzuraCastStationMedia> whole = await recorded.Client.Station(1).Media.ListAsync(cancellationToken: TestContext.Current.CancellationToken);
-        List<string> paths = [];
-        List<int> sizes = [];
-        long number = 1;
-        AzuraCastPage<AzuraCastStationMedia> page;
 
-        do
-        {
-            AzuraCastPageRequest request = new() { Number = number++, Size = 3 };
-            page = await recorded.Client.Station(1).Media.ListPageAsync(request, cancellationToken: TestContext.Current.CancellationToken);
-            paths.AddRange(page.Rows.Select(static file => file.Path));
-            sizes.Add(page.Rows.Count);
-        }
-        while (page.Number < page.TotalPages);
+        (List<string> paths, List<int> sizes, AzuraCastPage<AzuraCastStationMedia> page) = await ReadAllPagesAsync(recorded);
 
         Assert.Equal(whole.Select(static file => file.Path), paths, StringComparer.Ordinal);
         Assert.Equal([3, 3, 2], sizes);
@@ -88,7 +77,7 @@ public sealed class RecordedPageTests
     public async Task APageInTheMiddleOfTheAuditLogNamesItsNeighboursAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-auditlog-page");
-        // The audit log grows with every recording, so the fixture gives the expected totals
+        // The audit log grows with every recording, so the fixture gives the expected totals.
         using JsonDocument body = JsonDocument.Parse(FixtureFiles.Read("admin-auditlog-page").Body!);
         long total = body.RootElement.GetProperty("total").GetInt64();
         AzuraCastPageRequest request = new() { Number = 2, Size = 5 };
@@ -101,5 +90,24 @@ public sealed class RecordedPageTests
         Assert.Equal((total + 4) / 5, page.TotalPages);
         Assert.Equal("/api/admin/auditlog?per_page=5&page=1", page.Links.Previous);
         Assert.Equal("/api/admin/auditlog?per_page=5&page=3", page.Links.Next);
+    }
+
+    private static async Task<(List<string> Paths, List<int> Sizes, AzuraCastPage<AzuraCastStationMedia> Last)> ReadAllPagesAsync(RecordedAzuraCastClient recorded)
+    {
+        List<string> paths = [];
+        List<int> sizes = [];
+        long number = 1;
+        AzuraCastPage<AzuraCastStationMedia> page;
+
+        do
+        {
+            AzuraCastPageRequest request = new() { Number = number++, Size = 3 };
+            page = await recorded.Client.Station(1).Media.ListPageAsync(request, cancellationToken: TestContext.Current.CancellationToken);
+            paths.AddRange(page.Rows.Select(static file => file.Path));
+            sizes.Add(page.Rows.Count);
+        }
+        while (page.Number < page.TotalPages);
+
+        return (paths, sizes, page);
     }
 }

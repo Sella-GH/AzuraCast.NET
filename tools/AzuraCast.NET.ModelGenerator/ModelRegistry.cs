@@ -19,6 +19,7 @@ internal sealed partial class ModelRegistry
     private readonly SortedSet<string> _extraContextTypes = [with(StringComparer.Ordinal)];
     private readonly Dictionary<string, IReadOnlyList<FlatProperty>> _flatProperties = [with(StringComparer.Ordinal)];
     private readonly HashSet<string> _touched = [with(StringComparer.Ordinal)];
+    private readonly SortedSet<string> _undecidedSecrets = [with(StringComparer.Ordinal)];
 
     public ModelRegistry(OpenApiDocument document, GeneratorReport report)
     {
@@ -26,10 +27,11 @@ internal sealed partial class ModelRegistry
         ArgumentNullException.ThrowIfNull(report);
 
         Report = report;
-        Schemas = document.Components?.Schemas ?? throw new InvalidOperationException("The document has no component schemas.");
+        IDictionary<string, IOpenApiSchema> schemas = document.Components?.Schemas ?? throw new InvalidOperationException("The document has no component schemas.");
+        Schemas = schemas.AsReadOnly();
     }
 
-    public IDictionary<string, IOpenApiSchema> Schemas { get; }
+    public IReadOnlyDictionary<string, IOpenApiSchema> Schemas { get; }
     public GeneratorReport Report { get; }
 
     /// <summary>
@@ -55,6 +57,15 @@ internal sealed partial class ModelRegistry
     /// </summary>
     public IReadOnlySet<string> ExtraContextTypes
         => _extraContextTypes;
+
+    /// <summary>
+    /// The properties that look like a secret and have no decision, each as the schema and the wire name with a dot between them.
+    /// </summary>
+    public IReadOnlySet<string> UndecidedSecrets
+        => _undecidedSecrets;
+
+    public void AddUndecidedSecret(string schemaAndName)
+        => _undecidedSecrets.Add(schemaAndName);
 
     public static string IdOf(OpenApiSchemaReference reference)
     {

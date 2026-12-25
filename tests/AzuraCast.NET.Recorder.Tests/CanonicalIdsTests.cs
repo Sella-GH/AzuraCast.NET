@@ -22,7 +22,7 @@ public sealed class CanonicalIdsTests
     public void ANumberOutsideItsContextsIsLeftAlone()
     {
         IdRewrite media = Create("7", "18", "id");
-        const string Text = "{\"weight\":7,\"id\":71,\"length\":7.5,\"text\":\"7\",\"station_id\":7,\"link\":\"/api/station/7\"}";
+        const string Text = """{"weight":7,"id":71,"length":7.5,"text":"7","station_id":7,"link":"/api/station/7"}""";
 
         string result = CanonicalIds.Rewrite(Text, [media]);
 
@@ -32,12 +32,12 @@ public sealed class CanonicalIdsTests
     [Fact]
     public void AContextThatStartsWithATildeIsARegularExpressionForTheTextBeforeTheNumber()
     {
-        IdRewrite streamer = Create("2", "5", "~\\],\"id\":", "streamer");
-        const string Text = "[{\"broadcasts\":[{\"id\":2}],\"id\":2,\"link\":\"/api/streamer/2/art\"},{\"id\":2}]";
+        IdRewrite streamer = Create("2", "5", """~\],"id":""", "streamer");
+        const string Text = """[{"broadcasts":[{"id":2}],"id":2,"link":"/api/streamer/2/art"},{"id":2}]""";
 
         string result = CanonicalIds.Rewrite(Text, [streamer]);
 
-        Assert.Equal("[{\"broadcasts\":[{\"id\":2}],\"id\":5,\"link\":\"/api/streamer/5/art\"},{\"id\":2}]", result);
+        Assert.Equal("""[{"broadcasts":[{"id":2}],"id":5,"link":"/api/streamer/5/art"},{"id":2}]""", result);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class CanonicalIdsTests
     {
         IdRewrite media = Create("7", "18");
 
-        Assert.Equal("{\"id\":7}", CanonicalIds.Rewrite("{\"id\":7}", [media]));
+        Assert.Equal("""{"id":7}""", CanonicalIds.Rewrite("""{"id":7}""", [media]));
     }
 
     [Fact]
@@ -75,16 +75,16 @@ public sealed class CanonicalIdsTests
         IdRewrite same = Create("7", "7", "id");
         IdRewrite later = Create("7", "18", "id");
 
-        Assert.Equal("{\"id\":18}", CanonicalIds.Rewrite("{\"id\":7}", [same, later]));
+        Assert.Equal("""{"id":18}""", CanonicalIds.Rewrite("""{"id":7}""", [same, later]));
     }
 
     [Fact]
     public void ADollarInAFixedValueIsKeptAsText()
-        => Assert.Equal("{\"id\":$1}", CanonicalIds.Rewrite("{\"id\":7}", [Create("7", "$1", "id")]));
+        => Assert.Equal("""{"id":$1}""", CanonicalIds.Rewrite("""{"id":7}""", [Create("7", "$1", "id")]));
 
     [Fact]
     public void NoIdsLeaveTheTextAsItIs()
-        => Assert.Equal("{\"id\":7}", CanonicalIds.Rewrite("{\"id\":7}", []));
+        => Assert.Equal("""{"id":7}""", CanonicalIds.Rewrite("""{"id":7}""", []));
 
     private static IdRewrite Create(string real, string fixedValue, params string[] contexts)
         => new() { Real = real, Fixed = fixedValue, Contexts = contexts };

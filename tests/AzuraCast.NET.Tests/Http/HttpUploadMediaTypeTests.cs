@@ -56,13 +56,13 @@ public sealed class HttpUploadMediaTypeTests
     {
         ArgumentNullException.ThrowIfNull(upload);
         Assert.NotEmpty(method);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(HttpChunkedUploadTestKit.ImportAnswer));
-        await using ServiceProvider provider = CreateProvider(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(HttpChunkedUploadTestKit.ImportAnswer));
+        await using ServiceProvider provider = CreateProvider(mockServer);
         await using MemoryStream file = new([1, 2, 3]);
 
         await upload(CreateClient(provider), file, MediaType, TestContext.Current.CancellationToken);
 
-        HttpSeenRequest request = Assert.Single(server.Seen);
+        HttpSeenRequest request = Assert.Single(mockServer.Seen);
         Assert.Contains($"Content-Type: {MediaType}", Encoding.Latin1.GetString(request.Body), StringComparison.Ordinal);
     }
 
@@ -72,19 +72,18 @@ public sealed class HttpUploadMediaTypeTests
     {
         ArgumentNullException.ThrowIfNull(upload);
         Assert.NotEmpty(method);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(HttpChunkedUploadTestKit.ImportAnswer));
-        await using ServiceProvider provider = CreateProvider(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(HttpChunkedUploadTestKit.ImportAnswer));
+        await using ServiceProvider provider = CreateProvider(mockServer);
         IAzuraCastClient client = CreateClient(provider);
         await using MemoryStream file = new([1, 2, 3]);
 
-        foreach (string invalid in InvalidMediaTypes)
+        await Assert.AllAsync(InvalidMediaTypes, async invalid =>
         {
             ArgumentException exception = await Assert.ThrowsAnyAsync<ArgumentException>(async () => await upload(client, file, invalid, TestContext.Current.CancellationToken));
 
             Assert.Equal("mediaType", exception.ParamName);
-        }
-
-        Assert.Empty(server.Seen);
+        });
+        Assert.Empty(mockServer.Seen);
         Assert.True(file.CanRead);
     }
 
@@ -94,7 +93,7 @@ public sealed class HttpUploadMediaTypeTests
         ParameterInfo[][] uploads = [.. ClientMethods().Select(static method => method.GetParameters()).Where(static parameters => parameters.Any(static parameter => parameter.ParameterType == typeof(Stream)))];
 
         Assert.Equal(UploadCalls.Count, uploads.Length);
-        foreach (ParameterInfo[] parameters in uploads)
+        Assert.All(uploads, static parameters =>
         {
             // The imports of a playlist never go in chunks, so they take no progress object.
             ParameterInfo mediaType = (parameters[^2].ParameterType == typeof(IProgress<long>))
@@ -106,7 +105,7 @@ public sealed class HttpUploadMediaTypeTests
             Assert.True(mediaType.HasDefaultValue);
             Assert.Null(mediaType.DefaultValue);
             Assert.Equal(typeof(CancellationToken), parameters[^1].ParameterType);
-        }
+        });
     }
 
     private static IEnumerable<MethodInfo> ClientMethods()
@@ -114,7 +113,7 @@ public sealed class HttpUploadMediaTypeTests
             .Where(static type => type == typeof(IAzuraCastStation) || (type.IsInterface && type.Name.StartsWith("IAzuraCast", StringComparison.Ordinal) && type.Name.EndsWith("Api", StringComparison.Ordinal)))
             .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-    private static ServiceProvider CreateProvider(HttpFakeHandler server)
+    private static ServiceProvider CreateProvider(FakeHttpHandler server)
     {
         ServiceCollection services = [];
         services.AddAzuraCastClientFactory(RootTestKit.Server(server));

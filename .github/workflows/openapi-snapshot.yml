@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+# A run that has started ends, because it can be about to push
+concurrency:
+  group: openapi-snapshot
+  cancel-in-progress: false
+
 jobs:
   update:
     name: Update the snapshot
@@ -27,9 +32,9 @@ jobs:
       pull-requests: write # opens or updates its pull request
     steps:
       - name: Checkout
+        # workflow-form: allow-credentials - the script pushes from a worktree of origin/main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The script pushes from a worktree of origin/main, which needs the credentials of the checkout.
           persist-credentials: true
 
       - name: Set up .NET

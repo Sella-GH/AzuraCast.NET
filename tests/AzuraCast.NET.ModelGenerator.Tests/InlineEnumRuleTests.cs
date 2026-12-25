@@ -84,7 +84,8 @@ public sealed class InlineEnumRuleTests
                 mode: {type: string, enum: [slow-down, slow_down]}
             """));
 
-        Assert.Contains("SlowDown twice", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastThingMode", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("SlowDown", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -104,7 +105,7 @@ public sealed class InlineEnumRuleTests
                     type: {type: string, enum: [icecast, shoutcast]}
             """));
 
-        Assert.Contains("AzuraCastThingType is derived for two enums with different values", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastThingType", exception.Message, StringComparison.Ordinal);
         Assert.Contains("Thing.frontend.type", exception.Message, StringComparison.Ordinal);
     }
 

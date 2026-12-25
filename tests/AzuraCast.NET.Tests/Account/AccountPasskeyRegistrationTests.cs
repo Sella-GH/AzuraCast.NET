@@ -52,7 +52,7 @@ public sealed class AccountPasskeyRegistrationTests
         ];
 
     public static TheoryData<string> RefusedSessions
-        => [string.Empty, " ", "two words", "a\tb", "a\r\nb", "a;b", "a,b", "a\"b", "a\\b", "a\u007fb", "a\u00e9b"];
+        => [string.Empty, " ", "two words", "a\tb", "a\r\nb", "a;b", "a,b", """a"b""", """a\b""", "a\u007fb", "a\u00e9b"];
 
     public static TheoryData<HttpStatusCode, string, string> EchoingAnswers
         => new()
@@ -81,8 +81,8 @@ public sealed class AccountPasskeyRegistrationTests
     [MemberData(nameof(AnswersWithTheCookie))]
     public async Task TheSessionIsTheLastCookieOfItsNameAmongTheOthersAsync(string headers)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => CreateRegistrationAnswer(headers.Split('\n')));
-        await using ServiceProvider provider = CreateProvider(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => CreateRegistrationAnswer(headers.Split('\n')));
+        await using ServiceProvider provider = CreateProvider(stubServer);
 
         AzuraCastPasskeyRegistration registration = await CreateClient(provider).Account.GetPasskeyRegistrationAsync(TestContext.Current.CancellationToken);
 
@@ -179,8 +179,8 @@ public sealed class AccountPasskeyRegistrationTests
     [Fact]
     public async Task NoRecordOfAnyLevelCarriesTheSessionWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(Answer);
-        await using ServiceProvider provider = CreateProvider(server, LogLevel.Trace);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(Answer);
+        await using ServiceProvider provider = CreateProvider(stubServer, LogLevel.Trace);
         IAzuraCastClient client = CreateClient(provider);
 
         AzuraCastPasskeyRegistration registration = await client.Account.GetPasskeyRegistrationAsync(TestContext.Current.CancellationToken);
@@ -196,8 +196,8 @@ public sealed class AccountPasskeyRegistrationTests
     [Fact]
     public async Task NoRecordCarriesASessionThatTheServerRepeatsInAnotherHeaderAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => CreateEchoingAnswer());
-        await using ServiceProvider provider = CreateProvider(server, LogLevel.Trace);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => CreateEchoingAnswer());
+        await using ServiceProvider provider = CreateProvider(stubServer, LogLevel.Trace);
 
         await CreateClient(provider).Account.RegisterPasskeyAsync(Session, CreateRequest(), TestContext.Current.CancellationToken);
 
@@ -209,8 +209,8 @@ public sealed class AccountPasskeyRegistrationTests
     [Fact]
     public async Task TheTraceRecordsCarryTheSessionWhileTheSwitchIsOnAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(Answer);
-        await using ServiceProvider provider = CreateProvider(server, LogLevel.Trace);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(Answer);
+        await using ServiceProvider provider = CreateProvider(stubServer, LogLevel.Trace);
         AzuraCastSharedClientOptions options = new() { LogSensitiveData = true };
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(HttpTestHost.CreateConnection(), options);
 
@@ -228,8 +228,8 @@ public sealed class AccountPasskeyRegistrationTests
     [MemberData(nameof(EchoingAnswers))]
     public async Task NoExceptionCarriesASessionThatTheServerEchoesAsync(HttpStatusCode status, string contentType, string body)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(status, contentType, body);
-        await using ServiceProvider provider = CreateProvider(server, LogLevel.Debug);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(status, contentType, body);
+        await using ServiceProvider provider = CreateProvider(stubServer, LogLevel.Debug);
 
         AzuraCastException exception = await Assert.ThrowsAnyAsync<AzuraCastException>(async () => await CreateClient(provider).Account.RegisterPasskeyAsync(Session, CreateRequest(), TestContext.Current.CancellationToken));
 
@@ -279,18 +279,18 @@ public sealed class AccountPasskeyRegistrationTests
     private static HttpResponseMessage Answer(HttpSeenRequest request)
         => (request.Method == HttpMethod.Get)
             ? CreateRegistrationAnswer([SetCookie])
-            : HttpFakeHandler.Json(RecordedKit.StatusBody);
+            : FakeHttpHandler.Json(RecordedKit.StatusBody);
 
     private static HttpResponseMessage CreateEchoingAnswer()
     {
-        HttpResponseMessage response = HttpFakeHandler.Json(RecordedKit.StatusBody);
+        HttpResponseMessage response = FakeHttpHandler.Json(RecordedKit.StatusBody);
         response.Headers.Add(EchoHeader, Cookie);
         return response;
     }
 
     private static HttpResponseMessage CreateRegistrationAnswer(IReadOnlyList<string> cookies)
     {
-        HttpResponseMessage response = HttpFakeHandler.Json(ReadOptionsBody());
+        HttpResponseMessage response = FakeHttpHandler.Json(ReadOptionsBody());
         foreach (string cookie in cookies)
         {
             response.Headers.TryAddWithoutValidation(SetCookieHeader, cookie);

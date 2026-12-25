@@ -50,7 +50,7 @@ function Hide-MarkdownCode
         [string]$Line
     )
 
-    if ($Line.IndexOf('`') -lt 0)
+    if ($Line.IndexOf('`', [System.StringComparison]::Ordinal) -lt 0)
     {
         return $Line
     }
@@ -63,6 +63,8 @@ function New-MarkdownFence
     <#
     .SYNOPSIS
     A scanner of the fenced code of a Markdown text, outside a fence, for Step-MarkdownFence.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Marker, the run of characters that opened the fence, or $null outside one.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -103,7 +105,8 @@ function Step-MarkdownFence
     }
 
     $run = $match.Groups[1].Value
-    if ($match.Success -and $run[0] -ceq $Fence.Marker[0] -and $run.Length -ge $Fence.Marker.Length -and $Line.Trim() -ceq $run)
+    if ($match.Success -and $run[0] -ceq $Fence.Marker[0] -and $run.Length -ge $Fence.Marker.Length -and
+        $Line.Trim() -ceq $run)
     {
         $Fence.Marker = $null
     }
@@ -114,12 +117,14 @@ function Get-MarkdownProseLine
 {
     <#
     .SYNOPSIS
-    The lines of a Markdown text that are prose, as objects with Number (from 1) and Text.
+    The lines of a Markdown text that are prose.
     .DESCRIPTION
     CRLF, CR and LF end a line, and $null is a text of one empty line.
     Fenced code is left out unless KeepFence is set.
     CutComment cuts HTML comments out, also across lines, and Text is then what is left of the line.
     The marker of a comment inside inline code starts none.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Number, counted from 1, and Text.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
@@ -152,7 +157,8 @@ function Get-MarkdownProseLine
             $rest = $line
             while ($true)
             {
-                $edge = if ($inComment) { $rest.IndexOf('-->', [System.StringComparison]::Ordinal) } else { (Hide-MarkdownCode $rest).IndexOf('<!--', [System.StringComparison]::Ordinal) }
+                $edge = if ($inComment) { $rest.IndexOf('-->', [System.StringComparison]::Ordinal) }
+                else { (Hide-MarkdownCode $rest).IndexOf('<!--', [System.StringComparison]::Ordinal) }
                 if ($edge -lt 0)
                 {
                     if (-not $inComment)
@@ -179,4 +185,5 @@ function Get-MarkdownProseLine
     }
 }
 
-Export-ModuleMember -Function New-MarkdownFence, Step-MarkdownFence, Get-MarkdownProseLine, Get-MarkdownCodeSpanPattern, Get-MarkdownDefinitionPattern, Hide-MarkdownCode
+Export-ModuleMember -Function New-MarkdownFence, Step-MarkdownFence, Get-MarkdownProseLine,
+Get-MarkdownCodeSpanPattern, Get-MarkdownDefinitionPattern, Hide-MarkdownCode

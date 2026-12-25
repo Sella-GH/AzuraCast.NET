@@ -30,9 +30,9 @@ public sealed class RootReloadTests
     public async Task AReloadOfTheAttemptTimeoutEndsTheNextCallAtTheNewValueAsync()
     {
         int mode = RootTestKit.Fast;
-        using HttpFakeHandler server = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
+        using FakeHttpHandler mockServer = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
         IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
-        await using ServiceProvider provider = Start(configuration, server, static options =>
+        await using ServiceProvider provider = Start(configuration, mockServer, static options =>
         {
             HttpTestHost.FastRetries(options);
             options.Retry.MaxRetryAttempts = 1;
@@ -47,7 +47,7 @@ public sealed class RootReloadTests
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, guard.Token));
 
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal(3, mockServer.Seen.Count);
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(10));
     }
 
@@ -55,9 +55,9 @@ public sealed class RootReloadTests
     public async Task AReloadOfTheTotalRequestTimeoutEndsTheNextCallAtTheNewValueAsync()
     {
         int mode = RootTestKit.Fast;
-        using HttpFakeHandler server = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
+        using FakeHttpHandler mockServer = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
         IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:01", total: "00:01:00");
-        await using ServiceProvider provider = Start(configuration, server, HttpTestHost.FastRetries);
+        await using ServiceProvider provider = Start(configuration, mockServer, HttpTestHost.FastRetries);
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
         Volatile.Write(ref mode, RootTestKit.Hang);
@@ -68,7 +68,7 @@ public sealed class RootReloadTests
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, guard.Token));
 
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
-        Assert.InRange(server.Seen.Count, 3, 4);
+        Assert.InRange(mockServer.Seen.Count, 3, 4);
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(3.5));
     }
 
@@ -76,9 +76,9 @@ public sealed class RootReloadTests
     public async Task AReloadOfTheTransferTimeoutReachesADownloadToAnAuthorityThatWasUsedAlreadyAsync()
     {
         int mode = RootTestKit.Fast;
-        using HttpFakeHandler server = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
+        using FakeHttpHandler stubServer = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
         IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
-        await using ServiceProvider provider = Start(configuration, server, HttpTestHost.FastRetries);
+        await using ServiceProvider provider = Start(configuration, stubServer, HttpTestHost.FastRetries);
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
         await using (AzuraCastDownload first = await RootTestKit.SendDownloadAsync(client, TestContext.Current.CancellationToken))
         {
@@ -99,28 +99,28 @@ public sealed class RootReloadTests
     [Fact]
     public async Task AReloadOfTheChunkSizeAppliesToTheNextUploadOfAKeyedClientAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
         IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
-        await using ServiceProvider provider = Start(configuration, server, HttpTestHost.FastRetries);
+        await using ServiceProvider provider = Start(configuration, mockServer, HttpTestHost.FastRetries);
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
         await using MemoryStream file = new(new byte[100 * 1024]);
         await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
 
         Change(configuration, "UploadChunkSize", "65536");
         file.Position = 0;
         await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal(3, mockServer.Seen.Count);
     }
 
     [Fact]
     public async Task AReloadOfTheBodyTimeoutAppliesToAKeyedClientThatExistsAlreadyAsync()
     {
         int mode = RootTestKit.Fast;
-        using HttpFakeHandler server = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
+        using FakeHttpHandler stubServer = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
         IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
-        await using ServiceProvider provider = Start(configuration, server, HttpTestHost.FastRetries);
+        await using ServiceProvider provider = Start(configuration, stubServer, HttpTestHost.FastRetries);
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
         Volatile.Write(ref mode, RootTestKit.Stall);
@@ -130,16 +130,16 @@ public sealed class RootReloadTests
         Stopwatch watch = Stopwatch.StartNew();
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, guard.Token));
 
-        Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
+        Assert.IsType<OperationCanceledException>(exception.InnerException, exactMatch: false);
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(10));
     }
 
     [Fact]
     public async Task AKeyedClientResolvedAfterAnInvalidReloadSucceedsAndItsCallFailsAsAConnectionExceptionAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
-        await using ServiceProvider provider = Start(configuration, server, HttpTestHost.FastRetries);
+        await using ServiceProvider provider = Start(configuration, mockServer, HttpTestHost.FastRetries);
         Change(configuration, "ApiKey", RootTestKit.BadKey);
 
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
@@ -151,15 +151,15 @@ public sealed class RootReloadTests
         Assert.Null(ordinary.BaseAddress);
         Assert.Null(transfer.BaseAddress);
         await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken));
-        Assert.Empty(server.Seen);
+        Assert.Empty(mockServer.Seen);
     }
 
     [Fact]
     public async Task AnInvalidReloadStaysInsideTheReloadAndTheNextValidReloadStillReachesTheListenersAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
-        await using ServiceProvider provider = Start(configuration, server, HttpTestHost.FastRetries);
+        await using ServiceProvider provider = Start(configuration, stubServer, HttpTestHost.FastRetries);
         IOptionsMonitor<AzuraCastClientOptions> monitor = provider.GetRequiredService<IOptionsMonitor<AzuraCastClientOptions>>();
         _ = monitor.Get("main");
         List<string?> changes = [];
@@ -176,15 +176,15 @@ public sealed class RootReloadTests
     [Fact]
     public async Task TheFactoryMakesAClientOfInvalidOptionsWithoutAStartCheckAndItsCallFailsAsAConnectionExceptionAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", static options => options.ApiKey = RootTestKit.Key, RootTestKit.Server(server));
+        services.AddAzuraCast("main", static options => options.ApiKey = RootTestKit.Key, RootTestKit.Server(mockServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
 
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create("main");
 
         await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken));
-        Assert.Empty(server.Seen);
+        Assert.Empty(mockServer.Seen);
     }
 
     private static IConfigurationRoot CreateConfiguration(string attempt, string total)

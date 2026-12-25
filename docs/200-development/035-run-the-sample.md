@@ -4,7 +4,7 @@ type: guide
 summary: Store the base address and API key of your instance in user secrets or environment variables, run the console sample, and turn on the Trace log of the library.
 audience: [agent, human]
 covers: [samples/AzuraCast.NET.Samples.Console/**, src/AzuraCast.NET/Logging/AzuraCastTraceFormat.cs, src/AzuraCast.NET/AzuraCastClientFactory.cs, src/AzuraCast.NET/AzuraCastClientOptions*.cs, src/AzuraCast.NET/AzuraCastOptionFailure.cs, scripts/LocalCheckAot.psm1]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -87,13 +87,13 @@ dotnet user-secrets remove "Logging:LogLevel:AzuraCast.Api" --project samples/Az
 
 ### Publish with Native AOT
 
-The sample is published with Native AOT, which proves that the library is free of trimming and AOT warnings for a consumer:
+The sample is published with Native AOT, which shows a consumer that the calls that it makes raise no trimming or AOT warning:
 
 ```bash
 dotnet publish samples/AzuraCast.NET.Samples.Console -c Release
 ```
 
-The [AOT check](../500-operations/005-ci.md#the-aot-check) of the local check runs the same publish with `-warnaserror` and also publishes and runs the consumer [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/), which proves the library on its own.
+The [AOT check](../500-operations/005-ci.md#the-aot-check) of the local check runs the same publish with `-warnaserror` and also publishes and runs the consumer [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/), whose publish analyses the whole library and not only the members that a program calls.
 
 ## Check the result
 

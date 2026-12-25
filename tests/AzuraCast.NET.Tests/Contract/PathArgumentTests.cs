@@ -19,6 +19,7 @@ namespace AzuraCast.NET.Tests.Contract;
 
 /// <summary>
 /// Every ID and every text argument that a client method refuses, an ID of zero or less and a path value that is empty or a dot segment among them, is refused for its parameter before the client asks the resolver for a connection.
+/// A page method refuses a <see langword="null"/> page at the call, before the caller awaits it.
 /// </summary>
 public sealed class PathArgumentTests
 {
@@ -29,10 +30,37 @@ public sealed class PathArgumentTests
     [Fact]
     public async Task EveryIdOfAClientMethodRefusesZeroAndANegativeValueBeforeTheResolverAsync()
     {
-        CallCountingResolver resolver = new();
+        FakeCallCountingResolver mockResolver = new();
         await using ServiceProvider provider = CreateProvider();
-        IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(resolver);
+        IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(mockResolver);
         await using MemoryStream content = new();
+
+        (int checkedIds, List<string> findings) = await RefuseBadIdsAsync(client, mockResolver, content);
+
+        Assert.True(checkedIds is > 0, "No client method takes an ID.");
+        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+    }
+
+    /// <summary>
+    /// A client with a connection finds the text arguments that a method refuses without a request, and the same call through a resolver that always throws must refuse them for the same parameter without asking it.
+    /// </summary>
+    [Fact]
+    public async Task EveryTextArgumentThatAClientMethodRefusesIsRefusedBeforeTheResolverAsync()
+    {
+        FakeCallCountingResolver mockResolver = new();
+        await using ServiceProvider provider = CreateProvider();
+        IAzuraCastClient failing = provider.GetRequiredService<IAzuraCastClientFactory>().Create(mockResolver);
+        using RecordedAzuraCastClient recorded = new([]);
+        await using MemoryStream content = new();
+
+        (int refused, List<string> findings) = await RefuseBadTextsAsync(recorded, failing, mockResolver, content);
+
+        Assert.True(refused is > 0, "No client method refuses a text argument.");
+        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+    }
+
+    private static async Task<(int CheckedIds, List<string> Findings)> RefuseBadIdsAsync(IAzuraCastClient client, FakeCallCountingResolver resolver, Stream content)
+    {
         List<string> findings = [];
         int checkedIds = 0;
         foreach ((MethodInfo method, object instance, ParameterInfo id) in Parameters(client, typeof(long)))
@@ -47,21 +75,11 @@ public sealed class PathArgumentTests
             }
         }
 
-        Assert.True(checkedIds is > 0, "No client method takes an ID.");
-        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        return (checkedIds, findings);
     }
 
-    /// <summary>
-    /// A client with a connection finds the text arguments that a method refuses without a request, and the same call through a resolver that always throws must refuse them for the same parameter without asking it.
-    /// </summary>
-    [Fact]
-    public async Task EveryTextArgumentThatAClientMethodRefusesIsRefusedBeforeTheResolverAsync()
+    private static async Task<(int Refused, List<string> Findings)> RefuseBadTextsAsync(RecordedAzuraCastClient recorded, IAzuraCastClient failing, FakeCallCountingResolver resolver, Stream content)
     {
-        CallCountingResolver resolver = new();
-        await using ServiceProvider provider = CreateProvider();
-        IAzuraCastClient failing = provider.GetRequiredService<IAzuraCastClientFactory>().Create(resolver);
-        using RecordedAzuraCastClient recorded = new([]);
-        await using MemoryStream content = new();
         List<string> findings = [];
         int refused = 0;
         foreach (((MethodInfo method, object instance, ParameterInfo text), (MethodInfo twinMethod, object twin, _)) in Parameters(recorded.Client, typeof(string)).Zip(Parameters(failing, typeof(string))))
@@ -88,8 +106,33 @@ public sealed class PathArgumentTests
             }
         }
 
-        Assert.True(refused is > 0, "No client method refuses a text argument.");
-        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        return (refused, findings);
+    }
+
+    [Fact]
+    public void EveryPageMethodRefusesANullPageAtTheCall()
+    {
+        using RecordedAzuraCastClient recorded = new([]);
+        (MethodInfo Method, object Instance, ParameterInfo Page)[] pages = [.. Parameters(recorded.Client, typeof(AzuraCastPageRequest))];
+
+        string[] late = [.. pages.Where(static page => !RefusesNullAtTheCall(page.Method, page.Instance, page.Page)).Select(static page => $"{page.Method.DeclaringType?.Name}.{page.Method.Name}")];
+
+        Assert.NotEmpty(pages);
+        Assert.Empty(late);
+    }
+
+    /// <summary>
+    /// Tells whether a method refuses a <see langword="null"/> page at the call: <see cref="MethodBase.Invoke(object, object[])"/> then throws, while a refusal at the await arrives in the returned task.
+    /// </summary>
+    /// <param name="method">The page method.</param>
+    /// <param name="instance">The area that has the method.</param>
+    /// <param name="page">The parameter of the page.</param>
+    private static bool RefusesNullAtTheCall(MethodInfo method, object instance, ParameterInfo page)
+    {
+        object?[] arguments = [.. method.GetParameters().Select(static parameter => ValidArgument(parameter, Stream.Null))];
+        arguments[page.Position] = null;
+
+        return Record.Exception(() => method.Invoke(instance, arguments)) is TargetInvocationException { InnerException: ArgumentNullException refusal } && string.Equals(refusal.ParamName, page.Name, StringComparison.Ordinal);
     }
 
     private static ServiceProvider CreateProvider()

@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 
 using AzuraCast.Api.Serialization;
 
@@ -203,4 +205,17 @@ public sealed record class AzuraCastStationFrontendConfigurationRequest : IAzura
             "sc_user_id" => _setProperties.IsMarked(12),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"CustomConfig = {CustomConfig}");
+        builder.Append(CultureInfo.CurrentCulture, $", Port = {Port}");
+        builder.Append(CultureInfo.CurrentCulture, $", MaxListeners = {MaxListeners}");
+        builder.Append(CultureInfo.CurrentCulture, $", BannedIps = {BannedIps}");
+        builder.Append(CultureInfo.CurrentCulture, $", BannedUserAgents = {BannedUserAgents}");
+        builder.Append(CultureInfo.CurrentCulture, $", BannedCountries = {BannedCountries}");
+        builder.Append(CultureInfo.CurrentCulture, $", AllowedIps = {AllowedIps}");
+        builder.Append(CultureInfo.CurrentCulture, $", ScUserId = {ScUserId}");
+        return true;
+    }
 }

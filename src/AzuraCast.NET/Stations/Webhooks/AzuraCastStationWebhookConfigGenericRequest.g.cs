@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 
 using AzuraCast.Api.Serialization;
@@ -93,4 +95,12 @@ public sealed record class AzuraCastStationWebhookConfigGenericRequest : IAzuraC
             "rate_limit" => _setProperties.IsMarked(4),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"BasicAuthUsername = {BasicAuthUsername}");
+        builder.Append(CultureInfo.CurrentCulture, $", Timeout = {Timeout}");
+        builder.Append(CultureInfo.CurrentCulture, $", RateLimit = {RateLimit}");
+        return true;
+    }
 }

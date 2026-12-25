@@ -24,13 +24,13 @@ public sealed class HttpCookieHandlerTests
     [Fact]
     public async Task ARequestThatAHandlerSendsElsewhereGoesWithoutTheCookieAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
-        using HttpTargetChangingHandler elsewhere = new(new Uri("https://other.example/api/frontend/account/webauthn/register"));
-        using HttpTestHost host = new(server, configureBuilders: builders => builders.Client.AddHttpMessageHandler(() => elsewhere));
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        using FakeHttpTargetChangingHandler stubElsewhere = new(new Uri("https://other.example/api/frontend/account/webauthn/register"));
+        using HttpTestHost host = new(mockServer, configureBuilders: builders => builders.Client.AddHttpMessageHandler(() => stubElsewhere));
 
         await SendWithCookieAsync(host, HttpTestHost.CreateConnection());
 
-        HttpSeenRequest seen = Assert.Single(server.Seen);
+        HttpSeenRequest seen = Assert.Single(mockServer.Seen);
         Assert.Equal("other.example", seen.Uri.Host);
         Assert.Null(seen.Header("Cookie"));
     }
@@ -39,32 +39,32 @@ public sealed class HttpCookieHandlerTests
     public async Task TheCookieOfAConsumerStaysNextToTheOneOfTheRequestAsync()
     {
         using HttpLocalServer server = new(static _ => HttpLocalResponse.Json(RecordedKit.StatusBody));
-        using HttpCookieAddingHandler consumer = new("proxy=1");
-        using HttpTestHost host = new(configureBuilders: builders => builders.Client.AddHttpMessageHandler(() => consumer));
+        using FakeHttpCookieAddingHandler mockConsumer = new("proxy=1");
+        using HttpTestHost host = new(configureBuilders: builders => builders.Client.AddHttpMessageHandler(() => mockConsumer));
         AzuraCastConnection connection = new(server.CreateAddress("127.0.0.1"), HttpTestHost.Key, allowInsecureHttp: true);
 
         await SendWithCookieAsync(host, connection);
 
         Assert.Equal($"proxy=1; {Cookie}", Assert.Single(server.Seen).Header("Cookie"));
-        Assert.Equal(["proxy=1"], consumer.CookiesAfterwards);
+        Assert.Equal(["proxy=1"], mockConsumer.CookiesAfterwards);
     }
 
     [Fact]
     public async Task ASecondAttemptAfterAFailedOneCarriesTheCookieOnceAsync()
     {
         int attempts = 0;
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => (Interlocked.Increment(ref attempts) is 1)
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref attempts) is 1)
             ? throw new HttpRequestException("The first attempt fails.")
-            : HttpFakeHandler.Json(RecordedKit.StatusBody));
+            : FakeHttpHandler.Json(RecordedKit.StatusBody));
 
-        using HttpRepeatingHandler consumer = new();
-        using HttpTestHost host = new(server, configureBuilders: builders => builders.Client.AddHttpMessageHandler(() => consumer));
+        using FakeHttpRepeatingHandler mockConsumer = new();
+        using HttpTestHost host = new(mockServer, configureBuilders: builders => builders.Client.AddHttpMessageHandler(() => mockConsumer));
 
         await SendWithCookieAsync(host, HttpTestHost.CreateConnection());
 
-        Assert.Equal(2, server.Seen.Count);
-        Assert.All(server.Seen, static seen => Assert.Equal(Cookie, seen.Header("Cookie")));
-        Assert.Equal([false, false, false], consumer.SawCookie);
+        Assert.Equal(2, mockServer.Seen.Count);
+        Assert.All(mockServer.Seen, static seen => Assert.Equal(Cookie, seen.Header("Cookie")));
+        Assert.Equal([false, false, false], mockConsumer.SawCookie);
     }
 
     private static async Task SendWithCookieAsync(HttpTestHost host, AzuraCastConnection connection)

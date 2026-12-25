@@ -71,8 +71,8 @@ internal static class EnumTexts
 
         ["AzuraCastIpSource"] = "The source from which AzuraCast reads the IP address of a remote user.",
         ["AzuraCastIpSource.local"] = "The address of the direct connection to the server.",
-        ["AzuraCastIpSource.xff"] = "The address in the <c language=\"text\">X-Forwarded-For</c> header, for servers behind a reverse proxy.",
-        ["AzuraCastIpSource.cloudflare"] = "The address in the <c language=\"text\">CF-Connecting-IP</c> header that Cloudflare sets.",
+        ["AzuraCastIpSource.xff"] = """The address in the <c language="text">X-Forwarded-For</c> header, for servers behind a reverse proxy.""",
+        ["AzuraCastIpSource.cloudflare"] = """The address in the <c language="text">CF-Connecting-IP</c> header that Cloudflare sets.""",
 
         ["AzuraCastSupportedTheme"] = "The base theme of the public pages and the login page.",
         ["AzuraCastSupportedTheme.browser"] = "The theme that follows the system default of the browser.",

@@ -29,10 +29,12 @@ function Find-TitleLengthProblem
 {
     <#
     .SYNOPSIS
-    The findings of a title, as objects with Where and Message: none when it fits, else one.
+    The findings of a title: none when it fits, else one.
     .DESCRIPTION
     The title is counted in code points without the white space around it, as the reader sees it.
     A number that is missing or is no positive number throws the error of New-PullRequestCheckError.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Where and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
@@ -62,7 +64,9 @@ function Invoke-TitleLengthCheck
 {
     <#
     .SYNOPSIS
-    The title length check with the flags of scripts/Test-TitleLength.ps1, as the result of Invoke-PullRequestCheck.
+    The title length check with the flags of scripts/Test-TitleLength.ps1, run through Invoke-PullRequestCheck.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with ExitCode, Output and Error, the report lines and the lines for the standard error.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -73,9 +77,10 @@ function Invoke-TitleLengthCheck
         [System.Collections.IDictionary]$Environment = [System.Environment]::GetEnvironmentVariables()
     )
 
-    return Invoke-PullRequestCheck -Name $script:Name -ArgumentList $ArgumentList -Environment $Environment -Check {
-        param($Argument)
-        Find-TitleLengthProblem -Title $Argument.Title -Number $Argument.Number
+    $check = @{ Name = $script:Name; ArgumentList = $ArgumentList; Environment = $Environment }
+    return Invoke-PullRequestCheck @check -ScriptBlock {
+        param($CheckArgument)
+        Find-TitleLengthProblem -Title $CheckArgument.Title -Number $CheckArgument.Number
     }
 }
 

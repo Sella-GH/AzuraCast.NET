@@ -3,8 +3,8 @@ title: Build, pack and test
 type: guide
 summary: Restore, build, pack and test the solution from the command line, run every check at once with the local check, measure the coverage of the library, and list what to check before a pull request.
 audience: [agent, human]
-covers: [AzuraCast.NET.slnx, Shared.Build.props, Shared.Build.targets, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, src/AzuraCast.NET/AzuraCast.NET.csproj, .github/workflows/pull-request.yml, scripts/LocalCheckProject.psm1, scripts/LocalCheckCoverage.psm1, scripts/Test-Documentation.ps1, global.json, tests/*/*.csproj, tests/code-coverage.xml, tests/AzuraCast.NET.Tests/ErrorMatrixTests.cs, tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs, tests/AzuraCast.NET.Documentation.Tests/**, tests/AzuraCast.NET.Analyzers.Tests/AnalyzerRunner.cs]
-last_reviewed: 2026-12-24
+covers: [AzuraCast.NET.slnx, Shared.Build.props, Shared.Build.targets, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, src/AzuraCast.NET/AzuraCast.NET.csproj, .github/workflows/pull-request.yml, scripts/LocalCheckProject.psm1, scripts/LocalCheckCoverage.psm1, scripts/Test-Documentation.ps1, global.json, tests/*/*.csproj, tests/code-coverage.xml, tests/AzuraCast.NET.Tests/ErrorMatrixTests.cs, tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs, tests/AzuraCast.NET.Documentation.Tests/**, tests/CodeRules.Analyzers.Tests/AnalyzerRunner.cs]
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -54,13 +54,17 @@ The pack writes an SBOM, the list of the packages that the library depends on, a
 The target `WriteSbom` of the project restores the tools of [.config/dotnet-tools.json](../../.config/dotnet-tools.json) and runs CycloneDX, which reads the index of nuget.org, so a pack without a network fails with `MSB3073`.
 The SBOM carries the time of the pack and a new serial number, so two packs of one commit differ in it.
 
+The `.snupkg` holds the symbols, with which a debugger steps into the library.
+Source Link gives each source file its address on GitHub at the packed commit, and a generated file is embedded.
+[The check of the symbols](../500-operations/005-ci.md#the-check-of-the-symbols) fails when a file has neither, for example because a `PathMap` renames the files.
+
 The `.nupkg` and the `.snupkg` symbol package land in `artifacts/package/release/`.
 A pack of the Debug configuration writes to `artifacts/package/debug/`.
 All build output goes below `artifacts/` (`UseArtifactsOutput`), which Git ignores.
 
 ### Run the tests
 
-Run the tests of [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) (the library, on net10.0 and net11.0), [tests/AzuraCast.NET.Analyzers.Tests/](../../tests/AzuraCast.NET.Analyzers.Tests/), [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/).
+Run the tests of [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) (the library, on net10.0 and net11.0), [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/), [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/).
 [tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/) compiles the C# blocks of the guides and of the package readme against the library on net10.0 and net11.0.
 They run on xunit v3 on Microsoft.Testing.Platform ([global.json](../../global.json) selects the runner):
 
@@ -68,6 +72,7 @@ They run on xunit v3 on Microsoft.Testing.Platform ([global.json](../../global.j
 dotnet test --solution AzuraCast.NET.slnx -c Release
 ```
 
+The local check runs them with [the hang limit](../500-operations/040-dotnet-local-check.md#the-hang-limit), so a test that waits for ever ends the run with a dump.
 The first run downloads the .NET reference assemblies that the tests compile against from nuget.org, so it needs network access once.
 The library tests replay responses recorded from a local AzuraCast and call no server; [Record test fixtures](055-record-fixtures.md) explains the recording.
 Error handling is tested from the table in [ErrorsMapperMatrixTests.cs](../../tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs), which runs through [ErrorMatrixTests.cs](../../tests/AzuraCast.NET.Tests/ErrorMatrixTests.cs): each row serves one response, and the call must throw the exception of the row.
@@ -138,17 +143,15 @@ The part `coverage` of the local check measures which lines of the library the t
 pwsh scripts/Invoke-LocalCheck.ps1 -Part coverage
 ```
 
-The part brings the part `build`, and after its tests the step Coverage runs the library tests once more with [Microsoft.Testing.Extensions.CodeCoverage](https://github.com/microsoft/codecoverage), prints the share of the covered lines and writes `artifacts/coverage/coverage.cobertura.xml`.
-It is one report in the Cobertura format for net10.0 and net11.0 together, with paths relative to the repository, so a report tool that runs in the repository root finds the files.
-A low share does not fail the run.
+The part brings the part `build`, and after its tests the step Coverage runs the library tests once more with [Microsoft.Testing.Extensions.CodeCoverage](https://github.com/microsoft/codecoverage) and writes `artifacts/coverage/coverage.cobertura.xml`.
+[The coverage](../500-operations/040-dotnet-local-check.md#the-coverage) says what the report holds and when the step fails.
 The [pull request workflow](../../.github/workflows/pull-request.yml) measures the coverage of every pull request and keeps the report as the artifact `coverage` of its run for 7 days.
 
 | Subject | Fact |
 |---|---|
 | What counts | The files of [src/AzuraCast.NET/](../../src/AzuraCast.NET/), those that the [model generator](135-model-generator.md) writes included; [code-coverage.xml](../../tests/code-coverage.xml) leaves out every other assembly and the output of the source generators of .NET |
 | Which tests run | Those of [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/), because the other test projects run no code of the library |
-| Allocation tests | A test that compares the allocated bytes of two calls carries `[Trait("Category", "Allocation")]` and is left out, because the measured code allocates more than the code that ships; the step Test Release runs it |
-| The reports of each framework | In the folder `coverage` of the run's log folder |
+| Allocation tests | A test that compares the allocated bytes of two calls carries `[Trait("Category", "Allocation")]`, and [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) leaves it out of this step with `--filter-not-trait`, because the measured code allocates more than the code that ships. The step Test Release runs it |
 
 To read the report as a web page, open it with [ReportGenerator](https://github.com/danielpalme/ReportGenerator), which the repository does not install:
 
@@ -159,8 +162,8 @@ reportgenerator -reports:artifacts/coverage/coverage.cobertura.xml -targetdir:ar
 
 ## Reproducible builds
 
-Two builds of one commit produce byte-identical assemblies.
-The copyright year comes from the commit date ([Directory.Build.targets](../../Directory.Build.targets)), and `ContinuousIntegrationBuild` ([Shared.Build.props](../../Shared.Build.props)) normalises the source paths and is switched on when `GITHUB_ACTIONS` or `CI` is `true`.
+Two builds of one commit produce byte-identical assemblies, as the rules for [reproducible builds](../000-handbook/120-csharp-json-aot-and-analysers.md#reproducible-builds) ask.
+`ContinuousIntegrationBuild` ([Shared.Build.props](../../Shared.Build.props)) is switched on when `GITHUB_ACTIONS` or `CI` is `true`.
 To check it, run this block twice and compare the two hashes:
 
 ```bash

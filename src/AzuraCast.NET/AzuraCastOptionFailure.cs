@@ -84,7 +84,7 @@ internal static class AzuraCastOptionFailure
 
     private static string? FindNamedPath(IConfigurationSection section, string message)
     {
-        // The binder writes the name of the property, and the provider may give the key in another case
+        // The binder writes the name of the property, and the provider may give the key in another case.
         foreach ((string path, _) in section.AsEnumerable())
         {
             if (message.Contains($"'{path}'", StringComparison.OrdinalIgnoreCase))

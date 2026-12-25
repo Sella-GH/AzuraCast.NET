@@ -24,26 +24,27 @@ function Get-WorkflowTrigger
     $lines = @(Get-Content -LiteralPath $Path)
     for ($i = 0; $i -lt $lines.Count; $i++)
     {
-        if ($lines[$i] -notmatch '^["'']?on["'']?\s*:\s*(.*)$')
+        if ($lines[$i] -notmatch '^["'']?on["'']?\s*:\s*(.*)\z')
         {
             continue
         }
         $inline = ($Matches[1] -replace '(^|\s)#.*$', '').Trim()
         if ($inline)
         {
-            $names = @(($inline -replace '^\[(.*)\]$', '$1') -split ',' | ForEach-Object { $_.Trim().Trim('"', "'") } | Where-Object { $_ })
-            if ($names.Count -eq 0 -or @($names | Where-Object { $_ -notmatch '^[A-Za-z_]+$' }).Count -gt 0)
+            $listed = ($inline -replace '^\[(.*)\]\z', '$1') -split ','
+            $names = @(@(foreach ($name in $listed) { $name.Trim().Trim('"', "'") }) | Where-Object { $_ })
+            if ($names.Count -eq 0 -or @($names | Where-Object { $_ -notmatch '^[A-Za-z_]+\z' }).Count -gt 0)
             {
-                throw "The events of the on key of $Path could not be read: $inline"
+                throw [System.IO.InvalidDataException]::new("The events of the on key of $Path could not be read: $inline")
             }
             return $names
         }
-        $triggers = @()
+        $triggers = [System.Collections.Generic.List[string]]::new()
         $indent = -1
         for ($j = $i + 1; $j -lt $lines.Count; $j++)
         {
             $line = $lines[$j]
-            if ($line -match '^\s*(#.*)?$')
+            if ($line -match '^\s*(#.*)?\z')
             {
                 continue
             }
@@ -62,15 +63,15 @@ function Get-WorkflowTrigger
             }
             if ($line -notmatch '^\s*(?:-\s*)?["'']?([A-Za-z_]+)["'']?\s*(?::|(?:#.*)?$)')
             {
-                throw "The events of the on key of $Path could not be read: $($line.Trim())"
+                throw [System.IO.InvalidDataException]::new("The events of the on key of $Path could not be read: $($line.Trim())")
             }
-            $triggers += $Matches[1]
+            $triggers.Add($Matches[1])
         }
-        if (-not $triggers)
+        if ($triggers.Count -eq 0)
         {
-            throw "No event could be read from the on key of $Path."
+            throw [System.IO.InvalidDataException]::new("No event could be read from the on key of $Path.")
         }
-        return $triggers
+        return @($triggers)
     }
     return @()
 }
@@ -88,21 +89,22 @@ function Get-WorkflowTriggerProblem
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [System.IO.FileInfo[]]$File,
+        [System.IO.FileInfo[]]$WorkflowFiles,
 
         [Parameter(Mandatory)]
         [System.Collections.IDictionary]$Allowed
     )
 
-    $problems = foreach ($workflow in $File)
+    $problems = foreach ($workflow in $WorkflowFiles)
     {
         $events = $script:AlwaysAllowed + @($Allowed[$workflow.Name] | Where-Object { $_ })
         try
         {
             $triggers = Get-WorkflowTrigger -Path $workflow.FullName
         }
-        catch
+        catch [System.IO.InvalidDataException]
         {
+            # The line of the finding says what a person has to look at, and the other workflows are still read
             "$($workflow.Name): no event could be read from on:"
             continue
         }

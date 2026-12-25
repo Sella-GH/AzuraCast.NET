@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace AzuraCast.NET.Samples.Webhooks;
@@ -27,14 +28,7 @@ internal sealed class Program
 
     public static async Task Main(string[] args)
     {
-        WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
-        builder.Configuration.AddUserSecrets<Program>(optional: true);
-
-        // The secret is part of the URL, and the request log of the framework writes the URL.
-        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
-        builder.WebHost.ConfigureKestrel(static options => options.Limits.MaxRequestBodySize = MaxBodySize);
-
-        await using WebApplication app = builder.Build();
+        await using WebApplication app = CreateApplication(args);
 
         byte[] expected = Encoding.UTF8.GetBytes(app.Configuration["Webhook:Secret"] ?? string.Empty);
         if (expected.Length is 0)
@@ -45,7 +39,7 @@ internal sealed class Program
         }
 
         // A RequestDelegate binds no parameters, so the endpoint needs neither reflection nor the request delegate generator.
-        app.MapPost("/webhooks/azuracast/{secret}", async (HttpContext context) =>
+        app.MapPost("/webhooks/azuracast/{secret}", async context =>
         {
             string secret = context.Request.RouteValues["secret"] as string ?? string.Empty;
             if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(secret), expected))
@@ -73,5 +67,23 @@ internal sealed class Program
         });
 
         await app.RunAsync();
+    }
+
+    private static WebApplication CreateApplication(string[] args)
+    {
+        WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+        ServiceProviderOptions validation = new()
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true
+        };
+        builder.Host.UseServiceProviderFactory(new DefaultServiceProviderFactory(validation));
+        builder.Configuration.AddUserSecrets<Program>(optional: true);
+
+        // The secret is part of the URL, and the request log of the framework writes the URL.
+        builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+        builder.WebHost.ConfigureKestrel(static options => options.Limits.MaxRequestBodySize = MaxBodySize);
+
+        return builder.Build();
     }
 }

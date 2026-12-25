@@ -24,7 +24,14 @@ internal sealed class AzuraCastAdminRolesApi(AzuraCastClientContext context) : I
 
     /// <inheritdoc/>
     [AzuraCastOperation("getRoles", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastAdminRole>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminRolesListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastAdminRole>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminRolesListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastAdminRole>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastAdminRolesListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastAdminRole>> builder = new(AdminRolesOperations.GetRolesPage);
         builder.With(AzuraCastParameterNames.SearchPhrase, query?.SearchPhrase);
@@ -44,10 +51,15 @@ internal sealed class AzuraCastAdminRolesApi(AzuraCastClientContext context) : I
 
     /// <inheritdoc/>
     [AzuraCastOperation("addRole")]
-    public async Task<AzuraCastAdminRole> CreateAsync(AzuraCastAdminRoleCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAdminRole> CreateAsync(AzuraCastAdminRoleCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastAdminRole> CreateCoreAsync(AzuraCastAdminRoleCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAdminRoleCreateRequest, AzuraCastAdminRole> builder = new(AdminRolesOperations.AddRole);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -55,10 +67,15 @@ internal sealed class AzuraCastAdminRolesApi(AzuraCastClientContext context) : I
 
     /// <inheritdoc/>
     [AzuraCastOperation("editRole")]
-    public async Task UpdateAsync(long roleId, AzuraCastAdminRoleUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long roleId, AzuraCastAdminRoleUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(roleId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long roleId, AzuraCastAdminRoleUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAdminRoleUpdateRequest, AzuraCastStatus> builder = new(AdminRolesOperations.EditRole);
         builder.With(AzuraCastParameterNames.Id, roleId);
         builder.WithBody(request);

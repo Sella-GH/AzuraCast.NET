@@ -57,6 +57,7 @@ csharp_new_line_before_members_in_anonymous_types = true
 csharp_new_line_between_query_expression_clauses = true
 
 # Indentation preferences
+## One statement on a line is what the conventions of Microsoft ask for (csharp_preserve_single_line_statements). A block in a case that lines up with its label saves a level, and a blank line between groups of using directives shows where a name comes from (dotnet_separate_import_directive_groups).
 csharp_indent_block_contents = true
 csharp_indent_braces = false
 csharp_indent_case_contents = true
@@ -80,6 +81,34 @@ csharp_style_var_elsewhere = false:warning
 dotnet_style_predefined_type_for_locals_parameters_members = true:warning
 dotnet_style_predefined_type_for_member_access = true:warning
 
+# Types, members, namespaces and local functions are PascalCase. The narrower rules for fields below win over it.
+dotnet_naming_rule.types_and_members_should_be_pascal_case.severity = warning
+dotnet_naming_rule.types_and_members_should_be_pascal_case.symbols  = types_and_members
+dotnet_naming_rule.types_and_members_should_be_pascal_case.style    = pascal_case_style
+dotnet_naming_symbols.types_and_members.applicable_kinds = namespace, class, struct, interface, enum, delegate, property, method, event, local_function
+
+# Local constants are PascalCase, like constant fields
+dotnet_naming_rule.local_constants_should_be_pascal_case.severity = warning
+dotnet_naming_rule.local_constants_should_be_pascal_case.symbols  = local_constants
+dotnet_naming_rule.local_constants_should_be_pascal_case.style    = pascal_case_style
+dotnet_naming_symbols.local_constants.applicable_kinds   = local
+dotnet_naming_symbols.local_constants.required_modifiers = const
+
+# Parameters and locals are camelCase
+dotnet_naming_rule.parameters_and_locals_should_be_camel_case.severity = warning
+dotnet_naming_rule.parameters_and_locals_should_be_camel_case.symbols  = parameters_and_locals
+dotnet_naming_rule.parameters_and_locals_should_be_camel_case.style    = camel_case_style
+dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local
+dotnet_naming_style.camel_case_style.capitalization = camel_case
+
+# A type parameter starts with T
+dotnet_naming_rule.type_parameters_should_start_with_t.severity = warning
+dotnet_naming_rule.type_parameters_should_start_with_t.symbols  = type_parameters
+dotnet_naming_rule.type_parameters_should_start_with_t.style    = type_parameter_style
+dotnet_naming_symbols.type_parameters.applicable_kinds = type_parameter
+dotnet_naming_style.type_parameter_style.required_prefix = T
+dotnet_naming_style.type_parameter_style.capitalization = pascal_case
+
 # name all constant fields using PascalCase
 dotnet_naming_rule.constant_fields_should_be_pascal_case.severity = warning
 dotnet_naming_rule.constant_fields_should_be_pascal_case.symbols  = constant_fields
@@ -94,7 +123,7 @@ dotnet_naming_rule.static_fields_should_have_prefix.symbols  = static_fields
 dotnet_naming_rule.static_fields_should_have_prefix.style    = static_prefix_style
 dotnet_naming_symbols.static_fields.applicable_kinds   = field
 dotnet_naming_symbols.static_fields.required_modifiers = static
-dotnet_naming_symbols.static_fields.applicable_accessibilities = public, private, internal, private_protected
+dotnet_naming_symbols.static_fields.applicable_accessibilities = public, private, internal, protected, protected_internal, private_protected
 dotnet_naming_style.static_prefix_style.capitalization = pascal_case
 
 # internal and private fields should be _camelCase
@@ -126,6 +155,7 @@ csharp_style_prefer_primary_constructors = true:warning
 csharp_style_prefer_readonly_struct = true:warning
 csharp_style_prefer_readonly_struct_member = true:warning
 csharp_style_prefer_switch_expression = true:warning
+## An explicit Main follows the rules of all other code, with a class, a signature and the attributes that a program needs.
 csharp_style_prefer_top_level_statements = false:warning
 csharp_style_prefer_tuple_swap = true:warning
 csharp_style_prefer_utf8_string_literals = true:warning
@@ -140,7 +170,7 @@ dotnet_style_prefer_foreach_explicit_cast_in_source = always:warning
 dotnet_style_prefer_simplified_boolean_expressions = true:warning
 dotnet_style_prefer_simplified_interpolation = true:warning
 dotnet_style_readonly_field = true:warning
-dotnet_style_require_accessibility_modifiers = true:warning
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 
 # Expression-level preferences
 csharp_prefer_simple_default_expression = true:warning
@@ -158,6 +188,7 @@ dotnet_style_prefer_conditional_expression_over_return = true:warning
 dotnet_style_prefer_collection_expression = when_types_loosely_match:warning
 
 # Expression-bodied members
+## Three lines of braces around one expression tell the reader nothing.
 csharp_style_expression_bodied_methods = when_on_single_line:warning
 csharp_style_expression_bodied_constructors = true:warning
 csharp_style_expression_bodied_operators = true:warning
@@ -193,7 +224,7 @@ csharp_space_after_dot = false
 csharp_space_after_keywords_in_control_flow_statements = true
 csharp_space_after_semicolon_in_for_statement = true
 csharp_space_around_binary_operators = before_and_after
-csharp_space_around_declaration_statements = do_not_ignore
+csharp_space_around_declaration_statements = false
 csharp_space_before_colon_in_inheritance_clause = true
 csharp_space_before_comma = false
 csharp_space_before_dot = false
@@ -215,7 +246,7 @@ dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity
 dotnet_style_parentheses_in_other_binary_operators = always_for_clarity
 dotnet_style_parentheses_in_other_operators = always_for_clarity
 
-# Analyzers
+# Analysers
 ## CA2007: Do not directly await a Task
 ## Off: an application and its tests have no consumer whose synchronisation context could deadlock. A library has one and turns the rule on for its own folder.
 dotnet_diagnostic.CA2007.severity = none
@@ -248,9 +279,21 @@ dotnet_diagnostic.MA0175.severity = none
 ## Off: it contradicts MA0156 and RCS1046, and the framework gives such methods the suffix (EnumerateAsync, ReadAllAsync).
 dotnet_diagnostic.MA0157.severity = none
 
+## MA0214: Use 'await' instead of returning the task
+## Off: RUL0012 reports the same and lets a method that checks an argument return the task (docs/000-handbook/250-csharp-async.md).
+dotnet_diagnostic.MA0214.severity = none
+
 ## MA0215: Return the task instead of awaiting it
-## Off: it contradicts MA0214, and awaiting keeps exceptions, stack traces and `using` lifetimes inside the method.
+## Off: it contradicts RUL0012, and awaiting keeps exceptions, stack traces and `using` lifetimes inside the method.
 dotnet_diagnostic.MA0215.severity = none
+
+## CA1068: CancellationToken parameters must come last
+## Off: RUL0011 checks the order and puts the progress after the token, which this rule reports when both are optional.
+dotnet_diagnostic.CA1068.severity = none
+
+## CA1060: Move P/Invokes to NativeMethods class
+## Off: a class with native functions is named after its job, and the names of this rule stand for permission checks that .NET no longer has.
+dotnet_diagnostic.CA1060.severity = none
 
 ## Rules that two packages report for the same thing
 ## Each rule below is off, and the rule that its reason names stays on and is the reference for that subject.
@@ -314,11 +357,156 @@ dotnet_diagnostic.IDE0058.severity = none
 ## An unused directive misleads a reader about what a file depends on, so the build reports it.
 dotnet_diagnostic.IDE0005.severity = warning
 
+## IDE0010: Add missing cases to switch statement
+## A switch over an enum names every member, also the ones that need nothing, so a new member shows every place that has to decide about it. A switch over types or text has a default section, also one that only breaks.
+dotnet_diagnostic.IDE0010.severity = warning
+
+## IDE0048: Add parentheses for clarity
+dotnet_diagnostic.IDE0048.severity = warning
+
+## IDE0055: Fix formatting
+dotnet_diagnostic.IDE0055.severity = warning
+
+## IDE0064: Make readonly fields writable
+dotnet_diagnostic.IDE0064.severity = warning
+
+## IDE0070: Use System.HashCode
+dotnet_diagnostic.IDE0070.severity = warning
+
+## IDE0072: Add missing cases to switch expression
+## The same as IDE0010, and a discard arm does not replace the members either.
+dotnet_diagnostic.IDE0072.severity = warning
+
+## IDE0076: Invalid global SuppressMessageAttribute
+dotnet_diagnostic.IDE0076.severity = warning
+
+## IDE0077: Avoid legacy format target in SuppressMessageAttribute
+dotnet_diagnostic.IDE0077.severity = warning
+
+## IDE0080: Remove unnecessary suppression operator
+dotnet_diagnostic.IDE0080.severity = warning
+
+## IDE0082: Convert typeof to nameof
+dotnet_diagnostic.IDE0082.severity = warning
+
+## IDE0110: Remove unnecessary discard
+dotnet_diagnostic.IDE0110.severity = warning
+
+## IDE0121: Simplify LINQ type check and cast
+dotnet_diagnostic.IDE0121.severity = warning
+
+## IDE0240: Remove redundant nullable directive
+dotnet_diagnostic.IDE0240.severity = warning
+
+## IDE0241: Remove unnecessary nullable directive
+dotnet_diagnostic.IDE0241.severity = warning
+
+## IDE0280: Use nameof
+dotnet_diagnostic.IDE0280.severity = warning
+
 ## IDE0320: Make anonymous function static
 dotnet_diagnostic.IDE0320.severity = warning
 
+## IDE0340: Use unbound generic type
+dotnet_diagnostic.IDE0340.severity = warning
+
+## IDE0350: Use implicitly typed lambda
+dotnet_diagnostic.IDE0350.severity = warning
+
+## IDE0360: Simplify property accessor
+dotnet_diagnostic.IDE0360.severity = warning
+
+## IDE0370: Remove unnecessary suppression
+dotnet_diagnostic.IDE0370.severity = warning
+
+## IDE0380: Remove unnecessary unsafe modifier
+dotnet_diagnostic.IDE0380.severity = warning
+
+## IDE0390: Make method synchronous
+dotnet_diagnostic.IDE0390.severity = warning
+
+## IDE0391: Make method synchronous, for a method that overrides or implements another one
+dotnet_diagnostic.IDE0391.severity = warning
+
 ## IDE0410: Use labeled jump statement
 dotnet_diagnostic.IDE0410.severity = warning
+
+## IDE1006: Naming styles
+## Without this line the build does not enforce the naming rules above, only the editor shows them.
+dotnet_diagnostic.IDE1006.severity = warning
+
+## CA1501: Avoid excessive inheritance
+dotnet_diagnostic.CA1501.severity = warning
+
+## CA1502: Avoid excessive complexity
+dotnet_diagnostic.CA1502.severity = warning
+
+## CA1505: Avoid unmaintainable code
+dotnet_diagnostic.CA1505.severity = warning
+
+## CA1506: Avoid excessive class coupling
+dotnet_diagnostic.CA1506.severity = warning
+
+## CA1516: Use cross-platform intrinsics
+dotnet_diagnostic.CA1516.severity = warning
+
+## SYSLIB1054: Use LibraryImportAttribute instead of DllImportAttribute
+dotnet_diagnostic.SYSLIB1054.severity = warning
+
+## SYSLIB1063: Remove unnecessary marshalling information
+dotnet_diagnostic.SYSLIB1063.severity = warning
+
+## SYSLIB1092: The return value becomes an out parameter of the unmanaged COM method
+dotnet_diagnostic.SYSLIB1092.severity = warning
+
+## SYSLIB1096: Convert to GeneratedComInterface
+dotnet_diagnostic.SYSLIB1096.severity = warning
+
+## SYSLIB1097: Add GeneratedComClassAttribute
+dotnet_diagnostic.SYSLIB1097.severity = warning
+
+# xUnit
+## xUnit1004: Test methods should not be skipped
+dotnet_diagnostic.xUnit1004.severity = warning
+
+## xUnit1033: A test class with a fixture should take it as a constructor argument
+dotnet_diagnostic.xUnit1033.severity = warning
+
+## xUnit1042: The member of a MemberData attribute returns untyped data rows
+dotnet_diagnostic.xUnit1042.severity = warning
+
+## xUnit1045: Avoid TheoryData type arguments that might not be serialisable
+dotnet_diagnostic.xUnit1045.severity = warning
+
+## xUnit1046: Avoid TheoryDataRow arguments that are not serialisable
+dotnet_diagnostic.xUnit1046.severity = warning
+
+## xUnit1047: Avoid TheoryDataRow arguments that might not be serialisable
+dotnet_diagnostic.xUnit1047.severity = warning
+
+## xUnit1050: The class of a ClassData attribute returns untyped data rows
+dotnet_diagnostic.xUnit1050.severity = warning
+
+## xUnit2001: Do not use invalid equality check
+dotnet_diagnostic.xUnit2001.severity = warning
+
+## xUnit2022: Boolean assertions should not be negated
+dotnet_diagnostic.xUnit2022.severity = warning
+
+## xUnit2023: Do not use collection methods for single-item collections
+dotnet_diagnostic.xUnit2023.severity = warning
+
+## xUnit2024: Do not use boolean asserts for simple equality tests
+dotnet_diagnostic.xUnit2024.severity = warning
+
+## xUnit2025: The boolean assertion statement can be simplified
+dotnet_diagnostic.xUnit2025.severity = warning
+
+## xUnit2032: Type assertions based on "assignable from" are confusingly named
+dotnet_diagnostic.xUnit2032.severity = warning
+
+## xUnit2033: Use the return value of the assertion instead of deriving it again
+dotnet_diagnostic.xUnit2033.severity = warning
 
 # Roslynator
 dotnet_analyzer_diagnostic.category-roslynator.severity = default
@@ -330,7 +518,7 @@ roslynator_accessibility_modifiers = explicit
 roslynator_accessor_braces_style = single_line_when_expression_is_on_single_line
 roslynator_array_creation_type_style = implicit
 roslynator_arrow_token_new_line = before
-roslynator_binary_operator_new_line = after
+roslynator_binary_operator_new_line = before
 roslynator_blank_line_after_file_scoped_namespace_declaration = true
 roslynator_blank_line_between_closing_brace_and_switch_section = true
 roslynator_blank_line_between_single_line_accessors = false
@@ -359,7 +547,7 @@ roslynator_use_anonymous_function_or_method_group = method_group
 roslynator_use_collection_expression = true
 roslynator_use_var = never
 
-# Roslynator Analyzers
+# Rules of Roslynator
 ## Add blank line after embedded statement
 dotnet_diagnostic.rcs0001.severity = warning
 
@@ -554,7 +742,8 @@ dotnet_diagnostic.rcs1015.severity = warning
 dotnet_diagnostic.rcs1016.severity = none
 
 ## Add/remove accessibility modifiers
-dotnet_diagnostic.rcs1018.severity = warning
+## Off: IDE0040 reports the same through dotnet_style_require_accessibility_modifiers.
+dotnet_diagnostic.rcs1018.severity = none
 
 ## Order modifiers
 ## Off: the order of modifiers is csharp_preferred_modifier_order, which IDE0036 enforces.
@@ -640,10 +829,12 @@ dotnet_diagnostic.rcs1061.severity = warning
 dotnet_diagnostic.rcs1068.severity = warning
 
 ## Remove unnecessary case label
-dotnet_diagnostic.rcs1069.severity = warning
+## Off: it contradicts IDE0010, which asks for the label of every enum member, also beside default.
+dotnet_diagnostic.rcs1069.severity = none
 
 ## Remove redundant default switch section
-dotnet_diagnostic.rcs1070.severity = warning
+## Off: it contradicts IDE0010, which asks for a default section, also for one that only breaks.
+dotnet_diagnostic.rcs1070.severity = none
 
 ## Remove redundant base constructor call
 dotnet_diagnostic.rcs1071.severity = warning
@@ -744,7 +935,8 @@ dotnet_diagnostic.rcs1114.severity = warning
 dotnet_diagnostic.rcs1118.severity = warning
 
 ## Add parentheses when necessary
-dotnet_diagnostic.rcs1123.severity = warning
+## This one is doubled (IDE0048, which also reports shifts and the ?? operator)
+dotnet_diagnostic.rcs1123.severity = none
 
 ## Inline local variable
 dotnet_diagnostic.rcs1124.severity = warning
@@ -769,7 +961,7 @@ dotnet_diagnostic.rcs1132.severity = warning
 dotnet_diagnostic.rcs1133.severity = warning
 
 ## Remove redundant statement
-## Off: it reports a labelled continue (IDE0410) as redundant, and its automatic fix deletes the jump and changes what the code does.
+## Off: it reports a labelled continue (IDE0410) as redundant, and its automatic fix deletes the jump and changes what the code does (https://github.com/dotnet/roslynator/issues/1889). It goes on again with the release that corrects this.
 dotnet_diagnostic.rcs1134.severity = none
 
 ## Declare enum member with zero value (when enum has FlagsAttribute)
@@ -869,7 +1061,7 @@ dotnet_diagnostic.rcs1172.severity = warning
 dotnet_diagnostic.rcs1173.severity = warning
 
 ## Remove redundant async/await
-## Off: it contradicts "await instead of returning the task" of the C# coding rules (MA0215 is off for the same reason).
+## Off: it contradicts RUL0012, which asks to await a task instead of returning it (MA0215 is off for the same reason).
 dotnet_diagnostic.rcs1174.severity = none
 
 ## Unused 'this' parameter
@@ -1196,6 +1388,9 @@ dotnet_diagnostic.S2223.severity = warning
 ## Off: CA1822 reports a member that could be static.
 dotnet_diagnostic.S2325.severity = none
 
+## S2437: Unnecessary bit operations should not be performed
+dotnet_diagnostic.S2437.severity = warning
+
 ## S2933: Fields that are only assigned in the constructor should be "readonly"
 ## This one is doubled (IDE0044)
 dotnet_diagnostic.S2933.severity = none
@@ -1206,6 +1401,10 @@ dotnet_diagnostic.S2971.severity = warning
 ## S3445: Exceptions should not be explicitly rethrown
 ## This one is doubled (CA2200)
 dotnet_diagnostic.S3445.severity = none
+
+## S3458: Empty "case" clauses that fall through to the "default" should be omitted
+## Off: it contradicts IDE0010, which asks for the label of every enum member, also beside default.
+dotnet_diagnostic.S3458.severity = none
 
 ## S3928: Parameter names used into ArgumentException constructors should match an existing one
 ## This one is doubled (CA2208)
@@ -1218,6 +1417,9 @@ dotnet_diagnostic.S4790.severity = warning
 ## This one is doubled (CA1866)
 dotnet_diagnostic.S6610.severity = none
 
+## RUL0007: Braces around the one-line body of an "if" without "else" are not needed
+dotnet_diagnostic.rul0007.severity = error
+
 # Xml project files
 [*.{csproj,vbproj,vcxproj,vcxproj.filters,proj,nativeproj,locproj}]
 indent_size = 2
@@ -1228,9 +1430,25 @@ charset = utf-8
 # Xml build files
 [*.builds]
 indent_size = 2
+
+# The code of a published library, whose consumers cannot change it
+[src/**.cs]
+## CA1021: Avoid out parameters
+dotnet_diagnostic.CA1021.severity = warning
+
+## CA1045: Do not pass types by reference
+dotnet_diagnostic.CA1045.severity = warning
+
+## MA0053: Make class sealed
+## A public class too, because opening a class later breaks nobody and closing one does. CA1852 sees internal classes only.
+dotnet_diagnostic.MA0053.severity = warning
+MA0053.public_class_should_be_sealed = true
+
+## S2339: Public constant members should not be used
+dotnet_diagnostic.S2339.severity = warning
 # Shared settings: end
 
-# The settings for single folders and for the AZN rules, which win over the ones above
+# The settings for single folders, which win over the ones above
 
 # Every file that our own code writes is analysed like hand-written code: the committed output of the model generator and the version file of the library build.
 # Only the output of the framework and of packages (source generators, the SDK) stays exempt.
@@ -1239,12 +1457,6 @@ generated_code = false
 
 [artifacts/obj/AzuraCast.NET/**/AzuraCastVersion.g.cs]
 generated_code = false
-
-# C# files
-[*.cs]
-# The AZN rules
-## AZN0007: Braces around the one-line body of an "if" without "else" are not needed
-dotnet_diagnostic.azn0007.severity = error
 
 # The library
 ## A consumer with a synchronisation context that blocks on a call would deadlock without ConfigureAwait(false), so every await of the library has it (docs/000-handbook/130-csharp-libraries.md), and every public method of it documents its parameters.
@@ -1255,7 +1467,7 @@ dotnet_diagnostic.rcs1141.severity = warning
 # The projects that the banned-symbol list binds
 [{src/AzuraCast.NET,samples,tests/AzuraCast.NET.AotCheck}/**.cs]
 ## S3267: Loops should be simplified using LINQ expressions
-## Off: BannedSymbols.txt bans LINQ in these projects, so its suggestion would break the build.
+## Off: BannedSymbols.Aot.txt bans LINQ in these projects, so its suggestion would break the build.
 dotnet_diagnostic.S3267.severity = none
 
 # Test projects

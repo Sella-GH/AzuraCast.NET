@@ -488,10 +488,7 @@ public sealed class AdminApiTests
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures();
 
-        foreach (string? fileName in BlankFileNames)
-        {
-            await CallAssert.RejectsStringAsync(recorded, "fileName", fileName, async value => await call(recorded.Client, value));
-        }
+        await Assert.AllAsync(BlankFileNames, async blank => await CallAssert.RejectsStringAsync(recorded, "fileName", blank, async value => await call(recorded.Client, value)));
     }
 
     private static void AssertUpload(RecordedAzuraCastClient recorded, string path, string fileName, string content)

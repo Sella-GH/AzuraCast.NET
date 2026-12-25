@@ -40,8 +40,8 @@ internal static class SchemaInstances
     /// Whether the schema allows null.
     /// </summary>
     public static bool IsNullable(IOpenApiSchema schema)
-        => (schema.Type is { } type && type.HasFlag(JsonSchemaType.Null)) ||
-            Alternatives(schema).Any(static member => member.Type is JsonSchemaType.Null);
+        => (schema.Type is { } type && type.HasFlag(JsonSchemaType.Null))
+            || Alternatives(schema).Any(static member => member.Type is JsonSchemaType.Null);
 
     /// <summary>
     /// Moves every property of one built object into another.
@@ -177,6 +177,7 @@ internal static class SchemaInstances
             JsonSchemaType.String => (string.Equals(schema.Format, "date-time", StringComparison.Ordinal))
                 ? "2025-01-02T03:04:05+00:00"
                 : "text",
+            JsonSchemaType.Null or JsonSchemaType.Object or JsonSchemaType.Array => new JsonObject(),
             _ => new JsonObject()
         };
     }

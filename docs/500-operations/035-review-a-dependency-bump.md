@@ -4,7 +4,7 @@ type: runbook
 summary: The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check.
 audience: [agent, human]
 covers: [Directory.Packages.props, src/AzuraCast.NET/AzuraCast.NET.csproj, global.json, scripts/tool-pins.json, scripts/tool-pins-project.json, scripts/Update-ToolPin.ps1, scripts/ToolPin.psm1, .config/dotnet-tools.json, .github/codeql/codeql-config.yml, .github/workflows/**, .github/dependabot.yml]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -42,8 +42,8 @@ The facts it relies on (what is covered, where versions are pinned, what the rep
 
 ## Move a pin of a tool
 
-The pins of CodeQL and oasdiff are in [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and those of actionlint, gitleaks, ShellCheck, PSScriptAnalyzer and Pester in [scripts/tool-pins.json](../../scripts/tool-pins.json), and [the tools](005-ci.md#tools) lists them.
-A pin of the second file moves only with `-General`, which its maintainer uses ([the pinned tools](030-local-check.md#the-pinned-tools)).
+The pins of CodeQL and oasdiff are in [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and those of actionlint, gitleaks, ShellCheck, PSScriptAnalyzer and Pester in [scripts/tool-pins.json](../../scripts/tool-pins.json), and [the pinned tools](030-local-check.md#the-pinned-tools) describes both files.
+A pin of the second file moves only with `-General`, which its maintainer uses.
 
 [scripts/Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) reads the releases with `gh api` and writes the pins; never copy a hash by hand.
 It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json](../../.config/dotnet-tools.json).
@@ -65,7 +65,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
 
    The script downloads the archive of every platform, compares it with the SHA-256 digest that GitHub publishes for it, and writes the version and all hashes only when every archive matches.
    For CodeQL it downloads about 3.3 GB (2026-12-22), one archive at a time.
-   Pester and PSScriptAnalyzer have no hash in the pins, so only their version is written.
+   For Pester and PSScriptAnalyzer it writes the SHA-256 of their package, as [the pinned tools](030-local-check.md#the-pinned-tools) says.
 
    **Expect:** `<tool>: <old version> to <new version> in scripts/<file>.`
    **Otherwise:** nothing is written.
@@ -126,7 +126,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
    - **`Microsoft.Extensions.*`:** the registration and options code of the library ([Http/](../../src/AzuraCast.NET/Http/) holds the clients and the resilience pipelines, [Serialization/](../../src/AzuraCast.NET/Serialization/) the JSON side) and the samples in [samples/](../../samples/); the AOT check registers the library too.
    - **`Microsoft.OpenApi`, `Microsoft.OpenApi.YamlReader` and `BinkyLabs.OpenApi.Overlays`:** the model generator in [tools/AzuraCast.NET.ModelGenerator/](../../tools/AzuraCast.NET.ModelGenerator/) and the contract tests in [tests/AzuraCast.NET.Tests/Contract/](../../tests/AzuraCast.NET.Tests/Contract/).
      A new reader version can change what the patched document yields, so regenerate the models and read the diff.
-   - **`Microsoft.CodeAnalysis.*`:** the analysers in [src/AzuraCast.NET.Analyzers/](../../src/AzuraCast.NET.Analyzers/), their tests and [tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/), which compiles the code of the guides; an analyser built against a newer Roslyn does not load in the compiler of the pinned SDK.
+   - **`Microsoft.CodeAnalysis.*`:** [tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/), which compiles the code of the guides, and the analysers in [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) with their tests; an SDK with an older compiler than their Roslyn version refuses the analysers.
    - **Analysers (Meziantou, Roslynator, Sonar, BannedApiAnalyzers):** the rules switched off or changed in [.editorconfig](../../.editorconfig), the `NoWarn` lists in the project files and every `SuppressMessage` and `#pragma warning disable`.
    - **`xunit.v3`:** the test projects and the runner set in [global.json](../../global.json) (`Microsoft.Testing.Platform`).
 
@@ -189,7 +189,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
      ```
 
    - For a bump of [global.json](../../global.json), run the local check on the new SDK and read the [major move](../000-handbook/155-dotnet-major-move-of-the-library.md) when the major changes.
-   - For a bump of a tool pin, run the step that uses it (`-Part codeql` for CodeQL, `-Part package` for CycloneDX, `-Part site` for DocFX).
+   - For a bump of a tool pin, run the step that uses it (`-Part codeql` for CodeQL, `-Part package` for CycloneDX and the package validation, `-Part site` for DocFX).
      For oasdiff and clio make a snapshot dry run with `-Ref` and an older release tag, because the run stops before both while the snapshot is current.
    - For a bump of an action, actionlint checks the workflows in the local check; the pull request runs only its own two workflows, so name the other workflows with the action, whose run was not made.
    - Compare the library package of the base branch and the branch (`artifacts/package/release/`): the dependency list in the `.nuspec` and the size of the `.nupkg`.

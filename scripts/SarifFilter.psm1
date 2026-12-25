@@ -1,5 +1,5 @@
 # The SARIF filter of the CodeQL analysis: it reads .github/codeql/sarif-filter.txt in the syntax of filter-sarif and removes the listed results, like .github/workflows/codeql.yml does.
-# docs/500-operations/005-ci.md#local-codeql describes the step that uses it.
+# docs/500-operations/060-codeql.md describes the step that uses it.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -15,7 +15,7 @@ function Get-JsonProperty
     [CmdletBinding()]
     param(
         [AllowNull()]
-        $Object,
+        [object]$Object,
 
         [Parameter(Mandatory)]
         [string]$Name
@@ -37,6 +37,8 @@ function Read-SarifFilter
     .DESCRIPTION
     A line is [+|-]<file glob>[:<rule glob>], optionally followed by a space and =<count>, and blank lines and lines that start with # are left out.
     The step "Read the SARIF filter" of codeql.yml removes the comments and the counts in the same way before filter-sarif reads the lines.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Line, Text, Include, File and Rule, the matchers of the two globs, and Count, or $null without one.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -47,14 +49,14 @@ function Read-SarifFilter
 
     $entries = [System.Collections.Generic.List[object]]::new()
     $number = 0
-    foreach ($line in Get-Content -Path $Path)
+    foreach ($line in Get-Content -LiteralPath $Path)
     {
         $number++
         if ($line -match '^\s*(#|$)')
         {
             continue
         }
-        if ($line -notmatch '^(?<sign>[+-]?)(?<pattern>[^\s:]+(?::[^\s:]+)?)(?:\s+=(?<count>\d+))?$')
+        if ($line -notmatch '^(?<sign>[+-]?)(?<pattern>[^\s:]+(?::[^\s:]+)?)(?:\s+=(?<count>[0-9]+))?\z')
         {
             throw "${Path}:${number}: '$line' is no filter line: [+|-]<file glob>[:<rule glob>], optionally followed by =<count>."
         }
@@ -64,13 +66,13 @@ function Read-SarifFilter
         {
             throw "${Path}:${number}: a count belongs to an entry that removes results, not to one that keeps them."
         }
-        $file, $rule = $Matches.pattern.Split(':')
+        $file, $rule = $Matches.pattern.Split(':', 2)
         $entries.Add([pscustomobject]@{
                 Line = $number
                 Text = "$($Matches.sign)$($Matches.pattern)"
                 Include = $include
-                File = New-PathGlobMatcher -Glob $file -DotSegment
-                Rule = New-PathGlobMatcher -Glob $(if ($rule) { $rule } else { '**' }) -DotSegment
+                File = [regex[]]@(New-PathGlobMatcher -Globs $file -DotSegment)
+                Rule = [regex[]]@(New-PathGlobMatcher -Globs $(if ($rule) { $rule } else { '**' }) -DotSegment)
                 Count = $count
             })
     }
@@ -82,6 +84,8 @@ function Get-SarifFilterEntry
     <#
     .SYNOPSIS
     The entry of the filter that decides a location of a rule, the last one that matches like in filter-sarif, or null when none matches and the location stays.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject, the entry of Read-SarifFilter with Line, Text, Include, File, Rule and Count.
     #>
     [OutputType([object])]
     [CmdletBinding()]
@@ -109,14 +113,15 @@ function Get-SarifFilterEntry
     return $decision
 }
 
-function Get-FilteredSarifResult
+function Update-SarifResult
 {
     <#
     .SYNOPSIS
     Reads a SARIF file, removes the locations that the filter removes like the codeql workflow does, writes the file back and returns the remaining and the removed results.
     .DESCRIPTION
     A result stays while one of its locations stays, and a location without a file always stays, as in filter-sarif.
-    Each removed result names the entry of the filter that removed it.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Kept, each with Rule, Level, Location and Message, and Removed, each with Entry, the entry of the filter that removed it, Rule and Location.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -129,7 +134,7 @@ function Get-FilteredSarifResult
         [object[]]$Filter
     )
 
-    $sarif = Get-Content -Raw -Path $Path | ConvertFrom-Json -Depth 100
+    $sarif = Get-Content -Raw -LiteralPath $Path | ConvertFrom-Json -Depth 100
     $kept = [System.Collections.Generic.List[object]]::new()
     $removed = [System.Collections.Generic.List[object]]::new()
     foreach ($run in $sarif.runs)
@@ -143,8 +148,10 @@ function Get-FilteredSarifResult
             $keptLocations = [System.Collections.Generic.List[object]]::new()
             foreach ($location in $locations)
             {
-                $uri = [string](Get-JsonProperty (Get-JsonProperty (Get-JsonProperty $location 'physicalLocation') 'artifactLocation') 'uri')
-                $entry = if ($uri) { Get-SarifFilterEntry -Filter $Filter -Uri $uri -Rule ([string]$result.ruleId) } else { $null }
+                $artifact = Get-JsonProperty (Get-JsonProperty $location 'physicalLocation') 'artifactLocation'
+                $uri = [string](Get-JsonProperty $artifact 'uri')
+                $entry = if ($uri) { Get-SarifFilterEntry -Filter $Filter -Uri $uri -Rule ([string]$result.ruleId) }
+                else { $null }
                 if ($null -eq $entry -or $entry.Include)
                 {
                     $keptLocations.Add($location)
@@ -186,11 +193,16 @@ function Get-FilteredSarifResult
             $physical = Get-JsonProperty $(if ($keptLocations.Count -gt 0) { $keptLocations[0] } else { $null }) 'physicalLocation'
             $uri = [string](Get-JsonProperty (Get-JsonProperty $physical 'artifactLocation') 'uri')
             $line = Get-JsonProperty (Get-JsonProperty $physical 'region') 'startLine'
-            $kept.Add([pscustomobject]@{ Rule = [string]$result.ruleId; Level = $level; Location = "${uri}:$line"; Message = [string]$result.message.text })
+            $kept.Add([pscustomobject]@{
+                    Rule = [string]$result.ruleId
+                    Level = $level
+                    Location = "${uri}:$line"
+                    Message = [string]$result.message.text
+                })
         }
         $run.results = $runKept.ToArray()
     }
-    $sarif | ConvertTo-Json -Depth 100 -Compress | Set-Content -Path $Path -Encoding utf8NoBOM
+    $sarif | ConvertTo-Json -Depth 100 -Compress | Set-Content -LiteralPath $Path -Encoding utf8NoBOM
     return [pscustomobject]@{ Kept = $kept.ToArray(); Removed = $removed.ToArray() }
 }
 
@@ -227,4 +239,4 @@ function Get-SarifFilterCountProblem
     return [string[]]@($problems)
 }
 
-Export-ModuleMember -Function Read-SarifFilter, Get-SarifFilterEntry, Get-FilteredSarifResult, Get-SarifFilterCountProblem
+Export-ModuleMember -Function Read-SarifFilter, Get-SarifFilterEntry, Update-SarifResult, Get-SarifFilterCountProblem

@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -22,6 +23,7 @@ namespace AzuraCast.Api.Serialization;
     AllowOutOfOrderMetadataProperties = true,
     AllowDuplicateProperties = false
 )]
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "A source-generated JSON context names every type that it serialises, and a second context would give the models a second set of options (2026-12-25).")]
 internal sealed partial class AzuraCastJsonContext : JsonSerializerContext
 {
     private static readonly Lazy<JsonSerializerOptions> TrackedOptionsHolder = new(CreateTrackedOptions);

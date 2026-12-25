@@ -19,7 +19,7 @@ internal static class HttpChunkedUploadTestKit
         => [.. Enumerable.Range(0, length).Select(static index => Convert.ToByte(index + 1))];
 
     public static Stream CreateStream(byte[] bytes, bool canSeek)
-        => (canSeek) ? new MemoryStream(bytes) : new HttpForwardOnlyStream(new MemoryStream(bytes));
+        => (canSeek) ? new MemoryStream(bytes) : new FakeHttpForwardOnlyStream(new MemoryStream(bytes));
 
     public static Stream CreateStream(int length, bool canSeek)
         => CreateStream(CreateBytes(length), canSeek);
@@ -32,17 +32,17 @@ internal static class HttpChunkedUploadTestKit
 
     public static HttpResponseMessage AnswerChunk(HttpSeenRequest request)
         => (IsLast(request))
-            ? HttpFakeHandler.Json(RecordedKit.StatusBody)
+            ? FakeHttpHandler.Json(RecordedKit.StatusBody)
             : new HttpResponseMessage(HttpStatusCode.OK);
 
-    public static HttpFakeHandler CreateFlowServer()
-        => HttpFakeHandler.Answering(AnswerChunk);
+    public static FakeHttpHandler CreateFlowServer()
+        => FakeHttpHandler.Answering(AnswerChunk);
 
     /// <summary>
     /// Creates a server that takes every chunk and answers the last one with status 204.
     /// </summary>
-    public static HttpFakeHandler CreateNoContentServer()
-        => HttpFakeHandler.Answering(static request => new HttpResponseMessage((IsLast(request))
+    public static FakeHttpHandler CreateNoContentServer()
+        => FakeHttpHandler.Answering(static request => new HttpResponseMessage((IsLast(request))
             ? HttpStatusCode.NoContent
             : HttpStatusCode.OK));
 }

@@ -129,19 +129,23 @@ internal sealed class HttpLocalServer : IDisposable
 
     private async Task AcceptAsync()
     {
+        // Kept to the end, so that Dispose waits for every connection and throws what failed in one.
+        List<Task> serving = [];
         try
         {
             while (!_stop.IsCancellationRequested)
             {
                 TcpClient client = await _listener.AcceptTcpClientAsync(_stop.Token);
                 Interlocked.Increment(ref _connections);
-                _ = ServeAsync(client);
+                serving.Add(ServeAsync(client));
             }
         }
         catch (Exception exception) when (exception is OperationCanceledException or ObjectDisposedException or SocketException)
         {
             // The server was disposed, which ends the loop.
         }
+
+        await Task.WhenAll(serving);
     }
 
     private async Task ServeAsync(TcpClient client)

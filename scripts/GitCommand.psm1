@@ -14,11 +14,12 @@ function Invoke-Git
     Throw, the default, throws with the lines of the output.
     Null returns $null.
     Result returns the object of Invoke-Process with the exit code, whatever it is, instead of the lines.
-    The lines are the non-empty lines of the standard output.
     The message of Throw adds those of the standard error.
     A git that cannot be started throws in every mode.
     UnquotedPaths sets core.quotepath=false, so that a path with a non-ASCII character is not quoted.
     NoPrompt makes git and the credential manager fail at once instead of asking for a password, and restores the environment afterwards.
+    .OUTPUTS
+    System.String, the non-empty lines of the standard output, or with -OnFailure Result System.Management.Automation.PSCustomObject with ExitCode, Output, Error and Lines.
     #>
     [OutputType([object[]], [pscustomobject])]
     [CmdletBinding()]

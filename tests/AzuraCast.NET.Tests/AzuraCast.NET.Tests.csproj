@@ -35,12 +35,20 @@
     <PackageReference Include="Microsoft.OpenApi" />
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <!-- The local check ends a run that hangs and leaves a dump of it, and one of a crash -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
     <ProjectReference Include="..\AzuraCast.NET.Testing\AzuraCast.NET.Testing.csproj" />
+  </ItemGroup>
+
+  <!-- The text of every record is checked against the table of secrets of the model generator, so the tests compile the one file that holds it. -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\AzuraCast.NET.ModelGenerator\SecretProperties.cs" Link="Generator\SecretProperties.cs" />
   </ItemGroup>
 
   <!-- The recorded responses are read from the output folder, so the tests need no network and no repository path. -->
@@ -51,6 +59,11 @@
   <!-- The source of the library is read from the output folder, so the tests need no repository path. -->
   <ItemGroup>
     <Content Include="..\..\src\AzuraCast.NET\**\*.cs" Exclude="..\..\src\AzuraCast.NET\obj\**;..\..\src\AzuraCast.NET\bin\**" Link="LibrarySource\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The XML documentation of the library is read from the output folder too. Shared.Build.targets keeps it from being copied with the reference, and it exists as soon as the library is built. -->
+  <ItemGroup>
+    <None Include="$(ArtifactsPath)\bin\AzuraCast.NET\$(Configuration.ToLowerInvariant())_$(TargetFramework)\AzuraCast.NET.xml" Link="AzuraCast.NET.xml" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
   <!-- The snapshot and its patches are read from the output folder, so the tests need no network and no repository path. -->

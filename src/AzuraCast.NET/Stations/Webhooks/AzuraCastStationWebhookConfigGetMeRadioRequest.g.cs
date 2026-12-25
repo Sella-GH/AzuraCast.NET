@@ -1,5 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 
 using AzuraCast.Api.Serialization;
@@ -63,4 +65,11 @@ public sealed record class AzuraCastStationWebhookConfigGetMeRadioRequest : IAzu
             "rate_limit" => _setProperties.IsMarked(2),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"StationId = {StationId}");
+        builder.Append(CultureInfo.CurrentCulture, $", RateLimit = {RateLimit}");
+        return true;
+    }
 }

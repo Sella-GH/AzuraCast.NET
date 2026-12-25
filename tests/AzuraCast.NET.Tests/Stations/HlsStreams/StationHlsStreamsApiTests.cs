@@ -51,7 +51,7 @@ public sealed class StationHlsStreamsApiTests
         AzuraCastStationHlsStream created = await recorded.Client.Station(1).HlsStreams.CreateAsync(body, TestContext.Current.CancellationToken);
 
         RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, "/api/station/1/hls_streams");
-        Assert.Equal("{\"name\":\"rw88_hls\",\"format\":\"aac\",\"bitrate\":64}", sent.Body);
+        Assert.Equal("""{"name":"rw88_hls","format":"aac","bitrate":64}""", sent.Body);
         Assert.Equal(7, created.Id);
         Assert.Equal("rw88_hls", created.Name);
     }
@@ -77,7 +77,7 @@ public sealed class StationHlsStreamsApiTests
         await recorded.Client.Station(1).HlsStreams.UpdateAsync(7, body, TestContext.Current.CancellationToken);
 
         RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, "/api/station/1/hls_stream/7");
-        Assert.Equal("{\"name\":\"rw88_hls_edited\",\"bitrate\":96}", sent.Body);
+        Assert.Equal("""{"name":"rw88_hls_edited","bitrate":96}""", sent.Body);
     }
 
     [Fact]

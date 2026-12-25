@@ -24,13 +24,15 @@ internal static class ContractMapEmitter
         writer.Line(GeneratorRules.GeneratedMarker);
         writer.Line();
         writer.Line("using System.Collections.Generic;");
+        writer.Line("using System.Diagnostics.CodeAnalysis;");
         writer.Line("using System.Text.Json.Serialization.Metadata;");
         writer.Line();
         writer.Line($"using {NameConverter.ToNamespace(ContextEmitter.ContextFolder)};");
         writer.Line();
         writer.Line("namespace AzuraCast.NET.Tests.Contract;");
         writer.Line();
-        writer.Summary("The generated records and the type information of each in the JSON context, by the key of the part of the document that the record is built from (<c language=\"text\">schema:</c>, <c language=\"text\">request:</c>, <c language=\"text\">request-part:</c>, <c language=\"text\">request-inline:</c>, <c language=\"text\">composite:</c> or <c language=\"text\">inline:</c>).");
+        writer.Summary("""The generated records and the type information of each in the JSON context, by the key of the part of the document that the record is built from (<c language="text">schema:</c>, <c language="text">request:</c>, <c language="text">request-part:</c>, <c language="text">request-inline:</c>, <c language="text">composite:</c> or <c language="text">inline:</c>).""");
+        writer.Line(GeneratedSuppressions.ForContractTable());
         writer.Line("internal static class SchemaTypes");
         writer.Open();
         IReadOnlySet<string> trackedTypes = ContextEmitter.TrackedTypesOf(builder);

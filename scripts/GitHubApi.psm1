@@ -14,6 +14,7 @@ function Invoke-GitHubApi
     A list is returned as its elements.
     #>
     [CmdletBinding()]
+    [OutputType([object])]
     param(
         [Parameter(Mandatory)]
         [string]$Uri,
@@ -32,7 +33,13 @@ function Invoke-GitHubApi
     }
 
     # Invoke-RestMethod writes a list as one object, and returning the variable writes its elements
-    $answer = Invoke-RestMethod -Uri "https://api.github.com/$Uri" -Headers @{ Accept = 'application/vnd.github+json' }
+    $request = @{
+        Uri = "https://api.github.com/$Uri"
+        Headers = @{ Accept = 'application/vnd.github+json' }
+        ConnectionTimeoutSeconds = 30
+        OperationTimeoutSeconds = 30
+    }
+    $answer = Invoke-RestMethod @request
     return $answer
 }
 
@@ -49,10 +56,10 @@ function Select-NewestStableTag
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
-        [string[]]$Name = @()
+        [string[]]$Names = @()
     )
 
-    $releases = @($Name | Where-Object { $_ -match '^\d+\.\d+\.\d+$' })
+    $releases = @($Names | Where-Object { $_ -match '^[0-9]+\.[0-9]+\.[0-9]+\z' })
     if ($releases.Count -eq 0)
     {
         return $null

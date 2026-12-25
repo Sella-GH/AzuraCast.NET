@@ -52,27 +52,9 @@ public sealed class RequestDescriptionTests
     public async Task EveryDescriptionKeepsTheMethodThePathTemplateAndTheParametersOfItsOperationAsync()
     {
         OpenApiDocument document = await PatchedOpenApiDocument.GetDocumentAsync();
-        List<string> findings = [];
-        foreach ((OpenApiOperationEntry entry, AzuraCastRequestDescription description) in PairsOf(document))
-        {
-            if (description.Method != entry.Method || !string.Equals(description.PathTemplate, entry.Template, StringComparison.Ordinal))
-                findings.Add($"{entry}: the description says {description}.");
+        string[] findings = [.. PairsOf(document).SelectMany(static pair => FindShapeDifferences(pair.Entry, pair.Description))];
 
-            string[] pathParameters = [.. description.Parameters.Where(static parameter => parameter.Location is AzuraCastParameterLocation.Path).Select(static parameter => parameter.Name)];
-            string[] templateNames = [.. PathTemplate.GetSegmentNames(entry.Template).Order(StringComparer.Ordinal)];
-            if (!pathParameters.Order(StringComparer.Ordinal).SequenceEqual(templateNames, StringComparer.Ordinal) || description.Parameters.Any(static parameter => parameter.Location is AzuraCastParameterLocation.Path && !parameter.IsRequired))
-                findings.Add($"{entry}: the path parameters {string.Join(", ", pathParameters)} do not match the template.");
-
-            string[] declaredQuery = [.. entry.Parameters.Where(static parameter => parameter.In is ParameterLocation.Query).Select(static parameter => parameter.Name!).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-            if (entry.IsPaged && !IsPage(description))
-                declaredQuery = [.. declaredQuery.Except(PagingParameters, StringComparer.Ordinal)];
-
-            string[] describedQuery = [.. description.Parameters.Where(static parameter => parameter.Location is AzuraCastParameterLocation.Query).Select(static parameter => parameter.Name).Order(StringComparer.Ordinal)];
-            if (!declaredQuery.SequenceEqual(describedQuery, StringComparer.Ordinal))
-                findings.Add($"{entry}: the query parameters {string.Join(", ", describedQuery)} differ from {string.Join(", ", declaredQuery)}.");
-        }
-
-        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        Assert.True(findings.Length is 0, string.Join(Environment.NewLine, findings));
     }
 
     [Fact]
@@ -88,99 +70,36 @@ public sealed class RequestDescriptionTests
     public async Task TheBodyOfEveryDescriptionIsTheBodyOfItsOperationAsync()
     {
         OpenApiDocument document = await PatchedOpenApiDocument.GetDocumentAsync();
-        List<string> findings = [];
-        foreach ((OpenApiOperationEntry entry, AzuraCastRequestDescription description) in PairsOf(document))
-        {
-            AzuraCastBodyKind expected = BodyKindOf(entry.Operation);
-            if (description.BodyKind != expected)
-                findings.Add($"{entry}: the body is {description.BodyKind}, the document says {expected}.");
+        string[] findings = [.. PairsOf(document).SelectMany(static pair => FindBodyDifferences(pair.Entry, pair.Description))];
 
-            if ((description.BodyKind is AzuraCastBodyKind.Json) != (description.BodyJsonTypeInfo is not null) || (description.BodyKind is AzuraCastBodyKind.Multipart) != (description.FormParts.Count is > 0))
-                findings.Add($"{entry}: the type information or the parts do not fit the kind {description.BodyKind}.");
-        }
-
-        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        Assert.True(findings.Length is 0, string.Join(Environment.NewLine, findings));
     }
 
     [Fact]
     public async Task TheAnswerOfEveryDescriptionIsTheFirstSuccessAnswerOfItsOperationAsync()
     {
         OpenApiDocument document = await PatchedOpenApiDocument.GetDocumentAsync();
-        List<string> findings = [];
-        foreach ((OpenApiOperationEntry entry, AzuraCastRequestDescription description) in PairsOf(document))
-        {
-            AzuraCastResponseKind expected = ResponseKindOf(entry.Operation);
-            if (description.ResponseKind != expected)
-                findings.Add($"{entry}: the answer is {description.ResponseKind}, the document says {expected}.");
+        string[] findings = [.. PairsOf(document).SelectMany(static pair => FindAnswerDifferences(pair.Entry, pair.Description))];
 
-            bool hasTypeInfo = description.ResponseKind is AzuraCastResponseKind.Json or AzuraCastResponseKind.Status;
-            if (hasTypeInfo != (description.ResponseJsonTypeInfo is not null))
-                findings.Add($"{entry}: the type information does not fit the kind {description.ResponseKind}.");
-        }
-
-        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        Assert.True(findings.Length is 0, string.Join(Environment.NewLine, findings));
     }
 
     [Fact]
     public void ThePageOfAPagedOperationHoldsTheRowsOfItsWholeList()
     {
-        List<string> findings = [];
-        foreach (AzuraCastRequestDescription page in Descriptions.Where(IsPage))
-        {
-            Type row = page.ResponseJsonTypeInfo!.Type.GenericTypeArguments[0];
-            Type whole = DescriptionsOf(page.OperationId).Single(static description => !IsPage(description)).ResponseJsonTypeInfo!.Type;
-            if (whole != typeof(IReadOnlyList<>).MakeGenericType(row))
-                findings.Add($"{page.OperationId}: the page holds {row.Name}, the whole list is {whole}.");
-        }
+        string[] findings = [.. Descriptions.Where(IsPage).Select(FindRowDifference).OfType<string>()];
 
-        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        Assert.True(findings.Length is 0, string.Join(Environment.NewLine, findings));
     }
 
     [Fact]
     public void TheTypeArgumentsOfADescriptionNameTheBodyAndTheAnswer()
-    {
-        foreach (AzuraCastRequestDescription description in Descriptions)
-        {
-            Type[] arguments = description.GetType().GenericTypeArguments;
-            Type expectedBody = description.BodyKind switch
-            {
-                AzuraCastBodyKind.Json => description.BodyJsonTypeInfo!.Type,
-                AzuraCastBodyKind.Multipart => typeof(AzuraCastMultipartContent),
-                _ => typeof(AzuraCastNoContent)
-            };
-            Type expectedResponse = description.ResponseKind switch
-            {
-                AzuraCastResponseKind.Json or AzuraCastResponseKind.Status => description.ResponseJsonTypeInfo!.Type,
-                AzuraCastResponseKind.Text => typeof(string),
-                AzuraCastResponseKind.Binary => typeof(AzuraCastBinaryContent),
-                _ => typeof(AzuraCastNoContent)
-            };
-
-            Assert.True(arguments[0] == expectedBody && arguments[1] == expectedResponse, $"{description}: the type arguments are {arguments[0].Name} and {arguments[1].Name}.");
-        }
-    }
+        => Assert.All(Descriptions, AssertTypeArgumentsNameTheBodyAndTheAnswer);
 
     [Fact]
     public void EveryIntegerPathParameterRefusesAnIdOfZeroOrLess()
     {
-        List<string> findings = [];
-        int checkedParameters = 0;
-        foreach (AzuraCastRequestDescription description in Descriptions)
-        {
-            Type builderType = typeof(AzuraCastRequestBuilder<,>).MakeGenericType(description.GetType().GenericTypeArguments);
-            MethodInfo with = builderType.GetMethod(nameof(AzuraCastRequestBuilder<,>.With), [typeof(string), typeof(long?), typeof(string)])!;
-            foreach (AzuraCastRequestParameter parameter in description.Parameters.Where(static parameter => parameter is { Location: AzuraCastParameterLocation.Path, Type: AzuraCastParameterType.Integer }))
-            {
-                checkedParameters++;
-                foreach (long id in BadIds)
-                {
-                    object builder = Activator.CreateInstance(builderType, description)!;
-                    TargetInvocationException? thrown = Record.Exception(() => with.Invoke(builder, [parameter.Name, id, "anId"])) as TargetInvocationException;
-                    if (thrown?.InnerException is not ArgumentOutOfRangeException { ParamName: "anId" })
-                        findings.Add(string.Create(CultureInfo.InvariantCulture, $"{description.OperationId}: {parameter.Name} = {id} threw {thrown?.InnerException?.GetType().Name ?? "nothing"}."));
-                }
-            }
-        }
+        (int checkedParameters, List<string> findings) = RefuseBadIds();
 
         Assert.True(checkedParameters is > 0, "No description has an integer path parameter.");
         Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
@@ -225,7 +144,102 @@ public sealed class RequestDescriptionTests
             "x", HttpMethod.Get, "/x", AzuraCastOperationScope.Public, sendsApiKey: false, parameters: [], AzuraCastBodyKind.Json, formParts: [], bodyTypeInfo: null, AzuraCastResponseKind.None, responseTypeInfo: null
         ));
 
-        Assert.Contains("JSON body", exception.Message, StringComparison.Ordinal);
+        Assert.Equal("bodyTypeInfo", exception.ParamName);
+    }
+
+    private static IEnumerable<string> FindShapeDifferences(OpenApiOperationEntry entry, AzuraCastRequestDescription description)
+    {
+        if (description.Method != entry.Method || !string.Equals(description.PathTemplate, entry.Template, StringComparison.Ordinal))
+            yield return $"{entry}: the description says {description}.";
+
+        string[] pathParameters = [.. description.Parameters.Where(static parameter => parameter.Location is AzuraCastParameterLocation.Path).Select(static parameter => parameter.Name)];
+        string[] templateNames = [.. PathTemplate.GetSegmentNames(entry.Template).Order(StringComparer.Ordinal)];
+        if (!pathParameters.Order(StringComparer.Ordinal).SequenceEqual(templateNames, StringComparer.Ordinal) || description.Parameters.Any(static parameter => parameter.Location is AzuraCastParameterLocation.Path && !parameter.IsRequired))
+            yield return $"{entry}: the path parameters {string.Join(", ", pathParameters)} do not match the template.";
+
+        string[] declaredQuery = [.. entry.Parameters.Where(static parameter => parameter.In is ParameterLocation.Query).Select(static parameter => parameter.Name!).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        if (entry.IsPaged && !IsPage(description))
+            declaredQuery = [.. declaredQuery.Except(PagingParameters, StringComparer.Ordinal)];
+
+        string[] describedQuery = [.. description.Parameters.Where(static parameter => parameter.Location is AzuraCastParameterLocation.Query).Select(static parameter => parameter.Name).Order(StringComparer.Ordinal)];
+        if (!declaredQuery.SequenceEqual(describedQuery, StringComparer.Ordinal))
+            yield return $"{entry}: the query parameters {string.Join(", ", describedQuery)} differ from {string.Join(", ", declaredQuery)}.";
+    }
+
+    private static IEnumerable<string> FindBodyDifferences(OpenApiOperationEntry entry, AzuraCastRequestDescription description)
+    {
+        AzuraCastBodyKind expected = BodyKindOf(entry.Operation);
+        if (description.BodyKind != expected)
+            yield return $"{entry}: the body is {description.BodyKind}, the document says {expected}.";
+
+        if ((description.BodyKind is AzuraCastBodyKind.Json) != (description.BodyJsonTypeInfo is not null) || (description.BodyKind is AzuraCastBodyKind.Multipart) != (description.FormParts.Count is > 0))
+            yield return $"{entry}: the type information or the parts do not fit the kind {description.BodyKind}.";
+    }
+
+    private static IEnumerable<string> FindAnswerDifferences(OpenApiOperationEntry entry, AzuraCastRequestDescription description)
+    {
+        AzuraCastResponseKind expected = ResponseKindOf(entry.Operation);
+        if (description.ResponseKind != expected)
+            yield return $"{entry}: the answer is {description.ResponseKind}, the document says {expected}.";
+
+        bool hasTypeInfo = description.ResponseKind is AzuraCastResponseKind.Json or AzuraCastResponseKind.Status;
+        if (hasTypeInfo != (description.ResponseJsonTypeInfo is not null))
+            yield return $"{entry}: the type information does not fit the kind {description.ResponseKind}.";
+    }
+
+    private static string? FindRowDifference(AzuraCastRequestDescription page)
+    {
+        Type row = page.ResponseJsonTypeInfo!.Type.GenericTypeArguments[0];
+        Type whole = DescriptionsOf(page.OperationId).Single(static description => !IsPage(description)).ResponseJsonTypeInfo!.Type;
+        return (whole == typeof(IReadOnlyList<>).MakeGenericType(row))
+            ? null
+            : $"{page.OperationId}: the page holds {row.Name}, the whole list is {whole}.";
+    }
+
+    private static void AssertTypeArgumentsNameTheBodyAndTheAnswer(AzuraCastRequestDescription description)
+    {
+        Type[] arguments = description.GetType().GenericTypeArguments;
+        Type expectedBody = description.BodyKind switch
+        {
+            AzuraCastBodyKind.Json => description.BodyJsonTypeInfo!.Type,
+            AzuraCastBodyKind.Multipart => typeof(AzuraCastMultipartContent),
+            AzuraCastBodyKind.None => typeof(AzuraCastNoContent),
+            _ => throw new InvalidOperationException($"{description}: the body kind {description.BodyKind} is unknown.")
+        };
+        Type expectedResponse = description.ResponseKind switch
+        {
+            AzuraCastResponseKind.Json or AzuraCastResponseKind.Status => description.ResponseJsonTypeInfo!.Type,
+            AzuraCastResponseKind.Text => typeof(string),
+            AzuraCastResponseKind.Binary => typeof(AzuraCastBinaryContent),
+            AzuraCastResponseKind.None => typeof(AzuraCastNoContent),
+            _ => throw new InvalidOperationException($"{description}: the response kind {description.ResponseKind} is unknown.")
+        };
+
+        Assert.True(arguments[0] == expectedBody && arguments[1] == expectedResponse, $"{description}: the type arguments are {arguments[0].Name} and {arguments[1].Name}.");
+    }
+
+    private static (int CheckedParameters, List<string> Findings) RefuseBadIds()
+    {
+        List<string> findings = [];
+        int checkedParameters = 0;
+        foreach (AzuraCastRequestDescription description in Descriptions)
+        {
+            Type builderType = typeof(AzuraCastRequestBuilder<,>).MakeGenericType(description.GetType().GenericTypeArguments);
+            MethodInfo with = builderType.GetMethod(nameof(AzuraCastRequestBuilder<,>.With), [typeof(string), typeof(long?), typeof(string)])!;
+            foreach (AzuraCastRequestParameter parameter in description.Parameters.Where(static parameter => parameter is { Location: AzuraCastParameterLocation.Path, Type: AzuraCastParameterType.Integer }))
+            {
+                checkedParameters++;
+                foreach (long id in BadIds)
+                {
+                    object builder = Activator.CreateInstance(builderType, description)!;
+                    TargetInvocationException? thrown = Record.Exception(() => with.Invoke(builder, [parameter.Name, id, "anId"])) as TargetInvocationException;
+                    if (thrown?.InnerException is not ArgumentOutOfRangeException { ParamName: "anId" })
+                        findings.Add(string.Create(CultureInfo.InvariantCulture, $"{description.OperationId}: {parameter.Name} = {id} threw {thrown?.InnerException?.GetType().Name ?? "nothing"}."));
+                }
+            }
+        }
+
+        return (checkedParameters, findings);
     }
 
     private static AzuraCastBodyKind BodyKindOf(OpenApiOperation operation)

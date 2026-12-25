@@ -1,4 +1,3 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,21 +17,21 @@ public sealed class HttpSynchronisationContextTests
     [Fact]
     public async Task NoAwaitOfTheLibraryPostsToTheCallersContextAsync()
     {
-        using HttpDelayedHandler server = new();
-        using HttpTestHost host = new(server);
-        HttpCountingSynchronisationContext context = new();
+        using FakeHttpDelayedHandler stubServer = new();
+        using HttpTestHost host = new(stubServer);
+        FakeHttpCountingSynchronisationContext mockContext = new();
 
         await Task.Run
         (
             async () =>
             {
-                SynchronizationContext.SetSynchronizationContext(context);
+                SynchronizationContext.SetSynchronizationContext(mockContext);
                 try
                 {
                     AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicOperations.GetStatus);
                     Task<AzuraCastSystemStatus> call = host.Sender.SendAsync(connection: HttpTestHost.CreateConnection(), request: request, cancellationToken: TestContext.Current.CancellationToken);
                     Assert.False(call.IsCompleted);
-                    server.Release();
+                    stubServer.Release();
                     AzuraCastSystemStatus status = await call.ConfigureAwait(false);
                     Assert.True(status.Online);
                 }
@@ -44,22 +43,26 @@ public sealed class HttpSynchronisationContextTests
             cancellationToken: TestContext.Current.CancellationToken
         );
 
-        Assert.Equal(0, context.Posts);
+        Assert.Equal(0, mockContext.Posts);
     }
 
     [Fact]
     public async Task AnAwaitWithoutConfigureAwaitDoesPostToTheContextAsync()
     {
-        HttpCountingSynchronisationContext context = new();
+        FakeHttpCountingSynchronisationContext mockContext = new();
 
         await Task.Run
         (
             async () =>
             {
-                SynchronizationContext.SetSynchronizationContext(context);
+                SynchronizationContext.SetSynchronizationContext(mockContext);
                 try
                 {
-                    await Task.Delay(TimeSpan.FromMilliseconds(20), TimeProvider.System, TestContext.Current.CancellationToken);
+                    // Continuations run asynchronously, so the end of the signal cannot run the rest of the await in place.
+                    TaskCompletionSource signal = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    Task continued = AwaitWithoutConfigureAwaitAsync(signal.Task);
+                    signal.SetResult();
+                    await continued.ConfigureAwait(false);
                 }
                 finally
                 {
@@ -69,6 +72,9 @@ public sealed class HttpSynchronisationContextTests
             cancellationToken: TestContext.Current.CancellationToken
         );
 
-        Assert.True(context.Posts is > 0);
+        Assert.True(mockContext.Posts is > 0);
     }
+
+    private static async Task AwaitWithoutConfigureAwaitAsync(Task signal)
+        => await signal;
 }

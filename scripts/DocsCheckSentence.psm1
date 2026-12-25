@@ -9,7 +9,9 @@ $ErrorActionPreference = 'Stop'
 # A full stop, question mark or exclamation mark, the closing marks that belong to it, white space, and an upper-case letter
 # after any opening marks, or else code, a link, bold text, a digit or a name that starts with a dot. 2018, 2019, 201C and 201D are the typographic quotation marks.
 # The character 1 is what Hide-DocsCheckSentenceText leaves of a code span.
-$script:Candidate = [regex]::new('([.?!]+)([)\]"''\u201D\u2019*_~]*)([ \t]+)(?=[("\u201C\u2018\[*_]*\p{Lu}|[`\[0-9\x01]|\*\*|\.\p{L})', 'CultureInvariant')
+$script:Candidate = [regex]::new(
+    '([.?!]+)([)\]"''\u201D\u2019*_~]*)([ \t]+)(?=[("\u201C\u2018\[*_]*\p{Lu}|[`\[0-9\x01]|\*\*|\.\p{L})',
+    'CultureInvariant')
 $script:UpperStart = [regex]::new('\G[("\u201C\u2018\[*_]*\p{Lu}', 'CultureInvariant')
 # What else starts a sentence, only after a single full stop: code, a link, bold text, a name such as .NET or .editorconfig, or a number that is no list number
 $script:MarkStart = [regex]::new('\G(?:`|\[(?!\^)|\*\*|\.(?=\p{L})|(?![0-9]+[.)](?:[ \t]|\z))[0-9])', 'CultureInvariant')
@@ -31,14 +33,18 @@ $script:Initials = [regex]::new('^(?:\p{L}|(?:\p{L}\.)+\p{L})\z', 'CultureInvari
 $script:Number = [regex]::new('^[0-9]+\z', 'CultureInvariant')
 $script:LastWord = [regex]::new('(\p{L}+)[^A-Za-z0-9_]*\z', 'CultureInvariant')
 $script:Abbreviation = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
-        'etc', 'vs', 'no', 'nos', 'approx', 'cf', 'ca', 'al', 'fig', 'figs', 'eq', 'ex', 'resp', 'incl', 'esp', 'viz', 'eg', 'ie'
-        'mr', 'mrs', 'dr', 'prof', 'sr', 'jr', 'st', 'inc', 'ltd', 'co', 'vol', 'ch', 'sec', 'pp', 'dept', 'est', 'tel'), [System.StringComparer]::Ordinal)
+        'etc', 'vs', 'no', 'nos', 'approx', 'cf', 'ca', 'al', 'fig', 'figs', 'eq', 'ex', 'resp', 'incl', 'esp', 'viz',
+        'eg', 'ie'
+        'mr', 'mrs', 'dr', 'prof', 'sr', 'jr', 'st', 'inc', 'ltd', 'co', 'vol', 'ch', 'sec', 'pp', 'dept', 'est', 'tel'),
+    [System.StringComparer]::Ordinal)
 # What is an abbreviation only where no capital letter follows, not even one in a link, because the same word can end a sentence, as "art." and "min." do
 $script:NumberAbbreviation = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
-        'max', 'min', 'ver', 'sect', 'art', 'para', 'ref', 'refs', 'opt', 'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec'), [System.StringComparer]::Ordinal)
+        'max', 'min', 'ver', 'sect', 'art', 'para', 'ref', 'refs', 'opt', 'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug',
+        'sep', 'sept', 'oct', 'nov', 'dec'), [System.StringComparer]::Ordinal)
 # A number after one of these words is a label, as in "step 1."
 $script:Label = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
-        'step', 'section', 'rule', 'item', 'point', 'phase', 'part', 'figure', 'fig', 'table', 'chapter', 'number', 'no', 'issue'), [System.StringComparer]::Ordinal)
+        'step', 'section', 'rule', 'item', 'point', 'phase', 'part', 'figure', 'fig', 'table', 'chapter', 'number', 'no',
+        'issue'), [System.StringComparer]::Ordinal)
 
 function Hide-DocsCheckSentenceText
 {
@@ -116,7 +122,8 @@ function Test-DocsCheckAbbreviation
     $token = $script:ClosingMarks.Replace($script:OpeningMarks.Replace($script:LastToken.Match($Before).Value, ''), '')
     $word = $token.ToLowerInvariant()
     # Ms. is a title, and ms the unit that can end a sentence
-    if ($token -ceq 'Ms' -or $script:Initials.IsMatch($token) -or $script:Abbreviation.Contains($word) -or ($BeforeMark -and $script:NumberAbbreviation.Contains($word)))
+    if ($token -ceq 'Ms' -or $script:Initials.IsMatch($token) -or $script:Abbreviation.Contains($word) -or
+        ($BeforeMark -and $script:NumberAbbreviation.Contains($word)))
     {
         return $true
     }
@@ -136,14 +143,15 @@ function Split-DocsCheckSentence
     .SYNOPSIS
     Splits one line of prose into its sentences.
     .DESCRIPTION
-    Returns Head, what precedes the text in the first line (indentation, quotation marks and a list marker), Next, what precedes
-    it in every later line (the same with the marker replaced by spaces), and Parts, the sentences.
     A sentence starts with an upper-case letter. After a full stop it may also start with inline code, a link, bold text, a name
     that starts with a dot or a number that is no list number.
     Some words, such as "max." and "Dec.", are an abbreviation only where no capital letter follows.
     There is no boundary after an abbreviation, an initial, a dotted abbreviation or a numbered label, inside an ellipsis, inside
     parentheses, brackets or quotation marks that are still open, inside inline code, a link target, a URL or an HTML tag, and after
     a bold or italic lead-in that is the whole first sentence.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Head, Next and Parts, the sentences.
+    Head is what precedes the text in the first line (indentation, quotation marks and a list marker), and Next what precedes it in every later line (the same with the marker replaced by spaces).
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -172,7 +180,9 @@ function Split-DocsCheckSentence
             {
                 continue
             }
-            if ($run.Contains('.') -and ($run.Length -gt 1 -or (Test-DocsCheckAbbreviation -Before $masked.Substring($from, $match.Index - $from) -BeforeMark:$beforeMark)))
+            $before = $masked.Substring($from, $match.Index - $from)
+            if ($run.Contains('.') -and
+                ($run.Length -gt 1 -or (Test-DocsCheckAbbreviation -Before $before -BeforeMark:$beforeMark)))
             {
                 continue
             }
@@ -190,7 +200,11 @@ function Split-DocsCheckSentence
     }
     $parts.Add($text.Substring($from))
 
-    return [pscustomobject]@{ Head = "$head$marker"; Next = "$head$([string]::new(' ', $marker.Length))"; Parts = $parts.ToArray() }
+    return [pscustomobject]@{
+        Head = "$head$marker"
+        Next = "$head$([string]::new(' ', $marker.Length))"
+        Parts = $parts.ToArray()
+    }
 }
 
 function Test-DocsCheckSentenceCandidate

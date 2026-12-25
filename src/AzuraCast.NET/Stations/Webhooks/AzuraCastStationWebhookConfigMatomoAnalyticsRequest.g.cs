@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 
 using AzuraCast.Api.Serialization;
@@ -79,4 +81,12 @@ public sealed record class AzuraCastStationWebhookConfigMatomoAnalyticsRequest :
             "rate_limit" => _setProperties.IsMarked(3),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"MatomoUrl = {MatomoUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", SiteId = {SiteId}");
+        builder.Append(CultureInfo.CurrentCulture, $", RateLimit = {RateLimit}");
+        return true;
+    }
 }
