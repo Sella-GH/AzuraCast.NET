@@ -14,14 +14,7 @@ public sealed class FixtureLeakTests
     [Fact]
     public void NoCommittedFixtureHoldsAKeyAPasswordAnAddressARealEmailDomainOrARealHost()
     {
-        List<string> findings = [];
-        foreach (string file in FixtureStore.GetFiles(FixtureFiles.Directory))
-        {
-            foreach (string finding in FixtureLeakScanner.Scan(FixtureStore.Read(file)))
-            {
-                findings.Add($"{Path.GetFileName(file)}: {finding}");
-            }
-        }
+        List<string> findings = ScanCommittedFixtures();
 
         Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
     }
@@ -60,5 +53,19 @@ public sealed class FixtureLeakTests
         const string Body = """{"a":"https://azuracast.example/x","b":"192.0.2.1","c":"2001:db8::1","o":"::ffff:192.0.2.1","d":"user1@example.com","e":"https://radio.example/avatar/x","f":"0.0.0.0","g":"<api key>","i":"00000000-0000-4000-8000-000000000001","j":"https://azuracast.example/login-as/1/<token>","h":"2026-12-10T10:20:30+00:00","k":"https://media.example.org/x","l":"https://example.net/x","source_pw":"<password>","password":"","otherapikey":"abc","n":{"field":"source_password","from":"\"\"","to":"\"<password>\""},"m":"password = {str_abc|(PASSWORD)|str_abc}"}""";
 
         Assert.Empty(FixtureLeakScanner.Scan(RecordedFixture.Create("GET", "/api/x", 200, MediaTypeNames.Application.Json, Body)));
+    }
+
+    private static List<string> ScanCommittedFixtures()
+    {
+        List<string> findings = [];
+        foreach (string file in FixtureStore.GetFiles(FixtureFiles.Directory))
+        {
+            foreach (string finding in FixtureLeakScanner.Scan(FixtureStore.Read(file)))
+            {
+                findings.Add($"{Path.GetFileName(file)}: {finding}");
+            }
+        }
+
+        return findings;
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 using AzuraCast.Api.Errors;
 
@@ -28,14 +29,7 @@ public sealed class ErrorsValidationMessagesTests
     {
         IReadOnlyDictionary<string, IReadOnlyList<string>> fields = AzuraCastValidationMessages.Parse(message);
 
-        List<string> flattened = [];
-        foreach (KeyValuePair<string, IReadOnlyList<string>> field in fields)
-        {
-            foreach (string fieldMessage in field.Value)
-            {
-                flattened.Add($"{field.Key}={fieldMessage}");
-            }
-        }
+        IEnumerable<string> flattened = fields.SelectMany(static field => field.Value.Select(fieldMessage => $"{field.Key}={fieldMessage}"));
 
         Assert.Equal(expected, string.Join('|', flattened));
     }

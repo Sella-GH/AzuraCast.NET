@@ -232,7 +232,7 @@ public sealed class ErrorsMapperTests
     [InlineData("<html>Bad gateway</html>")]
     [InlineData("\uFEFF<html>Bad gateway</html>")]
     [InlineData("\uFEFF   <html>Bad gateway</html>")]
-    [InlineData("[\"Bad gateway\"]")]
+    [InlineData("""["Bad gateway"]""")]
     [InlineData("\uFEFF{\"message\":\"Bad gateway\"}")]
     [InlineData("\uFEFF")]
     public void NoTextOfABodyThatIsNotErrorJsonEntersTheMessage(string body)

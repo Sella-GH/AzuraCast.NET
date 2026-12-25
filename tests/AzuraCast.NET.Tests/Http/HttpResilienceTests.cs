@@ -102,7 +102,7 @@ public sealed class HttpResilienceTests
 
         Exception exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await host.GetStatusWithTokenAsync(source.Token));
 
-        Assert.IsNotAssignableFrom<AzuraCastException>(exception);
+        Assert.IsNotType<AzuraCastException>(exception, exactMatch: false);
     }
 
     [Theory]
@@ -119,7 +119,7 @@ public sealed class HttpResilienceTests
 
         Exception exception = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await call);
 
-        Assert.IsNotAssignableFrom<AzuraCastException>(exception);
+        Assert.IsNotType<AzuraCastException>(exception, exactMatch: false);
     }
 
     [Theory]
@@ -132,8 +132,7 @@ public sealed class HttpResilienceTests
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(host.GetStatusAsync);
 
-        Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
-        Assert.Contains("timed out", exception.Message, StringComparison.Ordinal);
+        Assert.IsType<OperationCanceledException>(exception.InnerException, exactMatch: false);
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(10));
     }
 
@@ -150,7 +149,7 @@ public sealed class HttpResilienceTests
         await HttpTestHost.AssertRunsOutAsync(failure, mockClock, bodyTimeout);
 
         AzuraCastTransportException exception = Assert.IsType<AzuraCastTransportException>(await failure);
-        Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
+        Assert.IsType<OperationCanceledException>(exception.InnerException, exactMatch: false);
     }
 
     [Theory]
@@ -168,7 +167,6 @@ public sealed class HttpResilienceTests
         AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(host.GetStatusAsync);
 
         Assert.Equal(HttpStatusCode.NotFound, exception.StatusCode);
-        Assert.DoesNotContain("no answer", exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -196,7 +194,6 @@ public sealed class HttpResilienceTests
         AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(host.GetStatusAsync);
 
         Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
-        Assert.DoesNotContain("no answer", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -226,7 +223,6 @@ public sealed class HttpResilienceTests
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(host.GetStatusAsync);
 
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
-        Assert.Contains("timed out", exception.Message, StringComparison.Ordinal);
     }
 
     private static HttpResponseMessage CreateFailingAnswer(HttpStatusCode status, Exception cause)

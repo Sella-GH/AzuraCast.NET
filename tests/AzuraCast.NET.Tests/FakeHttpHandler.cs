@@ -46,11 +46,17 @@ internal sealed class FakeHttpHandler : HttpMessageHandler
         => Answering(_ => Respond(status, contentType, body));
 
     public static FakeHttpHandler NeverAnswering()
-        => new(static async (_, cancellationToken) =>
-        {
-            await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, cancellationToken);
-            return new HttpResponseMessage(HttpStatusCode.OK);
-        });
+        => new(static async (_, cancellationToken) => await StallAsync(cancellationToken));
+
+    /// <summary>
+    /// Gives no answer and waits until the call is cancelled.
+    /// </summary>
+    /// <param name="cancellationToken">The token of the call.</param>
+    public static async Task<HttpResponseMessage> StallAsync(CancellationToken cancellationToken)
+    {
+        await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, cancellationToken);
+        throw new InvalidOperationException("The cancelled wait cannot end.");
+    }
 
     public static HttpResponseMessage Respond(HttpStatusCode status, string contentType, string body)
     {
@@ -102,7 +108,7 @@ internal sealed class FakeHttpHandler : HttpMessageHandler
         byte[] body = [];
         if (request.Content is not null)
         {
-            // The headers hold the length only after something has asked for it, as the transport does
+            // The headers hold the length only after something has asked for it, as the transport does.
             _ = request.Content.Headers.ContentLength;
             foreach (KeyValuePair<string, IEnumerable<string>> header in request.Content.Headers)
             {

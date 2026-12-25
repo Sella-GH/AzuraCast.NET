@@ -16,7 +16,11 @@ namespace AzuraCast.NET.Tests;
 /// </summary>
 internal sealed class FakeHttpTimerClock() : FakeTimeProvider(DateTimeOffset.UnixEpoch)
 {
-    private readonly Channel<TimeSpan> _dueTimes = Channel.CreateUnbounded<TimeSpan>();
+    /// <summary>
+    /// The due times in the order of their timers.
+    /// A full channel drops the oldest time, so a test that falls this far behind fails at its wait and cannot pass by mistake.
+    /// </summary>
+    private readonly Channel<TimeSpan> _dueTimes = Channel.CreateBounded<TimeSpan>(new BoundedChannelOptions(capacity: 10_000) { FullMode = BoundedChannelFullMode.DropOldest });
 
     /// <summary>
     /// Waits until a timer with a due time was set.

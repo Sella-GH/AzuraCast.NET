@@ -88,7 +88,7 @@ public sealed class ErrorsLogTests
     public void AnAnswerThatDoesNotFitItsModelIsLoggedAtWarningWithTheException()
     {
         FakeLogger logger = CreateLogger();
-        JsonException cause = Assert.Throws<JsonException>(static () => JsonSerializer.Deserialize("{\"success\":", AzuraCastJsonContext.Default.AzuraCastStatus));
+        JsonException cause = Assert.Throws<JsonException>(static () => JsonSerializer.Deserialize("""{"success":""", AzuraCastJsonContext.Default.AzuraCastStatus));
 
         AzuraCastExceptionWrapper.CreateDeserialisation(logger, HttpMethod.Get, RequestUri, HttpStatusCode.OK, nameof(AzuraCastStatus), cause);
 
@@ -115,13 +115,7 @@ public sealed class ErrorsLogTests
             Body = $"<html>{ResponseAnonymiser.Host} {ErrorsTestSupport.Key} {HeaderValue}</html>"
         };
 
-        using (RecordedClientHost host = new([fixture]))
-        using (HttpRequestMessage request = new(HttpMethod.Get, RecordedClientHost.RelativeUri(fixture.Path)))
-        {
-            request.Headers.TryAddWithoutValidation(RecordedAzuraCastClient.KeyHeader, ErrorsTestSupport.Key);
-            using HttpResponseMessage response = await host.Client.SendAsync(request, TestContext.Current.CancellationToken);
-            await AzuraCastErrorMapper.CreateAsync(response, logger, TimeProvider.System, TestContext.Current.CancellationToken);
-        }
+        await MapAnswerAsync(fixture, logger);
 
         JsonException cause = new("The JSON is invalid.");
         AzuraCastExceptionWrapper.CreateDeserialisation(logger, HttpMethod.Get, RequestUri, HttpStatusCode.OK, nameof(AzuraCastStatus), cause);
@@ -130,14 +124,25 @@ public sealed class ErrorsLogTests
         IReadOnlyList<FakeLogRecord> records = logger.Collector.GetSnapshot();
         Assert.NotEmpty(records);
         Assert.Same(cause, Assert.Single(records, static record => record.Id.Id is 1002).Exception);
-        foreach (FakeLogRecord record in records)
+        Assert.All(records, AssertRecordHoldsNoSecret);
+    }
+
+    private static async Task MapAnswerAsync(RecordedFixture fixture, ILogger logger)
+    {
+        using RecordedClientHost host = new([fixture]);
+        using HttpRequestMessage request = new(HttpMethod.Get, RecordedClientHost.RelativeUri(fixture.Path));
+        request.Headers.TryAddWithoutValidation(RecordedAzuraCastClient.KeyHeader, ErrorsTestSupport.Key);
+        using HttpResponseMessage response = await host.Client.SendAsync(request, TestContext.Current.CancellationToken);
+        await AzuraCastErrorMapper.CreateAsync(response, logger, TimeProvider.System, TestContext.Current.CancellationToken);
+    }
+
+    private static void AssertRecordHoldsNoSecret(FakeLogRecord record)
+    {
+        AssertNoSecret(record.Message);
+        foreach (KeyValuePair<string, string?> pair in record.StructuredState ?? [])
         {
-            AssertNoSecret(record.Message);
-            foreach (KeyValuePair<string, string?> pair in record.StructuredState ?? [])
-            {
-                AssertNoSecret(pair.Key);
-                AssertNoSecret(pair.Value);
-            }
+            AssertNoSecret(pair.Key);
+            AssertNoSecret(pair.Value);
         }
     }
 

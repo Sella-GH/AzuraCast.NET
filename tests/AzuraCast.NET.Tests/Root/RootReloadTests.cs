@@ -130,7 +130,7 @@ public sealed class RootReloadTests
         Stopwatch watch = Stopwatch.StartNew();
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, guard.Token));
 
-        Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
+        Assert.IsType<OperationCanceledException>(exception.InnerException, exactMatch: false);
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(10));
     }
 

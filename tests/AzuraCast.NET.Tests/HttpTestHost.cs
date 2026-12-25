@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -138,6 +139,8 @@ internal sealed class HttpTestHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(call);
 
+        // Nothing signals that a call goes on waiting, so a short wait of real time lets one that ends too early show it.
+        // A slow machine can hide such an end, but it cannot make a right call fail.
         await Task.WhenAny(call, Task.Delay(TimeSpan.FromMilliseconds(50), TimeProvider.System, TestContext.Current.CancellationToken));
         Assert.False(call.IsCompleted);
     }
@@ -188,6 +191,23 @@ internal sealed class HttpTestHost : IDisposable
         AzuraCastStationFileDirectories directories = await Sender.SendAsync(connection, request, TestContext.Current.CancellationToken);
 
         Assert.Empty(directories.Rows);
+    }
+
+    /// <summary>
+    /// Sends the call that lists the directories several times, one station after the other, and gives what each of the calls threw.
+    /// </summary>
+    /// <param name="connection">The connection that the calls use.</param>
+    /// <param name="attempts">The number of calls.</param>
+    /// <returns>The exception of each call, or <see langword="null"/> for a call that succeeded.</returns>
+    public async Task<IReadOnlyList<Exception?>> RecordDirectoryFailuresAsync(AzuraCastConnection connection, int attempts)
+    {
+        List<Exception?> failures = [];
+        for (int attempt = 0; attempt < attempts; attempt++)
+        {
+            failures.Add(await Record.ExceptionAsync(async () => await SendDirectoriesAsync(connection, attempt + 1)));
+        }
+
+        return failures;
     }
 
     public void Dispose()

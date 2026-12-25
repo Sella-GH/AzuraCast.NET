@@ -92,10 +92,10 @@ internal static partial class FixtureLeakScanner
     {
         return (IPAddress.TryParse(host.Trim('[', ']'), out IPAddress? address))
             ? IsAllowedAddress(address)
-            : (host.Equals(ResponseAnonymiser.Host, StringComparison.OrdinalIgnoreCase) ||
-                host.EndsWith(".example", StringComparison.OrdinalIgnoreCase) ||
-                DocumentationRanges.IsDocumentationDomain(LastTwoLabels(host)) ||
-                PublicHosts.Contains(host));
+            : (host.Equals(ResponseAnonymiser.Host, StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith(".example", StringComparison.OrdinalIgnoreCase)
+                || DocumentationRanges.IsDocumentationDomain(LastTwoLabels(host))
+                || PublicHosts.Contains(host));
     }
 
     private static ReadOnlySpan<char> LastTwoLabels(string host)

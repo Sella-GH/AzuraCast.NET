@@ -50,18 +50,18 @@ public sealed class LoggingResilienceEventTests
         IReadOnlyList<FakeLogRecord> retries = LoggingTestKit.WithId(host.Logs, 2200);
         Assert.Equal(3, retries.Count);
         string[] expectedAttempts = ["2", "3", "4"];
-        for (int index = 0; index is < 3; index++)
+        Assert.All(retries.Zip(expectedAttempts), static pair =>
         {
-            FakeLogRecord retry = retries[index];
+            (FakeLogRecord retry, string attempt) = pair;
             Assert.Equal("RetryScheduled", retry.Id.Name);
             Assert.Equal(LogLevel.Debug, retry.Level);
             Assert.Equal("AzuraCast.Api", retry.Category);
-            Assert.Equal(expectedAttempts[index], LoggingTestKit.State(retry, "Attempt"));
+            Assert.Equal(attempt, LoggingTestKit.State(retry, "Attempt"));
             Assert.Equal("503", LoggingTestKit.State(retry, "Cause"));
             Assert.Equal(StatusPath, LoggingTestKit.State(retry, "RequestPath"));
             Assert.Equal("GET", LoggingTestKit.State(retry, "Method"));
             Assert.Equal(TimeSpan.FromMilliseconds(1), TimeSpan.Parse(LoggingTestKit.State(retry, "Delay"), CultureInfo.InvariantCulture));
-        }
+        });
 
         Assert.Equal($"GET {StatusPath} is retried in 00:00:00.0010000 as attempt 2 after 503", retries[0].Message);
     }
@@ -314,19 +314,11 @@ public sealed class LoggingResilienceEventTests
         FakeTimeProvider stubClock = new(DateTimeOffset.UnixEpoch);
         TaskCompletionSource secondAttempt = new(TaskCreationOptions.RunContinuationsAsynchronously);
         int requests = 0;
-        using FakeHttpHandler stubServer = new(async (_, cancellationToken) =>
-        {
-            // The second attempt then has 150 of its milliseconds left when the call has 100, so only the total time can run out.
-            if (Interlocked.Increment(ref requests) is 1)
-            {
-                stubClock.Advance(TimeSpan.FromMilliseconds(100));
-                return FakeHttpHandler.CreateUnavailable();
-            }
+        // The second attempt then has 150 of its milliseconds left when the call has 100, so only the total time can run out.
+        using FakeHttpHandler stubServer = new(async (_, cancellationToken) => (Interlocked.Increment(ref requests) is 1)
+            ? FailAfter(stubClock, TimeSpan.FromMilliseconds(100))
+            : await StallAfterSignalAsync(secondAttempt, cancellationToken));
 
-            secondAttempt.SetResult();
-            await Task.Delay(Timeout.InfiniteTimeSpan, stubClock, cancellationToken);
-            return new HttpResponseMessage(HttpStatusCode.OK);
-        });
         using HttpTestHost host = new
         (
             stubServer,
@@ -359,7 +351,7 @@ public sealed class LoggingResilienceEventTests
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(host.GetStatusAsync);
 
-        Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
+        Assert.IsType<OperationCanceledException>(exception.InnerException, exactMatch: false);
         FakeLogRecord timeout = Assert.Single(LoggingTestKit.WithId(host.Logs, 2204));
         Assert.Equal("body timeout", LoggingTestKit.State(timeout, "TimeoutName"));
         Assert.Equal("00:00:00.2000000", LoggingTestKit.State(timeout, "Timeout"));
@@ -425,13 +417,9 @@ public sealed class LoggingResilienceEventTests
         using FakeHttpHandler stubServer = new(async (request, cancellationToken) =>
         {
             stubClock.Advance(TimeSpan.FromSeconds(40));
-            if (!string.Equals(request.Uri.AbsolutePath, HttpTestHost.DownloadPath, StringComparison.Ordinal))
-            {
-                await Task.Delay(Timeout.Infinite, cancellationToken);
-                throw new InvalidOperationException("The cancelled wait cannot end.");
-            }
-
-            return FakeHttpHandler.Redirect(new Uri("/static/a.mp3", UriKind.Relative));
+            return (string.Equals(request.Uri.AbsolutePath, HttpTestHost.DownloadPath, StringComparison.Ordinal))
+                ? FakeHttpHandler.Redirect(new Uri("/static/a.mp3", UriKind.Relative))
+                : await FakeHttpHandler.StallAsync(cancellationToken);
         });
         using HttpTestHost host = new(stubServer, timeProvider: stubClock, transferTimeout: TimeSpan.FromSeconds(60), minimumLevel: LogLevel.Debug);
 
@@ -463,23 +451,12 @@ public sealed class LoggingResilienceEventTests
     public async Task NoResilienceRecordAtDebugOrAboveCarriesASecretAsync()
     {
         int calls = 0;
-        using FakeHttpHandler stubServer = new(async (_, cancellationToken) =>
+        using FakeHttpHandler stubServer = new(async (_, cancellationToken) => Interlocked.Increment(ref calls) switch
         {
-            switch (Interlocked.Increment(ref calls))
-            {
-                case 1:
-                    throw new HttpRequestException($"refused {LoggingTestKit.Host} {HttpTestHost.Key} {LoggingTestKit.QueryValue}");
-
-                case 2:
-                    return FakeHttpHandler.Respond(HttpStatusCode.ServiceUnavailable, MediaTypeNames.Text.Plain, $"{LoggingTestKit.BodyText} {HttpTestHost.Key}");
-
-                case 3:
-                    return FakeHttpHandler.Json(HttpTestHost.StatusAnswer);
-
-                default:
-                    await Task.Delay(Timeout.Infinite, cancellationToken);
-                    return new HttpResponseMessage(HttpStatusCode.OK);
-            }
+            1 => throw new HttpRequestException($"refused {LoggingTestKit.Host} {HttpTestHost.Key} {LoggingTestKit.QueryValue}"),
+            2 => FakeHttpHandler.Respond(HttpStatusCode.ServiceUnavailable, MediaTypeNames.Text.Plain, $"{LoggingTestKit.BodyText} {HttpTestHost.Key}"),
+            3 => FakeHttpHandler.Json(HttpTestHost.StatusAnswer),
+            _ => await FakeHttpHandler.StallAsync(cancellationToken)
         });
         using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, ConfigureShortAttempts, logSensitiveData: true);
 
@@ -508,6 +485,18 @@ public sealed class LoggingResilienceEventTests
 
     private static async Task PassRetryAsync(HttpTestHost host, FakeHttpTimerClock clock)
         => clock.Advance(await clock.WaitForDelayAsync(() => LoggingTestKit.WithId(host.Logs, 2200).Select(static record => TimeSpan.Parse(LoggingTestKit.State(record, "Delay"), CultureInfo.InvariantCulture))));
+
+    private static HttpResponseMessage FailAfter(FakeTimeProvider clock, in TimeSpan elapsed)
+    {
+        clock.Advance(elapsed);
+        return FakeHttpHandler.CreateUnavailable();
+    }
+
+    private static async Task<HttpResponseMessage> StallAfterSignalAsync(TaskCompletionSource arrived, CancellationToken cancellationToken)
+    {
+        arrived.SetResult();
+        return await FakeHttpHandler.StallAsync(cancellationToken);
+    }
 
     private static void ConfigureBriefCircuit(HttpStandardResilienceOptions options)
     {

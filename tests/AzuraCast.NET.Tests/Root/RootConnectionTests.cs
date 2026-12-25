@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -41,33 +40,15 @@ public sealed class RootConnectionTests
             ["b.example"] = "FAKE-KEY-B",
             ["c.example"] = "FAKE-KEY-C"
         };
-        ConcurrentBag<string> wrong = [];
-        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(request =>
-        {
-            string? seen = request.Header(RecordedAzuraCastClient.KeyHeader);
-            if (!string.Equals(seen, keys[request.Uri.Host], StringComparison.Ordinal))
-                wrong.Add($"{request.Uri.Host} saw {seen}");
-
-            return FakeHttpHandler.Json(RootTestKit.Directories);
-        });
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices();
         services.AddAzuraCastClientFactory(RootTestKit.Server(mockServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
 
-        List<Task> calls = [];
-        for (int round = 1; round is <= 40; round++)
-        {
-            foreach (KeyValuePair<string, string> entry in keys)
-            {
-                IAzuraCastClient client = factory.Create(new AzuraCastConnection(new Uri($"https://{entry.Key}/"), entry.Value));
-                calls.Add(RootTestKit.SendDirectoriesAsync(client, round, TestContext.Current.CancellationToken));
-            }
-        }
+        await SendInParallelAsync(factory, keys, 40);
 
-        await Task.WhenAll(calls);
-
-        Assert.Empty(wrong);
+        Assert.All(mockServer.Seen, request => Assert.Equal(keys[request.Uri.Host], request.Header(RecordedAzuraCastClient.KeyHeader)));
         Assert.Equal(120, mockServer.Seen.Count);
         Assert.Equal(40, mockServer.Seen.Select(static request => request.Uri.AbsolutePath).Distinct(StringComparer.Ordinal).Count());
     }
@@ -180,13 +161,7 @@ public sealed class RootConnectionTests
     public async Task NoMessageLogRecordOrTextHoldsTheKeyAsync()
     {
         const string Key = "FAKE-KEY-SECRET-0123456789";
-        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => request.Uri.AbsolutePath switch
-        {
-            "/api/station/1/files/directories" => FakeHttpHandler.Respond(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, RecordedKit.NotFoundBody),
-            "/api/station/2/files/directories" => FakeHttpHandler.Respond(HttpStatusCode.BadGateway, MediaTypeNames.Text.Html, "<html>bad gateway</html>"),
-            "/api/station/3/files/directories" => FakeHttpHandler.Json("not json"),
-            _ => throw new HttpRequestException("The connection was refused.")
-        });
+        using FakeHttpHandler mockServer = CreateServerThatFailsEveryStation();
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
         services.AddAzuraCastClientFactory(RootTestKit.Server(mockServer));
         services.AddAzuraCast("main", static options => RootTestKit.SetValid(options, key: Key), RootTestKit.Server(mockServer));
@@ -195,29 +170,9 @@ public sealed class RootConnectionTests
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(connection);
         IAzuraCastClient named = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
 
-        IAzuraCastClient[] clients = [client, named];
-        List<string> texts = [connection.ToString()];
-        foreach (IAzuraCastClient current in clients)
-        {
-            for (int station = 1; station is <= 4; station++)
-            {
-                Exception? failure = await Record.ExceptionAsync(async () => await RootTestKit.SendDirectoriesAsync(current, station, TestContext.Current.CancellationToken));
-                AzuraCastException exception = Assert.IsAssignableFrom<AzuraCastException>(failure);
-                texts.Add(exception.ToString());
-                texts.Add(exception.Message);
-            }
-        }
-
+        List<string> texts = [connection.ToString(), .. await FailOnEveryStationAsync([client, named])];
         IReadOnlyList<FakeLogRecord> records = provider.GetFakeLogCollector().GetSnapshot();
-        foreach (FakeLogRecord record in records)
-        {
-            texts.Add(record.Message);
-            texts.Add(record.Exception?.ToString() ?? string.Empty);
-            foreach (KeyValuePair<string, string?> pair in record.StructuredState ?? [])
-            {
-                texts.Add($"{record.Category}|{pair.Key}={pair.Value}");
-            }
-        }
+        texts.AddRange(records.SelectMany(TextsOf));
 
         Assert.NotEmpty(records);
         Assert.All(texts, static text => Assert.DoesNotContain(Key, text, StringComparison.Ordinal));
@@ -317,5 +272,57 @@ public sealed class RootConnectionTests
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDownloadAsync(client, TestContext.Current.CancellationToken));
 
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
+    }
+
+    private static FakeHttpHandler CreateServerThatFailsEveryStation()
+        => FakeHttpHandler.Answering(static request => request.Uri.AbsolutePath switch
+        {
+            "/api/station/1/files/directories" => FakeHttpHandler.Respond(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, RecordedKit.NotFoundBody),
+            "/api/station/2/files/directories" => FakeHttpHandler.Respond(HttpStatusCode.BadGateway, MediaTypeNames.Text.Html, "<html>bad gateway</html>"),
+            "/api/station/3/files/directories" => FakeHttpHandler.Json("not json"),
+            _ => throw new HttpRequestException("The connection was refused.")
+        });
+
+    private static async Task SendInParallelAsync(IAzuraCastClientFactory factory, Dictionary<string, string> keys, int rounds)
+    {
+        List<Task> calls = [];
+        for (int round = 1; round <= rounds; round++)
+        {
+            foreach (KeyValuePair<string, string> entry in keys)
+            {
+                IAzuraCastClient client = factory.Create(new AzuraCastConnection(new Uri($"https://{entry.Key}/"), entry.Value));
+                calls.Add(RootTestKit.SendDirectoriesAsync(client, round, TestContext.Current.CancellationToken));
+            }
+        }
+
+        await Task.WhenAll(calls);
+    }
+
+    private static async Task<List<string>> FailOnEveryStationAsync(IEnumerable<IAzuraCastClient> clients)
+    {
+        List<string> texts = [];
+        foreach (IAzuraCastClient client in clients)
+        {
+            for (int station = 1; station is <= 4; station++)
+            {
+                Exception? failure = await Record.ExceptionAsync(async () => await RootTestKit.SendDirectoriesAsync(client, station, TestContext.Current.CancellationToken));
+                AzuraCastException exception = Assert.IsType<AzuraCastException>(failure, exactMatch: false);
+                texts.Add(exception.ToString());
+                texts.Add(exception.Message);
+            }
+        }
+
+        return texts;
+    }
+
+    private static List<string> TextsOf(FakeLogRecord record)
+    {
+        List<string> texts = [record.Message, record.Exception?.ToString() ?? string.Empty];
+        foreach (KeyValuePair<string, string?> pair in record.StructuredState ?? [])
+        {
+            texts.Add($"{record.Category}|{pair.Key}={pair.Value}");
+        }
+
+        return texts;
     }
 }

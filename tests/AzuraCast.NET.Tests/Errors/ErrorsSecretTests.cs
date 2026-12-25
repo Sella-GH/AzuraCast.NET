@@ -31,19 +31,7 @@ public sealed class ErrorsSecretTests
 
     [Fact]
     public void NoMappedExceptionNamesTheHostTheQueryTheKeyOrTheExtraData()
-    {
-        List<(HttpStatusCode Status, string ContentType, string Body)> answers = Answers();
-        List<AzuraCastException> exceptions = [];
-        foreach ((HttpStatusCode status, string contentType, string body) in answers)
-        {
-            exceptions.Add(AzuraCastErrorMapper.Create(NullLogger.Instance, HttpMethod.Get, RequestUri, status, contentType, Encoding.UTF8.GetBytes(body), TimeSpan.FromSeconds(1)));
-        }
-
-        foreach (AzuraCastException exception in exceptions)
-        {
-            AssertClean(exception);
-        }
-    }
+        => Assert.All(Answers(), static answer => AssertClean(Map(answer)));
 
     [Fact]
     public void NoWrapperExceptionNamesTheHostTheQueryOrTheKey()
@@ -86,6 +74,9 @@ public sealed class ErrorsSecretTests
         AssertEchoWithoutKey(exception);
     }
 
+    private static AzuraCastApiException Map((HttpStatusCode Status, string ContentType, string Body) answer)
+        => AzuraCastErrorMapper.Create(NullLogger.Instance, HttpMethod.Get, RequestUri, answer.Status, answer.ContentType, Encoding.UTF8.GetBytes(answer.Body), TimeSpan.FromSeconds(1));
+
     private static void AssertEchoWithoutKey(AzuraCastException exception)
     {
         string shown = $"{exception.Message} {exception.ResponseExcerpt}";
@@ -122,7 +113,7 @@ public sealed class ErrorsSecretTests
             Assert.DoesNotContain("8443", text, StringComparison.Ordinal);
         }
 
-        // The excerpt of a body that is no error JSON keeps the marker, because the library cannot tell the extra data there
+        // The excerpt of a body that is no error JSON keeps the marker, because the library cannot tell the extra data there.
         string excerpt = exception.ResponseExcerpt ?? string.Empty;
         Assert.DoesNotContain(Host, excerpt, StringComparison.OrdinalIgnoreCase);
         ErrorsTestSupport.AssertNoKey(excerpt);

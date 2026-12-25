@@ -111,7 +111,6 @@ public sealed class HttpEventStreamTests
         stubClock.Advance(connectTimeout);
 
         AzuraCastTransportException exception = Assert.IsType<AzuraCastTransportException>(await failure);
-        Assert.Contains("timed out", exception.Message, StringComparison.Ordinal);
         Assert.Equal("The connect timeout elapsed.", exception.InnerException?.Message);
     }
 

@@ -66,7 +66,7 @@ public sealed class LoggingLiveEventTests
     public async Task APublicationWithoutAnOffsetIsLoggedAsNoneAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne(LogLevel.Debug);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication.Replace(",\"offset\":144", string.Empty, StringComparison.Ordinal));
+        host.Handler.EnqueueEnding(LiveFeedFrames.Publication.Replace(""","offset":144""", string.Empty, StringComparison.Ordinal));
 
         _ = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1);
 

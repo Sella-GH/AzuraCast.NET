@@ -11,7 +11,7 @@ namespace AzuraCast.NET.Tests;
 /// </summary>
 internal sealed class FakeLiveFeedStream : ReadOnlyStream
 {
-    private readonly Channel<byte[]> _chunks = Channel.CreateUnbounded<byte[]>();
+    private readonly Channel<byte[]> _chunks = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(capacity: 256) { FullMode = BoundedChannelFullMode.Wait });
     private byte[] _current = [];
     private int _position;
 
@@ -30,7 +30,10 @@ internal sealed class FakeLiveFeedStream : ReadOnlyStream
     /// Makes the text available to the reader.
     /// </summary>
     public void Send(string text)
-        => _chunks.Writer.TryWrite(Encoding.UTF8.GetBytes(text));
+    {
+        if (!_chunks.Writer.TryWrite(Encoding.UTF8.GetBytes(text)))
+            throw new InvalidOperationException("The feed takes no further text, because it has ended or its reader is too far behind.");
+    }
 
     /// <summary>
     /// Ends the stream after the text written so far.

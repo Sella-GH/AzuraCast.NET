@@ -18,6 +18,8 @@ using AzuraCast.NET.Testing;
 
 using Microsoft.Extensions.Http.Resilience;
 
+using Polly.Timeout;
+
 using Xunit;
 
 namespace AzuraCast.NET.Tests.Http;
@@ -53,8 +55,8 @@ public sealed class HttpUploadTests
     [Theory]
     [InlineData("Größe.mp3", "Größe.mp3")]
     [InlineData("日本語😀.mp3", "日本語😀.mp3")]
-    [InlineData("a\"b.mp3", "a\\\"b.mp3")]
-    [InlineData("a\\ü.mp3", "a\\\\ü.mp3")]
+    [InlineData("""a"b.mp3""", """a\"b.mp3""")]
+    [InlineData("""a\ü.mp3""", """a\\ü.mp3""")]
     [InlineData("a\r\nb.mp3", "a%0D%0Ab.mp3")]
     public async Task TheFileNameGoesOutInPlainUtf8WithItsQuotationMarksAndLineBreaksEscapedAsync(string fileName, string sent)
     {
@@ -94,20 +96,7 @@ public sealed class HttpUploadTests
         FakeHttpTimerClock mockClock = new();
         TaskCompletionSource arrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using FakeHttpHandler stubServer = new(async (request, cancellationToken) =>
-        {
-            if (request.Method == HttpMethod.Post)
-            {
-                arrived.TrySetResult();
-                await release.Task.WaitAsync(cancellationToken);
-            }
-            else
-            {
-                await Task.Delay(Timeout.InfiniteTimeSpan, TimeProvider.System, cancellationToken);
-            }
-
-            return FakeHttpHandler.Json(RecordedKit.StatusBody);
-        });
+        using FakeHttpHandler stubServer = new(async (request, cancellationToken) => await HoldTheUploadAsync(request, arrived, release.Task, cancellationToken));
         using HttpTestHost host = new(stubServer, ConfigureShortTimeouts, timeProvider: mockClock);
         await using MemoryStream file = new([1, 2, 3]);
 
@@ -124,7 +113,7 @@ public sealed class HttpUploadTests
         await HttpTestHost.AssertRunsOutAsync(failure, mockClock, TotalTimeout);
 
         AzuraCastTransportException exception = Assert.IsType<AzuraCastTransportException>(await failure);
-        Assert.Contains("timed out", exception.Message, StringComparison.Ordinal);
+        Assert.IsType<TimeoutRejectedException>(exception.InnerException);
     }
 
     [Fact]
@@ -192,6 +181,16 @@ public sealed class HttpUploadTests
     private static void CreateContent(Stream file, string? contentType)
     {
         using AzuraCastUploadContent content = new(file, contentType);
+    }
+
+    private static async Task<HttpResponseMessage> HoldTheUploadAsync(HttpSeenRequest request, TaskCompletionSource arrived, Task release, CancellationToken cancellationToken)
+    {
+        if (request.Method != HttpMethod.Post)
+            return await FakeHttpHandler.StallAsync(cancellationToken);
+
+        arrived.TrySetResult();
+        await release.WaitAsync(cancellationToken);
+        return FakeHttpHandler.Json(RecordedKit.StatusBody);
     }
 
     private static void ConfigureShortTimeouts(HttpStandardResilienceOptions options)

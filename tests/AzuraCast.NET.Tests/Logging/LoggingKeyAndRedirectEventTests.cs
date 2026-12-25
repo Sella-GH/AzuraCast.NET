@@ -154,10 +154,7 @@ public sealed class LoggingKeyAndRedirectEventTests
         await using AzuraCastDownload download = await host.DownloadAsync();
 
         Assert.True(LoggingTestKit.AssertNoRecordCarriesSensitiveData(host.Logs) is >= 8);
-        foreach (FakeLogRecord record in host.Logs.GetSnapshot().Where(static record => record.Level is LogLevel.Debug && record.Id.Id is 2300 or 2301))
-        {
-            Assert.DoesNotContain('?', record.Message);
-        }
+        Assert.All(host.Logs.GetSnapshot().Where(static record => record.Level is LogLevel.Debug && record.Id.Id is 2300 or 2301), static record => Assert.DoesNotContain('?', record.Message));
     }
 
     [Fact]

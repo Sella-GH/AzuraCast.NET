@@ -195,7 +195,7 @@ public sealed class LoggingTraceEventTests
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(host.GetStatusAsync);
 
-        Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
+        Assert.IsType<OperationCanceledException>(exception.InnerException, exactMatch: false);
         FakeLogRecord body = Assert.Single(LoggingTestKit.WithId(host.Logs, 3002));
         Assert.Equal("application/json, length unknown", LoggingTestKit.State(body, "Body"));
     }

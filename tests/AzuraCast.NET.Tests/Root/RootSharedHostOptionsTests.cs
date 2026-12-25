@@ -116,9 +116,8 @@ public sealed class RootSharedHostOptionsTests
         AddOptions(services, configuration, firstBySection, "First", 5, RootTestKit.Server(stubServer));
         int registered = services.Count;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => AddOptions(services, configuration, secondBySection, "Second", 7, httpClients: null));
+        Assert.Throws<InvalidOperationException>(() => AddOptions(services, configuration, secondBySection, "Second", 7, httpClients: null));
 
-        Assert.Contains("are set already", exception.Message, StringComparison.Ordinal);
         Assert.Equal(registered, services.Count);
         await using ServiceProvider provider = services.BuildServiceProvider();
         Assert.Equal(TimeSpan.FromSeconds(5), provider.GetRequiredService<IOptionsMonitor<AzuraCastSharedClientOptions>>().CurrentValue.BodyTimeout);

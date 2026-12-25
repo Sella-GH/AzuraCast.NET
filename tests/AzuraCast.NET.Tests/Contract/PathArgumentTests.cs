@@ -33,19 +33,8 @@ public sealed class PathArgumentTests
         await using ServiceProvider provider = CreateProvider();
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(mockResolver);
         await using MemoryStream content = new();
-        List<string> findings = [];
-        int checkedIds = 0;
-        foreach ((MethodInfo method, object instance, ParameterInfo id) in Parameters(client, typeof(long)))
-        {
-            checkedIds++;
-            foreach (long bad in BadIds)
-            {
-                int calls = mockResolver.Calls;
-                Exception? thrown = await CallAsync(method, instance, id, bad, content);
-                if (thrown is not ArgumentOutOfRangeException exception || !string.Equals(exception.ParamName, id.Name, StringComparison.Ordinal) || mockResolver.Calls != calls)
-                    findings.Add(Describe(method, id, bad, thrown, mockResolver.Calls - calls));
-            }
-        }
+
+        (int checkedIds, List<string> findings) = await RefuseBadIdsAsync(client, mockResolver, content);
 
         Assert.True(checkedIds is > 0, "No client method takes an ID.");
         Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
@@ -62,6 +51,34 @@ public sealed class PathArgumentTests
         IAzuraCastClient failing = provider.GetRequiredService<IAzuraCastClientFactory>().Create(mockResolver);
         using RecordedAzuraCastClient recorded = new([]);
         await using MemoryStream content = new();
+
+        (int refused, List<string> findings) = await RefuseBadTextsAsync(recorded, failing, mockResolver, content);
+
+        Assert.True(refused is > 0, "No client method refuses a text argument.");
+        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+    }
+
+    private static async Task<(int CheckedIds, List<string> Findings)> RefuseBadIdsAsync(IAzuraCastClient client, FakeCallCountingResolver resolver, Stream content)
+    {
+        List<string> findings = [];
+        int checkedIds = 0;
+        foreach ((MethodInfo method, object instance, ParameterInfo id) in Parameters(client, typeof(long)))
+        {
+            checkedIds++;
+            foreach (long bad in BadIds)
+            {
+                int calls = resolver.Calls;
+                Exception? thrown = await CallAsync(method, instance, id, bad, content);
+                if (thrown is not ArgumentOutOfRangeException exception || !string.Equals(exception.ParamName, id.Name, StringComparison.Ordinal) || resolver.Calls != calls)
+                    findings.Add(Describe(method, id, bad, thrown, resolver.Calls - calls));
+            }
+        }
+
+        return (checkedIds, findings);
+    }
+
+    private static async Task<(int Refused, List<string> Findings)> RefuseBadTextsAsync(RecordedAzuraCastClient recorded, IAzuraCastClient failing, FakeCallCountingResolver resolver, Stream content)
+    {
         List<string> findings = [];
         int refused = 0;
         foreach (((MethodInfo method, object instance, ParameterInfo text), (MethodInfo twinMethod, object twin, _)) in Parameters(recorded.Client, typeof(string)).Zip(Parameters(failing, typeof(string))))
@@ -81,15 +98,14 @@ public sealed class PathArgumentTests
                 }
 
                 refused++;
-                int calls = mockResolver.Calls;
+                int calls = resolver.Calls;
                 Exception? thrown = await CallAsync(twinMethod, twin, text, bad, content);
-                if (thrown is not ArgumentException exception || !string.Equals(exception.ParamName, text.Name, StringComparison.Ordinal) || mockResolver.Calls != calls)
-                    findings.Add(Describe(method, text, bad, thrown, mockResolver.Calls - calls));
+                if (thrown is not ArgumentException exception || !string.Equals(exception.ParamName, text.Name, StringComparison.Ordinal) || resolver.Calls != calls)
+                    findings.Add(Describe(method, text, bad, thrown, resolver.Calls - calls));
             }
         }
 
-        Assert.True(refused is > 0, "No client method refuses a text argument.");
-        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        return (refused, findings);
     }
 
     private static ServiceProvider CreateProvider()

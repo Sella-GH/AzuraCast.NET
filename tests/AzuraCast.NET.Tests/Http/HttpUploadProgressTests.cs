@@ -92,10 +92,7 @@ public sealed class HttpUploadProgressTests
     {
         using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
         using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
-        await using Stream file = HttpChunkedUploadTestKit.CreateStream(position, canSeek);
-        if (canSeek)
-            file.Position = position;
-
+        await using Stream file = CreateStreamAt(position, canSeek);
         FakeHttpUploadProgressRecorder mockProgress = new();
 
         await UploadAsync(host, file, mockProgress);
@@ -203,7 +200,7 @@ public sealed class HttpUploadProgressTests
         FakeHttpUploadProgressRecorder mockProgress = new(_ => cancel.Cancel());
 #pragma warning restore MA0045
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await UploadWithTokenAsync(host, file, mockProgress, cancel.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await UploadWithTokenAsync(host, file, cancel.Token, mockProgress));
 
         Assert.Equal([8L], mockProgress.Values);
         Assert.Single(mockServer.Seen);
@@ -320,10 +317,19 @@ public sealed class HttpUploadProgressTests
             _ => new OperationCanceledException(FailureText)
         };
 
-    private static async Task UploadAsync(HttpTestHost host, Stream file, IProgress<long> progress)
-        => await UploadWithTokenAsync(host, file, progress, TestContext.Current.CancellationToken);
+    private static Stream CreateStreamAt(int position, bool canSeek)
+    {
+        Stream file = HttpChunkedUploadTestKit.CreateStream(position, canSeek);
+        if (canSeek)
+            file.Position = position;
 
-    private static async Task UploadWithTokenAsync(HttpTestHost host, Stream file, IProgress<long> progress, CancellationToken cancellationToken)
+        return file;
+    }
+
+    private static async Task UploadAsync(HttpTestHost host, Stream file, IProgress<long> progress)
+        => await UploadWithTokenAsync(host, file, TestContext.Current.CancellationToken, progress);
+
+    private static async Task UploadWithTokenAsync(HttpTestHost host, Stream file, CancellationToken cancellationToken, IProgress<long> progress)
     {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> request = new(StationsMediaOperations.PostUploadFile);
         request.With("station_id", 1).WithChunkedFile("file", file, "a.mp3", progress: progress);

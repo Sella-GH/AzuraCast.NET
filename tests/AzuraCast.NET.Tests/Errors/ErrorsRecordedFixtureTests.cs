@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -81,14 +82,22 @@ public sealed class ErrorsRecordedFixtureTests
     [Fact]
     public async Task EveryRecordedErrorFixtureMapsToAnExceptionAsync()
     {
-        int mapped = 0;
-        foreach (RecordedFixture fixture in FixtureStore.ReadAll(FixtureFiles.Directory).Where(static fixture => fixture.Status is >= 400))
+        RecordedFixture[] fixtures = [.. FixtureStore.ReadAll(FixtureFiles.Directory).Where(static fixture => fixture.Status is >= 400)];
+
+        List<AzuraCastApiException> exceptions = await MapAllAsync(fixtures);
+
+        Assert.Equal(fixtures.Select(static fixture => fixture.Status.ToString(CultureInfo.InvariantCulture)), exceptions.Select(static exception => $"{exception.StatusCode:D}"), StringComparer.Ordinal);
+        Assert.True(exceptions.Count is >= 5, "Expected at least five error fixtures.");
+    }
+
+    private static async Task<List<AzuraCastApiException>> MapAllAsync(IReadOnlyList<RecordedFixture> fixtures)
+    {
+        List<AzuraCastApiException> exceptions = [];
+        foreach (RecordedFixture fixture in fixtures)
         {
-            AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance);
-            Assert.Equal(fixture.Status.ToString(CultureInfo.InvariantCulture), $"{exception.StatusCode:D}");
-            mapped++;
+            exceptions.Add(await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance));
         }
 
-        Assert.True(mapped is >= 5, "Expected at least five error fixtures.");
+        return exceptions;
     }
 }

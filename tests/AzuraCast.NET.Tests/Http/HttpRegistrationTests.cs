@@ -55,18 +55,12 @@ public sealed class HttpRegistrationTests
             AzuraCastHttpClientNames.ForTransfer(main)
         ];
 
-        foreach (string name in names)
+        Assert.All(names, name =>
         {
-            HttpMessageHandler handler = factory.CreateHandler(name);
-            while (handler is DelegatingHandler { InnerHandler: { } inner })
-            {
-                handler = inner;
-            }
-
-            SocketsHttpHandler primary = Assert.IsType<SocketsHttpHandler>(handler);
+            SocketsHttpHandler primary = Assert.IsType<SocketsHttpHandler>(PrimaryHandlerOf(factory, name));
             Assert.False(primary.UseCookies);
             Assert.False(primary.AllowAutoRedirect);
-        }
+        });
     }
 
     [Fact]
@@ -77,25 +71,20 @@ public sealed class HttpRegistrationTests
         await using ServiceProvider provider = services.BuildServiceProvider();
         IHttpClientFactory factory = provider.GetRequiredService<IHttpClientFactory>();
 
-        foreach (string name in new[] { AzuraCastHttpClientNames.Shared, AzuraCastHttpClientNames.ForTransfer(AzuraCastHttpClientNames.Shared) })
+        Assert.All([AzuraCastHttpClientNames.Shared, AzuraCastHttpClientNames.ForTransfer(AzuraCastHttpClientNames.Shared)], name =>
         {
             using HttpClient client = factory.CreateClient(name);
 
             Assert.Equal(Timeout.InfiniteTimeSpan, client.Timeout);
             Assert.Equal("AzuraCast.NET", Assert.Single(client.DefaultRequestHeaders.UserAgent).Product?.Name);
-        }
+        });
     }
 
     [Fact]
     public async Task AClientOrTypedClientOfTheHostNamedAzuraCastStaysUnchangedAsync()
     {
         using FakeHttpHandler mockConsumer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Plain, "ok");
-        ServiceCollection services = [];
-        services.AddHttpClient("AzuraCast", static client => client.Timeout = TimeSpan.FromSeconds(7)).ConfigurePrimaryHttpMessageHandler(() => mockConsumer);
-        services.AddHttpClient<HttpConsumerTypedClient>("AzuraCast");
-        services.AddAzuraCastHttpClient(AzuraCastHttpClientNames.Shared);
-        services.AddAzuraCastHttpClient(AzuraCastHttpClientNames.ForInstance("AzuraCast"), new Uri(RootTestKit.Address));
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = CreateProviderBesideConsumerClients(mockConsumer);
         IHttpClientFactory factory = provider.GetRequiredService<IHttpClientFactory>();
 
         using HttpClient named = factory.CreateClient("AzuraCast");
@@ -143,5 +132,26 @@ public sealed class HttpRegistrationTests
         ServiceCollection services = [];
 
         Assert.Throws<ArgumentException>(() => services.AddAzuraCastHttpClient(AzuraCastHttpClientNames.ForInstance("main"), new Uri("https://radio.example/azuracast")));
+    }
+
+    private static HttpMessageHandler PrimaryHandlerOf(IHttpMessageHandlerFactory factory, string name)
+    {
+        HttpMessageHandler handler = factory.CreateHandler(name);
+        while (handler is DelegatingHandler { InnerHandler: { } inner })
+        {
+            handler = inner;
+        }
+
+        return handler;
+    }
+
+    private static ServiceProvider CreateProviderBesideConsumerClients(FakeHttpHandler consumer)
+    {
+        ServiceCollection services = [];
+        services.AddHttpClient("AzuraCast", static client => client.Timeout = TimeSpan.FromSeconds(7)).ConfigurePrimaryHttpMessageHandler(() => consumer);
+        services.AddHttpClient<HttpConsumerTypedClient>("AzuraCast");
+        services.AddAzuraCastHttpClient(AzuraCastHttpClientNames.Shared);
+        services.AddAzuraCastHttpClient(AzuraCastHttpClientNames.ForInstance("AzuraCast"), new Uri(RootTestKit.Address));
+        return services.BuildServiceProvider();
     }
 }

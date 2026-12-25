@@ -29,7 +29,7 @@ internal sealed class TelemetryRecorder : IDisposable
         _spans = new ActivityListener()
         {
             ShouldListenTo = source => IsNamed(source.Name, LibrarySource) || (withHttp && IsNamed(source.Name, HttpSource)),
-            Sample = static (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            Sample = static (ref _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = Add
         };
         ActivitySource.AddActivityListener(_spans);

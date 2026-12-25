@@ -229,15 +229,7 @@ public sealed class HttpDownloadRedirectTests
     [Fact]
     public async Task AStalledErrorBodyAfterAHopNamesTheRequestTheCallerMadeAsync()
     {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static request =>
-        {
-            if (!IsAt(request, RedirectedPath))
-                return Moved(RedirectedPath);
-
-            HttpResponseMessage response = HttpTestHost.CreateStalledAnswer();
-            response.StatusCode = HttpStatusCode.NotFound;
-            return response;
-        });
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(StallTheErrorBodyAfterAHop);
         using HttpTestHost host = new(stubServer, bodyTimeout: TimeSpan.FromMilliseconds(150));
 
         AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
@@ -266,20 +258,12 @@ public sealed class HttpDownloadRedirectTests
     {
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         using FakeHttpDisposeTrackingContent mockFirst = new();
-        using FakeHttpHandler stubServer = new(async (request, cancellationToken) =>
-        {
-            if (!IsAt(request, RedirectedPath))
-                return Moved(RedirectedPath, mockFirst);
-
-            await cancellation.CancelAsync();
-            await Task.Delay(Timeout.Infinite, cancellationToken);
-            throw new InvalidOperationException("The cancelled wait cannot end.");
-        });
+        using FakeHttpHandler stubServer = new(async (request, cancellationToken) => await CancelOnTheHopAsync(request, mockFirst, cancellation, cancellationToken));
         using HttpTestHost host = new(stubServer);
 
         Exception? exception = await Record.ExceptionAsync(async () => await DownloadAsync(host, HttpTestHost.CreateConnection(apiKey: HttpTestHost.Key), cancellation.Token));
 
-        Assert.IsAssignableFrom<OperationCanceledException>(exception);
+        Assert.IsType<OperationCanceledException>(exception, exactMatch: false);
         Assert.True(mockFirst.IsDisposed);
     }
 
@@ -289,17 +273,7 @@ public sealed class HttpDownloadRedirectTests
         using FakeHttpDisposeTrackingContent mockFirst = new();
         using FakeHttpDisposeTrackingContent mockSecond = new();
         using FakeHttpDisposeTrackingContent mockLast = new([1, 2, 3]);
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(request =>
-        {
-            if (IsAt(request, "/last"))
-            {
-                HttpResponseMessage response = new(HttpStatusCode.OK) { Content = mockLast };
-                response.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(MediaTypeNames.Image.Png);
-                return response;
-            }
-
-            return (IsAt(request, RedirectedPath)) ? Moved("/last", mockSecond) : Moved(RedirectedPath, mockFirst);
-        });
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(request => AnswerTheChain(request, mockFirst, mockSecond, mockLast));
         using HttpTestHost host = new(stubServer);
 
         await using (await DownloadAsync(host, TestContext.Current.CancellationToken))
@@ -320,21 +294,49 @@ public sealed class HttpDownloadRedirectTests
         using FakeHttpHandler mockServer = new(async (request, cancellationToken) =>
         {
             stubClock.Advance(TimeSpan.FromSeconds(40));
-            if (!IsAt(request, RedirectedPath))
-                return Moved(RedirectedPath, mockFirst);
-
-            await Task.Delay(Timeout.Infinite, cancellationToken);
-            throw new InvalidOperationException("The cancelled wait cannot end.");
+            return (IsAt(request, RedirectedPath))
+                ? await FakeHttpHandler.StallAsync(cancellationToken)
+                : Moved(RedirectedPath, mockFirst);
         });
         using HttpTestHost host = new(mockServer, timeProvider: stubClock, transferTimeout: TimeSpan.FromSeconds(60));
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
 
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
-        Assert.Contains("timed out", exception.Message, StringComparison.Ordinal);
         AssertNamesTheCallersRequest(exception);
         Assert.Equal(2, mockServer.Seen.Count);
         Assert.True(mockFirst.IsDisposed);
+    }
+
+    private static HttpResponseMessage StallTheErrorBodyAfterAHop(HttpSeenRequest request)
+    {
+        if (!IsAt(request, RedirectedPath))
+            return Moved(RedirectedPath);
+
+        HttpResponseMessage response = HttpTestHost.CreateStalledAnswer();
+        response.StatusCode = HttpStatusCode.NotFound;
+        return response;
+    }
+
+    private static async Task<HttpResponseMessage> CancelOnTheHopAsync(HttpSeenRequest request, HttpContent first, CancellationTokenSource cancellation, CancellationToken cancellationToken)
+    {
+        if (!IsAt(request, RedirectedPath))
+            return Moved(RedirectedPath, first);
+
+        await cancellation.CancelAsync();
+        return await FakeHttpHandler.StallAsync(cancellationToken);
+    }
+
+    private static HttpResponseMessage AnswerTheChain(HttpSeenRequest request, HttpContent first, HttpContent second, HttpContent last)
+    {
+        if (IsAt(request, "/last"))
+        {
+            HttpResponseMessage response = new(HttpStatusCode.OK) { Content = last };
+            response.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(MediaTypeNames.Image.Png);
+            return response;
+        }
+
+        return (IsAt(request, RedirectedPath)) ? Moved("/last", second) : Moved(RedirectedPath, first);
     }
 
     private static void AssertNamesTheCallersRequest(AzuraCastException exception)

@@ -73,7 +73,7 @@ public sealed class RecordedResponseHandlerTests
     public async Task RecordsEveryRequestWithHeadersAndBodyAsync()
     {
         using RecordedClientHost host = new([RecordedFixture.Create("PUT", "/api/items/1", 204)]);
-        using HttpRequestMessage request = new(HttpMethod.Put, "/api/items/1") { Content = new StringContent("{\"a\":1}", Encoding.UTF8, MediaTypeNames.Application.Json) };
+        using HttpRequestMessage request = new(HttpMethod.Put, "/api/items/1") { Content = new StringContent("""{"a":1}""", Encoding.UTF8, MediaTypeNames.Application.Json) };
         request.Headers.Add(RecordedAzuraCastClient.KeyHeader, "key-of-the-test");
 
         using HttpResponseMessage response = await host.Client.SendAsync(request, TestContext.Current.CancellationToken);
@@ -81,7 +81,7 @@ public sealed class RecordedResponseHandlerTests
         RecordedRequest recorded = Assert.Single(host.Handler.ReceivedRequests());
         Assert.Equal(HttpMethod.Put, recorded.Method);
         Assert.Equal("https://azuracast.example/api/items/1", recorded.Uri?.ToString());
-        Assert.Equal("{\"a\":1}", recorded.Body);
+        Assert.Equal("""{"a":1}""", recorded.Body);
         Assert.Equal(["key-of-the-test"], recorded.Headers["x-api-key"]);
         Assert.Equal(["application/json; charset=utf-8"], recorded.Headers["Content-Type"]);
     }

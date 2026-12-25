@@ -63,10 +63,7 @@ public sealed class HttpPipelineKeyTests
         using HttpTestHost host = new(mockServer, HttpTestHost.BreakQuickly);
         AzuraCastConnection bad = HttpTestHost.CreateConnection("bad.example");
 
-        for (int attempt = 0; attempt is < 6; attempt++)
-        {
-            await Record.ExceptionAsync(async () => await host.SendDirectoriesAsync(bad, attempt + 1));
-        }
+        await host.RecordDirectoryFailuresAsync(bad, 6);
 
         int reached = mockServer.Seen.Count(static request => request.IsAtHost("bad.example"));
         AzuraCastConnection again = HttpTestHost.CreateConnection("bad.example", "FAKE-KEY-0002");
@@ -91,16 +88,18 @@ public sealed class HttpPipelineKeyTests
 
         IReadOnlyList<FakeLogRecord> records = host.Logs.GetSnapshot();
         Assert.Contains(records, static record => record.Category?.StartsWith("Polly", StringComparison.Ordinal) is true);
-        foreach (FakeLogRecord record in records)
-        {
-            List<string> texts = [record.Category ?? string.Empty, record.Message, record.Exception?.ToString() ?? string.Empty];
-            foreach (KeyValuePair<string, string?> pair in record.StructuredState ?? [])
-            {
-                texts.Add($"{pair.Key}={pair.Value}");
-            }
+        Assert.All(records, static record => Assert.All(TextsOf(record), static text => Assert.DoesNotContain("log-secret-host", text, StringComparison.OrdinalIgnoreCase)));
+    }
 
-            Assert.All(texts, static text => Assert.DoesNotContain("log-secret-host", text, StringComparison.OrdinalIgnoreCase));
+    private static List<string> TextsOf(FakeLogRecord record)
+    {
+        List<string> texts = [record.Category ?? string.Empty, record.Message, record.Exception?.ToString() ?? string.Empty];
+        foreach (KeyValuePair<string, string?> pair in record.StructuredState ?? [])
+        {
+            texts.Add($"{pair.Key}={pair.Value}");
         }
+
+        return texts;
     }
 
     private static string Select(string address)

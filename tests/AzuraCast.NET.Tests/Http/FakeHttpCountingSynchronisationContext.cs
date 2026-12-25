@@ -15,6 +15,6 @@ internal sealed class FakeHttpCountingSynchronisationContext : SynchronizationCo
     public override void Post(SendOrPostCallback d, object? state)
     {
         Interlocked.Increment(ref _posts);
-        ThreadPool.QueueUserWorkItem(static callback => callback.Callback(callback.State), (Callback: d, State: state), preferLocal: false);
+        base.Post(d, state);
     }
 }

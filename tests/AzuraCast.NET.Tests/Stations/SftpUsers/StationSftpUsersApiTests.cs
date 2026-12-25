@@ -51,7 +51,7 @@ public sealed class StationSftpUsersApiTests
         AzuraCastSftpUser created = await recorded.Client.Station(1).SftpUsers.CreateAsync(body, TestContext.Current.CancellationToken);
 
         RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, "/api/station/1/sftp-users");
-        Assert.Equal("{\"username\":\"rw88-sftp\",\"password\":\"not-a-real-password\",\"publicKeys\":\"ssh-ed25519 AAAA\"}", sent.Body);
+        Assert.Equal("""{"username":"rw88-sftp","password":"not-a-real-password","publicKeys":"ssh-ed25519 AAAA"}""", sent.Body);
         Assert.Equal(3, created.Id);
     }
 
@@ -64,7 +64,7 @@ public sealed class StationSftpUsersApiTests
         await recorded.Client.Station(1).SftpUsers.UpdateAsync(3, body, TestContext.Current.CancellationToken);
 
         RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, "/api/station/1/sftp-user/3");
-        Assert.Equal("{\"password\":\"not-a-real-password\"}", sent.Body);
+        Assert.Equal("""{"password":"not-a-real-password"}""", sent.Body);
     }
 
     [Fact]

@@ -81,10 +81,7 @@ public sealed class RootSharedOptionsTests
     {
         using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
         await using ServiceProvider provider = CreateProvider(static options => options.UploadChunkSize = 64 * 1024, mockServer);
-        AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromSeconds(20) };
-        if (own is { } size)
-            options.UploadChunkSize = size;
-
+        AzuraCastSharedClientOptions options = CreateOptionsOfOneCall(own);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
         options.UploadChunkSize = 100 * 1024 * 1024;
@@ -410,6 +407,15 @@ public sealed class RootSharedOptionsTests
         Assert.Throws<ArgumentNullException>(() => factory.Create(resolver, NullArgument.Of<AzuraCastSharedClientOptions>()));
         Assert.Throws<ArgumentNullException>(() => factory.Create(NullArgument.Of<AzuraCastConnection>(), new AzuraCastSharedClientOptions()));
         Assert.Throws<ArgumentNullException>(() => factory.Create(NullArgument.Of<IAzuraCastConnectionResolver>(), new AzuraCastSharedClientOptions()));
+    }
+
+    private static AzuraCastSharedClientOptions CreateOptionsOfOneCall(int? chunkSize)
+    {
+        AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromSeconds(20) };
+        if (chunkSize is { } size)
+            options.UploadChunkSize = size;
+
+        return options;
     }
 
     private static ServiceProvider CreateProvider(Action<AzuraCastSharedClientOptions>? configure, FakeHttpHandler server, LogLevel level = LogLevel.Information)

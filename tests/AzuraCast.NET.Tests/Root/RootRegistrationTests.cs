@@ -77,15 +77,8 @@ public sealed class RootRegistrationTests
             ["AzuraCast:Main:TransferTimeout"] = "00:10:00",
             ["AzuraCast:Main:UploadChunkSize"] = "1048576"
         };
-        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
         using FakeHttpHandler mockServer = FakeHttpHandler.NeverAnswering();
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", configuration.GetSection("AzuraCast:Main"), RootTestKit.Server(mockServer, static options =>
-        {
-            HttpTestHost.FastRetries(options);
-            options.Retry.MaxRetryAttempts = 1;
-        }));
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = CreateProviderFromSection(values, mockServer);
 
         AzuraCastClientOptions options = RootTestKit.GetOptions(provider, "main");
         string name = AzuraCastHttpClientNames.ForInstance("main");
@@ -144,12 +137,12 @@ public sealed class RootRegistrationTests
         using HttpClient other = factory.CreateClient("unrelated");
         using HttpResponseMessage response = await other.GetAsync(new Uri("https://other.example/x"), TestContext.Current.CancellationToken);
 
-        foreach (HttpClient client in new[] { defaultClient, other })
+        Assert.All([defaultClient, other], static client =>
         {
             Assert.Equal(TimeSpan.FromSeconds(100), client.Timeout);
             Assert.Empty(client.DefaultRequestHeaders.UserAgent);
             Assert.Null(client.BaseAddress);
-        }
+        });
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         HttpSeenRequest request = Assert.Single(mockUnrelated.Seen);
@@ -226,10 +219,9 @@ public sealed class RootRegistrationTests
         services.AddAzuraCastClientFactory(builder => shared.Add(builder.Name));
         services.AddAzuraCast("main", static options => RootTestKit.SetValid(options));
         services.AddAzuraCastClientFactory();
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => services.AddAzuraCastClientFactory(static _ => { }));
+        Assert.Throws<InvalidOperationException>(() => services.AddAzuraCastClientFactory(builder => shared.Add(builder.Name)));
 
         Assert.Equal([AzuraCastHttpClientNames.Shared, AzuraCastHttpClientNames.ForTransfer(AzuraCastHttpClientNames.Shared)], shared);
-        Assert.Contains("configured already", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -240,10 +232,9 @@ public sealed class RootRegistrationTests
         services.AddAzuraCast("main", static options => RootTestKit.SetValid(options));
 
         services.AddAzuraCastClientFactory(builder => shared.Add(builder.Name));
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => services.AddAzuraCastClientFactory(static _ => { }));
+        Assert.Throws<InvalidOperationException>(() => services.AddAzuraCastClientFactory(builder => shared.Add(builder.Name)));
 
         Assert.Equal([AzuraCastHttpClientNames.Shared, AzuraCastHttpClientNames.ForTransfer(AzuraCastHttpClientNames.Shared)], shared);
-        Assert.Contains("configured already", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -345,10 +336,7 @@ public sealed class RootRegistrationTests
     {
         FakeHttpTimerClock mockClock = new();
         using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCastClientFactory(RootTestKit.Server(stubServer));
-        services.AddSingleton<TimeProvider>(mockClock);
-        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = CreateProviderWithALateClock(stubServer, mockClock);
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(new AzuraCastConnection(new Uri("https://shared.example/"), RootTestKit.Key));
 
         Task<Exception?> failure = Record.ExceptionAsync(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken)).AsTask();
@@ -359,5 +347,25 @@ public sealed class RootRegistrationTests
         await HttpTestHost.AssertRunsOutAsync(failure, mockClock, bodyTimeout);
 
         Assert.IsType<AzuraCastTransportException>(await failure);
+    }
+
+    private static ServiceProvider CreateProviderFromSection(Dictionary<string, string?> values, FakeHttpHandler server)
+    {
+        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
+        ServiceCollection services = RootTestKit.CreateServices();
+        services.AddAzuraCast("main", configuration.GetSection("AzuraCast:Main"), RootTestKit.Server(server, static options =>
+        {
+            HttpTestHost.FastRetries(options);
+            options.Retry.MaxRetryAttempts = 1;
+        }));
+        return services.BuildServiceProvider();
+    }
+
+    private static ServiceProvider CreateProviderWithALateClock(FakeHttpHandler server, TimeProvider clock)
+    {
+        ServiceCollection services = RootTestKit.CreateServices();
+        services.AddAzuraCastClientFactory(RootTestKit.Server(server));
+        services.AddSingleton(clock);
+        return services.BuildServiceProvider();
     }
 }

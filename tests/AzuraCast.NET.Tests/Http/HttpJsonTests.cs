@@ -156,7 +156,7 @@ public sealed class HttpJsonTests
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(host.GetStatusAsync);
 
-        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]

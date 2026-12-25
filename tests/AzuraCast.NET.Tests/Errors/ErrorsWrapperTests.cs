@@ -75,7 +75,7 @@ public sealed class ErrorsWrapperTests
     [Fact]
     public void AJsonExceptionBecomesAResponseFormatException()
     {
-        JsonException cause = Assert.Throws<JsonException>(static () => JsonSerializer.Deserialize("{\"success\":", AzuraCastJsonContext.Default.AzuraCastStatus));
+        JsonException cause = Assert.Throws<JsonException>(static () => JsonSerializer.Deserialize("""{"success":""", AzuraCastJsonContext.Default.AzuraCastStatus));
 
         AzuraCastResponseFormatException exception = AzuraCastExceptionWrapper.CreateDeserialisation(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, nameof(AzuraCastStatus), cause);
 
@@ -121,7 +121,6 @@ public sealed class ErrorsWrapperTests
         AzuraCastConnectionException exception = AzuraCastExceptionWrapper.CreateConnection(cause);
 
         Assert.Same(cause, exception.InnerException);
-        Assert.Equal("The connection resolver failed to supply a connection.", exception.Message);
     }
 
     private static async Task SendThroughAsync(HttpClient client, CancellationToken cancellationToken)

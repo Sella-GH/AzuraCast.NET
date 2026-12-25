@@ -77,13 +77,12 @@ public sealed class HttpUploadMediaTypeTests
         IAzuraCastClient client = CreateClient(provider);
         await using MemoryStream file = new([1, 2, 3]);
 
-        foreach (string invalid in InvalidMediaTypes)
+        await Assert.AllAsync(InvalidMediaTypes, async invalid =>
         {
             ArgumentException exception = await Assert.ThrowsAnyAsync<ArgumentException>(async () => await upload(client, file, invalid, TestContext.Current.CancellationToken));
 
             Assert.Equal("mediaType", exception.ParamName);
-        }
-
+        });
         Assert.Empty(mockServer.Seen);
         Assert.True(file.CanRead);
     }
@@ -94,7 +93,7 @@ public sealed class HttpUploadMediaTypeTests
         ParameterInfo[][] uploads = [.. ClientMethods().Select(static method => method.GetParameters()).Where(static parameters => parameters.Any(static parameter => parameter.ParameterType == typeof(Stream)))];
 
         Assert.Equal(UploadCalls.Count, uploads.Length);
-        foreach (ParameterInfo[] parameters in uploads)
+        Assert.All(uploads, static parameters =>
         {
             // The imports of a playlist never go in chunks, so they take no progress object.
             ParameterInfo mediaType = (parameters[^2].ParameterType == typeof(IProgress<long>))
@@ -106,7 +105,7 @@ public sealed class HttpUploadMediaTypeTests
             Assert.True(mediaType.HasDefaultValue);
             Assert.Null(mediaType.DefaultValue);
             Assert.Equal(typeof(CancellationToken), parameters[^1].ParameterType);
-        }
+        });
     }
 
     private static IEnumerable<MethodInfo> ClientMethods()

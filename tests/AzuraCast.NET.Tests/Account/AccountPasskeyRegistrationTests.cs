@@ -52,7 +52,7 @@ public sealed class AccountPasskeyRegistrationTests
         ];
 
     public static TheoryData<string> RefusedSessions
-        => [string.Empty, " ", "two words", "a\tb", "a\r\nb", "a;b", "a,b", "a\"b", "a\\b", "a\u007fb", "a\u00e9b"];
+        => [string.Empty, " ", "two words", "a\tb", "a\r\nb", "a;b", "a,b", """a"b""", """a\b""", "a\u007fb", "a\u00e9b"];
 
     public static TheoryData<HttpStatusCode, string, string> EchoingAnswers
         => new()

@@ -47,7 +47,7 @@ public sealed class WebhookPayloadTests
     }
 
     public static TheoryData<string> Malformed()
-        => [string.Empty, "   ", "null", "[]", "42", "\"text\"", "{}", """{"ping":1}""", "{\"station\":", "<html></html>", "not json"];
+        => [string.Empty, "   ", "null", "[]", "42", "\"text\"", "{}", """{"ping":1}""", """{"station":""", "<html></html>", "not json"];
 
     [Theory]
     [MemberData(nameof(Recordings))]
@@ -67,7 +67,7 @@ public sealed class WebhookPayloadTests
         => Assert.Empty(Directory.EnumerateFiles(WebhookDirectory, "*.json").Select(Path.GetFileName).Except(Expected.Select(static row => row.File), StringComparer.Ordinal));
 
     [Theory]
-    [InlineData("{\"station\":", "{\"is_online\":true,\"station\":")]
+    [InlineData("""{"station":""", """{"is_online":true,"station":""")]
     [InlineData("\"is_online\":", "\"is_online\":true,\"is_online\":")]
     public void ABodyWithADuplicatePropertyFailsWithTheLibraryException(string anchor, string replacement)
     {
@@ -77,7 +77,7 @@ public sealed class WebhookPayloadTests
 
         AzuraCastResponseFormatException exception = Assert.Throws<AzuraCastResponseFormatException>(() => AzuraCastWebhookPayload.Parse(body));
 
-        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class WebhookPayloadTests
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public sealed class WebhookPayloadTests
 
         AzuraCastResponseFormatException exception = Assert.Throws<AzuraCastResponseFormatException>(() => AzuraCastWebhookPayload.Parse(body.AsSpan(0, body.Length / 2)));
 
-        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]

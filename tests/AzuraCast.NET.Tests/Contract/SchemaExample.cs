@@ -22,8 +22,8 @@ internal sealed class SchemaExample(string location, JsonSchemaType? schemaType,
     public bool Fits()
     {
         JsonSchemaType allowed = (SchemaType ?? JsonSchemaType.Null) & ~JsonSchemaType.Null;
-        return allowed == default ||
-            Value switch
+        return allowed == default
+            || Value switch
             {
                 JsonObject => allowed.HasFlag(JsonSchemaType.Object),
                 JsonArray => allowed.HasFlag(JsonSchemaType.Array),
@@ -42,6 +42,7 @@ internal sealed class SchemaExample(string location, JsonSchemaType? schemaType,
             JsonValueKind.True or JsonValueKind.False => allowed.HasFlag(JsonSchemaType.Boolean),
             JsonValueKind.Number => allowed.HasFlag(JsonSchemaType.Number) || (allowed.HasFlag(JsonSchemaType.Integer) && IsWhole(scalar)),
             JsonValueKind.Null => nullable,
+            JsonValueKind.Undefined or JsonValueKind.Object or JsonValueKind.Array => false,
             _ => false
         };
 

@@ -101,7 +101,7 @@ public sealed class LoggingTraceFormatTests
     [InlineData("file/1", "/api/station/1/file/1")]
     [InlineData($"https:{LoggingTestKit.Host}/x?a=1", "/api/station/1//x?a=***")]
     [InlineData($"https:/{LoggingTestKit.Host}/x?a=1", "//x?a=***")]
-    [InlineData($"https:\\\\{LoggingTestKit.Host}\\x?a=1", "https:\\\\\\x?a=***")]
+    [InlineData($"""https:\\{LoggingTestKit.Host}\x?a=1""", """https:\\\x?a=***""")]
     [InlineData($"HTTPS://user:pw@{LoggingTestKit.Host}:8443/x?a=1", "/x?a=***")]
     [InlineData($"//{LoggingTestKit.Host}", "/")]
     public void ALocationShowsItsPathAndMaskedQueryOnly(string location, string expected)

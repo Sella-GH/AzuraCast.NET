@@ -1,4 +1,3 @@
-using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -59,7 +58,11 @@ public sealed class HttpSynchronisationContextTests
                 SynchronizationContext.SetSynchronizationContext(mockContext);
                 try
                 {
-                    await Task.Delay(TimeSpan.FromMilliseconds(20), TimeProvider.System, TestContext.Current.CancellationToken);
+                    // Continuations run asynchronously, so the end of the signal cannot run the rest of the await in place.
+                    TaskCompletionSource signal = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    Task continued = AwaitWithoutConfigureAwaitAsync(signal.Task);
+                    signal.SetResult();
+                    await continued.ConfigureAwait(false);
                 }
                 finally
                 {
@@ -71,4 +74,7 @@ public sealed class HttpSynchronisationContextTests
 
         Assert.True(mockContext.Posts is > 0);
     }
+
+    private static async Task AwaitWithoutConfigureAwaitAsync(Task signal)
+        => await signal;
 }
