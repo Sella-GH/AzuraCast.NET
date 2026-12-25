@@ -41,10 +41,11 @@ BeforeAll {
             [string[]]$Part = $script:Every,
             [string[]]$PesterFolder = @('tests/scripts'),
             [string]$Base = 'main',
-            [pscustomobject]$Before = (Get-LocalCheckState -Root $Repository)
+            [pscustomobject]$Before = (Get-LocalCheckState -Root $Repository),
+            [pscustomobject]$Definition = (New-TestDefinition)
         )
 
-        $context = New-TestContext (New-TestDefinition) $Repository $Part $PesterFolder $Base
+        $context = New-TestContext $Definition $Repository $Part $PesterFolder $Base
         $context.StepName = $Row.Step
 
         return (Write-LocalCheckStamp -Context $context -StateBefore $Before -Row $Row).Message
@@ -205,6 +206,14 @@ Describe 'Write-LocalCheckStamp' {
         $folder = 'tests/scripts/A'
         Write-Stamp $repository -Part 'powershell', 'pester' -PesterFolder $folder | Should-BeLikeString '*Missing: parts linux (the change against origin/main).'
         Write-Stamp $repository -Part 'powershell', 'pester', 'linux' -PesterFolder $folder | Should-NotBeLikeString '*Missing*'
+    }
+
+    It 'counts a run without the part linux when only documents ask for the test folder' {
+        $own = New-TestDefinition @{ Path = @(@{ Pattern = 'docs/*'; Test = 'tests/scripts/A' }) }
+        $repository = New-ChangedRepository @('docs/a.md')
+        $message = Write-Stamp $repository -Part 'pester' -PesterFolder 'tests/scripts/A' -Definition $own
+        $message | Should-BeLikeString 'Stamp written: *'
+        $message | Should-NotBeLikeString '*Missing*'
     }
 
     It 'judges the change against the base of a stacked layer' {

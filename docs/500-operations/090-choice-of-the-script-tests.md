@@ -20,6 +20,7 @@ status: current
 - A name anywhere else is no dependency, so a test names each script that it reads, runs or imports in one of those forms.
 - A script that does not parse selects every folder.
 - The folders of the documentation check and of the checks of the pull request text belong to the part `docs`, all others to `pester`.
+- The folders bring [the run on Linux](080-script-tests-on-linux.md) too, unless only documents ask for them.
 - A part `docs` or `pester` that is named runs all its folders, and it brings no run on Linux.
   A named `linux` takes the folders of the other parts of the run, so name it with one of those two, as in `-Part pester,linux`.
   A run whose `-Part` names `linux` and brings no folder is refused before its first step, because it would pass without a test.

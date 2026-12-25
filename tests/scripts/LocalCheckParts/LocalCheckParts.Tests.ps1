@@ -222,6 +222,23 @@ Describe 'Get-LocalCheckNeededPart' {
         $needed.Pester | Should-BeCollection @('tests/scripts/Other')
     }
 
+    It 'needs the test folder that documents ask for, without a run on Linux' {
+        $own = New-TestDefinition @{ Path = @(@{ Pattern = 'docs/*', '*.md', 'data/*'; Test = 'tests/scripts/Lib' }) }
+        $needed = Get-Needed (New-ChangeRepository @('docs/a.md', 'README.md')) 'main' $own
+        $needed.Part | Should-BeCollection @('pester')
+        $needed.Pester | Should-BeCollection @('tests/scripts/Lib')
+    }
+
+    It 'needs the run on Linux for a document together with <Case>' -ForEach @(
+        @{ Case = 'a script'; Path = 'scripts/Other.psm1'; Folder = @('tests/scripts/Lib', 'tests/scripts/Other') }
+        @{ Case = 'a shared list'; Path = 'data/list.json'; Folder = @('tests/scripts/Lib') }
+    ) {
+        $own = New-TestDefinition @{ Path = @(@{ Pattern = 'docs/*', '*.md', 'data/*'; Test = 'tests/scripts/Lib' }) }
+        $needed = Get-Needed (New-ChangeRepository @('docs/a.md', $Path)) 'main' $own
+        $needed.Part | Should-ContainCollection 'linux'
+        $needed.Pester | Should-BeCollection $Folder
+    }
+
     It 'needs no run on Linux for a PowerShell script that no test reaches' {
         $needed = Get-Needed (New-ChangeRepository @('tools/Install.ps1') @{}) 'main' (New-TestDefinition @{
                 Path = @(@{ Pattern = 'tools/*' })

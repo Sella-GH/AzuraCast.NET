@@ -11,6 +11,9 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckTestGraph.psm1')
 
 $script:TestRoot = 'tests/scripts'
 
+# The documents, whose test folders do not run in the Linux container too, because a text runs nothing that differs between the systems
+$script:Document = @('docs/*', '*.md')
+
 function Get-LocalCheckAutomaticPart
 {
     <#
@@ -152,6 +155,7 @@ function Get-LocalCheckNeededPart
     Resolve-GitBase of GitBase.psm1 gives the ref of the base: origin/<Base>, or the local branch <Base> in a repository without a remote.
     The base is the branch that the pull request of a layer targets, main for an ordinary one.
     A path takes what every rule that matches it needs, and the part hooks also when the import graph shows that a script of the hooks depends on it.
+    Test folders bring the part linux, unless only documents ask for them.
     A test folder whose files, and all files that they use, were checked in this state is left out, as Select-OpenTestFolder of LocalCheckRecord.psm1 says.
     An empty change, a missing base and a git that cannot list the paths need every automatic part and every folder, and so does a path that no rule matches.
     .OUTPUTS
@@ -237,7 +241,14 @@ function Get-LocalCheckNeededPart
         }
         $pester = $open
     }
-    $part.AddRange([string[]]@(Get-LocalCheckFolderPart -Folders $pester))
+    $beyondDocument = @($needs | Where-Object {
+            $path = $_.Path
+            @($_.Test -like "$script:TestRoot/*").Count -gt 0 -and
+            @($script:Document | Where-Object { $path -like $_ }).Count -eq 0
+        })
+    $onLinux = $unmatched -or $graphed.Count -gt 0 -or $beyondDocument.Count -gt 0
+    $part.AddRange([string[]]@(
+            Get-LocalCheckFolderPart -Folders $pester | Where-Object { $onLinux -or $_ -ne 'linux' }))
 
     return [pscustomobject]@{
         Part = [string[]]@(Add-LocalCheckRequiredPart -Definition $Definition -Part $part)

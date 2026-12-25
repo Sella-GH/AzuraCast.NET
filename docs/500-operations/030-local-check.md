@@ -95,6 +95,7 @@ With `auto` each path that differs between the merge base with [the base](#the-b
 | A path without a rule | All, with every test folder | Nobody has said yet what reads it |
 
 Every set of test folders that the change needs brings the part `linux` too, so a run without it does not cover the change.
+The one exception is a set that only documents ask for, `docs/*` and `*.md`: [it runs without the container](080-script-tests-on-linux.md).
 An empty change and a missing base need all parts too.
 A pattern is matched with `-like`, which ignores the case and lets `*` span a `/`.
 A test fails when a tracked file has no rule, so a new kind of file gets one in the same change.
