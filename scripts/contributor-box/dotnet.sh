@@ -9,6 +9,7 @@ dotnet_root="$HOME/.dotnet"
 
 log "Installing .NET"
 installer=$(mktemp)
+# The installer has neither a version nor a checksum, because Microsoft replaces the file at this address
 curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$installer"
 bash "$installer" --jsonfile "$global_json" --install-dir "$dotnet_root" > /dev/null
 # The runtime of ASP.NET Core brings the base runtime, and the documentation tests on net10.0 need both
