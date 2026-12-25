@@ -24,7 +24,8 @@ function Get-NewestStableTag
     )
 
     $tags = @(Invoke-GitHubApi -Uri "repos/$Repository/tags?per_page=100" -WorkingDirectory $WorkingDirectory)
-    $tag = Select-NewestStableTag -Names @($tags | ForEach-Object { $_.name })
+    $names = @(foreach ($entry in $tags) { $entry.name })
+    $tag = Select-NewestStableTag -Names $names
     if (-not $tag)
     {
         throw "no release tag found on $Repository"
@@ -68,7 +69,8 @@ function Test-UpstreamTag
         [string]$WorkingDirectory
     )
 
-    $refs = @(Invoke-GitHubApi -Uri "repos/$Repository/git/matching-refs/tags/$(ConvertTo-EscapedRef $Ref)" -WorkingDirectory $WorkingDirectory)
+    $uri = "repos/$Repository/git/matching-refs/tags/$(ConvertTo-EscapedRef $Ref)"
+    $refs = @(Invoke-GitHubApi -Uri $uri -WorkingDirectory $WorkingDirectory)
 
     return @($refs | Where-Object { $_.ref -ceq "refs/tags/$Ref" }).Count -gt 0
 }
@@ -100,15 +102,17 @@ function Get-UpstreamCommit
 
     if (Test-UpstreamTag -Repository $Repository -Ref $Ref -WorkingDirectory $WorkingDirectory)
     {
-        $found = Invoke-GitHubApi -Uri "repos/$Repository/commits/$(ConvertTo-EscapedRef $Ref)" -WorkingDirectory $WorkingDirectory
+        $uri = "repos/$Repository/commits/$(ConvertTo-EscapedRef $Ref)"
+        $found = Invoke-GitHubApi -Uri $uri -WorkingDirectory $WorkingDirectory
         $sha = $found.sha
     }
     else
     {
-        $commits = @(Invoke-GitHubApi -Uri "repos/$Repository/commits?path=$Path&sha=$(ConvertTo-EscapedRef $Ref)&per_page=1" -WorkingDirectory $WorkingDirectory)
+        $uri = "repos/$Repository/commits?path=$Path&sha=$(ConvertTo-EscapedRef $Ref)&per_page=1"
+        $commits = @(Invoke-GitHubApi -Uri $uri -WorkingDirectory $WorkingDirectory)
         $sha = if ($commits.Count -gt 0) { $commits[0].sha } else { $null }
     }
-    if ($sha -notmatch '^[0-9a-f]{40}$')
+    if ($sha -notmatch '^[0-9a-f]{40}\z')
     {
         throw "no commit found for $Path at $Ref on $Repository"
     }
@@ -139,7 +143,13 @@ function Get-UpstreamDocument
     )
 
     $file = Join-Path $WorkDirectory 'upstream-openapi.yml'
-    Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$Repository/$Commit/$Path" -OutFile $file
+    $request = @{
+        Uri = "https://raw.githubusercontent.com/$Repository/$Commit/$Path"
+        OutFile = $file
+        ConnectionTimeoutSeconds = 30
+        OperationTimeoutSeconds = 30
+    }
+    Invoke-WebRequest @request
 
     return Read-NormalisedText -Path $file
 }

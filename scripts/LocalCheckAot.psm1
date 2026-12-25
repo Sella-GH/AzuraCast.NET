@@ -13,6 +13,8 @@ function Invoke-AotCheckStep
     <#
     .SYNOPSIS
     Publishes the consumer of tests/AzuraCast.NET.AotCheck with native AOT for each target framework and runs it, then publishes the console sample with native AOT without running it.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status, which is PASS or FAIL, and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -24,42 +26,56 @@ function Invoke-AotCheckStep
     # Native AOT needs the platform's linker: the C++ build tools on Windows, clang and zlib on Linux, Xcode on macOS.
     $rid = [System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier
     $frameworks = (Get-MSBuildProperty -Project $script:AotCheckProject -Name 'TargetFrameworks').Split(';')
-    $problems = @()
+    $problems = [System.Collections.Generic.List[string]]::new()
     foreach ($framework in $frameworks)
     {
         $output = Join-Path 'artifacts/aot-check' "$framework-$rid"
-        $code = Invoke-Logged $Log 'dotnet' @('publish', $script:AotCheckProject, '-c', 'Release', '-f', $framework, '-r', $rid, '-o', $output, '-warnaserror')
+        $publish = @(
+            'publish', $script:AotCheckProject, '-c', 'Release', '-f', $framework, '-r', $rid, '-o', $output
+            '-warnaserror'
+        )
+        $code = Invoke-Logged $Log 'dotnet' $publish
         if ($code -ne 0)
         {
-            $problems += "$framework publish exit code $code"
+            $problems.Add("$framework publish exit code $code")
             continue
         }
         $executable = Join-Path $output ($IsWindows ? 'AzuraCast.NET.AotCheck.exe' : 'AzuraCast.NET.AotCheck')
         if (-not (Test-Path -LiteralPath $executable -PathType Leaf))
         {
-            $problems += "$framework executable missing"
+            $problems.Add("$framework executable missing")
             continue
         }
-        $code = Invoke-Logged $Log (Resolve-Path -LiteralPath $executable).Path @()
+        $code = Invoke-Logged $Log (Resolve-Path -LiteralPath $executable).ProviderPath @()
         if ($code -ne 0)
         {
-            $problems += "$framework executable exit code $code"
+            $problems.Add("$framework executable exit code $code")
         }
     }
     # The sample needs a server and an API key to run, so only its publish is checked.
     $sampleOutput = Join-Path 'artifacts/aot-check' "sample-$rid"
-    $code = Invoke-Logged $Log 'dotnet' @('publish', $script:SampleProject, '-c', 'Release', '-r', $rid, '-o', $sampleOutput, '-warnaserror')
+    $publish = @('publish', $script:SampleProject, '-c', 'Release', '-r', $rid, '-o', $sampleOutput, '-warnaserror')
+    $code = Invoke-Logged $Log 'dotnet' $publish
     if ($code -ne 0)
     {
-        $problems += "sample publish exit code $code"
+        $problems.Add("sample publish exit code $code")
     }
     # The publish turns warnings into errors, and the search also catches an IL warning that a tool reports as a message.
-    $il = @(Select-String -Path $Log -Pattern '\b(warning|error) IL[23]\d{3}\b' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique)
+    $il = @(Select-String -LiteralPath $Log -Pattern '\b(warning|error) IL[23][0-9]{3}\b' |
+            ForEach-Object { $_.Line.Trim() } |
+            Sort-Object -Culture 'en-US' -Unique)
     if ($il)
     {
-        $problems += "$($il.Count) trimming or AOT warning(s)"
+        $problems.Add("$($il.Count) trimming or AOT warning(s)")
     }
-    if ($problems) { New-StepResult -Status FAIL -Detail ($problems -join ', ') } else { New-StepResult -Status PASS -Detail "$($frameworks -join ', ') and the console sample on $rid" }
+    if ($problems.Count -gt 0)
+    {
+        New-StepResult -Status FAIL -Detail ($problems -join ', ')
+    }
+    else
+    {
+        New-StepResult -Status PASS -Detail "$($frameworks -join ', ') and the console sample on $rid"
+    }
 }
 
 Export-ModuleMember -Function Invoke-AotCheckStep

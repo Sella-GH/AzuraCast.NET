@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Updates the OpenAPI snapshot to the newest stable AzuraCast release: downloads the document, and when it differs from openapi/openapi.yml, opens or updates the pull request of the branch `openapi/update`.
@@ -34,8 +35,17 @@ Does everything except the commit, the push and the pull request, and writes the
 
 .PARAMETER PullRequestFile
 Where a dry run writes the pull request title (first line) and body. The default is in the temporary folder, or in the work folder of LOCAL_CHECK_ROOT.
+
+.EXAMPLE
+pwsh scripts/Update-OpenApiSnapshot.ps1 -DryRun
+
+.EXAMPLE
+pwsh scripts/Update-OpenApiSnapshot.ps1
+
+.EXAMPLE
+pwsh scripts/Update-OpenApiSnapshot.ps1 -Ref 0.24.0 -DryRun
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Ref,
 
@@ -50,6 +60,7 @@ param(
     [string]$PullRequestFile
 )
 
+[System.AppContext]::SetData('REGEX_DEFAULT_MATCH_TIMEOUT', [timespan]::FromSeconds(1))
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -73,10 +84,16 @@ $GeneratorProject = 'tools/AzuraCast.NET.ModelGenerator'
 $GeneratedLibraryDirectory = 'src/AzuraCast.NET'
 $GeneratedContractFile = 'tests/AzuraCast.NET.Tests/Contract/SchemaTypes.g.cs'
 $MaximumBodyLength = 60000
-$WorkDirectory = Join-Path (Initialize-LocalCheckWorkDirectory) ("azuracast-net-openapi-{0:yyyyMMdd-HHmmss}-{1}" -f [System.TimeProvider]::System.GetLocalNow(), [guid]::NewGuid().ToString('N').Substring(0, 6))
+$now = [System.TimeProvider]::System.GetLocalNow()
+$suffix = [guid]::NewGuid().ToString('N').Substring(0, 6)
+$folderName = 'azuracast-net-openapi-{0:yyyyMMdd-HHmmss}-{1}' -f $now, $suffix
+$WorkDirectory = Join-Path (Initialize-LocalCheckWorkDirectory) $folderName
 
-function Write-Step([string] $Message)
+function Write-Step
 {
+    [CmdletBinding()]
+    param([string]$Message)
+
     Write-Host "==> $Message"
 }
 
@@ -86,28 +103,33 @@ try
     $null = New-Item -ItemType Directory -Force -Path $WorkDirectory
 
     $snapshotPath = Join-Path $Root 'openapi/openapi.yml'
-    if (-not (Test-Path $snapshotPath)) { throw 'openapi/openapi.yml not found' }
+    if (-not (Test-Path -LiteralPath $snapshotPath)) { throw 'openapi/openapi.yml not found' }
     if (-not $PatchFile) { $PatchFile = Join-Path $Root 'openapi/patches.yml' }
-    if (-not (Test-Path $PatchFile)) { throw "patch file not found: $PatchFile" }
-    $PatchFile = (Resolve-Path $PatchFile).Path
+    if (-not (Test-Path -LiteralPath $PatchFile)) { throw "patch file not found: $PatchFile" }
+    $PatchFile = (Resolve-Path -LiteralPath $PatchFile).ProviderPath
     # The pull request is public, so it names a file outside the repository without its folder
     $patchName = [System.IO.Path]::GetRelativePath($Root, $PatchFile).Replace('\', '/')
-    if ($patchName.StartsWith('..') -or [System.IO.Path]::IsPathRooted($patchName)) { $patchName = Split-Path -Leaf $PatchFile }
+    if ($patchName -cmatch '^\.\.' -or [System.IO.Path]::IsPathRooted($patchName))
+    {
+        $patchName = Split-Path -Leaf $PatchFile
+    }
 
     Write-Step 'Fetching the AzuraCast document'
     if ($Source)
     {
         $commit = $SourceCommit
         $refKind = 'file'
-        $newText = Read-NormalisedText -Path (Resolve-Path $Source).Path
+        $newText = Read-NormalisedText -Path (Resolve-Path -LiteralPath $Source).ProviderPath
         Write-Host "Using the local file $Source"
     }
     else
     {
-        if (-not $Ref) { $Ref = Get-NewestStableTag -Repository $UpstreamRepository -WorkingDirectory $Root }
-        $refKind = if (Test-UpstreamTag -Repository $UpstreamRepository -Ref $Ref -WorkingDirectory $Root) { 'tag' } else { 'branch' }
-        $commit = Get-UpstreamCommit -Repository $UpstreamRepository -Path $UpstreamPath -Ref $Ref -WorkingDirectory $Root
-        $newText = Get-UpstreamDocument -Repository $UpstreamRepository -Path $UpstreamPath -Commit $commit -WorkDirectory $WorkDirectory
+        $from = @{ Repository = $UpstreamRepository; WorkingDirectory = $Root }
+        if (-not $Ref) { $Ref = Get-NewestStableTag @from }
+        $refKind = if (Test-UpstreamTag @from -Ref $Ref) { 'tag' } else { 'branch' }
+        $commit = Get-UpstreamCommit @from -Path $UpstreamPath -Ref $Ref
+        $document = @{ Repository = $UpstreamRepository; Path = $UpstreamPath; Commit = $commit }
+        $newText = Get-UpstreamDocument @document -WorkDirectory $WorkDirectory
         Write-Host "Upstream $refKind $Ref, commit $commit"
     }
     $oldText = Read-NormalisedText -Path $snapshotPath
@@ -129,7 +151,7 @@ try
     $worktreeCreated = $worktree
 
     $baseSnapshot = Join-Path $worktree 'openapi/openapi.yml'
-    if (-not (Test-Path $baseSnapshot))
+    if (-not (Test-Path -LiteralPath $baseSnapshot))
     {
         $message = 'origin/main has no openapi/openapi.yml. The snapshot is not merged yet'
         if ($DryRun) { Write-Warning $message } else { throw $message }
@@ -153,21 +175,43 @@ try
     Restore-DotnetTool -WorkingDirectory $Root
     $patchedOld = Join-Path $WorkDirectory 'old.patched.yml'
     $patchedNew = Join-Path $WorkDirectory 'new.patched.yml'
-    $oldResult = Invoke-Overlay -InputPath $snapshotPath -OverlayPath $PatchFile -OutputPath $patchedOld -WorkingDirectory $Root
-    $newResult = Invoke-Overlay -InputPath (Join-Path $worktree 'openapi/openapi.yml') -OverlayPath $PatchFile -OutputPath $patchedNew -WorkingDirectory $Root
-    $unmatched = @(@($oldResult.Unmatched | ForEach-Object { [pscustomobject]@{ Document = 'old'; Target = $_ } }) + @($newResult.Unmatched | ForEach-Object { [pscustomobject]@{ Document = 'new'; Target = $_ } }))
-    $otherWarnings = @(@($oldResult.OtherWarnings | ForEach-Object { [pscustomobject]@{ Document = 'old'; Text = $_ } }) + @($newResult.OtherWarnings | ForEach-Object { [pscustomobject]@{ Document = 'new'; Text = $_ } }))
-    foreach ($entry in $unmatched) { Write-Warning "patch target without a match in the $($entry.Document) snapshot: $($entry.Target)" }
+    $overlay = @{ OverlayPath = $PatchFile; WorkingDirectory = $Root }
+    $oldResult = Invoke-Overlay @overlay -InputPath $snapshotPath -OutputPath $patchedOld
+    $newSnapshot = Join-Path $worktree 'openapi/openapi.yml'
+    $newResult = Invoke-Overlay @overlay -InputPath $newSnapshot -OutputPath $patchedNew
+    $unmatched = @(
+        foreach ($target in $oldResult.Unmatched) { [pscustomobject]@{ Document = 'old'; Target = $target } }
+        foreach ($target in $newResult.Unmatched) { [pscustomobject]@{ Document = 'new'; Target = $target } }
+    )
+    $otherWarnings = @(
+        foreach ($text in $oldResult.OtherWarnings) { [pscustomobject]@{ Document = 'old'; Text = $text } }
+        foreach ($text in $newResult.OtherWarnings) { [pscustomobject]@{ Document = 'new'; Text = $text } }
+    )
+    foreach ($entry in $unmatched)
+    {
+        Write-Warning "patch target without a match in the $($entry.Document) snapshot: $($entry.Target)"
+    }
 
     Write-Step 'Comparing the patched documents'
     $oasdiff = Install-PinnedTool -Name oasdiff
     $flags = @('--include-path-params')
-    $summary = Invoke-Oasdiff -Oasdiff $oasdiff -Arguments (@('summary') + $flags + @($patchedOld, $patchedNew)) -WorkingDirectory $Root
-    $changelog = Invoke-Oasdiff -Oasdiff $oasdiff -Arguments (@('changelog') + $flags + @('--format', 'markdown', $patchedOld, $patchedNew)) -WorkingDirectory $Root
-    $changelogJson = Invoke-Oasdiff -Oasdiff $oasdiff -Arguments (@('changelog') + $flags + @('--format', 'json', $patchedOld, $patchedNew)) -WorkingDirectory $Root
-    $changelog = (($changelog -split "`n") | ForEach-Object { if ($_ -match '^#') { "##$_" } else { $_ } }) -join "`n"
+    $comparison = @{ Oasdiff = $oasdiff; WorkingDirectory = $Root }
+    $documents = @($patchedOld, $patchedNew)
+    $summary = Invoke-Oasdiff @comparison -Arguments (@('summary') + $flags + $documents)
+    $markdown = @('changelog') + $flags + @('--format', 'markdown') + $documents
+    $changelog = Invoke-Oasdiff @comparison -Arguments $markdown
+    $json = @('changelog') + $flags + @('--format', 'json') + $documents
+    $changelogJson = Invoke-Oasdiff @comparison -Arguments $json
+    # The headings move two levels down, below those of the body of the pull request
+    $lines = foreach ($line in $changelog -split "`n")
+    {
+        if ($line -match '^#') { "##$line" } else { $line }
+    }
+    $changelog = $lines -join "`n"
     $operations = @(Get-ChangedOperation -ChangelogJson $changelogJson)
-    $fixtures = @(Get-AffectedFixture -Operations $operations -ServerPrefix (Get-ServerPathPrefix -Text $newText) -Directory (Join-Path $Root $FixtureDirectory))
+    $serverPrefix = Get-ServerPathPrefix -Text $newText
+    $fixtureRoot = Join-Path $Root $FixtureDirectory
+    $fixtures = @(Get-AffectedFixture -Operations $operations -ServerPrefix $serverPrefix -Directory $fixtureRoot)
     Write-Host "$($operations.Count) changed operation(s), $($fixtures.Count) fixture(s) to record again."
 
     Write-Step 'Generating the models'
@@ -176,22 +220,53 @@ try
     $generated = @()
     if ($modelsGenerated)
     {
-        $generated = @(Invoke-ModelGenerator -Worktree $worktree -Project $GeneratorProject -GeneratedPath @($GeneratedLibraryDirectory, $GeneratedContractFile))
+        $generator = @{
+            Worktree = $worktree
+            Project = $GeneratorProject
+            GeneratedPath = @($GeneratedLibraryDirectory, $GeneratedContractFile)
+        }
+        $generated = @(Invoke-ModelGenerator @generator)
         Write-Host "$($generated.Count) generated file(s) added, changed or deleted."
     }
     else
     {
-        Write-Warning 'The models are not generated, because the generator refuses a patch without a match. Correct openapi/patches.yml on the branch of the update and run the generator there'
+        $reason = 'The models are not generated, because the generator refuses a patch without a match.'
+        Write-Warning "$reason Correct openapi/patches.yml on the branch of the update and run the generator there"
     }
 
     $title = "Update the OpenAPI snapshot to AzuraCast $newVersion ($shortCommit)"
     $context = [pscustomobject]@{
-        Root = $Root; Worktree = $worktree; WorkDirectory = $WorkDirectory; Branch = $Branch; Title = $title; CommitUrl = "https://github.com/$UpstreamRepository/commit/$commit"; ShortCommit = $shortCommit; Ref = $Ref; RefKind = $refKind
-        OldVersion = $oldVersion; NewVersion = $newVersion; OldPrefix = $oldPrefix; NewPrefix = $newPrefix
-        Summary = $summary; Changelog = ''; PatchFile = $patchName; Unmatched = $unmatched; OtherWarnings = $otherWarnings; Fixtures = $fixtures; ModelsGenerated = $modelsGenerated; GeneratedFiles = $generated; Body = ''
-        UpstreamPath = $UpstreamPath; FixtureDirectory = $FixtureDirectory; GeneratedLibraryDirectory = $GeneratedLibraryDirectory; GeneratedContractFile = $GeneratedContractFile
+        Root = $Root
+        Worktree = $worktree
+        WorkDirectory = $WorkDirectory
+        Branch = $Branch
+        Title = $title
+        CommitUrl = "https://github.com/$UpstreamRepository/commit/$commit"
+        ShortCommit = $shortCommit
+        Ref = $Ref
+        RefKind = $refKind
+        OldVersion = $oldVersion
+        NewVersion = $newVersion
+        OldPrefix = $oldPrefix
+        NewPrefix = $newPrefix
+        Summary = $summary
+        Changelog = ''
+        PatchFile = $patchName
+        Unmatched = $unmatched
+        OtherWarnings = $otherWarnings
+        Fixtures = $fixtures
+        ModelsGenerated = $modelsGenerated
+        GeneratedFiles = $generated
+        Body = ''
+        UpstreamPath = $UpstreamPath
+        FixtureDirectory = $FixtureDirectory
+        GeneratedLibraryDirectory = $GeneratedLibraryDirectory
+        GeneratedContractFile = $GeneratedContractFile
     }
-    if ($commit -notmatch '^[0-9a-f]{40}$') { $context.CommitUrl = "https://github.com/$UpstreamRepository/commits/main/$UpstreamPath" }
+    if ($commit -notmatch '^[0-9a-f]{40}\z')
+    {
+        $context.CommitUrl = "https://github.com/$UpstreamRepository/commits/main/$UpstreamPath"
+    }
     # The changelog takes the room that the other parts of the body leave
     $rest = (New-PullRequestBody -Context $context).Length
     $context.Changelog = Limit-Text -Text $changelog -Maximum ([Math]::Max(1000, $MaximumBodyLength - $rest))
@@ -199,14 +274,19 @@ try
 
     if ($DryRun)
     {
-        if (-not $PullRequestFile) { $PullRequestFile = Join-Path (Initialize-LocalCheckWorkDirectory) 'azuracast-net-openapi-pull-request.md' }
+        if (-not $PullRequestFile)
+        {
+            $PullRequestFile = Join-Path (Initialize-LocalCheckWorkDirectory) 'azuracast-net-openapi-pull-request.md'
+        }
         # .NET resolves a relative path against the folder of the process, and a bare file name has no parent folder to create
         $PullRequestFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($PullRequestFile)
         Write-LfFile -Path $PullRequestFile -Text ("$title`n`n" + $context.Body)
         Write-Step 'Dry run: nothing is committed, pushed or opened'
         Write-Host "Title and body of the pull request: $PullRequestFile"
-        Write-Host ((Invoke-Git -Path $worktree -ArgumentList @('diff', '--stat', '--', 'openapi', 'Directory.Build.props')) -join "`n")
-        Write-Host ((Invoke-Git -Path $worktree -ArgumentList @('diff', '-U0', '--', 'Directory.Build.props')) -join "`n")
+        $stat = @('diff', '--stat', '--', 'openapi', 'Directory.Build.props')
+        Write-Host ((Invoke-Git -Path $worktree -ArgumentList $stat) -join "`n")
+        $change = @('diff', '-U0', '--', 'Directory.Build.props')
+        Write-Host ((Invoke-Git -Path $worktree -ArgumentList $change) -join "`n")
     }
     else
     {
@@ -224,8 +304,12 @@ finally
 {
     if ($worktreeCreated)
     {
-        $null = Invoke-Git -Path $Root -ArgumentList @('worktree', 'remove', '--force', $worktreeCreated) -OnFailure Result
+        $remove = @('worktree', 'remove', '--force', $worktreeCreated)
+        $null = Invoke-Git -Path $Root -ArgumentList $remove -OnFailure Result
         $null = Invoke-Git -Path $Root -ArgumentList @('worktree', 'prune') -OnFailure Result
     }
-    if (Test-Path $WorkDirectory) { Remove-Item -Recurse -Force -Path $WorkDirectory -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $WorkDirectory)
+    {
+        Remove-Item -Recurse -Force -LiteralPath $WorkDirectory -ErrorAction Continue
+    }
 }

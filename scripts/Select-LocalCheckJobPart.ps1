@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Prints the parts of the local check that one job of the pull request workflow has to run for the change.
@@ -26,6 +27,7 @@ param(
     [string]$Base = 'main'
 )
 
+[System.AppContext]::SetData('REGEX_DEFAULT_MATCH_TIMEOUT', [timespan]::FromSeconds(1))
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -36,9 +38,10 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckStamp.psm1')
 
 $root = Split-Path -Parent $PSScriptRoot
 $definition = Get-LocalCheckDefinition -Root $root
-$needed = Get-LocalCheckNeededPart -Definition $definition -Root $root -Head (Get-LocalCheckState -Root $root).Head -Base $Base
+$head = (Get-LocalCheckState -Root $root).Head
+$needed = Get-LocalCheckNeededPart -Definition $definition -Root $root -Head $head -Base $Base
 
 # pwsh -File passes a list as one string
 $chosen = @(Select-LocalCheckJobPart -Definition $definition -Part ($Part -split ',') -Needed $needed.Part) -join ','
-if ($env:GITHUB_OUTPUT) { "part=$chosen" | Add-Content -Path $env:GITHUB_OUTPUT }
+if ($env:GITHUB_OUTPUT) { "part=$chosen" | Add-Content -LiteralPath $env:GITHUB_OUTPUT }
 Write-Host "Parts of this job: $($chosen ? $chosen : 'none') (needed: $($needed.Part.Count -gt 0 ? $needed.Part -join ', ' : 'none'), $($needed.Source))"

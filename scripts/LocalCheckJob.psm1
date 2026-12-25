@@ -17,7 +17,7 @@ function Select-LocalCheckJobPart
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Definition,
+        [pscustomobject]$Definition,
 
         [Parameter(Mandatory)]
         [string[]]$Part,

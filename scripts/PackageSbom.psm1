@@ -12,13 +12,13 @@ function Read-PackageEntry
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [System.IO.Compression.ZipArchive]$Archive,
+        [System.IO.Compression.ZipArchive]$ZipArchive,
 
         [Parameter(Mandatory)]
         [string]$Name
     )
 
-    $entry = $Archive.GetEntry($Name)
+    $entry = $ZipArchive.GetEntry($Name)
     if (-not $entry)
     {
         return $null
@@ -56,11 +56,11 @@ function Get-PackageSbomProblem
         [string]$Version
     )
 
-    $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Path).Path)
+    $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Path).ProviderPath)
     try
     {
-        $nuspec = Read-PackageEntry -Archive $archive -Name "$Id.nuspec"
-        $json = Read-PackageEntry -Archive $archive -Name "sbom/$Id.cdx.json"
+        $nuspec = Read-PackageEntry -ZipArchive $archive -Name "$Id.nuspec"
+        $json = Read-PackageEntry -ZipArchive $archive -Name "sbom/$Id.cdx.json"
     }
     finally
     {
@@ -93,7 +93,11 @@ function Get-PackageSbomProblem
         "the SBOM describes '$(${subject}?['name']) $(${subject}?['version'])'"
     }
     $component = @($sbom['components'] | Where-Object { $_ -and $_['scope'] -ne 'excluded' } | ForEach-Object { "$($_['name']) $($_['version'])" })
-    $dependency = ([xml]$nuspec).SelectNodes("//*[local-name()='dependency']") | ForEach-Object { "$($_.GetAttribute('id')) $($_.GetAttribute('version'))" } | Sort-Object -Unique
+    $declared = foreach ($node in ([xml]$nuspec).SelectNodes("//*[local-name()='dependency']"))
+    {
+        "$($node.GetAttribute('id')) $($node.GetAttribute('version'))"
+    }
+    $dependency = $declared | Sort-Object -Culture 'en-US' -Unique
     foreach ($name in $dependency)
     {
         if ($name -notin $component)

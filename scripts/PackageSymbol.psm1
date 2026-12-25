@@ -20,7 +20,11 @@ function Get-PackageSymbolProblem
     )
 
     # Rule 119 downloads every source file from GitHub, which takes minutes and fails before the commit is pushed
-    $result = Invoke-Process -FilePath 'dotnet' -ArgumentList @('tool', 'run', 'meziantou.validate-nuget-package', $Path, '--rules', 'Symbols', '--excluded-rule-ids', '119')
+    $arguments = @(
+        'tool', 'run', 'meziantou.validate-nuget-package', $Path
+        '--rules', 'Symbols', '--excluded-rule-ids', '119'
+    )
+    $result = Invoke-Process -FilePath 'dotnet' -ArgumentList $arguments
     if ($result.ExitCode -eq 0)
     {
         return
@@ -29,12 +33,17 @@ function Get-PackageSymbolProblem
     try
     {
         $report = $result.Output | ConvertFrom-Json -AsHashtable
-        $problems = @($report['Packages'].Values | ForEach-Object { $_['Errors'] })
     }
-    catch
+    catch [System.ArgumentException]
     {
-        $problems = @()
+        # Output that is no JSON holds no finding, and the throw below reports it with the exit code
+        $report = $null
     }
+    $packages = if ($report -is [System.Collections.IDictionary]) { $report['Packages'] }
+    $problems = @(if ($packages -is [System.Collections.IDictionary])
+        {
+            foreach ($package in $packages.Values) { $package['Errors'] }
+        })
     if (-not $problems)
     {
         throw "the validation of $Path failed without a finding (exit code $($result.ExitCode)): $($result.Lines -join ' | ')"
