@@ -258,12 +258,12 @@ internal sealed class AzuraCastHttpSender
         using CancellationTokenSource chain = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         string clientName = GetClientName(request.Description);
         AzuraCastSendTimer sendTimer = new() { Name = AzuraCastTimeoutNames.Transfer, Limit = transferTimeout, Token = timer.Token };
-        HttpResponseMessage response = await SendHeadersAsync(message, message, clientName, chain.Token, cancellationToken, sendTimer).ConfigureAwait(false);
+        HttpResponseMessage response = await SendHeadersAsync(message, message, clientName, sendTimer, chain.Token, cancellationToken).ConfigureAwait(false);
         bool handedOver = false;
         try
         {
             if (message.Method == HttpMethod.Get || message.Method == HttpMethod.Head)
-                response = await AzuraCastRedirectFollower.FollowAsync(response, message, GetUri(message), connection, Logger, async next => await SendHeadersAsync(next, message, clientName, chain.Token, cancellationToken, sendTimer).ConfigureAwait(false)).ConfigureAwait(false);
+                response = await AzuraCastRedirectFollower.FollowAsync(response, message, GetUri(message), connection, Logger, async next => await SendHeadersAsync(next, message, clientName, sendTimer, chain.Token, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
 
             await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
             Stream stream = await OpenStreamAsync(message, response, cancellationToken).ConfigureAwait(false);
@@ -314,7 +314,7 @@ internal sealed class AzuraCastHttpSender
         using CancellationTokenSource timer = new(connectTimeout, TimeProvider);
         using CancellationTokenSource chain = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         AzuraCastSendTimer sendTimer = new() { Name = AzuraCastTimeoutNames.Connect, Limit = connectTimeout, Token = timer.Token };
-        HttpResponseMessage response = await SendHeadersAsync(message, message, AzuraCastHttpClientNames.ForTransfer(_clientName), chain.Token, cancellationToken, sendTimer).ConfigureAwait(false);
+        HttpResponseMessage response = await SendHeadersAsync(message, message, AzuraCastHttpClientNames.ForTransfer(_clientName), sendTimer, chain.Token, cancellationToken).ConfigureAwait(false);
         bool handedOver = false;
         try
         {
@@ -457,7 +457,7 @@ internal sealed class AzuraCastHttpSender
             if (!chunk.IsLast)
                 message.Options.Set(AzuraCastRequestOptions.IsRepeatable, value: true);
 
-            HttpResponseMessage response = await SendHeadersAsync(message, message, GetClientName(request.Description), uploadToken, cancellationToken, sendTimer).ConfigureAwait(false);
+            HttpResponseMessage response = await SendHeadersAsync(message, message, GetClientName(request.Description), sendTimer, uploadToken, cancellationToken).ConfigureAwait(false);
             return new AzuraCastSentRequest() { Message = message, Response = response };
         }
         catch
@@ -472,10 +472,10 @@ internal sealed class AzuraCastHttpSender
         if (UsesTransferClient(description))
             message.Options.Set(AzuraCastRequestOptions.TransferTimeout, _transferTimeout());
 
-        return await SendHeadersAsync(message, message, GetClientName(description), cancellationToken, cancellationToken).ConfigureAwait(false);
+        return await SendHeadersAsync(message, message, GetClientName(description), sendTimer: null, cancellationToken, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<HttpResponseMessage> SendHeadersAsync(HttpRequestMessage message, HttpRequestMessage reported, string clientName, CancellationToken sendToken, CancellationToken cancellationToken, AzuraCastSendTimer? sendTimer = null)
+    private async Task<HttpResponseMessage> SendHeadersAsync(HttpRequestMessage message, HttpRequestMessage reported, string clientName, AzuraCastSendTimer? sendTimer, CancellationToken sendToken, CancellationToken cancellationToken)
     {
         HttpClient client = _httpClientFactory.CreateClient(clientName);
         message.Options.Set(AzuraCastRequestOptions.LogSensitiveData, _logSensitiveData());
