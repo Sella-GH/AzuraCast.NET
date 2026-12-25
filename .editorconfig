@@ -1467,7 +1467,7 @@ dotnet_diagnostic.rcs1141.severity = warning
 # The projects that the banned-symbol list binds
 [{src/AzuraCast.NET,samples,tests/AzuraCast.NET.AotCheck}/**.cs]
 ## S3267: Loops should be simplified using LINQ expressions
-## Off: BannedSymbols.txt bans LINQ in these projects, so its suggestion would break the build.
+## Off: BannedSymbols.Aot.txt bans LINQ in these projects, so its suggestion would break the build.
 dotnet_diagnostic.S3267.severity = none
 
 # Test projects

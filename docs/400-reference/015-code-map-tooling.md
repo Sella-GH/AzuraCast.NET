@@ -44,6 +44,7 @@ Hand-written files beside them are the interfaces, the implementations and the t
 | [EnumTexts.cs](../../tools/AzuraCast.NET.ModelGenerator/EnumTexts.cs) | The summaries of the enums and their members, which the document does not give |
 | [ExampleHosts.cs](../../tools/AzuraCast.NET.ModelGenerator/ExampleHosts.cs) | Replaces the real host name of every URL and every e-mail address in a sample value of the document with `example.com` |
 | [GeneratedSuppressions.cs](../../tools/AzuraCast.NET.ModelGenerator/GeneratedSuppressions.cs) | The suppression attributes of the generated types and members, each with its reason |
+| [SecretProperties.cs](../../tools/AzuraCast.NET.ModelGenerator/SecretProperties.cs) | The properties that the text of a record leaves out, and those that only look like a secret, each with its reason ([how a new property is decided](../200-development/135-model-generator.md#how-a-new-property-is-decided)) |
 | [OutputWriter.cs](../../tools/AzuraCast.NET.ModelGenerator/OutputWriter.cs), [SourceWriter.cs](../../tools/AzuraCast.NET.ModelGenerator/SourceWriter.cs), [GeneratorReport.cs](../../tools/AzuraCast.NET.ModelGenerator/GeneratorReport.cs) | Write the files, delete the ones no longer produced and report what the generator decided by a listed rule |
 
 How to run it and add a patch or a rule is in the [model generator guide](../200-development/135-model-generator.md).
