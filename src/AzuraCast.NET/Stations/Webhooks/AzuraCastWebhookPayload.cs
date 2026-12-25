@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -26,6 +27,7 @@ public static class AzuraCastWebhookPayload
     /// <summary>
     /// The default limit of <see cref="ParseAsync"/> for the length of a body, 1 MiB, far above the size of a now-playing object.
     /// </summary>
+    [SuppressMessage("Major Code Smell", "S2339:Public constant members should not be used", Justification = "A property in place of the constant breaks callers, who may use it where only a constant is allowed, so it waits for the next AzuraCast version (2026-12-25).")]
     public const long DefaultMaxBytes = 1024 * 1024;
 
     /// <summary>
