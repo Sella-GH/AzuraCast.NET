@@ -190,7 +190,7 @@ internal sealed class OperationDescriber
             JsonSchemaType.String when string.Equals(schema.Format, "date", StringComparison.Ordinal) => ParameterType.Date,
             JsonSchemaType.String when string.Equals(schema.Format, TypeResolver.DateTimeFormat, StringComparison.Ordinal) => ParameterType.DateTime,
             _ when type == default || type.HasFlag(JsonSchemaType.String) => ParameterType.String,
-            _ => throw new InvalidOperationException($"{label}: the parameter {name} takes several kinds of value without a string ({type}). Correct its schema with a patch.")
+            JsonSchemaType.Null or JsonSchemaType.Object or JsonSchemaType.Array or _ => throw new InvalidOperationException($"{label}: the parameter {name} takes several kinds of value without a string ({type}). Correct its schema with a patch.")
         };
     }
 
