@@ -51,13 +51,13 @@ internal static class BlockCompiler
             .Select(Format)];
     }
 
-    private static SyntaxTree Parse(string source, string path, CancellationToken cancellationToken)
+    private static SyntaxTree Parse(string source, string path, in CancellationToken cancellationToken)
         => CSharpSyntaxTree.ParseText(source, ParseOptions, path, cancellationToken: cancellationToken);
 
     /// <summary>
     /// A block with top-level statements is compiled as a program and every other one as a library.
     /// </summary>
-    private static CSharpCompilation CreateCompilation(SyntaxTree usings, SyntaxTree placeholders, SyntaxTree code, CancellationToken cancellationToken)
+    private static CSharpCompilation CreateCompilation(SyntaxTree usings, SyntaxTree placeholders, SyntaxTree code, in CancellationToken cancellationToken)
     {
         bool isProgram = code.GetCompilationUnitRoot(cancellationToken).Members.OfType<GlobalStatementSyntax>().Any();
         OutputKind kind = (isProgram) ? OutputKind.ConsoleApplication : OutputKind.DynamicallyLinkedLibrary;
@@ -69,7 +69,7 @@ internal static class BlockCompiler
     /// <summary>
     /// Runs the source generators and gives what the compiler then reports, together with what the generators report.
     /// </summary>
-    private static ImmutableArray<Diagnostic> Diagnose(CSharpCompilation compilation, CancellationToken cancellationToken)
+    private static ImmutableArray<Diagnostic> Diagnose(CSharpCompilation compilation, in CancellationToken cancellationToken)
     {
         _ = CSharpGeneratorDriver.Create(Generators.Value, parseOptions: ParseOptions)
             .RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out ImmutableArray<Diagnostic> generatorDiagnostics, cancellationToken);

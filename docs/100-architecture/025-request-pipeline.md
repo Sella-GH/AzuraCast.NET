@@ -168,8 +168,8 @@ The cancellation of the caller's token always passes through unwrapped.
 - The messages of the library's exceptions, its logs at `Debug` and above, and its `Trace` records while the switch is off never carry a host, a query or a key (an inner exception and the server's own fields can, as [exceptions](../400-reference/095-exceptions.md) describes), so the pipeline key is a number and the log events at `Debug` and above carry the method and the path only.
 - An unsafe method is retried only for a chunk of an upload before the last, because any other repeated POST could repeat its effect.
 - Every wait has a bound, and the body of an error answer is read through a size cap and a timeout, so a hostile server cannot hold a call open.
-  Only the `Trace` record with `LogSensitiveData` on buffers the whole body first, inside the same timeout.
-  A successful JSON or text body has the time limit of `BodyTimeout` but no size limit.
+  Only a client with [a limit for answers](#the-limit-of-an-answer) and the `Trace` record with `LogSensitiveData` on buffer the whole body first, inside the same timeout.
+  A successful JSON or text body has the time limit of `BodyTimeout`, and a size limit only when the client has one.
 - A caller's cancellation is never wrapped, so `OperationCanceledException` always means the caller asked for it.
 - [RootConnectionTests.cs](../../tests/AzuraCast.NET.Tests/Root/RootConnectionTests.cs) and [HttpKeyHandlerTests.cs](../../tests/AzuraCast.NET.Tests/Http/HttpKeyHandlerTests.cs) prove that each server sees only its own key.
 
