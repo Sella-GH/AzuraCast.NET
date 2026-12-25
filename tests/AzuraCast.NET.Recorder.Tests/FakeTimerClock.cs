@@ -9,7 +9,7 @@ namespace AzuraCast.NET.Recorder.Tests;
 /// <summary>
 /// A fake clock that tells when the recorder has set its first timer, so a test moves the time only after that.
 /// </summary>
-internal sealed class RecorderTimerClock : FakeTimeProvider
+internal sealed class FakeTimerClock : FakeTimeProvider
 {
     private readonly TaskCompletionSource<TimeSpan> _firstTimer = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
