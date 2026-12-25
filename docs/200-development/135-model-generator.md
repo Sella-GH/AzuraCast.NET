@@ -80,6 +80,8 @@ It names each file that differs, is missing, or is left over (a committed `*.g.c
 - A response property is `required` only when the document lists it and does not allow null, and it is nullable wherever the document allows null.
 - A `number` is a `double`, an integer a `long`, a string a `string` (an ID or an IP address that the document types as a string stays one), a `date-time` a `DateTimeOffset`, an array an `IReadOnlyList<T>` and a map an `IReadOnlyDictionary<string, T>`.
   A schema that resolves to `DateTime` stops the generator, because a point in time is a `DateTimeOffset` ([points in time](../000-handbook/115-coding-rules-and-analysers.md#points-in-time)).
+- The text of a record leaves out passwords, keys and tokens ([how a new property is decided](#how-a-new-property-is-decided)).
+  A record that holds one gets a `PrintMembers` that writes the other properties in the form of the compiler, and a record without one keeps the text of the compiler.
 - A summary is one sentence ending with a full stop; the further sentences of the description, and for an operation its method and path, go into `<remarks>`.
   Markdown backticks of a description become `<c>`.
 - The document describes no enum value, so the summary of each enum member comes from [EnumTexts.cs](../../tools/AzuraCast.NET.ModelGenerator/EnumTexts.cs): one sentence that says what the value means to a user, written from the AzuraCast source of the snapshot (the PHP enum, the code that reads the value, and the labels and help texts of the web interface).
@@ -98,6 +100,23 @@ The generator writes the form that a person would write, so a new rule of the an
 - A default dictionary names its comparer (`new Dictionary<string, string>(StringComparer.Ordinal)`, MA0002).
 - A union is a `public readonly union` (IDE0250) and carries a `[SuppressMessage]` for CA1815, because the compiler writes its struct ([Generated unions](../400-reference/155-generated-unions.md)).
 - Where the API contradicts a design rule, the generator suppresses the finding with the texts and the date of [GeneratedSuppressions.cs](../../tools/AzuraCast.NET.ModelGenerator/GeneratedSuppressions.cs) ([which rules and where](../000-handbook/125-json-and-build-rules.md#generated-code)).
+
+## How a new property is decided
+
+[SecretProperties.cs](../../tools/AzuraCast.NET.ModelGenerator/SecretProperties.cs) holds the table of the properties that are secrets and of those that only look like one.
+An entry is a wire name, or a schema and a wire name with a dot between them when one schema differs from the others.
+
+A property whose name has a word such as `password`, `token`, `key` or `auth`, or that the document marks as `writeOnly`, needs an entry.
+Without one the generator stops and names the schema and the property.
+Read what the server puts into the property, then add it to `Secrets`, or to `Others` with a short reason.
+
+The words cannot find every secret, so read each new string or `JsonElement` property of a new snapshot.
+An address that carries a token, a configuration as raw JSON and a generated configuration file are secrets whatever their names say.
+A dictionary or a list writes only its type name, and a property that holds a record leaves the decision to the properties of that record.
+
+A property with `format: password` is left out without an entry, but add one all the same, because [`RecordTextTests`](../../tests/AzuraCast.NET.Tests/RecordTextTests.cs) checks the text of every public record against the table alone.
+Those tests compile the file of the table, so it uses nothing but the framework.
+A hand-written record that holds a secret declares its own `PrintMembers` and gets an entry too.
 
 ## Properties of several kinds of value
 
