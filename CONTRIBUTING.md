@@ -32,7 +32,7 @@ Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 ## Set up once
 
 1. Fork the repository and clone your fork.
-2. Install the .NET SDK that [global.json](global.json) asks for, the ASP.NET Core runtime of .NET 10, which the tests need too, and PowerShell 7.4 or newer; the [setup guide](docs/200-development/005-setup.md) has the details.
+2. Install the .NET SDK that [global.json](global.json) asks for, the ASP.NET Core runtime of .NET 10, which the tests need too, and PowerShell 7.6 or newer; the [setup guide](docs/200-development/005-setup.md) has the details.
    With Docker or in GitHub Codespaces, the [dev container](docs/200-development/015-dev-container.md) instead brings all of this and switches on the hooks of step 3.
    On Windows, `pwsh scripts/New-ContributorBox.ps1 -Repository <address of your fork>` instead makes a WSL distribution with all of this and a local AzuraCast for the recording ([contributor box](docs/200-development/105-contributor-box.md)).
 3. Switch on the Git hooks of the repository, which check every commit:
