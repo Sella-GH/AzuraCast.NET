@@ -456,7 +456,7 @@ public sealed class ModelRuleTests
     [Fact]
     public void AWireNameWithAQuotationMarkABackslashOrAControlCharacterIsEscapedInEveryLiteral()
     {
-        const string schemas = """
+        const string EscapedSchemas = """
             Thing:
               type: object
               properties:
@@ -476,7 +476,7 @@ public sealed class ModelRuleTests
               allOf:
                 - {$ref: '#/components/schemas/Base'}
             """;
-        const string paths = """
+        const string EscapedPaths = """
             /a:
               post:
                 operationId: postA
@@ -494,7 +494,7 @@ public sealed class ModelRuleTests
                         schema: {$ref: '#/components/schemas/Thing'}
             """;
 
-        GeneratorHarness harness = GeneratorHarness.Run(schemas, paths, enumTexts: GeneratorHarness.Texts("AzuraCastMode", "AzuraCastMode.x\\y", "AzuraCastMode.q\"r"));
+        GeneratorHarness harness = GeneratorHarness.Run(EscapedSchemas, EscapedPaths, enumTexts: GeneratorHarness.Texts("AzuraCastMode", """AzuraCastMode.x\y""", """AzuraCastMode.q"r"""));
 
         string record = harness.Source("AzuraCastThing");
         Assert.Contains("""[JsonPropertyName("a\"b")]""", record, StringComparison.Ordinal);

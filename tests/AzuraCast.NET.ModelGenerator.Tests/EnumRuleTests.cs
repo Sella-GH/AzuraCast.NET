@@ -81,14 +81,14 @@ public sealed class EnumRuleTests
     [Fact]
     public void AnEnumThatAllowsNullKeepsTheNameOfEachOtherValue()
     {
-        const string schemas = """
+        const string LevelSchemas = """
             Levels:
               type: integer
               enum: [0, null, 1]
               x-enumNames: [Low, Unknown, High]
             """;
 
-        string source = GeneratorHarness.Run(schemas, enumTexts: GeneratorHarness.Texts("AzuraCastLevel", "AzuraCastLevel.0", "AzuraCastLevel.1")).Source("AzuraCastLevel");
+        string source = GeneratorHarness.Run(LevelSchemas, enumTexts: GeneratorHarness.Texts("AzuraCastLevel", "AzuraCastLevel.0", "AzuraCastLevel.1")).Source("AzuraCastLevel");
 
         Assert.Contains("Low = 0,", source, StringComparison.Ordinal);
         Assert.Contains("High = 1", source, StringComparison.Ordinal);

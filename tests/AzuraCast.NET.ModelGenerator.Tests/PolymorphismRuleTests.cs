@@ -160,7 +160,7 @@ public sealed class PolymorphismRuleTests
         """)]
     public void ADiscriminatorWithoutAMappingStopsTheGenerator(string paths)
     {
-        const string schemas = """
+        const string Schemas = """
             Base:
               type: object
               properties:
@@ -169,7 +169,7 @@ public sealed class PolymorphismRuleTests
               discriminator: {propertyName: type}
             """;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas, paths));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, paths));
 
         Assert.Contains("Base", exception.Message, StringComparison.Ordinal);
         Assert.Contains("type", exception.Message, StringComparison.Ordinal);
