@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Frozen;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -18,6 +19,7 @@ internal static partial class GeneratedSuppressions
     /// </summary>
     public const string Date = "2026-12-13";
     private const string ContractTableDate = "2026-12-25";
+    private const string PrintMembersDate = "2026-12-25";
 
     private static readonly string[] IncorrectSuffixes = ["Stream", "Queue", "Permission", "Collection", "Dictionary", "Flags"];
     private static readonly FrozenSet<string> TypeNames = FrozenSets.Ordinal(["Guid", "Object", "String", "Int", "Long", "Short", "Float", "Double", "Decimal", "Char", "Byte", "Bool", "Boolean"]);
@@ -62,6 +64,27 @@ internal static partial class GeneratedSuppressions
     /// </summary>
     public static string ForContractTable()
         => Attribute("Maintainability", "CA1506:Avoid excessive class coupling", "The table lists every generated record with its type information, so it is coupled with each of them", ContractTableDate);
+
+    /// <summary>
+    /// The attributes of a <c language="text">PrintMembers</c> that writes nothing, whose signature the compiler sets although it uses neither the record nor the builder.
+    /// </summary>
+    public static IReadOnlyList<string> ForEmptyPrintMembers()
+    {
+        const string Justification = "The compiler calls it on the record with a builder, and a record with nothing but secrets writes nothing";
+
+        return
+        [
+            Attribute("Performance", "CA1822:Mark members as static", Justification, PrintMembersDate),
+            Attribute("Design", "MA0038:Make method static", Justification, PrintMembersDate),
+            Attribute("Style", "IDE0060:Remove unused parameter", Justification, PrintMembersDate)
+        ];
+    }
+
+    /// <summary>
+    /// The attribute of a <c language="text">PrintMembers</c> with more statements than the limit of the rule, one for each property of the record.
+    /// </summary>
+    public static string ForLongPrintMembers()
+        => Attribute("Design", "MA0051:Method is too long", "The method has one statement for each property of the record, and the AzuraCast API sets how many there are", PrintMembersDate);
 
     /// <summary>
     /// The attribute of a string property that holds a URL, or else of a property of any type that is named after a type, or <see langword="null"/>.

@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -236,4 +238,32 @@ public sealed record class AzuraCastStorageLocation
     /// The stations using this storage location, if any.
     /// </summary>
     public IReadOnlyList<string>? Stations { get; init; }
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Id = {Id}");
+        builder.Append(CultureInfo.CurrentCulture, $", Type = {Type}");
+        builder.Append(CultureInfo.CurrentCulture, $", Adapter = {Adapter}");
+        builder.Append(CultureInfo.CurrentCulture, $", Path = {Path}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3Region = {S3Region}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3Version = {S3Version}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3Bucket = {S3Bucket}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3Endpoint = {S3Endpoint}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3UsePathStyle = {S3UsePathStyle}");
+        builder.Append(CultureInfo.CurrentCulture, $", SftpHost = {SftpHost}");
+        builder.Append(CultureInfo.CurrentCulture, $", SftpUsername = {SftpUsername}");
+        builder.Append(CultureInfo.CurrentCulture, $", SftpPort = {SftpPort}");
+        builder.Append(CultureInfo.CurrentCulture, $", StorageQuotaBytes = {StorageQuotaBytes}");
+        builder.Append(CultureInfo.CurrentCulture, $", StorageQuota = {StorageQuota}");
+        builder.Append(CultureInfo.CurrentCulture, $", StorageUsedBytes = {StorageUsedBytes}");
+        builder.Append(CultureInfo.CurrentCulture, $", StorageUsed = {StorageUsed}");
+        builder.Append(CultureInfo.CurrentCulture, $", StorageAvailableBytes = {StorageAvailableBytes}");
+        builder.Append(CultureInfo.CurrentCulture, $", StorageAvailable = {StorageAvailable}");
+        builder.Append(CultureInfo.CurrentCulture, $", Links = {Links}");
+        builder.Append(CultureInfo.CurrentCulture, $", StorageUsedPercent = {StorageUsedPercent}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsFull = {IsFull}");
+        builder.Append(CultureInfo.CurrentCulture, $", Uri = {Uri}");
+        builder.Append(CultureInfo.CurrentCulture, $", Stations = {Stations}");
+        return true;
+    }
 }

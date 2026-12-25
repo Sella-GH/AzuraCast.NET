@@ -1,5 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 
 using AzuraCast.Api.Serialization;
@@ -61,4 +63,11 @@ public sealed record class AzuraCastSftpUserCreateRequest : IAzuraCastRequestBod
             "publicKeys" => _setProperties.IsMarked(2),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Username = {Username}");
+        builder.Append(CultureInfo.CurrentCulture, $", PublicKeys = {PublicKeys}");
+        return true;
+    }
 }

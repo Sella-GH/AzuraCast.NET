@@ -2,6 +2,8 @@
 
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 
 using AzuraCast.Api.Public.NowPlaying;
 
@@ -89,4 +91,18 @@ public sealed record class AzuraCastAdminRelay
         get;
         init => field = value ?? [];
     } = [];
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Id = {Id}");
+        builder.Append(CultureInfo.CurrentCulture, $", Name = {Name}");
+        builder.Append(CultureInfo.CurrentCulture, $", Shortcode = {Shortcode}");
+        builder.Append(CultureInfo.CurrentCulture, $", Description = {Description}");
+        builder.Append(CultureInfo.CurrentCulture, $", Url = {Url}");
+        builder.Append(CultureInfo.CurrentCulture, $", Genre = {Genre}");
+        builder.Append(CultureInfo.CurrentCulture, $", Type = {Type}");
+        builder.Append(CultureInfo.CurrentCulture, $", Port = {Port}");
+        builder.Append(CultureInfo.CurrentCulture, $", Mounts = {Mounts}");
+        return true;
+    }
 }

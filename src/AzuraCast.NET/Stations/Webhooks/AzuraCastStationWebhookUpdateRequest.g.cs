@@ -1,6 +1,9 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -107,4 +110,19 @@ public abstract record class AzuraCastStationWebhookUpdateRequest : IAzuraCastRe
             "config" => _setProperties.IsMarked(3),
             _ => true
         };
+
+    /// <summary>
+    /// Writes the members of the record into its text.
+    /// </summary>
+    /// <param name="builder">The text that the members are appended to.</param>
+    /// <returns><see langword="true"/> when a member was written.</returns>
+    protected virtual bool PrintMembers(StringBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+
+        builder.Append(CultureInfo.CurrentCulture, $"Name = {Name}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsEnabled = {IsEnabled}");
+        builder.Append(CultureInfo.CurrentCulture, $", Triggers = {Triggers}");
+        return true;
+    }
 }

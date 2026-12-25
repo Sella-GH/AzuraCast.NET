@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 
 using AzuraCast.Api.Serialization;
 
@@ -244,4 +246,22 @@ public sealed record class AzuraCastStationRemoteUpdateRequest : IAzuraCastReque
             "is_public" => _setProperties.IsMarked(14),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"DisplayName = {DisplayName}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsVisibleOnPublicPages = {IsVisibleOnPublicPages}");
+        builder.Append(CultureInfo.CurrentCulture, $", Type = {Type}");
+        builder.Append(CultureInfo.CurrentCulture, $", EnableAutodj = {EnableAutodj}");
+        builder.Append(CultureInfo.CurrentCulture, $", AutodjFormat = {AutodjFormat}");
+        builder.Append(CultureInfo.CurrentCulture, $", AutodjBitrate = {AutodjBitrate}");
+        builder.Append(CultureInfo.CurrentCulture, $", CustomListenUrl = {CustomListenUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", Url = {Url}");
+        builder.Append(CultureInfo.CurrentCulture, $", Mount = {Mount}");
+        builder.Append(CultureInfo.CurrentCulture, $", SourcePort = {SourcePort}");
+        builder.Append(CultureInfo.CurrentCulture, $", SourceMount = {SourceMount}");
+        builder.Append(CultureInfo.CurrentCulture, $", SourceUsername = {SourceUsername}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsPublic = {IsPublic}");
+        return true;
+    }
 }

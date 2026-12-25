@@ -33,6 +33,7 @@ internal static class GeneratorPipeline
         List<OperationNode> operations = CollectUsage(document, builder, planner, describer, report);
         EnsureRedirectsExist(operations, redirectsToBinary);
         builder.BuildLeftovers();
+        EnsureSecretsDecided(builder.UndecidedSecrets);
         EnsureEnumTexts(builder.Enums.Values, enumTexts);
         planner.Assign();
         foreach (string defect in describer.Defects)
@@ -104,6 +105,17 @@ internal static class GeneratorPipeline
         string[] missing = [.. redirectsToBinary.Keys.Where(id => !operations.Exists(operation => string.Equals(operation.OperationId, id, StringComparison.Ordinal))).Order(StringComparer.Ordinal)];
         if (missing.Length is > 0)
             throw new InvalidOperationException("GeneratorRules.RedirectsToBinary lists operations that the document does not have: " + string.Join(", ", missing) + ". Remove the entries.");
+    }
+
+    /// <summary>
+    /// Stops the generator while a property that looks like a secret has no decision, so that a new one is never written without it.
+    /// </summary>
+    private static void EnsureSecretsDecided(IReadOnlySet<string> undecided)
+    {
+        if (undecided.Count is 0)
+            return;
+
+        throw new InvalidOperationException($"These properties look like a secret and have no decision, each named as schema and property: {string.Join(", ", undecided)}. Add each to SecretProperties.Secrets, so that the text of a record leaves it out, or to SecretProperties.Others with the reason why it holds no secret.");
     }
 
     /// <summary>

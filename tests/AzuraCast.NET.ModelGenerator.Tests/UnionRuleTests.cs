@@ -98,7 +98,7 @@ public sealed class UnionRuleTests
                 - oneOf:
                     - {type: integer}
                     - {type: boolean}
-            by_key:
+            by_name:
               type: object
               additionalProperties:
                 oneOf:
@@ -294,7 +294,7 @@ public sealed class UnionRuleTests
     [InlineData("Thing.two_objects: two cases are read from the same kind of JSON token (Object)")]
     [InlineData("Thing.shapes: the case Shape is polymorphic")]
     [InlineData("Thing.nested: a case is itself a combination of schemas")]
-    [InlineData("Thing.by_key: the schema is the root of a body or the value of a dictionary")]
+    [InlineData("Thing.by_name: the schema is the root of a body or the value of a dictionary")]
     public void ACompositionThatSystemTextJsonCannotReadAsAUnionStaysAJsonElementWithTheReasonInTheReport(string line)
         => Assert.Contains(line, Generated.Result.Report.Render(), StringComparison.Ordinal);
 
@@ -311,7 +311,7 @@ public sealed class UnionRuleTests
 
     [Fact]
     public void ADictionaryValueOfSeveralKindsStaysAJsonElement()
-        => Assert.Contains("IReadOnlyDictionary<string, JsonElement> ByKey", Generated.Source("AzuraCastThing"), StringComparison.Ordinal);
+        => Assert.Contains("IReadOnlyDictionary<string, JsonElement> ByName", Generated.Source("AzuraCastThing"), StringComparison.Ordinal);
 
     [Fact]
     public void ASchemaThatIsOneKindOfValueOrNullIsNotAUnion()

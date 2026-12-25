@@ -46,6 +46,11 @@
     <ProjectReference Include="..\AzuraCast.NET.Testing\AzuraCast.NET.Testing.csproj" />
   </ItemGroup>
 
+  <!-- The text of every record is checked against the table of secrets of the model generator, so the tests compile the one file that holds it. -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\AzuraCast.NET.ModelGenerator\SecretProperties.cs" Link="Generator\SecretProperties.cs" />
+  </ItemGroup>
+
   <!-- The recorded responses are read from the output folder, so the tests need no network and no repository path. -->
   <ItemGroup>
     <Content Include="Fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />

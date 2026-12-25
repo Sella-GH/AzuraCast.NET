@@ -114,6 +114,7 @@ internal sealed class PropertyBuilder
             Name = name,
             TypeName = type.Name,
             IsNullable = nullable,
+            IsSecret = IsSecret(property, type.Name),
             IsRequiredMember = required && !nullable,
             Converter = converter,
             HidesBase = hides,
@@ -121,6 +122,28 @@ internal sealed class PropertyBuilder
             Example = ExampleOf(property.Schema),
             Initializer = InitializerOf(type.Name, nullable, required)
         };
+    }
+
+    /// <summary>
+    /// Whether the text of the record leaves the property out, as <see cref="SecretProperties"/> says or the format <c language="text">password</c> of the schema.
+    /// A property that has neither and looks like a secret, or is only written, is noted as undecided.
+    /// </summary>
+    private bool IsSecret(FlatProperty property, string typeName)
+    {
+        // A record writes its own text, so its own properties decide what that shows.
+        if (_registry.Objects.ContainsKey(typeName))
+            return false;
+
+        if (SecretProperties.Decide(property.Origin, property.WireName) is { } decided)
+            return decided;
+
+        if (string.Equals(property.Schema.Format, "password", StringComparison.Ordinal))
+            return true;
+
+        if (property.Schema.WriteOnly || SecretProperties.LooksSecret(property.WireName))
+            _registry.AddUndecidedSecret($"{property.Origin}.{property.WireName}");
+
+        return false;
     }
 
     /// <summary>

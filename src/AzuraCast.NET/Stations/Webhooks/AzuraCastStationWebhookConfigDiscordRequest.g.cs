@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 
 using AzuraCast.Api.Serialization;
@@ -178,4 +180,19 @@ public sealed record class AzuraCastStationWebhookConfigDiscordRequest : IAzuraC
             "rate_limit" => _setProperties.IsMarked(10),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Content = {Content}");
+        builder.Append(CultureInfo.CurrentCulture, $", Title = {Title}");
+        builder.Append(CultureInfo.CurrentCulture, $", Description = {Description}");
+        builder.Append(CultureInfo.CurrentCulture, $", Url = {Url}");
+        builder.Append(CultureInfo.CurrentCulture, $", Author = {Author}");
+        builder.Append(CultureInfo.CurrentCulture, $", Thumbnail = {Thumbnail}");
+        builder.Append(CultureInfo.CurrentCulture, $", Footer = {Footer}");
+        builder.Append(CultureInfo.CurrentCulture, $", Color = {Color}");
+        builder.Append(CultureInfo.CurrentCulture, $", IncludeTimestamp = {IncludeTimestamp}");
+        builder.Append(CultureInfo.CurrentCulture, $", RateLimit = {RateLimit}");
+        return true;
+    }
 }

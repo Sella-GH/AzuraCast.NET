@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 
 using AzuraCast.NET.ModelGenerator.Model;
@@ -15,6 +16,11 @@ internal static class RecordEmitter
     internal const string InterfaceName = "IAzuraCastRequestBody";
     internal const string PropertySetName = "RequestPropertySet";
     private const string TrackerField = "_setProperties";
+
+    /// <summary>
+    /// The number of statements that MA0051 allows in a method.
+    /// </summary>
+    private const int MaxStatements = 40;
 
     public static GeneratedFile Emit(ObjectNode node, IReadOnlyDictionary<string, string> folderOfType)
     {
@@ -66,6 +72,9 @@ internal static class RecordEmitter
 
         if (node.IsRequest)
             EmitTracking(writer, node, isPolymorphicBase);
+
+        if (node.Properties.Any(static property => property.IsSecret))
+            EmitPrintMembers(writer, node, isPolymorphicBase);
 
         writer.Close();
 
@@ -168,6 +177,91 @@ internal static class RecordEmitter
         string required = (property.IsRequiredMember) ? " required" : string.Empty;
 
         writer.Line($"public{hides}{required} {property.TypeName}{nullableMark} {property.Name}{accessors}");
+    }
+
+    /// <summary>
+    /// Writes the members of the text of a record that holds a secret, in the form that the compiler gives them and without the secret ones.
+    /// </summary>
+    private static void EmitPrintMembers(SourceWriter writer, ObjectNode node, bool isPolymorphicBase)
+    {
+        bool isDerived = node.BaseTypeName is not null;
+        PropertyNode[] shown = [.. node.Properties.Where(static property => !property.IsSecret)];
+
+        writer.Line();
+        if (shown.Length is 0 && !isDerived && !isPolymorphicBase)
+        {
+            foreach (string attribute in GeneratedSuppressions.ForEmptyPrintMembers())
+            {
+                writer.Line(attribute);
+            }
+
+            writer.Line("private bool PrintMembers(StringBuilder builder)");
+            writer.Line("    => false;");
+            return;
+        }
+
+        // A statement for each property and the return, and for a protected method the check of the builder and the call of the base.
+        bool isProtected = isDerived || isPolymorphicBase;
+        int statements = shown.Length + 1 + ((isProtected) ? 1 : 0) + ((isDerived) ? 1 : 0);
+        EmitPrintMembersDeclaration(writer, isDerived, isPolymorphicBase, statements is > MaxStatements);
+        writer.Open();
+        if (isProtected)
+        {
+            writer.Line("ArgumentNullException.ThrowIfNull(builder);");
+            writer.Line();
+        }
+
+        if (isDerived && shown.Length is 0)
+        {
+            writer.Line("return base.PrintMembers(builder);");
+            writer.Close();
+            return;
+        }
+
+        if (isDerived)
+        {
+            writer.Line("if (base.PrintMembers(builder))");
+            writer.Line("""    builder.Append(", ");""");
+            writer.Line();
+        }
+
+        for (int index = 0; index < shown.Length; index++)
+        {
+            string separator = (index is 0) ? string.Empty : ", ";
+
+            string name = shown[index].Name;
+
+            writer.Line($$"""builder.Append(CultureInfo.CurrentCulture, $"{{separator}}{{name}} = {{{name}}}");""");
+        }
+
+        writer.Line((shown.Length is 0) ? "return false;" : "return true;");
+        writer.Close();
+    }
+
+    private static void EmitPrintMembersDeclaration(SourceWriter writer, bool isDerived, bool isPolymorphicBase, bool isLong)
+    {
+        if (isPolymorphicBase && !isDerived)
+        {
+            writer.Summary("Writes the members of the record into its text.");
+            writer.Line("""/// <param name="builder">The text that the members are appended to.</param>""");
+            writer.Line("""/// <returns><see langword="true"/> when a member was written.</returns>""");
+        }
+        else if (isDerived)
+        {
+            writer.Line("/// <inheritdoc/>");
+        }
+
+        if (isLong)
+            writer.Line(GeneratedSuppressions.ForLongPrintMembers());
+
+        string modifiers = (isDerived, isPolymorphicBase) switch
+        {
+            (true, _) => "protected override",
+            (false, true) => "protected virtual",
+            _ => "private"
+        };
+
+        writer.Line($"{modifiers} bool PrintMembers(StringBuilder builder)");
     }
 
     private static void EmitTracking(SourceWriter writer, ObjectNode node, bool isPolymorphicBase)
