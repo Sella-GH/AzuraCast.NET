@@ -39,10 +39,15 @@ internal sealed class AzuraCastApiKeyHandler : DelegatingHandler
 
     /// <inheritdoc/>
     /// <exception cref="System.InvalidOperationException">The request carries no connection.</exception>
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return SendCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendCoreAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
         if (!request.Options.TryGetValue(AzuraCastRequestOptions.Connection, out AzuraCastConnection? connection))
             throw new InvalidOperationException("The request carries no AzuraCast connection.");
 

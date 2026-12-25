@@ -28,10 +28,15 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("putMe")]
-    public async Task UpdateMeAsync(AzuraCastAccountMeUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateMeAsync(AzuraCastAccountMeUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateMeCoreAsync(request, cancellationToken);
+    }
+
+    private async Task UpdateMeCoreAsync(AzuraCastAccountMeUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAccountMeUpdateRequest, AzuraCastStatus> builder = new(AccountOperations.PutMe);
         builder.WithBody(request);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -39,10 +44,15 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("changeMyPassword")]
-    public async Task ChangePasswordAsync(AzuraCastChangePasswordRequest request, CancellationToken cancellationToken = default)
+    public Task ChangePasswordAsync(AzuraCastChangePasswordRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return ChangePasswordCoreAsync(request, cancellationToken);
+    }
+
+    private async Task ChangePasswordCoreAsync(AzuraCastChangePasswordRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastChangePasswordRequest, AzuraCastStatus> builder = new(AccountOperations.ChangeMyPassword);
         builder.WithBody(request);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -58,10 +68,15 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("putAccountTwoFactor")]
-    public async Task<AzuraCastAccountTwoFactorRegistrationResult> RegisterTwoFactorAsync(AzuraCastAccountTwoFactorUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAccountTwoFactorRegistrationResult> RegisterTwoFactorAsync(AzuraCastAccountTwoFactorUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return RegisterTwoFactorCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastAccountTwoFactorRegistrationResult> RegisterTwoFactorCoreAsync(AzuraCastAccountTwoFactorUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAccountTwoFactorUpdateRequest, AzuraCastAccountTwoFactorRegistrationResult> builder = new(AccountOperations.PutAccountTwoFactor);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -94,10 +109,15 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("getMyApiKey")]
-    public async Task<AzuraCastApiKey> GetApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastApiKey> GetApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(apiKeyId);
 
+        return GetApiKeyCoreAsync(apiKeyId, cancellationToken);
+    }
+
+    private async Task<AzuraCastApiKey> GetApiKeyCoreAsync(string apiKeyId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastApiKey> builder = new(AccountOperations.GetMyApiKey);
         builder.With(AzuraCastParameterNames.Id, apiKeyId);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -105,10 +125,15 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("addMyApiKey")]
-    public async Task<AzuraCastAccountNewApiKey> CreateApiKeyAsync(AzuraCastAccountApiKeyCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAccountNewApiKey> CreateApiKeyAsync(AzuraCastAccountApiKeyCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateApiKeyCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastAccountNewApiKey> CreateApiKeyCoreAsync(AzuraCastAccountApiKeyCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAccountApiKeyCreateRequest, AzuraCastAccountNewApiKey> builder = new(AccountOperations.AddMyApiKey);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -116,10 +141,15 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("deleteMyApiKey")]
-    public async Task DeleteApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default)
+    public Task DeleteApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(apiKeyId);
 
+        return DeleteApiKeyCoreAsync(apiKeyId, cancellationToken);
+    }
+
+    private async Task DeleteApiKeyCoreAsync(string apiKeyId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(AccountOperations.DeleteMyApiKey);
         builder.With(AzuraCastParameterNames.Id, apiKeyId);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -144,10 +174,15 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("getAccountGetPasskey")]
-    public async Task<AzuraCastAccountPasskey> GetPasskeyAsync(string passkeyId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAccountPasskey> GetPasskeyAsync(string passkeyId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(passkeyId);
 
+        return GetPasskeyCoreAsync(passkeyId, cancellationToken);
+    }
+
+    private async Task<AzuraCastAccountPasskey> GetPasskeyCoreAsync(string passkeyId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastAccountPasskey> builder = new(AccountOperations.GetAccountGetPasskey);
         builder.With(AzuraCastParameterNames.Id, passkeyId);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -155,10 +190,15 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("deleteAccountPasskey")]
-    public async Task DeletePasskeyAsync(string passkeyId, CancellationToken cancellationToken = default)
+    public Task DeletePasskeyAsync(string passkeyId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(passkeyId);
 
+        return DeletePasskeyCoreAsync(passkeyId, cancellationToken);
+    }
+
+    private async Task DeletePasskeyCoreAsync(string passkeyId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(AccountOperations.DeleteAccountPasskey);
         builder.With(AzuraCastParameterNames.Id, passkeyId);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -177,11 +217,16 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("putAccountWebAuthnRegister")]
-    public async Task RegisterPasskeyAsync(string session, AzuraCastAccountWebAuthnRegistrationUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task RegisterPasskeyAsync(string session, AzuraCastAccountWebAuthnRegistrationUpdateRequest request, CancellationToken cancellationToken = default)
     {
         AzuraCastCookieArgument.ThrowIfInvalid(session);
         ArgumentNullException.ThrowIfNull(request);
 
+        return RegisterPasskeyCoreAsync(session, request, cancellationToken);
+    }
+
+    private async Task RegisterPasskeyCoreAsync(string session, AzuraCastAccountWebAuthnRegistrationUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAccountWebAuthnRegistrationUpdateRequest, AzuraCastStatus> builder = new(AccountOperations.PutAccountWebAuthnRegister);
         builder.WithBody(request);
         builder.WithCookie(SessionCookie, session);

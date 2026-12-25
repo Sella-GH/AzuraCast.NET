@@ -107,13 +107,19 @@ internal sealed class AzuraCastHttpSender
     /// <exception cref="AzuraCastException">The server answered with an error, gave no answer, or answered with a body that does not fit the model.</exception>
     /// <exception cref="AzuraCastResponseFormatException">The answer lacks the cookie that the request reads from it.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public async Task<TResponse> SendAsync<TBody, TResponse>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
+    public Task<TResponse> SendAsync<TBody, TResponse>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.Json, nameof(request));
 
         JsonTypeInfo<TResponse> typeInfo = request.Description.ResponseTypeInfo ?? throw new ArgumentException("The description has no type information for its answer.", nameof(request));
+
+        return SendCoreAsync(connection, request, typeInfo, cancellationToken);
+    }
+
+    private async Task<TResponse> SendCoreAsync<TBody, TResponse>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, TResponse> request, JsonTypeInfo<TResponse> typeInfo, CancellationToken cancellationToken)
+    {
         using AzuraCastSentRequest sent = await SendWithFileAsync(connection, request, cancellationToken).ConfigureAwait(false);
         HttpRequestMessage message = sent.Message;
         HttpResponseMessage response = sent.Response;
@@ -140,13 +146,19 @@ internal sealed class AzuraCastHttpSender
     /// <remarks>
     /// A status with <c language="text">success</c> set to <see langword="false"/> is an error.
     /// </remarks>
-    public async Task<AzuraCastStatus> SendStatusAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastStatus> request, CancellationToken cancellationToken)
+    public Task<AzuraCastStatus> SendStatusAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastStatus> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.Status, nameof(request));
 
         JsonTypeInfo<AzuraCastStatus> typeInfo = request.Description.ResponseTypeInfo ?? throw new ArgumentException("The description has no type information for its answer.", nameof(request));
+
+        return SendStatusCoreAsync(connection, request, typeInfo, cancellationToken);
+    }
+
+    private async Task<AzuraCastStatus> SendStatusCoreAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastStatus> request, JsonTypeInfo<AzuraCastStatus> typeInfo, CancellationToken cancellationToken)
+    {
         using AzuraCastSentRequest sent = await SendWithFileAsync(connection, request, cancellationToken).ConfigureAwait(false);
         HttpRequestMessage message = sent.Message;
         HttpResponseMessage response = sent.Response;
@@ -167,12 +179,17 @@ internal sealed class AzuraCastHttpSender
     /// <exception cref="System.ArgumentException">The description of the request does not answer with text.</exception>
     /// <exception cref="AzuraCastException">The server answered with an error or gave no answer.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public async Task<string> SendTextAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, string> request, CancellationToken cancellationToken)
+    public Task<string> SendTextAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, string> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.Text, nameof(request));
 
+        return SendTextCoreAsync(connection, request, cancellationToken);
+    }
+
+    private async Task<string> SendTextCoreAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, string> request, CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = BuildMessage(connection, request);
         using HttpResponseMessage response = await SendHeadersAsync(message, request.Description, cancellationToken).ConfigureAwait(false);
         await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
@@ -190,12 +207,17 @@ internal sealed class AzuraCastHttpSender
     /// <exception cref="System.ArgumentException">The description of the request does not answer with nothing.</exception>
     /// <exception cref="AzuraCastException">The server answered with an error or gave no answer.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public async Task SendNoContentAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastNoContent> request, CancellationToken cancellationToken)
+    public Task SendNoContentAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastNoContent> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.None, nameof(request));
 
+        return SendNoContentCoreAsync(connection, request, cancellationToken);
+    }
+
+    private async Task SendNoContentCoreAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastNoContent> request, CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = BuildMessage(connection, request);
         using HttpResponseMessage response = await SendHeadersAsync(message, request.Description, cancellationToken).ConfigureAwait(false);
         await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
@@ -218,12 +240,17 @@ internal sealed class AzuraCastHttpSender
     /// Every error and every failure to get an answer names the request that the caller made, not a redirect of it.
     /// The time of the whole chain until the last headers arrive is one budget, the transfer timeout of the client's options. Its expiry ends as a transport error like the timeout of the transfer pipeline.
     /// </remarks>
-    public async Task<AzuraCastDownload> SendDownloadAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastBinaryContent> request, CancellationToken cancellationToken)
+    public Task<AzuraCastDownload> SendDownloadAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastBinaryContent> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.Binary, nameof(request));
 
+        return SendDownloadCoreAsync(connection, request, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> SendDownloadCoreAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastBinaryContent> request, CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = BuildMessage(connection, request);
         TimeSpan transferTimeout = _transferTimeout();
         message.Options.Set(AzuraCastRequestOptions.TransferTimeout, transferTimeout);
@@ -267,11 +294,18 @@ internal sealed class AzuraCastHttpSender
     /// It goes through the transfer client, whose pipeline has no short timeouts, and its time until the headers arrive is bounded by <paramref name="connectTimeout"/>, not by the transfer timeout.
     /// An open stream has no timeout of its own.
     /// </remarks>
-    public async Task<AzuraCastDownload> SendEventStreamAsync(AzuraCastConnection connection, Uri address, TimeSpan connectTimeout, CancellationToken cancellationToken)
+#pragma warning disable RCS1231 // The asynchronous method behind this one takes the time by value, so a reference here saves no copy (2026-12-25).
+    public Task<AzuraCastDownload> SendEventStreamAsync(AzuraCastConnection connection, Uri address, TimeSpan connectTimeout, CancellationToken cancellationToken)
+#pragma warning restore RCS1231
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(address);
 
+        return SendEventStreamCoreAsync(connection, address, connectTimeout, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> SendEventStreamCoreAsync(AzuraCastConnection connection, Uri address, TimeSpan connectTimeout, CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = new(HttpMethod.Get, address) { Version = HttpVersion.Version20, VersionPolicy = HttpVersionPolicy.RequestVersionOrLower };
         message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Text.EventStream));
         message.Options.Set(AzuraCastRequestOptions.Connection, connection);

@@ -50,10 +50,15 @@ internal sealed class AzuraCastStationRemoteRelaysApi(AzuraCastClientContext con
 
     /// <inheritdoc/>
     [AzuraCastOperation("addRelay")]
-    public async Task<AzuraCastStationRemote> CreateAsync(AzuraCastStationRemoteCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationRemote> CreateAsync(AzuraCastStationRemoteCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationRemote> CreateCoreAsync(AzuraCastStationRemoteCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationRemoteCreateRequest, AzuraCastStationRemote> builder = new(StationsRemoteRelaysOperations.AddRelay);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -62,10 +67,15 @@ internal sealed class AzuraCastStationRemoteRelaysApi(AzuraCastClientContext con
 
     /// <inheritdoc/>
     [AzuraCastOperation("editRelay")]
-    public async Task UpdateAsync(long relayId, AzuraCastStationRemoteUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long relayId, AzuraCastStationRemoteUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(relayId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long relayId, AzuraCastStationRemoteUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationRemoteUpdateRequest, AzuraCastStatus> builder = new(StationsRemoteRelaysOperations.EditRelay);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, relayId);

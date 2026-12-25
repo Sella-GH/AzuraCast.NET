@@ -272,10 +272,13 @@ internal sealed class AzuraCastClientContext
         return await Sender.SendDownloadAsync(connection, request, cancellationToken).ConfigureAwait(false);
     }
 
-    private async ValueTask<AzuraCastConnection> ResolveAsync<TBody, TResponse>(AzuraCastStationRef? station, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
+    private ValueTask<AzuraCastConnection> ResolveAsync<TBody, TResponse>(AzuraCastStationRef? station, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return await ResolveAsync(request.Description.Scope, station, cancellationToken).ConfigureAwait(false);
+        return ResolveCoreAsync(station, request, cancellationToken);
     }
+
+    private async ValueTask<AzuraCastConnection> ResolveCoreAsync<TBody, TResponse>(AzuraCastStationRef? station, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
+        => await ResolveAsync(request.Description.Scope, station, cancellationToken).ConfigureAwait(false);
 }

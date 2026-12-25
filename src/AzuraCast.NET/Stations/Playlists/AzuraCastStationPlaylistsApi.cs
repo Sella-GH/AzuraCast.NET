@@ -55,10 +55,15 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("addPlaylist")]
-    public async Task<AzuraCastStationPlaylist> CreateAsync(AzuraCastStationPlaylistCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationPlaylist> CreateAsync(AzuraCastStationPlaylistCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationPlaylist> CreateCoreAsync(AzuraCastStationPlaylistCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationPlaylistCreateRequest, AzuraCastStationPlaylist> builder = new(StationsPlaylistsOperations.AddPlaylist);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -67,10 +72,15 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("editPlaylist")]
-    public async Task UpdateAsync(long playlistId, AzuraCastStationPlaylistUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long playlistId, AzuraCastStationPlaylistUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(playlistId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long playlistId, AzuraCastStationPlaylistUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationPlaylistUpdateRequest, AzuraCastStatus> builder = new(StationsPlaylistsOperations.EditPlaylist);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, playlistId);
@@ -120,10 +130,15 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationPlaylistClone")]
-    public async Task CloneAsync(long playlistId, AzuraCastPlaylistCloneRequest request, CancellationToken cancellationToken = default)
+    public Task CloneAsync(long playlistId, AzuraCastPlaylistCloneRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CloneCoreAsync(playlistId, request, cancellationToken);
+    }
+
+    private async Task CloneCoreAsync(long playlistId, AzuraCastPlaylistCloneRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastPlaylistCloneRequest, AzuraCastStatus> builder = new(StationsPlaylistsOperations.PostStationPlaylistClone);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, playlistId);
@@ -143,10 +158,15 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("putStationPlaylistApplyTo")]
-    public async Task UpdateApplyToAsync(long playlistId, AzuraCastStationPlaylistApplyToUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateApplyToAsync(long playlistId, AzuraCastStationPlaylistApplyToUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateApplyToCoreAsync(playlistId, request, cancellationToken);
+    }
+
+    private async Task UpdateApplyToCoreAsync(long playlistId, AzuraCastStationPlaylistApplyToUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationPlaylistApplyToUpdateRequest, AzuraCastStatus> builder = new(StationsPlaylistsOperations.PutStationPlaylistApplyTo);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, playlistId);
@@ -166,10 +186,15 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("putStationPlaylistOrder")]
-    public async Task<IReadOnlyDictionary<string, long>> UpdateOrderAsync(long playlistId, AzuraCastStationPlaylistOrderUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyDictionary<string, long>> UpdateOrderAsync(long playlistId, AzuraCastStationPlaylistOrderUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateOrderCoreAsync(playlistId, request, cancellationToken);
+    }
+
+    private async Task<IReadOnlyDictionary<string, long>> UpdateOrderCoreAsync(long playlistId, AzuraCastStationPlaylistOrderUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationPlaylistOrderUpdateRequest, IReadOnlyDictionary<string, long>> builder = new(StationsPlaylistsOperations.PutStationPlaylistOrder);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, playlistId);
@@ -179,10 +204,15 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("putStationPlaylistMembers")]
-    public async Task UpdateMembersAsync(long playlistId, AzuraCastStationPlaylistMembersUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateMembersAsync(long playlistId, AzuraCastStationPlaylistMembersUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateMembersCoreAsync(playlistId, request, cancellationToken);
+    }
+
+    private async Task UpdateMembersCoreAsync(long playlistId, AzuraCastStationPlaylistMembersUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationPlaylistMembersUpdateRequest, AzuraCastSuccess> builder = new(StationsPlaylistsOperations.PutStationPlaylistMembers);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, playlistId);
@@ -223,10 +253,15 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationPlaylistsSchedule")]
-    public async Task<IReadOnlyList<AzuraCastStationSchedulePlaylistEvent>> ListScheduleAsync(AzuraCastStationPlaylistsListScheduleQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AzuraCastStationSchedulePlaylistEvent>> ListScheduleAsync(AzuraCastStationPlaylistsListScheduleQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return ListScheduleCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<AzuraCastStationSchedulePlaylistEvent>> ListScheduleCoreAsync(AzuraCastStationPlaylistsListScheduleQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationSchedulePlaylistEvent>> builder = new(StationsPlaylistsOperations.GetStationPlaylistsSchedule);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -236,10 +271,15 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getExportPlaylist")]
-    public async Task<AzuraCastDownload> ExportAsync(long playlistId, string format, CancellationToken cancellationToken = default)
+    public Task<AzuraCastDownload> ExportAsync(long playlistId, string format, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(format);
 
+        return ExportCoreAsync(playlistId, format, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> ExportCoreAsync(long playlistId, string format, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(StationsPlaylistsOperations.GetExportPlaylist);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, playlistId);
@@ -249,11 +289,16 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationPlaylistImport")]
-    public async Task<AzuraCastStationPlaylistImportResult> ImportAsync(long playlistId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationPlaylistImportResult> ImportAsync(long playlistId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return ImportCoreAsync(playlistId, content, fileName, mediaType, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationPlaylistImportResult> ImportCoreAsync(long playlistId, Stream content, string fileName, string? mediaType, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStationPlaylistImportResult> builder = new(StationsPlaylistsOperations.PostStationPlaylistImport);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, playlistId);
@@ -282,11 +327,16 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationPlaylistsImportConfig")]
-    public async Task<AzuraCastPlaylistConfigurationImportResult> ImportConfigurationAsync(Stream content, string fileName, string? namePrefix = null, string? mediaType = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPlaylistConfigurationImportResult> ImportConfigurationAsync(Stream content, string fileName, string? namePrefix = null, string? mediaType = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return ImportConfigurationCoreAsync(content, fileName, namePrefix, mediaType, cancellationToken);
+    }
+
+    private async Task<AzuraCastPlaylistConfigurationImportResult> ImportConfigurationCoreAsync(Stream content, string fileName, string? namePrefix, string? mediaType, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastPlaylistConfigurationImportResult> builder = new(StationsPlaylistsOperations.PostStationPlaylistsImportConfig);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithFile(AzuraCastParameterNames.ConfigFile, content, fileName, mediaType);

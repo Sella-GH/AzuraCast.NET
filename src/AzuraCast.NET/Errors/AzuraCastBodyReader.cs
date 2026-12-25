@@ -30,7 +30,7 @@ internal static class AzuraCastBodyReader
     /// <exception cref="System.ArgumentOutOfRangeException">The buffer is shorter than <see cref="MaxBytes"/>.</exception>
     /// <exception cref="System.IO.IOException">The connection failed while the body was read.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled while the body was read.</exception>
-    public static async Task<int> ReadStartAsync(HttpContent content, byte[] buffer, CancellationToken cancellationToken)
+    public static Task<int> ReadStartAsync(HttpContent content, byte[] buffer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(buffer);
@@ -38,6 +38,11 @@ internal static class AzuraCastBodyReader
         ArgumentOutOfRangeException.ThrowIfLessThan(buffer.Length, MaxBytes, nameof(buffer));
 #pragma warning restore S3236
 
+        return ReadStartCoreAsync(content, buffer, cancellationToken);
+    }
+
+    private static async Task<int> ReadStartCoreAsync(HttpContent content, byte[] buffer, CancellationToken cancellationToken)
+    {
         Stream stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
         await using (stream.ConfigureAwait(false))
         {

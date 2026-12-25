@@ -44,10 +44,15 @@ internal sealed class AzuraCastStationHlsStreamsApi(AzuraCastClientContext conte
 
     /// <inheritdoc/>
     [AzuraCastOperation("addHlsStream")]
-    public async Task<AzuraCastStationHlsStream> CreateAsync(AzuraCastStationHlsStreamCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationHlsStream> CreateAsync(AzuraCastStationHlsStreamCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationHlsStream> CreateCoreAsync(AzuraCastStationHlsStreamCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationHlsStreamCreateRequest, AzuraCastStationHlsStream> builder = new(StationsHlsStreamsOperations.AddHlsStream);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -56,10 +61,15 @@ internal sealed class AzuraCastStationHlsStreamsApi(AzuraCastClientContext conte
 
     /// <inheritdoc/>
     [AzuraCastOperation("editHlsStream")]
-    public async Task UpdateAsync(long hlsStreamId, AzuraCastStationHlsStreamUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long hlsStreamId, AzuraCastStationHlsStreamUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(hlsStreamId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long hlsStreamId, AzuraCastStationHlsStreamUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationHlsStreamUpdateRequest, AzuraCastStatus> builder = new(StationsHlsStreamsOperations.EditHlsStream);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, hlsStreamId);

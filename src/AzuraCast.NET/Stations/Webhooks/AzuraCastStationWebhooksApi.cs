@@ -48,10 +48,15 @@ internal sealed class AzuraCastStationWebhooksApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("addWebhook")]
-    public async Task<AzuraCastStationWebhook> CreateAsync(AzuraCastStationWebhookCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationWebhook> CreateAsync(AzuraCastStationWebhookCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationWebhook> CreateCoreAsync(AzuraCastStationWebhookCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationWebhookCreateRequest, AzuraCastStationWebhook> builder = new(StationsWebhooksOperations.AddWebhook);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -60,10 +65,15 @@ internal sealed class AzuraCastStationWebhooksApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("editWebhook")]
-    public async Task UpdateAsync(long webhookId, AzuraCastStationWebhookUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long webhookId, AzuraCastStationWebhookUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(webhookId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long webhookId, AzuraCastStationWebhookUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationWebhookUpdateRequest, AzuraCastStatus> builder = new(StationsWebhooksOperations.EditWebhook);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, webhookId);
@@ -113,10 +123,15 @@ internal sealed class AzuraCastStationWebhooksApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getWebhookTestLog")]
-    public async Task<AzuraCastLogContents> GetTestLogAsync(long webhookId, string logPath, long? position = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastLogContents> GetTestLogAsync(long webhookId, string logPath, long? position = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(logPath);
 
+        return GetTestLogCoreAsync(webhookId, logPath, position, cancellationToken);
+    }
+
+    private async Task<AzuraCastLogContents> GetTestLogCoreAsync(long webhookId, string logPath, long? position, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastLogContents> builder = new(StationsWebhooksOperations.GetWebhookTestLog);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, webhookId);

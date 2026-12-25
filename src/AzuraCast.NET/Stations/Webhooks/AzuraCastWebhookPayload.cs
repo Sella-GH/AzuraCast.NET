@@ -63,11 +63,16 @@ public static class AzuraCastWebhookPayload
     /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="maxBytes"/> is not positive.</exception>
     /// <exception cref="Errors.AzuraCastResponseFormatException">The body is longer than <paramref name="maxBytes"/>, or it is empty, is no JSON or is not a now-playing object, and the inner exception is the <see cref="System.Text.Json.JsonException"/>, if any.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<AzuraCastNowPlaying> ParseAsync(Stream utf8Json, long maxBytes = DefaultMaxBytes, CancellationToken cancellationToken = default)
+    public static Task<AzuraCastNowPlaying> ParseAsync(Stream utf8Json, long maxBytes = DefaultMaxBytes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(utf8Json);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
 
+        return ParseCoreAsync(utf8Json, maxBytes, cancellationToken);
+    }
+
+    private static async Task<AzuraCastNowPlaying> ParseCoreAsync(Stream utf8Json, long maxBytes, CancellationToken cancellationToken)
+    {
         if (utf8Json.CanSeek && utf8Json.Length - utf8Json.Position > maxBytes)
             throw CreateTooLongException();
 

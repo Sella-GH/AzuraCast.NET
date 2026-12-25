@@ -44,10 +44,15 @@ internal sealed class AzuraCastAdminStationsApi(AzuraCastClientContext context) 
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminAddStation")]
-    public async Task<AzuraCastStation> CreateAsync(AzuraCastStationCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStation> CreateAsync(AzuraCastStationCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastStation> CreateCoreAsync(AzuraCastStationCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationCreateRequest, AzuraCastStation> builder = new(AdminStationsOperations.AdminAddStation);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -55,10 +60,15 @@ internal sealed class AzuraCastAdminStationsApi(AzuraCastClientContext context) 
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminEditStation")]
-    public async Task UpdateAsync(long stationId, AzuraCastStationUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long stationId, AzuraCastStationUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(stationId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long stationId, AzuraCastStationUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationUpdateRequest, AzuraCastStatus> builder = new(AdminStationsOperations.AdminEditStation);
         builder.With(AzuraCastParameterNames.Id, stationId);
         builder.WithBody(request);
@@ -84,10 +94,15 @@ internal sealed class AzuraCastAdminStationsApi(AzuraCastClientContext context) 
 
     /// <inheritdoc/>
     [AzuraCastOperation("postAdminStationsClone")]
-    public async Task CloneAsync(long stationId, AzuraCastStationCloneRequest request, CancellationToken cancellationToken = default)
+    public Task CloneAsync(long stationId, AzuraCastStationCloneRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CloneCoreAsync(stationId, request, cancellationToken);
+    }
+
+    private async Task CloneCoreAsync(long stationId, AzuraCastStationCloneRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationCloneRequest, AzuraCastStatus> builder = new(AdminStationsOperations.PostAdminStationsClone);
         builder.With(AzuraCastParameterNames.Id, stationId);
         builder.WithBody(request);

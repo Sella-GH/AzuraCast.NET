@@ -51,10 +51,15 @@ internal sealed class AzuraCastStationMountPointsApi(AzuraCastClientContext cont
 
     /// <inheritdoc/>
     [AzuraCastOperation("addMount")]
-    public async Task<AzuraCastStationMount> CreateAsync(AzuraCastStationMountCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationMount> CreateAsync(AzuraCastStationMountCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationMount> CreateCoreAsync(AzuraCastStationMountCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationMountCreateRequest, AzuraCastStationMount> builder = new(StationsMountPointsOperations.AddMount);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -63,10 +68,15 @@ internal sealed class AzuraCastStationMountPointsApi(AzuraCastClientContext cont
 
     /// <inheritdoc/>
     [AzuraCastOperation("editMount")]
-    public async Task UpdateAsync(long mountId, AzuraCastStationMountUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long mountId, AzuraCastStationMountUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(mountId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long mountId, AzuraCastStationMountUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationMountUpdateRequest, AzuraCastStatus> builder = new(StationsMountPointsOperations.EditMount);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, mountId);
@@ -96,11 +106,16 @@ internal sealed class AzuraCastStationMountPointsApi(AzuraCastClientContext cont
 
     /// <inheritdoc/>
     [AzuraCastOperation("postMountIntro")]
-    public async Task UploadIntroAsync(long mountId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadIntroAsync(long mountId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadIntroCoreAsync(mountId, content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadIntroCoreAsync(long mountId, Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsMountPointsOperations.PostMountIntro);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, mountId);

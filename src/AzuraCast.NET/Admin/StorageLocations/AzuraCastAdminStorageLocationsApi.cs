@@ -42,10 +42,15 @@ internal sealed class AzuraCastAdminStorageLocationsApi(AzuraCastClientContext c
 
     /// <inheritdoc/>
     [AzuraCastOperation("addStorageLocation")]
-    public async Task<AzuraCastStorageLocation> CreateAsync(AzuraCastStorageLocationCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStorageLocation> CreateAsync(AzuraCastStorageLocationCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastStorageLocation> CreateCoreAsync(AzuraCastStorageLocationCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStorageLocationCreateRequest, AzuraCastStorageLocation> builder = new(AdminStorageLocationsOperations.AddStorageLocation);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -53,10 +58,15 @@ internal sealed class AzuraCastAdminStorageLocationsApi(AzuraCastClientContext c
 
     /// <inheritdoc/>
     [AzuraCastOperation("editStorageLocation")]
-    public async Task UpdateAsync(long storageLocationId, AzuraCastStorageLocationUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long storageLocationId, AzuraCastStorageLocationUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(storageLocationId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long storageLocationId, AzuraCastStorageLocationUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStorageLocationUpdateRequest, AzuraCastStatus> builder = new(AdminStorageLocationsOperations.EditStorageLocation);
         builder.With(AzuraCastParameterNames.Id, storageLocationId);
         builder.WithBody(request);

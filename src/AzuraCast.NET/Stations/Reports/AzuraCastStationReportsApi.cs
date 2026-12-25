@@ -14,10 +14,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 {
     /// <inheritdoc/>
     [AzuraCastOperation("getStationHistory")]
-    public async Task<IReadOnlyList<AzuraCastDetailedSongHistory>> ListHistoryAsync(AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AzuraCastDetailedSongHistory>> ListHistoryAsync(AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return ListHistoryCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<AzuraCastDetailedSongHistory>> ListHistoryCoreAsync(AzuraCastStationReportsListHistoryQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastDetailedSongHistory>> builder = new(StationsReportsOperations.GetStationHistory);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -28,10 +33,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationHistory", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastDetailedSongHistory>> ListHistoryPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastDetailedSongHistory>> ListHistoryPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return ListHistoryPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastDetailedSongHistory>> ListHistoryPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationReportsListHistoryQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastDetailedSongHistory>> builder = new(StationsReportsOperations.GetStationHistoryPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -43,10 +53,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationListeners")]
-    public async Task<IReadOnlyList<AzuraCastListener>> ListListenersAsync(AzuraCastStationReportsListListenersQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AzuraCastListener>> ListListenersAsync(AzuraCastStationReportsListListenersQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return ListListenersCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<AzuraCastListener>> ListListenersCoreAsync(AzuraCastStationReportsListListenersQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastListener>> builder = new(StationsReportsOperations.GetStationListeners);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -103,10 +118,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationReportCharts")]
-    public async Task<AzuraCastStationReportCharts> GetChartsAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationReportCharts> GetChartsAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return GetChartsCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationReportCharts> GetChartsCoreAsync(AzuraCastStationReportsOverviewQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationReportCharts> builder = new(StationsReportsOperations.GetStationReportCharts);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -117,10 +137,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationReportBestAndWorst")]
-    public async Task<AzuraCastStationReportBestAndWorst> GetBestAndWorstAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationReportBestAndWorst> GetBestAndWorstAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return GetBestAndWorstCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationReportBestAndWorst> GetBestAndWorstCoreAsync(AzuraCastStationReportsOverviewQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationReportBestAndWorst> builder = new(StationsReportsOperations.GetStationReportBestAndWorst);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -130,10 +155,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationReportByBrowser")]
-    public async Task<AzuraCastStationReportByBrowser> GetByBrowserAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationReportByBrowser> GetByBrowserAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return GetByBrowserCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationReportByBrowser> GetByBrowserCoreAsync(AzuraCastStationReportsOverviewQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationReportByBrowser> builder = new(StationsReportsOperations.GetStationReportByBrowser);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -143,10 +173,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationReportByClient")]
-    public async Task<AzuraCastStationReportByClient> GetByClientAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationReportByClient> GetByClientAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return GetByClientCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationReportByClient> GetByClientCoreAsync(AzuraCastStationReportsOverviewQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationReportByClient> builder = new(StationsReportsOperations.GetStationReportByClient);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -156,10 +191,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationReportByCountry")]
-    public async Task<AzuraCastStationReportByCountry> GetByCountryAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationReportByCountry> GetByCountryAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return GetByCountryCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationReportByCountry> GetByCountryCoreAsync(AzuraCastStationReportsOverviewQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationReportByCountry> builder = new(StationsReportsOperations.GetStationReportByCountry);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -169,10 +209,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationReportByListeningTime")]
-    public async Task<AzuraCastStationReportByListeningTime> GetByListeningTimeAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationReportByListeningTime> GetByListeningTimeAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return GetByListeningTimeCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationReportByListeningTime> GetByListeningTimeCoreAsync(AzuraCastStationReportsOverviewQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationReportByListeningTime> builder = new(StationsReportsOperations.GetStationReportByListeningTime);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
@@ -182,10 +227,15 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationReportByStream")]
-    public async Task<AzuraCastStationReportByStream> GetByStreamAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationReportByStream> GetByStreamAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return GetByStreamCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationReportByStream> GetByStreamCoreAsync(AzuraCastStationReportsOverviewQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationReportByStream> builder = new(StationsReportsOperations.GetStationReportByStream);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Start, query?.Start);

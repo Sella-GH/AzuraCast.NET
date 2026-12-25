@@ -34,7 +34,7 @@ internal static class AzuraCastErrorMapper
     /// <exception cref="System.ArgumentException">The answer has no request message or the request has no URI.</exception>
     /// <exception cref="System.Net.Http.HttpRequestException">The connection failed while the body was read, and a read that fails after the headers throws an <see cref="System.IO.IOException"/> such as <see cref="System.Net.Http.HttpIOException"/>.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled while the body was read.</exception>
-    public static async Task<AzuraCastApiException> CreateAsync(HttpResponseMessage response, ILogger logger, TimeProvider timeProvider, CancellationToken cancellationToken)
+    public static Task<AzuraCastApiException> CreateAsync(HttpResponseMessage response, ILogger logger, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(response);
         ArgumentNullException.ThrowIfNull(logger);
@@ -43,6 +43,11 @@ internal static class AzuraCastErrorMapper
         HttpRequestMessage request = response.RequestMessage ?? throw new ArgumentException("The response has no request message.", nameof(response));
         Uri requestUri = request.RequestUri ?? throw new ArgumentException("The request of the response has no URI.", nameof(response));
 
+        return CreateCoreAsync(response, logger, timeProvider, request, requestUri, cancellationToken);
+    }
+
+    private static async Task<AzuraCastApiException> CreateCoreAsync(HttpResponseMessage response, ILogger logger, TimeProvider timeProvider, HttpRequestMessage request, Uri requestUri, CancellationToken cancellationToken)
+    {
         byte[] buffer = ArrayPool<byte>.Shared.Rent(AzuraCastBodyReader.MaxBytes);
         try
         {

@@ -40,10 +40,15 @@ internal sealed class AzuraCastAdminCustomFieldsApi(AzuraCastClientContext conte
 
     /// <inheritdoc/>
     [AzuraCastOperation("addCustomField")]
-    public async Task<AzuraCastCustomField> CreateAsync(AzuraCastCustomFieldCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastCustomField> CreateAsync(AzuraCastCustomFieldCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastCustomField> CreateCoreAsync(AzuraCastCustomFieldCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastCustomFieldCreateRequest, AzuraCastCustomField> builder = new(AdminCustomFieldsOperations.AddCustomField);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -51,10 +56,15 @@ internal sealed class AzuraCastAdminCustomFieldsApi(AzuraCastClientContext conte
 
     /// <inheritdoc/>
     [AzuraCastOperation("editCustomField")]
-    public async Task UpdateAsync(long customFieldId, AzuraCastCustomFieldUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long customFieldId, AzuraCastCustomFieldUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(customFieldId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long customFieldId, AzuraCastCustomFieldUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastCustomFieldUpdateRequest, AzuraCastStatus> builder = new(AdminCustomFieldsOperations.EditCustomField);
         builder.With(AzuraCastParameterNames.Id, customFieldId);
         builder.WithBody(request);
