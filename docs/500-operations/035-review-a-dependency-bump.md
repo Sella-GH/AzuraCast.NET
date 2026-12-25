@@ -4,7 +4,7 @@ type: runbook
 summary: The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check.
 audience: [agent, human]
 covers: [Directory.Packages.props, src/AzuraCast.NET/AzuraCast.NET.csproj, global.json, scripts/tool-pins.json, scripts/tool-pins-project.json, scripts/Update-ToolPin.ps1, scripts/ToolPin.psm1, .config/dotnet-tools.json, .github/codeql/codeql-config.yml, .github/workflows/**, .github/dependabot.yml]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -42,8 +42,8 @@ The facts it relies on (what is covered, where versions are pinned, what the rep
 
 ## Move a pin of a tool
 
-The pins of CodeQL and oasdiff are in [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and those of actionlint, gitleaks, ShellCheck, PSScriptAnalyzer and Pester in [scripts/tool-pins.json](../../scripts/tool-pins.json), and [the tools](005-ci.md#tools) lists them.
-A pin of the second file moves only with `-General`, which its maintainer uses ([the pinned tools](030-local-check.md#the-pinned-tools)).
+The pins of CodeQL and oasdiff are in [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and those of actionlint, gitleaks, ShellCheck, PSScriptAnalyzer and Pester in [scripts/tool-pins.json](../../scripts/tool-pins.json), and [the pinned tools](030-local-check.md#the-pinned-tools) describes both files.
+A pin of the second file moves only with `-General`, which its maintainer uses.
 
 [scripts/Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) reads the releases with `gh api` and writes the pins; never copy a hash by hand.
 It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json](../../.config/dotnet-tools.json).
@@ -65,7 +65,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
 
    The script downloads the archive of every platform, compares it with the SHA-256 digest that GitHub publishes for it, and writes the version and all hashes only when every archive matches.
    For CodeQL it downloads about 3.3 GB (2026-12-22), one archive at a time.
-   Pester and PSScriptAnalyzer have no hash in the pins, so only their version is written.
+   For Pester and PSScriptAnalyzer it writes the SHA-256 of their package, as [the pinned tools](030-local-check.md#the-pinned-tools) says.
 
    **Expect:** `<tool>: <old version> to <new version> in scripts/<file>.`
    **Otherwise:** nothing is written.

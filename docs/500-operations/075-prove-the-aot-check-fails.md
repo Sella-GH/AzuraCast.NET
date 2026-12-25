@@ -4,7 +4,7 @@ type: runbook
 summary: Publish the AOT consumer with the property AotCheckUnsafe and see the publish fail with IL2057, which shows that the AOT check catches a call that the compiler cannot trim.
 audience: [agent, human]
 covers: [tests/AzuraCast.NET.AotCheck/**]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -37,7 +37,7 @@ Follow it from the top; do not skip a check.
    dotnet publish tests/AzuraCast.NET.AotCheck -c Release -f net11.0 -r <runtime identifier> -warnaserror
    ```
 
-   **Expect:** the publish succeeds without an IL2xxx or IL3xxx warning.
+   **Expect:** the publish analyses the whole library and succeeds without an IL2xxx or IL3xxx warning.
    **Otherwise:** the failure is real; fix the code that the warning names.
 
 ## Afterwards

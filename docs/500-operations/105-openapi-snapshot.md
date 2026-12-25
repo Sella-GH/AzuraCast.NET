@@ -4,7 +4,7 @@ type: reference
 summary: The files of the OpenAPI snapshot, the tests that read it, and what the script that updates it does with which parameters.
 audience: [agent, human]
 covers: [scripts/Update-OpenApiSnapshot.ps1, scripts/OpenApi*.psm1, .github/workflows/openapi-snapshot.yml, openapi/**, tests/AzuraCast.NET.Tests/Contract/PatchedDocumentTests.cs, tests/AzuraCast.NET.Tests/Contract/*Example*.cs, tests/AzuraCast.NET.Tests/Contract/OperationCoverage.cs, tests/AzuraCast.NET.Tests/Contract/OpenApiOperations.cs]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -40,7 +40,7 @@ It does these jobs in order:
 
 | Parameter | Meaning |
 |---|---|
-| `-DryRun` | Does everything except commit, push and pull request, and writes the title and body to a file |
+| `-DryRun` | Does everything except commit, push and pull request, and writes the title and body to a file. `-WhatIf` does the same |
 | `-Source <file>` | Compares a local document instead of the download |
 | `-SourceCommit <commit>` | The commit that the pull request and `upstream-commit.txt` name with `-Source` |
 | `-Ref <tag or branch>` | Takes the document from that tag (its commit goes to `upstream-commit.txt`) or from that branch (the newest commit that changed the document), for example `-Ref 0.24.0` for an older release or `-Ref main` for the rolling document |

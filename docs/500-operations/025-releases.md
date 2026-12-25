@@ -1,10 +1,10 @@
 ---
 title: Releases and backports
 type: runbook
-summary: Try a release with a dry run, cut a release branch for an AzuraCast version, publish the package to nuget.org and GitHub and its site to GitHub Pages, publish the site again and backport a fix.
+summary: Try a release, cut a release branch, publish the package and its site, publish the site again, backport a fix and deprecate a version with a serious fault.
 audience: [agent, human]
 covers: [.github/workflows/release.yml, .github/workflows/site.yml, .github/workflows/backports.yml, .github/workflows/ci.yml, scripts/Test-Release.ps1, scripts/ReleaseBranch.psm1, Directory.Build.props, src/AzuraCast.NET/AzuraCast.NET.csproj, CHANGELOG.md]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -16,7 +16,7 @@ The version scheme and the branches are in [The version scheme](#the-version-sch
 
 **Last run:** 2026-12-24 for 0.24.3, the first release: the dry run on `main`, the release branch, the release and its site, all on GitHub.
 The way by comment of [Backport a fix](#backport-a-fix) ran on the same day.
-[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again), [Raise the API baseline](#raise-the-api-baseline) and the local way of the backport are **still untried**.
+[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again), [Raise the API baseline](#raise-the-api-baseline), [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) and the local way of the backport are **still untried**.
 
 ## The version scheme
 
@@ -189,6 +189,28 @@ The release publishes the site of its branch; publish it again when a guide, the
 
    **Expect:** `build` and `deploy` pass, and the site shows the change.
    **Otherwise:** a failed `build` fails as the part `site` of the local check does, so run `pwsh scripts/Invoke-LocalCheck.ps1 -Part site` on the branch and fix it in a pull request against the branch.
+
+## Deprecate a version with a serious fault
+
+Do this when a released version has a serious fault, because [such a version is marked as deprecated](../000-handbook/130-csharp-libraries.md#the-package).
+
+1. Release the fix first, so that the deprecation can name the version that replaces the faulty one ([release](#release)).
+
+   **Expect:** nuget.org lists the fixed version.
+   **Otherwise:** follow that section.
+2. On nuget.org, sign in as an owner of the package, open **Manage packages** for `AzuraCast.NET` and choose **Deprecation** ([how a package is deprecated](https://learn.microsoft.com/en-us/nuget/nuget-org/deprecate-packages)).
+   Select the faulty versions, the reason for a critical bug or **Other**, the fixed version of `AzuraCast.NET` as the alternate package and a message that says what the fault is, then save.
+
+   **Expect:** nuget.org shows each selected version as deprecated, with the reason, the message and the alternate version.
+   **Otherwise:** follow the page of Microsoft, because only an owner of the package can deprecate a version.
+3. Check what a consumer sees, in a project that references a faulty version:
+
+   ```bash
+   dotnet list package --deprecated
+   ```
+
+   **Expect:** the list names `AzuraCast.NET` with the reason and the alternate version.
+   **Otherwise:** wait some minutes, restore the project again and repeat the command.
 
 ## Raise the API baseline
 
