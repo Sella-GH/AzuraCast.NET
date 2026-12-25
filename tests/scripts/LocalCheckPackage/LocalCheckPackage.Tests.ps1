@@ -6,22 +6,30 @@ BeforeAll {
     Import-ScriptModule 'LocalCheckPackage'
 
     $script:Context = New-TestContext
+    $script:Packages = @{
+        'artifacts/package/release/AzuraCast.NET.1.2.3.nupkg' = 'x'
+        'artifacts/package/release/AzuraCast.NET.1.2.3.snupkg' = 'x'
+    }
 }
 
 Describe 'Invoke-PackStep' {
     It 'removes the packages of an earlier run before it packs' {
         $repository = New-Repository 'pack' @{ 'artifacts/package/release/old.nupkg' = 'x' }
-        Mock -ModuleName LocalCheckPackage Invoke-CommandStep { [pscustomobject]@{ Status = (Test-Path 'artifacts/package/release') ? 'FAIL' : 'PASS'; Detail = '' } }
+        Mock -ModuleName LocalCheckPackage Invoke-CommandStep {
+            [pscustomobject]@{ Status = (Test-Path 'artifacts/package/release') ? 'FAIL' : 'PASS'; Detail = '' }
+        }
         Push-Location $repository
         try
         {
-            (Invoke-PackStep (New-LogFile) 'All.slnx').Status | Should -Be 'PASS'
+            (Invoke-PackStep (New-LogFile) 'All.slnx').Status | Should-BeString 'PASS' -CaseSensitive
         }
         finally
         {
             Pop-Location
         }
-        Should -Invoke -ModuleName LocalCheckPackage Invoke-CommandStep -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -eq 'pack All.slnx -c Release --no-build' }
+        Should-Invoke -ModuleName LocalCheckPackage Invoke-CommandStep -Times 1 -Exactly -ParameterFilter {
+            ($Arguments -join ' ') -eq 'pack All.slnx -c Release --no-build'
+        }
     }
 }
 
@@ -41,8 +49,8 @@ Describe 'Invoke-PackageStep' {
         {
             Pop-Location
         }
-        $result.Status | Should -Be 'FAIL'
-        $result.Detail | Should -Match 'AzuraCast.NET.1.2.3.nupkg missing'
+        $result.Status | Should-BeString 'FAIL' -CaseSensitive
+        $result.Detail | Should-MatchString 'AzuraCast.NET.1.2.3.nupkg missing' -CaseSensitive
     }
 
     It 'checks the SBOM of the .nupkg alone and ends with <Status>' -ForEach @(
@@ -51,7 +59,7 @@ Describe 'Invoke-PackageStep' {
     ) {
         $found = $Problem
         Mock -ModuleName LocalCheckPackage Get-PackageSbomProblem { $found }
-        Push-Location (New-Repository 'packages' @{ 'artifacts/package/release/AzuraCast.NET.1.2.3.nupkg' = 'x'; 'artifacts/package/release/AzuraCast.NET.1.2.3.snupkg' = 'x' })
+        Push-Location (New-Repository 'packages' $script:Packages)
         try
         {
             $result = Invoke-PackageStep $Context (New-LogFile) 'Library.csproj'
@@ -60,15 +68,17 @@ Describe 'Invoke-PackageStep' {
         {
             Pop-Location
         }
-        $result.Status | Should -Be $Status
-        $result.Detail | Should -Be $Detail
-        Should -Invoke -ModuleName LocalCheckPackage Get-PackageSbomProblem -Times 1 -Exactly -ParameterFilter { $Path -like '*AzuraCast.NET.1.2.3.nupkg' -and $Id -eq 'AzuraCast.NET' -and $Version -eq '1.2.3' }
+        $result.Status | Should-BeString $Status -CaseSensitive
+        $result.Detail | Should-BeString $Detail -CaseSensitive
+        Should-Invoke -ModuleName LocalCheckPackage Get-PackageSbomProblem -Times 1 -Exactly -ParameterFilter {
+            $Path -like '*AzuraCast.NET.1.2.3.nupkg' -and $Id -eq 'AzuraCast.NET' -and $Version -eq '1.2.3'
+        }
     }
 
     It 'checks the symbols once and fails for a broken link' {
         Mock -ModuleName LocalCheckPackage Get-PackageSbomProblem { }
         Mock -ModuleName LocalCheckPackage Get-PackageSymbolProblem { 'no link' }
-        Push-Location (New-Repository 'symbols' @{ 'artifacts/package/release/AzuraCast.NET.1.2.3.nupkg' = 'x'; 'artifacts/package/release/AzuraCast.NET.1.2.3.snupkg' = 'x' })
+        Push-Location (New-Repository 'symbols' $script:Packages)
         try
         {
             $result = Invoke-PackageStep $Context (New-LogFile) 'Library.csproj'
@@ -77,15 +87,17 @@ Describe 'Invoke-PackageStep' {
         {
             Pop-Location
         }
-        $result.Status | Should -Be 'FAIL'
-        $result.Detail | Should -Be 'no link'
-        Should -Invoke -ModuleName LocalCheckPackage Get-PackageSymbolProblem -Times 1 -Exactly -ParameterFilter { $Path -like '*AzuraCast.NET.1.2.3.nupkg' }
+        $result.Status | Should-BeString 'FAIL' -CaseSensitive
+        $result.Detail | Should-BeString 'no link' -CaseSensitive
+        Should-Invoke -ModuleName LocalCheckPackage Get-PackageSymbolProblem -Times 1 -Exactly -ParameterFilter {
+            $Path -like '*AzuraCast.NET.1.2.3.nupkg'
+        }
     }
 
     It 'fails for a suppression file that hides a forbidden break' {
         Mock -ModuleName LocalCheckPackage Get-PackageSbomProblem { }
         Mock -ModuleName LocalCheckPackage Get-PackageSuppressionProblem { 'hidden' }
-        Push-Location (New-Repository 'suppressed' @{ 'artifacts/package/release/AzuraCast.NET.1.2.3.nupkg' = 'x'; 'artifacts/package/release/AzuraCast.NET.1.2.3.snupkg' = 'x' })
+        Push-Location (New-Repository 'suppressed' $script:Packages)
         try
         {
             $result = Invoke-PackageStep $Context (New-LogFile) 'src/Library/Library.csproj'
@@ -94,15 +106,20 @@ Describe 'Invoke-PackageStep' {
         {
             Pop-Location
         }
-        $result.Status | Should -Be 'FAIL'
-        $result.Detail | Should -Be 'hidden'
+        $result.Status | Should-BeString 'FAIL' -CaseSensitive
+        $result.Detail | Should-BeString 'hidden' -CaseSensitive
         $file = Join-Path 'src/Library' 'CompatibilitySuppressions.xml'
-        Should -Invoke -ModuleName LocalCheckPackage Get-PackageSuppressionProblem -Times 1 -Exactly -ParameterFilter { $Path -eq $file -and $Version -eq '1.2.3' -and $Baseline -eq '1.2.2' }
+        Should-Invoke -ModuleName LocalCheckPackage Get-PackageSuppressionProblem -Times 1 -Exactly -ParameterFilter {
+            $Path -eq $file -and $Version -eq '1.2.3' -and $Baseline -eq '1.2.2'
+        }
     }
 
     It 'fails for a package that this run did not write and for one of another project' {
-        $repository = New-Repository 'old-packages' @{ 'artifacts/package/release/AzuraCast.NET.1.2.3.nupkg' = 'x'; 'artifacts/package/release/AzuraCast.NET.1.2.3.snupkg' = 'x'; 'artifacts/package/release/Other.1.0.0.nupkg' = 'x' }
-        (Get-Item (Join-Path $repository 'artifacts/package/release/AzuraCast.NET.1.2.3.nupkg')).LastWriteTimeUtc = [System.TimeProvider]::System.GetUtcNow().AddDays(-1).UtcDateTime
+        $files = $script:Packages.Clone()
+        $files['artifacts/package/release/Other.1.0.0.nupkg'] = 'x'
+        $repository = New-Repository 'old-packages' $files
+        $package = Get-Item (Join-Path $repository 'artifacts/package/release/AzuraCast.NET.1.2.3.nupkg')
+        $package.LastWriteTimeUtc = [System.TimeProvider]::System.GetUtcNow().AddDays(-1).UtcDateTime
         Push-Location $repository
         try
         {
@@ -112,6 +129,7 @@ Describe 'Invoke-PackageStep' {
         {
             Pop-Location
         }
-        $result.Detail | Should -Be 'AzuraCast.NET.1.2.3.nupkg not written by this run, unexpected package Other.1.0.0.nupkg'
+        $expected = 'AzuraCast.NET.1.2.3.nupkg not written by this run, unexpected package Other.1.0.0.nupkg'
+        $result.Detail | Should-BeString $expected -CaseSensitive
     }
 }

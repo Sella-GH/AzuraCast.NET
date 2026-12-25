@@ -2,10 +2,15 @@
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '../TestHelpers.ps1')
-    Import-ScriptModule 'GitCommand', 'LocalCheckStorage', 'LocalCheckTools', 'OpenApiDocument', 'OpenApiUpstream', 'OpenApiComparison', 'OpenApiGenerator', 'OpenApiPullRequest'
+    Import-ScriptModule 'GitCommand', 'LocalCheckStorage', 'LocalCheckTools', 'OpenApiDocument', 'OpenApiUpstream',
+    'OpenApiComparison', 'OpenApiGenerator', 'OpenApiPullRequest'
     $script:Command = Join-Path $script:Scripts 'Update-OpenApiSnapshot.ps1'
-    function script:New-Document([string]$Version)
+    function script:New-Document
     {
+        [CmdletBinding()]
+        [OutputType([string])]
+        param([string]$Version)
+
         return "openapi: 3.0.0`ninfo:`n  version: '$Version'`n"
     }
 }
@@ -20,7 +25,7 @@ Describe 'Update-OpenApiSnapshot.ps1' {
         $TestState.PatchFile = Join-Path $TestState.Case 'patches.yml'
         $TestState.Source = Join-Path $TestState.Case 'source.yml'
         Set-Content -Path $TestState.PatchFile -Value 'actions: []'
-        Set-Content -Path $TestState.Source -Value 'a stand-in, which the mock of Read-NormalisedText reads as the new document'
+        Set-Content -Path $TestState.Source -Value 'a stand-in, which the mock of Read-NormalisedText reads as new'
 
         # The snapshot of the checkout, the one of origin/main and the document of AzuraCast
         $TestState.Checkout = New-Document '1.0.0'
@@ -69,28 +74,29 @@ Describe 'Update-OpenApiSnapshot.ps1' {
 
         & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 0
-        $TestState.Written | Should -Contain 'The snapshot is up to date (version 1.0.0).'
-        $TestState.GitCalls | Should -BeNullOrEmpty
-        Should -Not -Invoke Publish-Update
+        $LASTEXITCODE | Should-Be 0
+        $TestState.Written | Should-ContainCollection 'The snapshot is up to date (version 1.0.0).'
+        $TestState.GitCalls | Should-BeCollection @()
+        Should-NotInvoke Publish-Update
     }
 
     It 'publishes the update from a worktree of origin/main and removes the worktree and the work folder' {
         & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 0
-        Should -Invoke Invoke-ModelGenerator -Times 1 -Exactly
-        $TestState.Published.ModelsGenerated | Should -BeTrue
-        Should -Invoke Publish-Update -Times 1 -Exactly
-        $TestState.Published.Branch | Should -Be 'openapi/update'
-        $TestState.Published.RefKind | Should -Be 'file'
-        $TestState.Published.NewVersion | Should -Be '1.1.0'
-        $TestState.Published.OldPrefix | Should -Be '1.0.0.1'
-        $TestState.Published.NewPrefix | Should -Be '1.1.0'
-        $TestState.Published.CommitUrl | Should -Be 'https://github.com/AzuraCast/AzuraCast/commits/main/web/static/openapi.yml'
-        $TestState.GitCalls | Should -Contain 'fetch --quiet origin main'
-        @($TestState.GitCalls -like 'worktree remove --force *') | Should -HaveCount 1
-        Get-ChildItem -Path $TestState.Work | Should -BeNullOrEmpty
+        $LASTEXITCODE | Should-Be 0
+        Should-Invoke Invoke-ModelGenerator -Times 1 -Exactly
+        $TestState.Published.ModelsGenerated | Should-BeTrue
+        Should-Invoke Publish-Update -Times 1 -Exactly
+        $TestState.Published.Branch | Should-BeString 'openapi/update' -CaseSensitive
+        $TestState.Published.RefKind | Should-BeString 'file' -CaseSensitive
+        $TestState.Published.NewVersion | Should-BeString '1.1.0' -CaseSensitive
+        $TestState.Published.OldPrefix | Should-BeString '1.0.0.1' -CaseSensitive
+        $TestState.Published.NewPrefix | Should-BeString '1.1.0' -CaseSensitive
+        $url = 'https://github.com/AzuraCast/AzuraCast/commits/main/web/static/openapi.yml'
+        $TestState.Published.CommitUrl | Should-BeString $url -CaseSensitive
+        $TestState.GitCalls | Should-ContainCollection 'fetch --quiet origin main'
+        @($TestState.GitCalls -like 'worktree remove --force *') | Should-BeCollection -Count 1
+        Get-ChildItem -Path $TestState.Work | Should-BeCollection @()
     }
 
     It 'cuts a long changelog so the whole body fits, and names the patch file without its folder' {
@@ -98,10 +104,10 @@ Describe 'Update-OpenApiSnapshot.ps1' {
 
         & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 0
-        $TestState.Published.PatchFile | Should -Be 'patches.yml'
-        $TestState.Published.Changelog.Length | Should -BeGreaterThan 1000
-        $TestState.Published.Body.Length | Should -BeLessOrEqual 65536
+        $LASTEXITCODE | Should-Be 0
+        $TestState.Published.PatchFile | Should-BeString 'patches.yml' -CaseSensitive
+        $TestState.Published.Changelog.Length | Should-BeGreaterThan 1000
+        $TestState.Published.Body.Length | Should-BeLessThanOrEqual 65536
     }
 
     It 'writes the pull request to the file instead of publishing it with -DryRun' {
@@ -109,9 +115,10 @@ Describe 'Update-OpenApiSnapshot.ps1' {
 
         & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile -DryRun -PullRequestFile $file
 
-        $LASTEXITCODE | Should -Be 0
-        Should -Not -Invoke Publish-Update
-        @(Get-Content -Path $file)[0] | Should -Be 'Update the OpenAPI snapshot to AzuraCast 1.1.0 (0000000)'
+        $LASTEXITCODE | Should-Be 0
+        Should-NotInvoke Publish-Update
+        $title = 'Update the OpenAPI snapshot to AzuraCast 1.1.0 (0000000)'
+        @(Get-Content -Path $file)[0] | Should-BeString $title -CaseSensitive
     }
 
     It 'takes a bare file name as a file of the current folder with -DryRun' {
@@ -125,8 +132,8 @@ Describe 'Update-OpenApiSnapshot.ps1' {
             Pop-Location
         }
 
-        $LASTEXITCODE | Should -Be 0
-        Join-Path $TestState.Case 'pull-request.md' | Should -Exist
+        $LASTEXITCODE | Should-Be 0
+        Test-Path -LiteralPath (Join-Path $TestState.Case 'pull-request.md') | Should-BeTrue
     }
 
     It 'fails when <Case>, and only warns with -DryRun' -ForEach @(
@@ -137,53 +144,59 @@ Describe 'Update-OpenApiSnapshot.ps1' {
 
         & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 1
-        @($TestState.Written -like "Failed: $Message") | Should -HaveCount 1
-        Should -Not -Invoke Publish-Update
-        @($TestState.GitCalls -like 'worktree remove --force *') | Should -HaveCount 1
+        $LASTEXITCODE | Should-Be 1
+        @($TestState.Written -like "Failed: $Message") | Should-BeCollection -Count 1
+        Should-NotInvoke Publish-Update
+        @($TestState.GitCalls -like 'worktree remove --force *') | Should-BeCollection -Count 1
 
-        & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile -DryRun -PullRequestFile (Join-Path $TestState.Case 'pull-request.md')
+        $file = Join-Path $TestState.Case 'pull-request.md'
+        & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile -DryRun -PullRequestFile $file
 
-        $LASTEXITCODE | Should -Be 0
-        @($TestState.Written -like "WARNING: $Message") | Should -HaveCount 1
+        $LASTEXITCODE | Should-Be 0
+        @($TestState.Written -like "WARNING: $Message") | Should-BeCollection -Count 1
     }
 
     It 'publishes the update without the models when a patch has no match in the new document' {
         # Only the patched copy of the new document reports the target
-        Mock Invoke-Overlay { [pscustomobject]@{ Unmatched = @('$.paths.gone'); OtherWarnings = @() } } -ParameterFilter { $OutputPath -like '*new.patched.yml' }
+        Mock Invoke-Overlay {
+            [pscustomobject]@{ Unmatched = @('$.paths.gone'); OtherWarnings = @() }
+        } -ParameterFilter { $OutputPath -like '*new.patched.yml' }
 
         & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 0
-        Should -Not -Invoke Invoke-ModelGenerator
-        $TestState.Published.ModelsGenerated | Should -BeFalse
-        $TestState.Published.Body | Should -BeLike '*The models are not generated*'
-        $TestState.Published.Body | Should -Match ([regex]::Escape('No match in the new snapshot: `$.paths.gone`'))
+        $LASTEXITCODE | Should-Be 0
+        Should-NotInvoke Invoke-ModelGenerator
+        $TestState.Published.ModelsGenerated | Should-BeFalse
+        $TestState.Published.Body | Should-BeLikeString '*The models are not generated*' -CaseSensitive
+        $expected = [regex]::Escape('No match in the new snapshot: `$.paths.gone`')
+        $TestState.Published.Body | Should-MatchString $expected -CaseSensitive
     }
 
     It 'takes the newest stable release tag without -Ref' {
         & $script:Command -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 0
-        Should -Invoke Get-UpstreamCommit -Times 1 -Exactly -ParameterFilter { $Ref -eq '1.1.0' }
-        $TestState.Published.RefKind | Should -Be 'tag'
-        $TestState.Published.CommitUrl | Should -Be "https://github.com/AzuraCast/AzuraCast/commit/$($TestState.Commit)"
+        $LASTEXITCODE | Should-Be 0
+        Should-Invoke Get-UpstreamCommit -Times 1 -Exactly -ParameterFilter { $Ref -eq '1.1.0' }
+        $TestState.Published.RefKind | Should-BeString 'tag' -CaseSensitive
+        $url = "https://github.com/AzuraCast/AzuraCast/commit/$($TestState.Commit)"
+        $TestState.Published.CommitUrl | Should-BeString $url -CaseSensitive
     }
 
     It 'takes the given branch with -Ref' {
         & $script:Command -Ref main -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 0
-        Should -Not -Invoke Get-NewestStableTag
-        $TestState.Published.RefKind | Should -Be 'branch'
+        $LASTEXITCODE | Should-Be 0
+        Should-NotInvoke Get-NewestStableTag
+        $TestState.Published.RefKind | Should-BeString 'branch' -CaseSensitive
     }
 
     It 'names the commit of -SourceCommit in the pull request' {
         & $script:Command -Source $TestState.Source -SourceCommit $TestState.Commit -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 0
-        $TestState.Published.ShortCommit | Should -Be 'aaaaaaa'
-        $TestState.Published.CommitUrl | Should -Be "https://github.com/AzuraCast/AzuraCast/commit/$($TestState.Commit)"
+        $LASTEXITCODE | Should-Be 0
+        $TestState.Published.ShortCommit | Should-BeString 'aaaaaaa' -CaseSensitive
+        $url = "https://github.com/AzuraCast/AzuraCast/commit/$($TestState.Commit)"
+        $TestState.Published.CommitUrl | Should-BeString $url -CaseSensitive
     }
 
     It 'fails and still removes the worktree and the work folder when the publish fails' {
@@ -191,17 +204,17 @@ Describe 'Update-OpenApiSnapshot.ps1' {
 
         & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile
 
-        $LASTEXITCODE | Should -Be 1
-        $TestState.Written | Should -Contain 'Failed: push refused'
-        @($TestState.GitCalls -like 'worktree remove --force *') | Should -HaveCount 1
-        Get-ChildItem -Path $TestState.Work | Should -BeNullOrEmpty
+        $LASTEXITCODE | Should-Be 1
+        $TestState.Written | Should-ContainCollection 'Failed: push refused'
+        @($TestState.GitCalls -like 'worktree remove --force *') | Should-BeCollection -Count 1
+        Get-ChildItem -Path $TestState.Work | Should-BeCollection @()
     }
 
     It 'fails without the patch file' {
         & $script:Command -Source $TestState.Source -PatchFile (Join-Path $TestState.Case 'missing.yml')
 
-        $LASTEXITCODE | Should -Be 1
-        @($TestState.Written -like 'Failed: patch file not found*') | Should -HaveCount 1
-        $TestState.GitCalls | Should -BeNullOrEmpty
+        $LASTEXITCODE | Should-Be 1
+        @($TestState.Written -like 'Failed: patch file not found*') | Should-BeCollection -Count 1
+        $TestState.GitCalls | Should-BeCollection @()
     }
 }

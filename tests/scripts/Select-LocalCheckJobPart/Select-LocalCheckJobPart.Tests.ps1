@@ -5,8 +5,12 @@ BeforeAll {
     $script:Command = Join-Path $script:Scripts 'Select-LocalCheckJobPart.ps1'
 
     # The exit code and the text of the script, and what it wrote to the output of the step
-    function script:Invoke-Choice([string]$Branch, [string[]]$Argument)
+    function script:Invoke-Choice
     {
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
+        param([string]$Branch, [string[]]$Argument)
+
         git -C $Repository checkout --quiet $Branch
         $saved = $env:GITHUB_OUTPUT
         $env:GITHUB_OUTPUT = Join-Path $TestDrive "output-$([guid]::NewGuid().ToString('N'))"
@@ -28,7 +32,7 @@ Describe 'Select-LocalCheckJobPart.ps1' {
     BeforeAll {
         # A clone with the scripts of this repository on main, and a branch for each changed path
         $script:Repository = New-RepositoryWithOrigin 'job'
-        New-Item -ItemType Directory -Path (Join-Path $Repository 'scripts') | Out-Null
+        $null = New-Item -ItemType Directory -Path (Join-Path $Repository 'scripts')
         Get-ChildItem -LiteralPath $script:Scripts -File | Copy-Item -Destination (Join-Path $Repository 'scripts')
         git -C $Repository add --all
         git -C $Repository commit --quiet --message scripts
@@ -42,25 +46,28 @@ Describe 'Select-LocalCheckJobPart.ps1' {
 
     It 'writes the needed parts of the job to the output of the step' {
         $run = Invoke-Choice 'LICENSE' @('-Part', 'build,package,coverage')
-        $run.ExitCode | Should -Be 0 -Because $run.Text
-        $run.Output | Should -Be 'part=build,package,coverage'
-        $run.Text | Should -Be 'Parts of this job: build,package,coverage (needed: restore, build, package, the change against origin/main)'
+        $run.ExitCode | Should-Be 0 -Because $run.Text
+        $run.Output | Should-BeString 'part=build,package,coverage' -CaseSensitive
+        $expected = 'Parts of this job: build,package,coverage (needed: restore, build, package, the change against origin/main)'
+        $run.Text | Should-BeString $expected -CaseSensitive
     }
 
     It 'writes an empty output for a job that the change does not need' {
         $run = Invoke-Choice 'a' @('-Part', 'aot')
-        $run.ExitCode | Should -Be 0 -Because $run.Text
-        $run.Output | Should -Be 'part='
-        $run.Text | Should -Be 'Parts of this job: none (needed: none, the change against origin/main)'
+        $run.ExitCode | Should-Be 0 -Because $run.Text
+        $run.Output | Should-BeString 'part=' -CaseSensitive
+        $expected = 'Parts of this job: none (needed: none, the change against origin/main)'
+        $run.Text | Should-BeString $expected -CaseSensitive
     }
 
     It 'chooses every part of the job when the base is missing' {
-        (Invoke-Choice 'a' @('-Part', 'docs,pester', '-Base', 'lower')).Output | Should -Be 'part=docs,pester'
+        $run = Invoke-Choice 'a' @('-Part', 'docs,pester', '-Base', 'lower')
+        $run.Output | Should-BeString 'part=docs,pester' -CaseSensitive
     }
 
     It 'fails and writes no output for a part that does not exist' {
         $run = Invoke-Choice 'a' @('-Part', 'relase')
-        $run.ExitCode | Should -Be 1
-        $run.Output | Should -BeNullOrEmpty
+        $run.ExitCode | Should-Be 1
+        $run.Output | Should-BeNull
     }
 }
