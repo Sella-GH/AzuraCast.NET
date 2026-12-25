@@ -23,7 +23,7 @@ jobs:
       matrix:
         include:
           - name: scripts and documents
-            part: docs,workflows,powershell,shell,pester,hooks
+            part: docs,workflows,powershell,shell,dockerfiles,pester,hooks,linux
           - name: Debug build
             part: debug
           - name: Release build and package
