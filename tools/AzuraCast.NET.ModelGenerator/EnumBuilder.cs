@@ -152,7 +152,7 @@ internal sealed class EnumBuilder
                     throw new InvalidOperationException($"The enum {owner} lists the value {value.ToJsonString()}, which is no whole number. Correct it with a patch.");
 
                 string text = number.ToString(CultureInfo.InvariantCulture);
-                EnumMember member = new() { Name = name ?? "Value" + text, WireValue = text, IntegerValue = number };
+                EnumMember member = new() { Name = name ?? $"Value{text}", WireValue = text, IntegerValue = number };
                 members.Add(member);
             }
             else
