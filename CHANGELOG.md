@@ -6,6 +6,8 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ## [Unreleased]
 
+## [0.24.3.1] - 2026-12-25
+
 ### Changed
 
 - **A log that takes a whole exception of the library now also holds text of the server,** which is untrusted, without a change of your code.
@@ -28,5 +30,6 @@ The version of the package is the version of the AzuraCast release that it cover
 
 - The first release, for AzuraCast 0.24.3.
 
-[Unreleased]: https://github.com/Sella-GH/AzuraCast.NET/compare/v0.24.3...HEAD
+[Unreleased]: https://github.com/Sella-GH/AzuraCast.NET/compare/v0.24.3.1...HEAD
+[0.24.3.1]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.3.1
 [0.24.3]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.3
