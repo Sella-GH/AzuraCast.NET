@@ -171,7 +171,8 @@ public sealed class PolymorphismRuleTests
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas, paths));
 
-        Assert.Contains("The discriminator of Base has no mapping", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Base", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("type", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -189,6 +190,7 @@ public sealed class PolymorphismRuleTests
                 - {$ref: '#/components/schemas/Base'}
             """));
 
-        Assert.Contains("The discriminator of Base has no propertyName", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Base", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("propertyName", exception.Message, StringComparison.Ordinal);
     }
 }

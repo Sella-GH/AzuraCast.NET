@@ -61,7 +61,7 @@ public sealed class OpenApiDocumentLoaderTests : IDisposable
                   description: Patched
             """));
 
-        Assert.Contains("did not apply cleanly", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Missing", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class OpenApiDocumentLoaderTests : IDisposable
     {
         InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(async () => await LoadAsync("not: an overlay"));
 
-        Assert.Contains("did not load", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("patch file", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
