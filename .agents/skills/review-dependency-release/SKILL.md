@@ -27,7 +27,7 @@ A profile is a `reference` for the facts and a `runbook` for the commands and st
 |---|---|---|
 | `Scope` | What is reviewed with this skill, what goes through another flow, the documents to read first | Before step 1 |
 | `Where the release notes are` | Where the notes of each dependency are, above all those without a page of their own, and the command that lists the versions of a package | 1 |
-| `Placement` | The commands that show where a dependency sits and which version is resolved, the files where versions are pinned, which dependencies move together, the command for advisories | 1 |
+| `Placement` | The commands that show where a dependency sits and which version is resolved, the files where versions are pinned, which dependencies move together, the commands for advisories and for deprecated packages | 1 |
 | `Inventory` | The commands that find what the repository uses of a dependency | 2 |
 | `What this repository does not have` | What the repository lacks and so settles many items at once | 2, 4 |
 | `Workarounds` | The commands that list what the repository carries because of a dependency, and where the removal conditions are | 3 |
@@ -46,7 +46,7 @@ A profile is a `reference` for the facts and a `runbook` for the commands and st
    - **Direct dependency, installed version older:** say so in one line.
      Review the notes anyway when asked, and update only on request, in the files and together with the dependencies that move with it, as the profile says.
    - **Transitive only:** usually nothing to apply.
-     Look only for fixes of problems we have, for workarounds we carry because of it (3) and for advisories.
+     Look only for fixes of problems we have, for workarounds we carry because of it (3), for advisories and for a deprecation.
    - **Not used at all:** say so and stop.
 4. **Review every version in the range, not only the proposed one.**
    The range runs from the version we had (exclusive) to the proposed one (inclusive).
@@ -128,4 +128,5 @@ A release of the repository itself is a separate task: do not start one from thi
 ## Notes
 
 What earlier reviews taught about a dependency goes into the repository's own notes where its profile lists them, one file per package or family, and a row in the profile's `Notes` table.
-Read only the file of the dependency under review.
+A note that holds for any project lies in the folder `notes/` beside this file, where there is one for the dependency.
+Read only the files of the dependency under review.

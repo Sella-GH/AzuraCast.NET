@@ -9,11 +9,13 @@ function Get-GitStatusEntry
 {
     <#
     .SYNOPSIS
-    The entries of git status with every untracked file listed, as a status code (XY, ?? for an untracked file) and a path.
+    The entries of git status with every untracked file listed.
     .DESCRIPTION
     Throws when git fails.
     The path of a renamed or copied file is the new one.
     A changed submodule is an entry too, whatever the settings of git and .gitmodules say.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status, the code of git (XY, ?? for an untracked file), and Path.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
@@ -21,10 +23,11 @@ function Get-GitStatusEntry
         [string]$WorkingDirectory = (Get-Location).ProviderPath
     )
 
-    $result = Invoke-Git -Path $WorkingDirectory -ArgumentList @('status', '--porcelain', '-z', '--untracked-files=all', '--ignore-submodules=none') -OnFailure Result
+    $result = Invoke-Git -Path $WorkingDirectory -ArgumentList @(
+        'status', '--porcelain', '-z', '--untracked-files=all', '--ignore-submodules=none') -OnFailure Result
     if ($result.ExitCode -ne 0)
     {
-        throw "git status failed (exit code $($result.ExitCode)): $($result.Error.Trim())"
+        throw [System.InvalidOperationException]::new("git status failed (exit code $($result.ExitCode)): $($result.Error.Trim())")
     }
 
     $token = @($result.Output -split "`0" | Where-Object { $_ -ne '' })

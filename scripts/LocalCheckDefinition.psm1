@@ -9,8 +9,10 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckSteps.psm1')
 $script:ProjectPath = 'scripts/LocalCheckProject.psm1'
 $script:ReservedPart = @('all', 'auto')
 $script:TestChoice = @('None', 'Graph', 'All')
+# The one general step that a project may allow to be skipped or leave out. Who changes a Dockerfile needs Docker anyway, and the others can run on every machine.
+$script:SkippableStep = 'Script tests on Linux'
 $script:Key = @{
-    Project = @('Name', 'Part', 'Path', 'Step', 'Trigger', 'GitleaksConfiguration')
+    Project = @('Name', 'Part', 'Path', 'Step', 'Trigger', 'GitleaksConfiguration', 'MaySkip', 'LeaveOut')
     Part = @('Name', 'Needs', 'OnRequest')
     Path = @('Pattern', 'Exclude', 'Part', 'Test')
     Step = @('Name', 'Part', 'Action', 'MaySkip')
@@ -21,8 +23,10 @@ $script:GeneralPart = @(
     @{ Name = 'workflows' }
     @{ Name = 'powershell' }
     @{ Name = 'shell' }
+    @{ Name = 'dockerfiles' }
     @{ Name = 'pester' }
     @{ Name = 'hooks' }
+    @{ Name = 'linux' }
 )
 
 # A path takes the parts of every rule that matches it, so a rule of the project adds to these.
@@ -31,10 +35,11 @@ $script:GeneralPath = @(
     @{ Pattern = '.gitattributes', '.gitignore'; Part = 'all'; Test = 'All' }
     @{ Pattern = '*.ps1', '*.psm1', '*.psd1'; Part = 'powershell' }
     @{ Pattern = '*.sh', '.githooks/*'; Part = 'shell' }
+    @{ Pattern = 'Dockerfile', '*/Dockerfile', '*.Dockerfile', '.dockerignore', '*.dockerignore'; Part = 'dockerfiles' }
     @{ Pattern = 'scripts/*', 'tests/scripts/*', 'PSScriptAnalyzerSettings.psd1'; Test = 'Graph' }
-    @{ Pattern = '.githooks/*', 'tests/githooks/*'; Part = 'hooks' }
+    @{ Pattern = '.githooks/*', '.claude/hooks/*', 'tests/githooks/*'; Part = 'hooks' }
     @{ Pattern = 'scripts/tool-pins*.json'; Part = 'workflows', 'powershell', 'shell'; Test = 'All' }
-    @{ Pattern = '.github/workflows/*', '.github/actionlint.*'; Part = 'workflows' }
+    @{ Pattern = '.github/workflows/*', '.github/actions/*', '.github/actionlint.*'; Part = 'workflows' }
     @{ Pattern = '.github/*' }
     @{ Pattern = 'docs/*', '*.md', '.gitleaks.toml', '.gitleaksignore', '.vscode/*', '.devcontainer/*', '.claude/*', '.agents/*' }
 )
@@ -88,7 +93,7 @@ function Assert-DefinitionKey
     param(
         [Parameter(Mandatory)]
         [AllowNull()]
-        $Entry,
+        [object]$InputObject,
 
         [Parameter(Mandatory)]
         [ValidateSet('Project', 'Part', 'Path', 'Step')]
@@ -98,11 +103,11 @@ function Assert-DefinitionKey
         [string[]]$Required
     )
 
-    if ($Entry -isnot [System.Collections.IDictionary])
+    if ($InputObject -isnot [System.Collections.IDictionary])
     {
         Stop-LocalCheckDefinition "needs a hashtable for each $Kind."
     }
-    foreach ($name in $Entry.Keys)
+    foreach ($name in $InputObject.Keys)
     {
         if ($name -notin $script:Key[$Kind])
         {
@@ -111,7 +116,7 @@ function Assert-DefinitionKey
     }
     foreach ($name in $Required)
     {
-        if (@(Get-DefinitionValue -Entry $Entry -Name $name).Count -eq 0)
+        if (@(Get-DefinitionValue -Entry $InputObject -Name $name).Count -eq 0)
         {
             Stop-LocalCheckDefinition "lacks the key $name in a $Kind."
         }
@@ -128,18 +133,19 @@ function ConvertTo-DefinitionPart
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
-        [object[]]$Entry = @()
+        [object[]]$Entries = @()
     )
 
     $parts = [System.Collections.Generic.List[pscustomobject]]::new()
-    foreach ($item in @($script:GeneralPart) + $Entry)
+    $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($item in @($script:GeneralPart) + $Entries)
     {
-        Assert-DefinitionKey -Entry $item -Kind Part -Required 'Name'
-        if ($item.Name -cnotmatch '^[a-z][a-z0-9-]*$' -or $item.Name -in $script:ReservedPart)
+        Assert-DefinitionKey -InputObject $item -Kind Part -Required 'Name'
+        if ($item.Name -cnotmatch '^[a-z][a-z0-9-]*\z' -or $item.Name -in $script:ReservedPart)
         {
             Stop-LocalCheckDefinition "names a part '$($item.Name)'. A part has a name of lower-case letters, digits and hyphens, and $($script:ReservedPart -join ' and ') are taken."
         }
-        if (@($parts | Where-Object { $_.Name -eq $item.Name }).Count -gt 0)
+        if (-not $names.Add($item.Name))
         {
             Stop-LocalCheckDefinition "names the part $($item.Name), which exists already."
         }
@@ -172,16 +178,16 @@ function ConvertTo-DefinitionPath
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
-        [object[]]$Entry = @(),
+        [object[]]$Entries = @(),
 
         [Parameter(Mandatory)]
-        [pscustomobject[]]$Part
+        [pscustomobject[]]$KnownPart
     )
 
-    $automatic = @(Get-LocalCheckAutomaticPart -Definition ([pscustomobject]@{ Part = $Part }))
-    foreach ($item in @($script:GeneralPath) + $Entry)
+    $automatic = @(Get-LocalCheckAutomaticPart -Definition ([pscustomobject]@{ Part = $KnownPart }))
+    foreach ($item in @($script:GeneralPath) + $Entries)
     {
-        Assert-DefinitionKey -Entry $item -Kind Path -Required 'Pattern'
+        Assert-DefinitionKey -InputObject $item -Kind Path -Required 'Pattern'
         $named = @(Get-DefinitionValue -Entry $item -Name 'Part')
         foreach ($name in $named | Where-Object { $_ -ne 'all' -and $_ -notin $automatic })
         {
@@ -195,7 +201,7 @@ function ConvertTo-DefinitionPath
 
         $parts = [string[]]@(if ('all' -in $named) { $automatic } else { $named })
         $test = @($test | Where-Object { $_ -ne 'None' })
-        $brought = @(Add-LocalCheckRequiredPart -Definition ([pscustomobject]@{ Part = $Part }) -Part $parts)
+        $brought = @(Add-LocalCheckRequiredPart -Definition ([pscustomobject]@{ Part = $KnownPart }) -Part $parts)
         if ($test.Count -eq 0 -and ('docs' -in $brought -or 'pester' -in $brought))
         {
             $test = @('All')
@@ -220,16 +226,16 @@ function ConvertTo-DefinitionStep
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
-        [object[]]$Entry = @(),
+        [object[]]$Entries = @(),
 
         [Parameter(Mandatory)]
-        [pscustomobject[]]$Part
+        [pscustomobject[]]$KnownPart
     )
 
     $logs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($item in $Entry)
+    foreach ($item in $Entries)
     {
-        Assert-DefinitionKey -Entry $item -Kind Step -Required 'Name', 'Action'
+        Assert-DefinitionKey -InputObject $item -Kind Step -Required 'Name', 'Action'
         if ($item.Action -isnot [scriptblock])
         {
             Stop-LocalCheckDefinition "needs a script block as the action of the step $($item.Name)."
@@ -241,7 +247,7 @@ function ConvertTo-DefinitionStep
             Stop-LocalCheckDefinition "names two steps '$($item.Name)'."
         }
         $owner = @(Get-DefinitionValue -Entry $item -Name 'Part')
-        if ($owner.Count -gt 1 -or @($owner | Where-Object { $_ -notin $Part.Name }).Count -gt 0)
+        if ($owner.Count -gt 1 -or @($owner | Where-Object { $_ -notin $KnownPart.Name }).Count -gt 0)
         {
             Stop-LocalCheckDefinition "gives the step $($item.Name) to '$($owner -join ', ')'. A step belongs to one part, or to none when it always runs."
         }
@@ -255,47 +261,107 @@ function ConvertTo-DefinitionStep
     }
 }
 
+function Get-GeneralStepEntry
+{
+    <#
+    .SYNOPSIS
+    The general steps, with the reason of the project on the step that it names in MaySkip or LeaveOut.
+    .DESCRIPTION
+    A step in MaySkip still runs where it can, and one in LeaveOut never runs and counts as a skip that is allowed.
+    Another name than the one step that may be skipped throws, and so does a step in both.
+    #>
+    [OutputType([hashtable])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowNull()]
+        [object]$MaySkip,
+
+        [Parameter(Mandatory)]
+        [AllowNull()]
+        [object]$LeaveOut
+    )
+
+    $marks = [ordered]@{ MaySkip = $MaySkip; LeaveOut = $LeaveOut }
+    foreach ($key in $marks.Keys)
+    {
+        if ($marks[$key] -isnot [System.Collections.IDictionary])
+        {
+            Stop-LocalCheckDefinition "needs a hashtable from the name of a general step to the reason in $key."
+        }
+        foreach ($name in $marks[$key].Keys | Where-Object { $_ -ne $script:SkippableStep })
+        {
+            Stop-LocalCheckDefinition "names the step '$name' in $key. Of the general steps only '$script:SkippableStep' may be skipped or left out."
+        }
+    }
+    foreach ($step in Get-LocalCheckGeneralStep)
+    {
+        if ($MaySkip.Contains($step.Name) -and $LeaveOut.Contains($step.Name))
+        {
+            Stop-LocalCheckDefinition "names the step '$($step.Name)' in MaySkip and in LeaveOut. A step that is left out is never skipped."
+        }
+        if ($MaySkip.Contains($step.Name))
+        {
+            $step.MaySkip = $MaySkip[$step.Name]
+        }
+        if ($LeaveOut.Contains($step.Name))
+        {
+            $reason = $LeaveOut[$step.Name]
+            if ($reason -isnot [string] -or [string]::IsNullOrWhiteSpace($reason))
+            {
+                Stop-LocalCheckDefinition "needs the reason as the text of LeaveOut for the step $($step.Name)."
+            }
+            $step.MaySkip = $reason
+            $step.Action = { throw [System.NotSupportedException]::new('the project leaves the step out') }
+        }
+        $step
+    }
+}
+
 function New-LocalCheckDefinition
 {
     <#
     .SYNOPSIS
-    The definition of the local check from the hashtable of a project module: Name, Part, Path, Step, Trigger and GitleaksConfiguration.
+    The definition of the local check from the hashtable of a project module.
     .DESCRIPTION
     The parts, path rules and steps of the project come after the general ones.
     A value that the local check cannot use throws an InvalidDataException that names it.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Name, Part, Path, Step, Trigger and GitleaksConfiguration, which is empty when the project names no file.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Root,
-
-        [Parameter(Mandatory)]
         [AllowNull()]
-        $Project
+        [object]$InputObject
     )
 
-    Assert-DefinitionKey -Entry $Project -Kind Project -Required 'Name'
-    if ($Project.Name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$')
+    Assert-DefinitionKey -InputObject $InputObject -Kind Project -Required 'Name'
+    if ($InputObject.Name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*\z')
     {
-        Stop-LocalCheckDefinition "has the name '$($Project.Name)'. The name becomes a part of folder names and holds letters, digits, dots, hyphens and underscores."
+        Stop-LocalCheckDefinition "has the name '$($InputObject.Name)'. The name becomes a part of folder names and holds letters, digits, dots, hyphens and underscores."
     }
-    $trigger = if ($Project.Contains('Trigger')) { $Project.Trigger } else { @{} }
+    $trigger = if ($InputObject.Contains('Trigger')) { $InputObject.Trigger } else { @{} }
     if ($trigger -isnot [System.Collections.IDictionary])
     {
         Stop-LocalCheckDefinition 'needs a hashtable from the file name of a workflow to its events in Trigger.'
     }
 
-    $part = @(ConvertTo-DefinitionPart -Entry @(Get-DefinitionValue -Entry $Project -Name 'Part'))
-    $steps = @(Get-LocalCheckGeneralStep -Root $Root) + @(Get-DefinitionValue -Entry $Project -Name 'Step')
+    $part = @(ConvertTo-DefinitionPart -Entries @(Get-DefinitionValue -Entry $InputObject -Name 'Part'))
+    $maySkip = if ($InputObject.Contains('MaySkip')) { $InputObject.MaySkip } else { @{} }
+    $leaveOut = if ($InputObject.Contains('LeaveOut')) { $InputObject.LeaveOut } else { @{} }
+    $steps = @(Get-GeneralStepEntry -MaySkip $maySkip -LeaveOut $leaveOut) +
+    @(Get-DefinitionValue -Entry $InputObject -Name 'Step')
 
     return [pscustomobject]@{
-        Name = $Project.Name
+        Name = $InputObject.Name
         Part = [pscustomobject[]]$part
-        Path = [pscustomobject[]]@(ConvertTo-DefinitionPath -Entry @(Get-DefinitionValue -Entry $Project -Name 'Path') -Part $part)
-        Step = [pscustomobject[]]@(ConvertTo-DefinitionStep -Entry $steps -Part $part)
+        Path = [pscustomobject[]]@(
+            ConvertTo-DefinitionPath -Entries @(Get-DefinitionValue -Entry $InputObject -Name 'Path') -KnownPart $part)
+        Step = [pscustomobject[]]@(ConvertTo-DefinitionStep -Entries $steps -KnownPart $part)
         Trigger = $trigger
-        GitleaksConfiguration = "$(Get-DefinitionValue -Entry $Project -Name 'GitleaksConfiguration')"
+        GitleaksConfiguration = "$(Get-DefinitionValue -Entry $InputObject -Name 'GitleaksConfiguration')"
     }
 }
 
@@ -306,6 +372,8 @@ function Get-LocalCheckDefinition
     The definition of the local check of a repository, from the function Get-LocalCheckProject of its scripts/LocalCheckProject.psm1.
     .DESCRIPTION
     A repository without the module throws, because a run without the steps of the project would pass and prove little.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Name, Part, Path, Step, Trigger and GitleaksConfiguration, as New-LocalCheckDefinition returns it.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -325,7 +393,7 @@ function Get-LocalCheckDefinition
         Stop-LocalCheckDefinition 'exports no function Get-LocalCheckProject.'
     }
 
-    return New-LocalCheckDefinition -Root $Root -Project (& $module.ExportedFunctions['Get-LocalCheckProject'])
+    return New-LocalCheckDefinition -InputObject (& $module.ExportedFunctions['Get-LocalCheckProject'])
 }
 
 Export-ModuleMember -Function New-LocalCheckDefinition, Get-LocalCheckDefinition

@@ -29,18 +29,20 @@ internal sealed class MutableCollectionTypes
         "System.Collections.IList"
     ];
 
-    private static readonly HashSet<string> ReadOnlyTypeNames = new(StringComparer.Ordinal)
-    {
+    private static readonly HashSet<string> ReadOnlyTypeNames =
+    [
+        with(StringComparer.Ordinal),
         "System.Collections.ObjectModel.ReadOnlyCollection<T>",
         "System.Collections.ObjectModel.ReadOnlyDictionary<TKey, TValue>",
         "System.Collections.ObjectModel.ReadOnlySet<T>"
-    };
+    ];
 
-    private static readonly HashSet<string> ReadOnlyNamespaces = new(StringComparer.Ordinal)
-    {
+    private static readonly HashSet<string> ReadOnlyNamespaces =
+    [
+        with(StringComparer.Ordinal),
         "System.Collections.Frozen",
         "System.Collections.Immutable"
-    };
+    ];
 
     private readonly ImmutableHashSet<ISymbol> _mutableTypes;
 
@@ -80,9 +82,9 @@ internal sealed class MutableCollectionTypes
             ? method.Parameters[0].Type
             : method.ContainingType?.ExtensionParameter?.Type;
 
-        return returned is INamedTypeSymbol { ContainingNamespace: { } origin } &&
-            !origin.ToDisplayString().StartsWith(CollectionsNamespace, StringComparison.Ordinal) &&
-            SymbolEqualityComparer.Default.Equals(extended, returned);
+        return returned is INamedTypeSymbol { ContainingNamespace: { } origin }
+            && !origin.ToDisplayString().StartsWith(CollectionsNamespace, StringComparison.Ordinal)
+            && SymbolEqualityComparer.Default.Equals(extended, returned);
     }
 
     private static bool IsReadOnly(INamedTypeSymbol type)
@@ -92,7 +94,7 @@ internal sealed class MutableCollectionTypes
             if (ReadOnlyTypeNames.Contains(current.OriginalDefinition.ToDisplayString()))
                 return true;
 
-            // A nested Builder of an immutable collection is mutable
+            // A nested Builder of an immutable collection is mutable.
             if (current is { ContainingType: null, ContainingNamespace: { } origin } && ReadOnlyNamespaces.Contains(origin.ToDisplayString()))
                 return true;
         }

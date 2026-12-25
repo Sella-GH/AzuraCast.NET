@@ -3,7 +3,7 @@ title: Working on Windows
 type: reference
 summary: Pitfalls of a Windows workstation and their solutions - line endings, Git Bash paths, the executable bit, signed commits, texts for GitHub, containers and screenshots.
 audience: [agent, human]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -18,7 +18,7 @@ Each entry names what goes wrong and what to do instead.
 - **A checkout on a runner has LF** where `.gitattributes` does not ask for another ending, and its paths are case-sensitive.
   A script that reads files handles both endings.
 - **Git records a new script without the executable bit,** and it then fails elsewhere with "Permission denied".
-  [Set it in Git](010-working-rules.md#shell-scripts).
+  [Set it in Git](330-shell.md#the-start-of-a-script).
 - **`tar` reads `C:` in a path as the name of a remote host.**
   Use a relative path or `--force-local`.
 - **A deep folder exceeds the length limit of a path.**
@@ -44,7 +44,7 @@ Each entry names what goes wrong and what to do instead.
 - **`gh pr view --json body` prints a JSON object.**
   Add `--jq .body` to get the text.
 - **PowerShell reads the output of a program as a list of lines.**
-  [Join them and write the text](170-powershell.md#pitfalls) before you pass the file to `--body-file`.
+  [Join them and write the text](320-powershell-pitfalls.md#files) before you pass the file to `--body-file`.
 - **A GraphQL error of `gh pr create` or `gh pr merge` is often temporary.**
   Look whether the command took effect, then repeat it once.
 
@@ -52,5 +52,7 @@ Each entry names what goes wrong and what to do instead.
 
 - **The `bash` that PowerShell finds first can be the one of WSL,** which does not read Windows paths.
   Start the one of Git by its full path.
+- **A commit in GitHub Desktop fails with `execvpe(/bin/bash) failed`,** because the Git inside it has no `bash`, and Windows then starts the one of WSL.
+  [Put the one of Git for Windows in front of it](../500-operations/050-hooks.md#what-a-computer-needs).
 - **A screenshot of a window is cut off on a scaled display** when the program that takes it does not know about the scaling.
   Call `SetProcessDpiAwarenessContext(-4)` in it first.

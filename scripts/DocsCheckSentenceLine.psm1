@@ -8,9 +8,12 @@ Import-Module (Join-Path $PSScriptRoot 'DocsCheckHtmlBlock.psm1')
 Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 
 # A hyphen or a colon before the reason is optional
-$script:Waiver = [regex]::new('^[ \t]*<!--\s*docs-check:\s*allow-sentences(?![A-Za-z0-9_-])\s*[:-]?\s*(.*?)\s*-->[ \t]*\z', 'CultureInvariant')
+$script:Waiver = [regex]::new(
+    '^[ \t]*<!--\s*docs-check:\s*allow-sentences(?![A-Za-z0-9_-])\s*[:-]?\s*(.*?)\s*-->[ \t]*\z', 'CultureInvariant')
 $script:Definition = Get-MarkdownDefinitionPattern
-$script:LinkOnly = [regex]::new("^\s*(?:[-*+]\s+|[0-9]+\.\s+)?(?:<?[a-z][a-z0-9+.-]*://\S+>?|!?\[[^\]]*\]\([^)]*\)|$script:Definition.*)\s*\z", 'CultureInvariant, IgnoreCase')
+$script:LinkOnly = [regex]::new(
+    "^\s*(?:[-*+]\s+|[0-9]+\.\s+)?(?:<?[a-z][a-z0-9+.-]*://\S+>?|!?\[[^\]]*\]\([^)]*\)|$script:Definition.*)\s*\z",
+    'CultureInvariant, IgnoreCase')
 $script:Delimiter = [regex]::new('^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*\z', 'CultureInvariant')
 $script:QuotePrefix = [regex]::new('^(?:[ \t]*>)+[ \t]?', 'CultureInvariant')
 # A line that starts with a letter and holds no "<" is plain text of a paragraph, which most lines are
@@ -24,34 +27,37 @@ function Get-DocsCheckTableRow
     .SYNOPSIS
     The indexes of the rows of every table that has a delimiter row, also without outer pipes and inside a block quote.
     .DESCRIPTION
-    Kind is the one that Get-DocsCheckLineKind gives, because a table inside code is no table.
+    Kinds is what Get-DocsCheckLineKind gives, because a table inside code is no table.
     #>
-    [OutputType([object[]])]
+    [OutputType([int[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [Parameter(Mandatory)]
-        [string[]]$Kind
+        [string[]]$Kinds
     )
 
     $rows = [System.Collections.Generic.HashSet[int]]::new()
-    for ($i = 0; $i -lt $Line.Length; $i++)
+    for ($i = 0; $i -lt $Lines.Length; $i++)
     {
-        if ($Kind[$i] -cne 'text' -or -not $Line[$i].Contains('-') -or -not $script:Delimiter.IsMatch($script:QuotePrefix.Replace($Line[$i], '')))
+        if ($Kinds[$i] -cne 'text' -or -not $Lines[$i].Contains('-') -or
+            -not $script:Delimiter.IsMatch($script:QuotePrefix.Replace($Lines[$i], '')))
         {
             continue
         }
         $null = $rows.Add($i - 1)
-        for ($j = $i; $j -lt $Line.Length -and $Kind[$j] -ceq 'text' -and $script:QuotePrefix.Replace($Line[$j], '').Trim() -ne ''; $j++)
+        for ($j = $i
+            $j -lt $Lines.Length -and $Kinds[$j] -ceq 'text' -and $script:QuotePrefix.Replace($Lines[$j], '').Trim() -ne ''
+            $j++)
         {
             $null = $rows.Add($j)
         }
     }
 
-    return , $rows
+    return [int[]]$rows
 }
 
 function Get-DocsCheckProseLine
@@ -60,10 +66,12 @@ function Get-DocsCheckProseLine
     .SYNOPSIS
     Which lines of a document the sentences rule reads, and its waiver comments.
     .DESCRIPTION
-    Returns Prose, one flag per line, set for prose that no waiver covers, Waivers, one object for each comment with a reason with the
-    index Comment of the comment, the index Line of the line below it, -1 when there is none, and IsProse, and Unreasoned, the indexes
-    of the comments without a reason.
     A waiver covers the one line below it. Indexes count from 0.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Prose, Waivers and Unreasoned.
+    Prose is one flag per line, set for prose that no waiver covers.
+    Waivers is one object for each comment with a reason, with the index Comment of the comment, the index Line of the line below it, -1 when there is none, and IsProse.
+    Unreasoned holds the indexes of the comments without a reason.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -74,7 +82,7 @@ function Get-DocsCheckProseLine
 
     $line = [string[]]$Document.Lines
     $kind = $Document.Kind
-    $inTable = Get-DocsCheckTableRow -Line $line -Kind $kind
+    $inTable = [System.Collections.Generic.HashSet[int]]::new([int[]]@(Get-DocsCheckTableRow -Lines $line -Kinds $kind))
 
     $prose = [bool[]]::new($line.Length)
     $waivers = [System.Collections.Generic.List[object]]::new()
@@ -87,7 +95,8 @@ function Get-DocsCheckProseLine
         $pending = -1
         $isProse = $false
         $text = $line[$i]
-        if ($waiver -lt 0 -and $kind[$i] -ceq 'text' -and $null -eq $block.Close -and -not $inTable.Contains($i) -and $script:Paragraph.IsMatch($text))
+        if ($waiver -lt 0 -and $kind[$i] -ceq 'text' -and $null -eq $block.Close -and -not $inTable.Contains($i) -and
+            $script:Paragraph.IsMatch($text))
         {
             $prose[$i] = -not ($text.Contains('://') -and $script:LinkOnly.IsMatch($text))
             continue
@@ -129,8 +138,9 @@ function Get-DocsCheckProseLine
             }
             if ($text.Contains('<'))
             {
-                $previous = if ($i -gt 0 -and $kind[$i - 1] -ceq 'text' -and -not $Document.Html[$i - 1]) { $line[$i - 1] } else { $null }
-                if (Start-DocsCheckHtmlBlock -Block $block -Line $text -Previous $previous)
+                $previous = if ($i -gt 0 -and $kind[$i - 1] -ceq 'text' -and -not $Document.Html[$i - 1]) { $line[$i - 1] }
+                else { $null }
+                if (Open-DocsCheckHtmlBlock -Block $block -Line $text -Previous $previous)
                 {
                     break
                 }

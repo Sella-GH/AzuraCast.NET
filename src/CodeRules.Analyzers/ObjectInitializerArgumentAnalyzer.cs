@@ -53,12 +53,12 @@ internal sealed class ObjectInitializerArgumentAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCreation(in OperationAnalysisContext context, INamedTypeSymbol? expressionType)
     {
         IOperation creation = context.Operation;
-        if (creation.IsImplicit ||
-            creation.Syntax is not BaseObjectCreationExpressionSyntax { Initializer: { Expressions.Count: > 0 } initializer } syntax ||
-            !initializer.IsKind(SyntaxKind.ObjectInitializerExpression) ||
-            !IsArgumentOrElement(creation) ||
-            !CanDeclareLocal(syntax) ||
-            ExpressionTrees.IsInExpressionTree(creation, expressionType))
+        if (creation.IsImplicit
+            || creation.Syntax is not BaseObjectCreationExpressionSyntax { Initializer: { Expressions.Count: > 0 } initializer } syntax
+            || !initializer.IsKind(SyntaxKind.ObjectInitializerExpression)
+            || !IsArgumentOrElement(creation)
+            || !CanDeclareLocal(syntax)
+            || ExpressionTrees.IsInExpressionTree(creation, expressionType))
         {
             return;
         }

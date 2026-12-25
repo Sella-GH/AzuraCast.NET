@@ -4,7 +4,9 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'ConventionFinding.psm1')
 
-$script:ParamFiller = @('the', 'a', 'an', 'to', 'of', 'for', 'given', 'specified', 'value', 'instance', 'object', 'which', 'that', 'is', 'be', 'this', 'used', 'use')
+$script:ParamFiller = @(
+    'the', 'a', 'an', 'to', 'of', 'for', 'given', 'specified', 'value', 'instance', 'object', 'which', 'that', 'is',
+    'be', 'this', 'used', 'use')
 
 function Get-WordStem
 {
@@ -19,7 +21,7 @@ function Get-WordStem
         [string]$Word
     )
 
-    if ($Word.Length -gt 4 -and $Word.EndsWith('ies', [System.StringComparison]::Ordinal))
+    if ($Word.Length -gt 4 -and $Word -cmatch 'ies\z')
     {
         return $Word.Substring(0, $Word.Length - 3) + 'y'
     }
@@ -27,7 +29,7 @@ function Get-WordStem
     {
         return $Word.Substring(0, $Word.Length - 2)
     }
-    if ($Word.Length -gt 3 -and $Word.EndsWith('s', [System.StringComparison]::Ordinal) -and -not $Word.EndsWith('ss', [System.StringComparison]::Ordinal))
+    if ($Word.Length -gt 3 -and $Word -cmatch 's\z' -and $Word -cnotmatch 'ss\z')
     {
         return $Word.Substring(0, $Word.Length - 1)
     }
@@ -88,6 +90,8 @@ function Find-XmlParamFinding
     The single-line param and typeparam tags that restate their name, in each /// block where every tag of that kind does.
     .DESCRIPTION
     CS1573 and CS1712 warn when a member documents only some of its parameters, so the tags go together or stay together.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, which is 0.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -95,21 +99,21 @@ function Find-XmlParamFinding
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line
+        [string[]]$Lines
     )
 
     $found = [System.Collections.Generic.List[object]]::new()
     $n = 0
-    while ($n -lt $Line.Count)
+    while ($n -lt $Lines.Count)
     {
-        if ($Line[$n] -notmatch '^\s*///')
+        if ($Lines[$n] -notmatch '^\s*///')
         {
             $n++
             continue
         }
 
         $start = $n
-        while ($n -lt $Line.Count -and $Line[$n] -match '^\s*///')
+        while ($n -lt $Lines.Count -and $Lines[$n] -match '^\s*///')
         {
             $n++
         }
@@ -122,9 +126,18 @@ function Find-XmlParamFinding
             $restating = [System.Collections.Generic.List[int]]::new()
             for ($k = $start; $k -lt $n; $k++)
             {
-                $total += $open.Matches($Line[$k]).Count
-                $match = $single.Match($Line[$k])
-                if ($match.Success -and (Test-ParamRestatesName -Name $match.Groups['name'].Value -Text $match.Groups['text'].Value -TypeParameter:($tag -eq 'typeparam')))
+                $total += $open.Matches($Lines[$k]).Count
+                $match = $single.Match($Lines[$k])
+                if (-not $match.Success)
+                {
+                    continue
+                }
+                $parameter = @{
+                    Name = $match.Groups['name'].Value
+                    Text = $match.Groups['text'].Value
+                    TypeParameter = $tag -eq 'typeparam'
+                }
+                if (Test-ParamRestatesName @parameter)
                 {
                     $restating.Add($k)
                 }
@@ -134,7 +147,7 @@ function Find-XmlParamFinding
             {
                 foreach ($k in $restating)
                 {
-                    $found.Add((New-ConventionFinding -Line ($k + 1) -Rule 'xml-param-restates' -Message "Every <$tag> of this block only restates its name: remove them all, because a tag that adds nothing is noise (keep one only where it states what the signature cannot)."))
+                    $found.Add((New-ConventionFinding -LineNumber ($k + 1) -Rule 'xml-param-restates' -Message "Every <$tag> of this block only restates its name: remove them all, because a tag that adds nothing is noise (keep one only where it states what the signature cannot)."))
                 }
             }
         }

@@ -6,8 +6,13 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'GitBase.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckDockerfile.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckLineEnding.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckLinux.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckPester.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckStatus.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckTools.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckWorkflowForm.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckWorkflowTrigger.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PinnedModule.psm1')
 
@@ -27,7 +32,9 @@ function Get-WorkflowFile
         [string]$Root
     )
 
-    return [System.IO.FileInfo[]]@(Get-ChildItem -LiteralPath (Join-Path $Root '.github/workflows') -File -ErrorAction Ignore | Where-Object { $_.Extension -in '.yml', '.yaml' })
+    return [System.IO.FileInfo[]]@(
+        Get-ChildItem -LiteralPath (Join-Path $Root '.github/workflows') -File -ErrorAction Ignore |
+            Where-Object { $_.Extension -in '.yml', '.yaml' })
 }
 
 function Test-LongRunStep
@@ -59,8 +66,9 @@ function Test-LongRunStep
         }
         if ($lines.Count -gt 0)
         {
-            $margin = ($lines | Where-Object { $_.Trim() } | ForEach-Object { $_.Length - $_.TrimStart().Length } | Measure-Object -Minimum).Minimum
-            $script = ($lines | ForEach-Object { $_.Length -gt $margin ? $_.Substring($margin) : '' }) -join "`n"
+            $margin = ($lines | Where-Object { $_.Trim() } | ForEach-Object { $_.Length - $_.TrimStart().Length } |
+                    Measure-Object -Minimum).Minimum
+            $script = @(foreach ($text in $lines) { $text.Length -gt $margin ? $text.Substring($margin) : '' }) -join "`n"
             if ([System.Text.Encoding]::UTF8.GetByteCount($script) -ge $Limit)
             {
                 return $true
@@ -81,30 +89,37 @@ function Invoke-GitleaksStep
     gitleaks over the whole history of HEAD, with every value redacted in the log.
     .DESCRIPTION
     The rules are those of the file that the project names, else of .gitleaks.toml, else the default ones of gitleaks.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
     )
 
-    $gitleaks = Get-PinnedTool -Name gitleaks
+    $gitleaks = Install-PinnedTool -Name gitleaks
     $configuration = $Context.Definition.GitleaksConfiguration
     if (-not $configuration -and (Test-Path -LiteralPath (Join-Path $Context.Root '.gitleaks.toml') -PathType Leaf))
     {
         $configuration = '.gitleaks.toml'
     }
-    $arguments = @('git', '.', '--log-opts=--full-history HEAD', '--redact=100', '--no-banner')
+    $arguments = [System.Collections.Generic.List[string]]::new(
+        [string[]]@('git', '.', '--log-opts=--full-history HEAD', '--redact=100', '--no-banner'))
     if ($configuration)
     {
-        $arguments += @('--config', $configuration)
+        $arguments.Add('--config')
+        $arguments.Add($configuration)
     }
     # gitleaks also reads its rules from these variables
-    $code = Invoke-Logged $Log $gitleaks $arguments -Environment @{ GITLEAKS_CONFIG = $null; GITLEAKS_CONFIG_TOML = $null }
+    $code = Invoke-Logged $Log $gitleaks $arguments -Environment @{
+        GITLEAKS_CONFIG = $null
+        GITLEAKS_CONFIG_TOML = $null
+    }
     if ($code -ne 0)
     {
         return New-StepResult -Status FAIL -Detail 'findings in the log, redacted'
@@ -118,18 +133,21 @@ function Invoke-DocsCheckStep
     <#
     .SYNOPSIS
     The documentation check of scripts/Test-Documentation.ps1.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
     )
 
-    $code = Invoke-Logged $Log (Get-PowerShellPath) @('-NoProfile', '-File', 'scripts/Test-Documentation.ps1', '-Root', $Context.Root)
+    $code = Invoke-Logged $Log (Get-PowerShellPath) @(
+        '-NoProfile', '-NonInteractive', '-File', 'scripts/Test-Documentation.ps1', '-Root', $Context.Root)
     if ($code -ne 0)
     {
         return New-StepResult -Status FAIL -Detail 'findings in the log'
@@ -146,12 +164,14 @@ function Invoke-DocsCoverageStep
     .DESCRIPTION
     A line of the pull request text can waive a finding, so the findings do not fail the run.
     The check of the pull request text fails for those that stay.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
@@ -162,7 +182,9 @@ function Invoke-DocsCoverageStep
     {
         return New-StepResult -Status SKIP -Detail "$($base.Ref) not found, so the changed files are unknown"
     }
-    $code = Invoke-Logged $Log (Get-PowerShellPath) @('-NoProfile', '-File', 'scripts/Test-DocumentationCoverage.ps1', '--root', $Context.Root, '--base', $base.Ref, '--pending')
+    $code = Invoke-Logged $Log (Get-PowerShellPath) @(
+        '-NoProfile', '-NonInteractive', '-File', 'scripts/Test-DocumentationCoverage.ps1', '--root', $Context.Root,
+        '--base', $base.Ref, '--pending')
     if ($code -ne 0)
     {
         return New-StepResult -Status FAIL -Detail "exit code $code"
@@ -171,7 +193,10 @@ function Invoke-DocsCoverageStep
     $findings = @(Get-Content -LiteralPath $Log | Where-Object { $_ -match '^documentation-coverage-check: \S.*: ' })
     if ($findings.Count -gt 0)
     {
-        $findings | ForEach-Object { Write-Host "    | $_" }
+        foreach ($finding in $findings)
+        {
+            Write-Host "    | $finding"
+        }
         return New-StepResult -Status PASS -Detail "$($findings.Count) to settle before the merge: review the document or give the reason in the pull request"
     }
 
@@ -183,26 +208,64 @@ function Invoke-WorkflowTriggersStep
     <#
     .SYNOPSIS
     Fails when a workflow starts on an event that the project module does not give it.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
     )
 
     $files = @(Get-WorkflowFile -Root $Context.Root)
-    $problems = @(Get-WorkflowTriggerProblem -File $files -Allowed $Context.Definition.Trigger)
-    $problems | Add-Content -Path $Log
+    $problems = @(Get-WorkflowTriggerProblem -WorkflowFiles $files -Allowed $Context.Definition.Trigger)
+    $problems | Add-Content -LiteralPath $Log
     if ($problems.Count -gt 0)
     {
         return New-StepResult -Status FAIL -Detail ($problems -join ', ')
     }
 
     return New-StepResult -Status PASS -Detail "$($files.Count) workflows"
+}
+
+function Invoke-WorkflowFormStep
+{
+    <#
+    .SYNOPSIS
+    Fails when a tracked or new workflow or action of the repository has a pin, a secret or a head that is not in the required form.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
+    #>
+    [OutputType([pscustomobject])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Context,
+
+        [Parameter(Mandatory)]
+        [string]$Log
+    )
+
+    $listing = @('ls-files', '--cached', '--others', '--exclude-standard', '.github/workflows/*', '.github/actions/*')
+    $files = @(Invoke-Git -Path $Context.Root -ArgumentList $listing -UnquotedPaths |
+            Where-Object {
+                $_ -cmatch '^\.github/(?:workflows/[^/]+|actions/(?:.+/)?action)\.ya?ml\z' -and
+                (Test-Path -LiteralPath (Join-Path $Context.Root $_))
+            } | Sort-Object -Culture 'en-US' -CaseSensitive -Unique)
+    $origin = "$(@(Invoke-Git -Path $Context.Root -ArgumentList @('remote', 'get-url', 'origin') -OnFailure Null) | Select-Object -First 1)"
+    $repository = ConvertFrom-GitHubRemoteUrl -Url $origin
+    $problems = @(Get-WorkflowFormProblem -Root $Context.Root -Paths $files -Repository $repository)
+    $problems | Add-Content -LiteralPath $Log
+    if ($problems.Count -gt 0)
+    {
+        return New-StepResult -Status FAIL -Detail "$($problems.Count) findings in the log"
+    }
+
+    return New-StepResult -Status PASS -Detail "$($files.Count) files"
 }
 
 function Invoke-ActionlintStep
@@ -213,12 +276,14 @@ function Invoke-ActionlintStep
     .DESCRIPTION
     actionlint 1.7.12 writes a script into the pipe before it starts ShellCheck, so it waits for ever when the script does not fit (https://github.com/rhysd/actionlint/issues/763).
     A workflow with such a script goes through actionlint without ShellCheck, and the detail names it.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
@@ -230,35 +295,67 @@ function Invoke-ActionlintStep
     {
         return New-StepResult -Status PASS -Detail 'no workflow'
     }
-    $actionlint = Get-PinnedTool -Name actionlint
-    $shellcheck = Get-PinnedTool -Name shellcheck
+    $actionlint = Install-PinnedTool -Name actionlint
+    $shellcheck = Install-PinnedTool -Name shellcheck
     # ShellCheck is the pinned one and pyflakes is turned off, so the result does not depend on what else is installed.
     # The options of SHELLCHECK_OPTS could hide findings.
     $environment = @{ SHELLCHECK_OPTS = $null }
     # The pipe holds 4 KiB on Windows, up to 64 KiB on Linux and less on a busy Mac. actionlint puts a line of its own before the script.
     $limit = ($IsLinux ? 65536 : 4096) - 64
     $long = @($workflows | Where-Object { Test-LongRunStep -Path $_.FullName -Limit $limit })
+    $codes = [System.Collections.Generic.List[int]]::new()
     if ($long.Count -eq 0)
     {
-        $codes = @(Invoke-Logged $Log $actionlint @("-shellcheck=$shellcheck", '-pyflakes=') -Environment $environment)
+        $codes.Add((Invoke-Logged $Log $actionlint @("-shellcheck=$shellcheck", '-pyflakes=') -Environment $environment))
         $detail = ''
     }
     else
     {
-        $codes = @(Invoke-Logged $Log $actionlint (@('-shellcheck=', '-pyflakes=') + $long.FullName) -Environment $environment)
+        $unchecked = @('-shellcheck=', '-pyflakes=') + $long.FullName
+        $codes.Add((Invoke-Logged $Log $actionlint $unchecked -Environment $environment))
         $short = @($workflows | Where-Object { $_.FullName -cnotin $long.FullName })
         if ($short.Count -gt 0)
         {
-            $codes += Invoke-Logged $Log $actionlint (@("-shellcheck=$shellcheck", '-pyflakes=') + $short.FullName) -Environment $environment
+            $checked = @("-shellcheck=$shellcheck", '-pyflakes=') + $short.FullName
+            $codes.Add((Invoke-Logged $Log $actionlint $checked -Environment $environment))
         }
         $detail = "without ShellCheck, because a script is too long for actionlint here: $($long.Name -join ', ')"
     }
     if (@($codes | Where-Object { $_ -ne 0 }).Count -gt 0)
     {
-        return New-StepResult -Status FAIL -Detail (@('findings in the log', $detail) | Where-Object { $_ } | Join-String -Separator ', ')
+        return New-StepResult -Status FAIL -Detail (@('findings in the log', $detail) | Where-Object { $_ } |
+                Join-String -Separator ', ')
     }
 
     return New-StepResult -Status PASS -Detail $detail
+}
+
+function Invoke-LineEndingStep
+{
+    <#
+    .SYNOPSIS
+    Fails when a tracked file has other line endings than .gitattributes gives it.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
+    #>
+    [OutputType([pscustomobject])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Context,
+
+        [Parameter(Mandatory)]
+        [string]$Log
+    )
+
+    $problems = @(Get-LineEndingProblem -Root $Context.Root)
+    $problems | Add-Content -LiteralPath $Log
+    if ($problems.Count -gt 0)
+    {
+        return New-StepResult -Status FAIL -Detail "$($problems.Count) files in the log"
+    }
+
+    return New-StepResult -Status PASS
 }
 
 function Invoke-ConventionsStep
@@ -266,12 +363,14 @@ function Invoke-ConventionsStep
     <#
     .SYNOPSIS
     scripts/Test-Conventions.ps1 over the lines that the branch changed against the base.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
@@ -282,7 +381,43 @@ function Invoke-ConventionsStep
     {
         return New-StepResult -Status SKIP -Detail "$($base.Ref) not found, so the changed lines are unknown"
     }
-    $code = Invoke-Logged $Log (Get-PowerShellPath) @('-NoProfile', '-File', 'scripts/Test-Conventions.ps1', '-Path', $Context.Root, '-Base', $base.Ref)
+    $code = Invoke-Logged $Log (Get-PowerShellPath) @(
+        '-NoProfile', '-NonInteractive', '-File', 'scripts/Test-Conventions.ps1', '-Path', $Context.Root,
+        '-Base', $base.Ref)
+    if ($code -ne 0)
+    {
+        return New-StepResult -Status FAIL -Detail 'findings in the log'
+    }
+
+    return New-StepResult -Status PASS
+}
+
+function Invoke-BritishSpellingStep
+{
+    <#
+    .SYNOPSIS
+    scripts/Test-BritishSpelling.ps1 over the files that the branch changed against the base.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
+    #>
+    [OutputType([pscustomobject])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Context,
+
+        [Parameter(Mandatory)]
+        [string]$Log
+    )
+
+    $base = Resolve-GitBase -Path $Context.Root -Base $Context.Base
+    if (-not $base.Found)
+    {
+        return New-StepResult -Status SKIP -Detail "$($base.Ref) not found, so the changed files are unknown"
+    }
+    $code = Invoke-Logged $Log (Get-PowerShellPath) @(
+        '-NoProfile', '-NonInteractive', '-File', 'scripts/Test-BritishSpelling.ps1', '-Path', $Context.Root,
+        '-Base', $base.Ref)
     if ($code -ne 0)
     {
         return New-StepResult -Status FAIL -Detail 'findings in the log'
@@ -295,13 +430,15 @@ function Invoke-ScriptAnalyzerStep
 {
     <#
     .SYNOPSIS
-    scripts/Test-PowerShell.ps1 with the pinned PSScriptAnalyzer.
+    scripts/Test-PowerShell.ps1 with the pinned PSScriptAnalyzer, over the files that differ from the base.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
@@ -309,7 +446,11 @@ function Invoke-ScriptAnalyzerStep
 
     # The script installs the module as well, but only here a failed install becomes a skip
     Install-PinnedModule -Name PSScriptAnalyzer
-    $code = Invoke-Logged $Log (Get-PowerShellPath) @('-NoProfile', '-File', 'scripts/Test-PowerShell.ps1', '-Path', $Context.Root)
+    # With a base that is not found the script analyses every file, so this step never skips for it
+    $base = Resolve-GitBase -Path $Context.Root -Base $Context.Base
+    $code = Invoke-Logged $Log (Get-PowerShellPath) @(
+        '-NoProfile', '-NonInteractive', '-File', 'scripts/Test-PowerShell.ps1', '-Path', $Context.Root,
+        '-Base', $base.Ref)
     if ($code -ne 0)
     {
         return New-StepResult -Status FAIL -Detail 'findings in the log'
@@ -322,27 +463,31 @@ function Invoke-ShellCheckStep
 {
     <#
     .SYNOPSIS
-    ShellCheck over the shell scripts: every tracked or untracked, not ignored *.sh file and every file of .githooks/.
+    ShellCheck with all its optional checks over the shell scripts: every tracked or untracked, not ignored *.sh file and every file of .githooks/.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
     )
 
-    $files = @(Invoke-Git -Path $Context.Root -ArgumentList @('ls-files', '--cached', '--others', '--exclude-standard', '*.sh', '.githooks/*') -UnquotedPaths |
-            Where-Object { Test-Path -LiteralPath (Join-Path $Context.Root $_) } | Sort-Object -Unique)
+    $listing = @('ls-files', '--cached', '--others', '--exclude-standard', '*.sh', '.githooks/*')
+    $files = @(Invoke-Git -Path $Context.Root -ArgumentList $listing -UnquotedPaths |
+            Where-Object { Test-Path -LiteralPath (Join-Path $Context.Root $_) } |
+            Sort-Object -Culture 'en-US' -CaseSensitive -Unique)
     if ($files.Count -eq 0)
     {
         return New-StepResult -Status PASS -Detail 'no script'
     }
-    $shellcheck = Get-PinnedTool -Name shellcheck
+    $shellcheck = Install-PinnedTool -Name shellcheck
     # Without --norc a .shellcheckrc in the home folder would change the result, and the options of SHELLCHECK_OPTS could hide findings
-    $arguments = @('--norc', '--external-sources', '--source-path=SCRIPTDIR', '--format=gcc') + $files
+    $arguments = @('--norc', '--enable=all', '--external-sources', '--source-path=SCRIPTDIR', '--format=gcc') + $files
     $code = Invoke-Logged $Log $shellcheck $arguments -Environment @{ SHELLCHECK_OPTS = $null }
     if ($code -ne 0)
     {
@@ -359,20 +504,24 @@ function Invoke-ExecutableBitStep
     Fails when a tracked shell script or Git hook has not the mode 100755 in the index.
     .DESCRIPTION
     The index gives the same answer on Windows, where a file has no executable bit.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
     )
 
-    $entries = @(Invoke-Git -Path $Context.Root -ArgumentList @('ls-files', '--stage', '--', '*.sh', '.githooks/*') -UnquotedPaths)
-    $wrong = @($entries | Where-Object { -not $_.StartsWith('100755 ', [System.StringComparison]::Ordinal) } | ForEach-Object { ($_ -split "`t", 2)[1] })
-    $wrong | ForEach-Object { "$_ is not executable. Run: git update-index --chmod=+x $_" } | Add-Content -Path $Log
+    $listing = @('ls-files', '--stage', '--', '*.sh', '.githooks/*')
+    $entries = @(Invoke-Git -Path $Context.Root -ArgumentList $listing -UnquotedPaths)
+    $wrong = @($entries | Where-Object { $_ -cnotmatch '^100755 ' } | ForEach-Object { ($_ -split "`t", 2)[1] })
+    @(foreach ($path in $wrong) { "$path is not executable. Run: git update-index --chmod=+x $path" }) |
+        Add-Content -LiteralPath $Log
     if ($wrong.Count -gt 0)
     {
         return New-StepResult -Status FAIL -Detail "not executable in the index: $($wrong -join ', ')"
@@ -400,9 +549,9 @@ function Find-Bash
             $directory = Split-Path -Parent $git.Source
             foreach ($candidate in @((Join-Path $directory '../bin/bash.exe'), (Join-Path $directory '../../bin/bash.exe')))
             {
-                if (Test-Path $candidate)
+                if (Test-Path -LiteralPath $candidate)
                 {
-                    return (Resolve-Path $candidate).Path
+                    return (Resolve-Path -LiteralPath $candidate).Path
                 }
             }
         }
@@ -421,13 +570,15 @@ function Invoke-GitHookTestsStep
     <#
     .SYNOPSIS
     tests/githooks/test.sh, which runs the hooks of .githooks/ in temporary repositories.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', 'Context', Justification = 'Every step takes the context of the run, though this one does not need it (2026-12-23).')]
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
         [string]$Log
@@ -454,30 +605,62 @@ function Get-LocalCheckGeneralStep
     The general steps in the order of a run, in the form in which a project module gives its own.
     .DESCRIPTION
     A step without a part always runs.
-    The step Documentation coverage is there when the repository has its script.
     #>
     [OutputType([hashtable])]
     [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Root
-    )
+    param()
 
     @{ Name = 'gitleaks'; Action = { param($Context, $Log) Invoke-GitleaksStep $Context $Log } }
     @{ Name = 'Documentation check'; Action = { param($Context, $Log) Invoke-DocsCheckStep $Context $Log } }
-    if (Test-Path -LiteralPath ([System.IO.Path]::Combine($Root, 'scripts/Test-DocumentationCoverage.ps1')) -PathType Leaf)
-    {
-        @{ Name = 'Documentation coverage'; Action = { param($Context, $Log) Invoke-DocsCoverageStep $Context $Log } }
+    @{ Name = 'Documentation coverage'; Action = { param($Context, $Log) Invoke-DocsCoverageStep $Context $Log } }
+    @{
+        Name = 'Documentation check tests'
+        Part = 'docs'
+        Action = { param($Context, $Log) Invoke-LocalCheckPester $Context $Log $Context.Pester.Docs }
     }
-    @{ Name = 'Documentation check tests'; Part = 'docs'; Action = { param($Context, $Log) Invoke-LocalCheckPester $Context $Log $Context.Pester.Docs } }
-    @{ Name = 'Workflow triggers'; Part = 'workflows'; Action = { param($Context, $Log) Invoke-WorkflowTriggersStep $Context $Log } }
+    @{
+        Name = 'Workflow triggers'
+        Part = 'workflows'
+        Action = { param($Context, $Log) Invoke-WorkflowTriggersStep $Context $Log }
+    }
+    @{
+        Name = 'Workflow form'
+        Part = 'workflows'
+        Action = { param($Context, $Log) Invoke-WorkflowFormStep $Context $Log }
+    }
     @{ Name = 'actionlint'; Part = 'workflows'; Action = { param($Context, $Log) Invoke-ActionlintStep $Context $Log } }
+    @{ Name = 'Line endings'; Action = { param($Context, $Log) Invoke-LineEndingStep $Context $Log } }
     @{ Name = 'Conventions check'; Action = { param($Context, $Log) Invoke-ConventionsStep $Context $Log } }
-    @{ Name = 'PSScriptAnalyzer'; Part = 'powershell'; Action = { param($Context, $Log) Invoke-ScriptAnalyzerStep $Context $Log } }
+    @{ Name = 'British spelling'; Action = { param($Context, $Log) Invoke-BritishSpellingStep $Context $Log } }
+    @{
+        Name = 'PSScriptAnalyzer'
+        Part = 'powershell'
+        Action = { param($Context, $Log) Invoke-ScriptAnalyzerStep $Context $Log }
+    }
     @{ Name = 'ShellCheck'; Part = 'shell'; Action = { param($Context, $Log) Invoke-ShellCheckStep $Context $Log } }
     @{ Name = 'Executable bits'; Part = 'shell'; Action = { param($Context, $Log) Invoke-ExecutableBitStep $Context $Log } }
-    @{ Name = 'Pester'; Part = 'pester'; Action = { param($Context, $Log) Invoke-LocalCheckPester $Context $Log $Context.Pester.Pester $Context.Pester.Exclude } }
+    @{
+        Name = 'Dockerfile check'
+        Part = 'dockerfiles'
+        Action = { param($Context, $Log) Invoke-DockerfileStep $Context $Log }
+    }
+    @{
+        Name = 'Pester'
+        Part = 'pester'
+        Action = {
+            param($Context, $Log)
+            Invoke-LocalCheckPester $Context $Log $Context.Pester.Pester $Context.Pester.Exclude
+        }
+    }
     @{ Name = 'Git hook tests'; Part = 'hooks'; Action = { param($Context, $Log) Invoke-GitHookTestsStep $Context $Log } }
+    @{
+        Name = 'Script tests on Linux'
+        Part = 'linux'
+        Action = { param($Context, $Log) Invoke-LocalCheckLinuxStep $Context $Log }
+    }
 }
 
-Export-ModuleMember -Function Find-Bash, Get-LocalCheckGeneralStep, Invoke-GitleaksStep, Invoke-DocsCheckStep, Invoke-DocsCoverageStep, Invoke-WorkflowTriggersStep, Invoke-ActionlintStep, Invoke-ConventionsStep, Invoke-ScriptAnalyzerStep, Invoke-ShellCheckStep, Invoke-ExecutableBitStep, Invoke-GitHookTestsStep
+Export-ModuleMember -Function Find-Bash, Get-LocalCheckGeneralStep, Invoke-GitleaksStep, Invoke-DocsCheckStep,
+Invoke-DocsCoverageStep, Invoke-WorkflowTriggersStep, Invoke-WorkflowFormStep, Invoke-ActionlintStep,
+Invoke-LineEndingStep, Invoke-ConventionsStep, Invoke-BritishSpellingStep, Invoke-ScriptAnalyzerStep,
+Invoke-ShellCheckStep, Invoke-ExecutableBitStep, Invoke-GitHookTestsStep

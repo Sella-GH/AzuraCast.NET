@@ -30,23 +30,46 @@ internal static class AnalyzerRunner
     /// <param name="source">The source text with its markup.</param>
     /// <param name="isTestProject">Whether the compilation is a test project, as the build property <c language="xml">IsTestProject</c> says.</param>
     /// <param name="outputKind">The kind of the compilation, which has to be a program for a source with top-level statements.</param>
-    /// <param name="allowUnsafe">Whether the source may hold unsafe code.</param>
     /// <returns>The task of the verification.</returns>
-    internal static async Task VerifyAsync<TAnalyzer>(string source, bool isTestProject = false, OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary, bool allowUnsafe = false)
+    internal static async Task VerifyAsync<TAnalyzer>(string source, bool isTestProject = false, OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary)
         where TAnalyzer : DiagnosticAnalyzer, new()
     {
-        CSharpAnalyzerTest<TAnalyzer, DefaultVerifier> test = new()
-        {
-            TestCode = source,
-            ReferenceAssemblies = ReferenceAssemblies.Net.Net100
-        };
+        CSharpAnalyzerTest<TAnalyzer, DefaultVerifier> test = CreateTest<TAnalyzer>(source);
 
         test.TestState.OutputKind = outputKind;
         if (isTestProject)
             test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", TestProjectConfig));
 
-        if (allowUnsafe)
-            test.SolutionTransforms.Add(AllowUnsafe);
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Verifies a source with unsafe code, in the same way as <see cref="VerifyAsync{TAnalyzer}"/>.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyser.</typeparam>
+    /// <param name="source">The source text with its markup.</param>
+    /// <returns>The task of the verification.</returns>
+    internal static async Task VerifyUnsafeAsync<TAnalyzer>(string source)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        CSharpAnalyzerTest<TAnalyzer, DefaultVerifier> test = CreateTest<TAnalyzer>(source);
+        test.SolutionTransforms.Add(AllowUnsafe);
+
+        await test.RunAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Verifies a source that is parsed with other options, such as an older language version, in the same way as <see cref="VerifyAsync{TAnalyzer}"/>.
+    /// </summary>
+    /// <typeparam name="TAnalyzer">The analyser.</typeparam>
+    /// <param name="source">The source text with its markup.</param>
+    /// <param name="change">Gives the options of the parser from the default ones.</param>
+    /// <returns>The task of the verification.</returns>
+    internal static async Task VerifyParsedAsync<TAnalyzer>(string source, Func<CSharpParseOptions, CSharpParseOptions> change)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+    {
+        CSharpAnalyzerTest<TAnalyzer, DefaultVerifier> test = CreateTest<TAnalyzer>(source);
+        test.SolutionTransforms.Add((solution, projectId) => ChangeParseOptions(solution, projectId, change));
 
         await test.RunAsync(TestContext.Current.CancellationToken);
     }
@@ -77,8 +100,21 @@ internal static class AnalyzerRunner
             .Select(Create)
             .OfType<DiagnosticAnalyzer>()];
 
+    private static CSharpAnalyzerTest<TAnalyzer, DefaultVerifier> CreateTest<TAnalyzer>(string source)
+        where TAnalyzer : DiagnosticAnalyzer, new()
+        => new()
+        {
+            TestCode = source,
+            ReferenceAssemblies = ReferenceAssemblies.Net.Net100
+        };
+
     private static object? Create(Type type)
         => Activator.CreateInstance(type);
+
+    private static Solution ChangeParseOptions(Solution solution, ProjectId projectId, Func<CSharpParseOptions, CSharpParseOptions> change)
+        => (solution.GetProject(projectId)?.ParseOptions is CSharpParseOptions options)
+            ? solution.WithProjectParseOptions(projectId, change(options))
+            : solution;
 
     private static Solution AllowUnsafe(Solution solution, ProjectId projectId)
         => (solution.GetProject(projectId)?.CompilationOptions is CSharpCompilationOptions options)

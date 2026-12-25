@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $script:KeptLogs = 20
 $script:KeptLogAge = [timespan]::FromDays(1)
 
-function Get-LocalCheckStorageRoot
+function Initialize-LocalCheckStorageRoot
 {
     <#
     .SYNOPSIS
@@ -41,7 +41,9 @@ function Get-LocalCheckStorageRoot
     }
     catch
     {
-        throw "LOCAL_CHECK_ROOT is '$value', where the local check cannot write: $($_.Exception.GetBaseException().Message) $advice"
+        throw [System.InvalidOperationException]::new(
+            "LOCAL_CHECK_ROOT is '$value', where the local check cannot write: $($_.Exception.GetBaseException().Message) $advice",
+            $_.Exception)
     }
 
     return $value
@@ -57,14 +59,14 @@ function Get-LocalCheckToolDirectory
     [CmdletBinding()]
     param()
 
-    $root = Get-LocalCheckStorageRoot
+    $root = Initialize-LocalCheckStorageRoot
     if ($root) { return Join-Path $root 'tools' }
     if ($IsWindows) { return Join-Path $env:LOCALAPPDATA 'local-check/tools' }
 
     return Join-Path $HOME '.cache/local-check/tools'
 }
 
-function Get-LocalCheckWorkDirectory
+function Initialize-LocalCheckWorkDirectory
 {
     <#
     .SYNOPSIS
@@ -74,7 +76,7 @@ function Get-LocalCheckWorkDirectory
     [CmdletBinding()]
     param()
 
-    $root = Get-LocalCheckStorageRoot
+    $root = Initialize-LocalCheckStorageRoot
     if (-not $root) { return [System.IO.Path]::GetTempPath() }
 
     return [System.IO.Directory]::CreateDirectory((Join-Path $root 'work')).FullName
@@ -96,7 +98,7 @@ function New-LocalCheckLogDirectory
     )
 
     $time = '{0:yyyyMMdd-HHmmss}' -f [System.TimeProvider]::System.GetLocalNow()
-    $root = Get-LocalCheckStorageRoot
+    $root = Initialize-LocalCheckStorageRoot
     if (-not $root)
     {
         return [System.IO.Directory]::CreateTempSubdirectory("local-check-$Name-$time-").FullName
@@ -126,14 +128,15 @@ function Remove-OldLocalCheckLog
     )
 
     $limit = [System.TimeProvider]::System.GetUtcNow() - $script:KeptLogAge
-    $pattern = '^' + [regex]::Escape($Name) + '-\d{8}-\d{6}-[0-9a-f]{8}$'
+    $pattern = '^' + [regex]::Escape($Name) + '-[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\z'
     # A folder that a parallel run removes first, or that has a file open, must not fail this run, and the next run tries again
     Get-ChildItem -LiteralPath $Path -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match $pattern } |
         Sort-Object -Property LastWriteTimeUtc -Descending |
         Select-Object -Skip $script:KeptLogs |
         Where-Object { [System.DateTimeOffset]$_.LastWriteTimeUtc -lt $limit } |
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -Recurse -Force -ErrorAction Continue
 }
 
-Export-ModuleMember -Function Get-LocalCheckStorageRoot, Get-LocalCheckToolDirectory, Get-LocalCheckWorkDirectory, New-LocalCheckLogDirectory
+Export-ModuleMember -Function Initialize-LocalCheckStorageRoot, Get-LocalCheckToolDirectory,
+Initialize-LocalCheckWorkDirectory, New-LocalCheckLogDirectory

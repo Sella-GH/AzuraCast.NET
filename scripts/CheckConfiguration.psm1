@@ -5,10 +5,13 @@ $ErrorActionPreference = 'Stop'
 
 $script:ConfigurationPath = 'scripts/checks.json'
 $script:Keys = @{
-    documentation = @('exclude', 'unnumbered')
-    conventions = @('rules', 'exempt', 'diagnostics')
+    documentation = @('exclude', 'unnumbered', 'commit')
+    conventions = @('rules', 'exempt', 'diagnostics', 'names')
     frameworkFirst = @('code')
+    pullRequest = @('exempt')
+    spelling = @('exclude', 'allow')
 }
+$script:PullRequestChecks = @('attribution-check', 'documentation-coverage-check', 'framework-first-check', 'title-length-check')
 
 function Stop-CheckConfiguration
 {
@@ -19,10 +22,13 @@ function Stop-CheckConfiguration
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Message
+        [string]$Message,
+
+        [AllowNull()]
+        [System.Exception]$InnerException = $null
     )
 
-    throw [System.IO.InvalidDataException]::new("$script:ConfigurationPath $Message")
+    throw [System.IO.InvalidDataException]::new("$script:ConfigurationPath $Message", $InnerException)
 }
 
 function Get-CheckConfigurationList
@@ -53,12 +59,96 @@ function Get-CheckConfigurationList
     }
 
     $value = $Section[$Key]
-    if ($value -isnot [System.Collections.IList] -or @($value | Where-Object { $_ -isnot [string] -or $_ -eq '' }).Count -gt 0)
+    if ($value -isnot [System.Collections.IList] -or
+        @($value | Where-Object { $_ -isnot [string] -or $_ -eq '' }).Count -gt 0)
     {
         Stop-CheckConfiguration -Message "needs a list of non-empty strings in $Name.$Key."
     }
 
     return [string[]]@($value)
+}
+
+function Get-CheckConfigurationMap
+{
+    <#
+    .SYNOPSIS
+    The object from a name to its list under a key of a section, as an ordinal dictionary, which is empty when the key is missing.
+    #>
+    [OutputType([System.Collections.Generic.Dictionary[string, string[]]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$Section,
+
+        [Parameter(Mandatory)]
+        [string]$Name
+    )
+
+    $map = [System.Collections.Generic.Dictionary[string, string[]]]::new([System.StringComparer]::Ordinal)
+    $key = $Name.Split('.')[-1]
+    if ($Section.Contains($key))
+    {
+        $entries = $Section[$key]
+        if ($entries -isnot [System.Collections.IDictionary])
+        {
+            Stop-CheckConfiguration -Message "needs an object from a name to its list in $Name."
+        }
+        foreach ($entry in @($entries.Keys | Where-Object { $_ -cnotmatch '^\$' }))
+        {
+            $map[$entry] = [string[]]@(Get-CheckConfigurationList -Section $entries -Name $Name -Key $entry)
+        }
+    }
+
+    return $map
+}
+
+function Get-CheckConfigurationAllowance
+{
+    <#
+    .SYNOPSIS
+    The entries of spelling.allow, each with Path, its globs, Words and Reason, all of which it needs.
+    #>
+    [OutputType([pscustomobject[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$Section
+    )
+
+    if (-not $Section.Contains('allow'))
+    {
+        return
+    }
+
+    $entries = $Section['allow']
+    if ($entries -isnot [System.Collections.IList] -or
+        @($entries | Where-Object { $_ -isnot [System.Collections.IDictionary] }).Count -gt 0)
+    {
+        Stop-CheckConfiguration -Message 'needs a list of objects in spelling.allow.'
+    }
+    foreach ($entry in $entries)
+    {
+        foreach ($key in $entry.Keys)
+        {
+            if (@('path', 'words', 'reason') -cnotcontains $key -and $key -cnotmatch '^\$')
+            {
+                Stop-CheckConfiguration -Message "has the unknown key spelling.allow.$key. The keys are path, words, reason."
+            }
+        }
+        $reason = if ($entry.Contains('reason')) { $entry['reason'] } else { $null }
+        if ($reason -isnot [string] -or [string]::IsNullOrWhiteSpace($reason))
+        {
+            Stop-CheckConfiguration -Message 'needs a reason, a text, in every entry of spelling.allow.'
+        }
+        $path = [string[]]@(Get-CheckConfigurationList -Section $entry -Name 'spelling.allow' -Key 'path')
+        $words = [string[]]@(Get-CheckConfigurationList -Section $entry -Name 'spelling.allow' -Key 'words')
+        if ($path.Count -eq 0 -or $words.Count -eq 0)
+        {
+            Stop-CheckConfiguration -Message 'needs a list in path and in words of every entry of spelling.allow.'
+        }
+
+        [pscustomobject]@{ Path = $path; Words = $words; Reason = $reason }
+    }
 }
 
 function Get-CheckConfiguration
@@ -67,10 +157,15 @@ function Get-CheckConfiguration
     .SYNOPSIS
     The configuration of the checks for a repository, with the default of every key that scripts/checks.json leaves out, or of all of them without the file.
     .DESCRIPTION
-    Documentation has Exclude, the globs of the documents that the documentation check skips, and Unnumbered, the globs of the documents that need no number.
+    pullRequest.exempt takes only a login that ends in [bot], because GitHub gives no person such a name.
+    A key that starts with $ is a comment, and any other unknown key and a value of the wrong kind throw an InvalidDataException.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Documentation, Conventions, FrameworkFirst, PullRequest and Spelling.
+    Documentation has Exclude, the globs of the documents that the documentation check skips, Unnumbered, the globs of the documents that need no number, and Commit, whether a commit has to hold the documents that cover its files.
     Conventions has Rules, the optional rules that are switched on, Exempt, an ordinal dictionary from a rule or * to its globs, and Diagnostics, the globs of the analyser sources.
     FrameworkFirst has Code, the globs of the paths that count as code.
-    A key that starts with $ is a comment, and any other unknown key and a value of the wrong kind throw an InvalidDataException.
+    PullRequest has Exempt, an ordinal dictionary from a check of the pull request text or * to the logins of the bots that it skips.
+    Spelling has Exclude, the globs of the files that the spelling check skips, and Allow, the words that stay in the files of some globs.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -80,16 +175,17 @@ function Get-CheckConfiguration
     )
 
     $data = [ordered]@{}
-    $file = Join-Path $Root $script:ConfigurationPath
+    $folder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Root)
+    $file = Join-Path $folder $script:ConfigurationPath
     if (Test-Path -LiteralPath $file -PathType Leaf)
     {
         try
         {
             $data = [System.IO.File]::ReadAllText($file) | ConvertFrom-Json -AsHashtable -NoEnumerate
         }
-        catch
+        catch [System.ArgumentException]
         {
-            Stop-CheckConfiguration -Message "is not valid JSON: $($_.Exception.Message)"
+            Stop-CheckConfiguration -Message "is not valid JSON: $($_.Exception.Message)" -InnerException $_.Exception
         }
         if ($data -isnot [System.Collections.IDictionary])
         {
@@ -107,7 +203,7 @@ function Get-CheckConfiguration
         }
         foreach ($key in $sections[$name].Keys)
         {
-            if ($script:Keys[$name] -cnotcontains $key -and -not $key.StartsWith('$'))
+            if ($script:Keys[$name] -cnotcontains $key -and $key -cnotmatch '^\$')
             {
                 Stop-CheckConfiguration -Message "has the unknown key $name.$key. The keys are $($script:Keys[$name] -join ', ')."
             }
@@ -115,38 +211,61 @@ function Get-CheckConfiguration
     }
     foreach ($name in $data.Keys)
     {
-        if ($script:Keys.Keys -cnotcontains $name -and -not $name.StartsWith('$'))
+        if ($script:Keys.Keys -cnotcontains $name -and $name -cnotmatch '^\$')
         {
             Stop-CheckConfiguration -Message "has the unknown key $name. The keys are $(@($script:Keys.Keys | Sort-Object) -join ', ')."
         }
     }
 
-    $exempt = [System.Collections.Generic.Dictionary[string, string[]]]::new([System.StringComparer]::Ordinal)
-    if ($sections.conventions.Contains('exempt'))
+    $exempt = Get-CheckConfigurationMap -Section $sections.conventions -Name 'conventions.exempt'
+    $bots = Get-CheckConfigurationMap -Section $sections.pullRequest -Name 'pullRequest.exempt'
+    foreach ($check in $bots.Keys)
     {
-        $entries = $sections.conventions['exempt']
-        if ($entries -isnot [System.Collections.IDictionary])
+        if ($check -cne '*' -and $script:PullRequestChecks -cnotcontains $check)
         {
-            Stop-CheckConfiguration -Message 'needs an object from a rule to its globs in conventions.exempt.'
+            Stop-CheckConfiguration -Message "names the unknown check $check in pullRequest.exempt. The checks are $($script:PullRequestChecks -join ', ')."
         }
-        foreach ($rule in @($entries.Keys | Where-Object { -not $_.StartsWith('$') }))
+        $people = @($bots[$check] | Where-Object { $_ -notmatch '\[bot\]\z' })
+        if ($people.Count -gt 0)
         {
-            $exempt[$rule] = [string[]]@(Get-CheckConfigurationList -Section $entries -Name 'conventions.exempt' -Key $rule)
+            Stop-CheckConfiguration -Message "exempts $($people -join ', ') in pullRequest.exempt.$check, which is no login of a bot. Such a login ends in [bot]."
         }
     }
 
+    $commit = $sections.documentation.Contains('commit') ? $sections.documentation['commit'] : $false
+    if ($commit -isnot [bool])
+    {
+        Stop-CheckConfiguration -Message 'needs true or false in documentation.commit.'
+    }
+
+    $codeList = @{
+        Section = $sections.frameworkFirst
+        Name = 'frameworkFirst'
+        Key = 'code'
+        Default = @('src/**', 'tests/**', 'tools/**', 'samples/**', 'scripts/**', 'Directory.*.props', 'Directory.*.targets')
+    }
     return [pscustomobject]@{
         Documentation = [pscustomobject]@{
             Exclude = [string[]]@(Get-CheckConfigurationList -Section $sections.documentation -Name 'documentation' -Key 'exclude')
-            Unnumbered = [string[]]@(Get-CheckConfigurationList -Section $sections.documentation -Name 'documentation' -Key 'unnumbered')
+            Unnumbered = [string[]]@(
+                Get-CheckConfigurationList -Section $sections.documentation -Name 'documentation' -Key 'unnumbered')
+            Commit = $commit
         }
         Conventions = [pscustomobject]@{
             Rules = [string[]]@(Get-CheckConfigurationList -Section $sections.conventions -Name 'conventions' -Key 'rules')
             Exempt = $exempt
             Diagnostics = [string[]]@(Get-CheckConfigurationList -Section $sections.conventions -Name 'conventions' -Key 'diagnostics')
+            Names = [string[]]@(Get-CheckConfigurationList -Section $sections.conventions -Name 'conventions' -Key 'names')
         }
         FrameworkFirst = [pscustomobject]@{
-            Code = [string[]]@(Get-CheckConfigurationList -Section $sections.frameworkFirst -Name 'frameworkFirst' -Key 'code' -Default @('src/**', 'tests/**', 'tools/**', 'samples/**', 'scripts/**', 'Directory.*.props', 'Directory.*.targets'))
+            Code = [string[]]@(Get-CheckConfigurationList @codeList)
+        }
+        PullRequest = [pscustomobject]@{
+            Exempt = $bots
+        }
+        Spelling = [pscustomobject]@{
+            Exclude = [string[]]@(Get-CheckConfigurationList -Section $sections.spelling -Name 'spelling' -Key 'exclude')
+            Allow = [pscustomobject[]]@(Get-CheckConfigurationAllowance -Section $sections.spelling)
         }
     }
 }

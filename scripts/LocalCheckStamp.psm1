@@ -29,7 +29,7 @@ function Get-LocalCheckStampPath
         [string]$Commit
     )
 
-    if ($Commit -cnotmatch '^[0-9a-f]{40,64}$')
+    if ($Commit -cnotmatch '^[0-9a-f]{40,64}\z')
     {
         throw "'$Commit' is not a full commit name."
     }
@@ -42,23 +42,27 @@ function Get-LocalCheckState
 {
     <#
     .SYNOPSIS
-    HEAD, its tree and whether the working tree is clean: no changed, staged or untracked file that .gitignore does not cover.
+    The state of the repository that a stamp ties to a commit.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Head and Tree, the full names or empty texts without a commit, and Clean.
+    Clean is true without a changed, staged or untracked file that .gitignore does not cover, and false when git cannot tell.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Path
+        [string]$Root
     )
 
-    $head = Invoke-Git -Path $Path -ArgumentList @('rev-parse', '--verify', '--quiet', 'HEAD') -OnFailure Null
-    $tree = Invoke-Git -Path $Path -ArgumentList @('rev-parse', '--verify', '--quiet', 'HEAD^{tree}') -OnFailure Null
+    $head = Invoke-Git -Path $Root -ArgumentList @('rev-parse', '--verify', '--quiet', 'HEAD') -OnFailure Null
+    $tree = Invoke-Git -Path $Root -ArgumentList @('rev-parse', '--verify', '--quiet', 'HEAD^{tree}') -OnFailure Null
     try
     {
-        $clean = @(Get-GitStatusEntry -WorkingDirectory $Path).Count -eq 0
+        $clean = @(Get-GitStatusEntry -WorkingDirectory $Root).Count -eq 0
     }
-    catch
+    catch [System.InvalidOperationException]
     {
+        # A tree that git cannot read gets no stamp
         $clean = $false
     }
 
@@ -95,22 +99,24 @@ function Write-LocalCheckStamp
 {
     <#
     .SYNOPSIS
-    Writes the stamp of a run and returns whether it did, with the lines to print: the path, or the reason why there is no stamp.
+    Writes the stamp of a run and returns whether it did, with the lines to print.
     .DESCRIPTION
     The stamp needs a run on a clean working tree that stayed as it was, in which every step of the context left a row and passed.
     A skipped step blocks it, unless the definition gives a reason why the step may be skipped. The stamp then names the step.
     When the parts and Pester folders of the run do not cover the change from the base, the line also names what is still missing.
     The clean tree is why HEAD^{tree} names exactly what the run checked.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Written and Message, the path of the stamp or the reason why there is none.
     Written tells the push that this run wrote the stamp, because a run in another worktree can have written one for the same commit.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
-        $Before,
+        [pscustomobject]$StateBefore,
 
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
@@ -118,7 +124,7 @@ function Write-LocalCheckStamp
     )
 
     $refuse = { param([string]$Reason) [pscustomobject]@{ Written = $false; Message = "No stamp: $Reason" } }
-    $ran = @($Row | ForEach-Object { $_.Step })
+    $ran = @(foreach ($entry in $Row) { $entry.Step })
     $silent = @($Context.StepName | Where-Object { $_ -notin $ran })
     if ($silent.Count -gt 0)
     {
@@ -129,13 +135,13 @@ function Write-LocalCheckStamp
     {
         return & $refuse "$($blocking.Count) step(s) did not pass: $($blocking.Step -join ', ')."
     }
-    if (-not $Before.Clean)
+    if (-not $StateBefore.Clean)
     {
         return & $refuse 'the working tree held uncommitted changes before the run, which the check cannot tie to a commit. Commit them and run the check again.'
     }
     $root = $Context.Root
-    $after = Get-LocalCheckState -Path $root
-    if (-not $after.Clean -or -not $after.Head -or $after.Head -ne $Before.Head)
+    $after = Get-LocalCheckState -Root $root
+    if (-not $after.Clean -or -not $after.Head -or $after.Head -ne $StateBefore.Head)
     {
         return & $refuse 'the working tree or HEAD changed during the run. Run the check again on the state you want to push.'
     }
@@ -149,23 +155,25 @@ function Write-LocalCheckStamp
         pester = @($Context.Pester.Ran)
         skipped = $skipped
         passedAt = [System.TimeProvider]::System.GetUtcNow().ToString('o')
-        steps = @($Row | ForEach-Object { [ordered]@{ step = $_.Step; status = $_.Status } })
+        steps = @(foreach ($entry in $Row) { [ordered]@{ step = $entry.Step; status = $entry.Status } })
     }
     $path = Get-LocalCheckStampPath -Root $root -Commit $after.Head
     $folder = Split-Path -Parent $path
     $null = New-Item -ItemType Directory -Path $folder -Force
     [System.IO.File]::WriteAllText($path, ($stamp | ConvertTo-Json -Depth 4))
-    Get-ChildItem -LiteralPath $folder -Filter '*.json' -File | Sort-Object -Property LastWriteTimeUtc -Descending | Select-Object -Skip $script:StampsKept | Remove-Item -Force -ErrorAction SilentlyContinue
+    Get-ChildItem -LiteralPath $folder -Filter '*.json' -File | Sort-Object -Property LastWriteTimeUtc -Descending |
+        Select-Object -Skip $script:StampsKept | Remove-Item -Force -ErrorAction Continue
 
-    $lines = @("Stamp written: $path")
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add("Stamp written: $path")
     if ($skipped.Count -gt 0)
     {
-        $lines += "Skipped, so name it in the pull request: $($skipped -join ', ')."
+        $lines.Add("Skipped, so name it in the pull request: $($skipped -join ', ').")
     }
     $missing = Get-LocalCheckStampGap -Definition $Context.Definition -Root $root -Stamp $stamp -Base $Context.Base
     if ($missing)
     {
-        $lines += "The run does not cover the change yet. Missing: $missing."
+        $lines.Add("The run does not cover the change yet. Missing: $missing.")
     }
 
     return [pscustomobject]@{ Written = $true; Message = $lines -join "`n" }
@@ -181,36 +189,39 @@ function Get-LocalCheckStampGap
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Definition,
+        [pscustomobject]$Definition,
 
         [Parameter(Mandatory)]
         [string]$Root,
 
         [Parameter(Mandatory)]
-        $Stamp,
+        [pscustomobject]$Stamp,
 
         [Parameter(Mandatory)]
         [string]$Base
     )
 
-    $needed = Get-LocalCheckNeededPart -Definition $Definition -Path $Root -Head $Stamp.head -Base $Base
+    $needed = Get-LocalCheckNeededPart -Definition $Definition -Root $Root -Head $Stamp.head -Base $Base
     $part = @(Get-LocalCheckMissingPart -Definition $Definition -Part @($Stamp.parts) -Needed $needed.Part)
-    $folder = @(Get-LocalCheckMissingFolder -Folder @($Stamp.pester) -Needed $needed.Pester)
+    $folder = @(Get-LocalCheckMissingFolder -Folders @($Stamp.pester) -Needed $needed.Pester)
     if ($part.Count -eq 0 -and $folder.Count -eq 0)
     {
         return ''
     }
 
-    return "$(Format-LocalCheckScope -Part $part -Folder $folder) ($($needed.Source))"
+    return "$(Format-LocalCheckScope -Part $part -Folders $folder) ($($needed.Source))"
 }
 
 function Get-LocalCheckStamp
 {
     <#
     .SYNOPSIS
-    The stamp of a commit as an object with passedAt as a DateTimeOffset, or $null when the local check has not passed on it or the file is no stamp.
+    The stamp of a commit, or $null when the local check has not passed on it or the file is no stamp.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with tree, head, base, parts, pester, skipped, passedAt, a DateTimeOffset, and steps, each with step and status.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         [string]$Root,
@@ -226,8 +237,7 @@ function Get-LocalCheckStamp
     }
     try
     {
-        # -DateKind needs PowerShell 7.5, and without it passedAt is a DateTime of the local time
-        $stamp = [System.IO.File]::ReadAllText($path) | ConvertFrom-Json
+        $stamp = [System.IO.File]::ReadAllText($path) | ConvertFrom-Json -DateKind Offset
     }
     catch [System.ArgumentException]
     {
@@ -240,14 +250,13 @@ function Get-LocalCheckStamp
             return $null
         }
     }
-    $passedAt = $stamp.passedAt -as [System.DateTimeOffset]
-    if ($stamp.head -ne $Commit -or -not $passedAt)
+    if ($stamp.head -ne $Commit -or $stamp.passedAt -isnot [System.DateTimeOffset])
     {
         return $null
     }
-    $stamp.passedAt = $passedAt
 
     return $stamp
 }
 
-Export-ModuleMember -Function Get-LocalCheckStampPath, Get-LocalCheckState, Remove-LocalCheckStamp, Write-LocalCheckStamp, Get-LocalCheckStampGap, Get-LocalCheckStamp
+Export-ModuleMember -Function Get-LocalCheckStampPath, Get-LocalCheckState, Remove-LocalCheckStamp,
+Write-LocalCheckStamp, Get-LocalCheckStampGap, Get-LocalCheckStamp

@@ -13,16 +13,16 @@ Describe 'Get-LocalCheckOtherRepository' {
 
     It 'names the root of another repository, also from a folder in it' {
         $name = Split-Path -Leaf $Other
-        Get-LocalCheckOtherRepository -Root $Own -Location $Other | Should -BeLike "*/$name"
-        Get-LocalCheckOtherRepository -Root $Own -Location (Join-Path $Other 'folder') | Should -BeLike "*/$name"
+        Get-LocalCheckOtherRepository -Root $Own -Location $Other | Should-BeLikeString "*/$name"
+        Get-LocalCheckOtherRepository -Root $Own -Location (Join-Path $Other 'folder') | Should-BeLikeString "*/$name"
     }
 
     It 'accepts the repository itself, a folder in it and another worktree of the clone' {
         $worktree = "$Own-worktree"
         git -C $Own worktree add --quiet --detach $worktree 2> $null
-        Get-LocalCheckOtherRepository -Root $Own -Location $Own | Should -Be ''
-        Get-LocalCheckOtherRepository -Root $Own -Location (Join-Path $Own 'folder') | Should -Be ''
-        Get-LocalCheckOtherRepository -Root $worktree -Location $Own | Should -Be ''
+        Get-LocalCheckOtherRepository -Root $Own -Location $Own | Should-BeEmptyString
+        Get-LocalCheckOtherRepository -Root $Own -Location (Join-Path $Own 'folder') | Should-BeEmptyString
+        Get-LocalCheckOtherRepository -Root $worktree -Location $Own | Should-BeEmptyString
     }
 
     It 'accepts a folder that belongs to no repository' {
@@ -30,7 +30,7 @@ Describe 'Get-LocalCheckOtherRepository' {
         $env:GIT_CEILING_DIRECTORIES = $TestDrive
         try
         {
-            Get-LocalCheckOtherRepository -Root $Own -Location $plain | Should -Be ''
+            Get-LocalCheckOtherRepository -Root $Own -Location $plain | Should-BeEmptyString
         }
         finally
         {
@@ -42,7 +42,7 @@ Describe 'Get-LocalCheckOtherRepository' {
         Push-Location -LiteralPath $Other
         try
         {
-            Get-LocalCheckOtherRepository -Root $Own | Should -BeLike "*/$(Split-Path -Leaf $Other)"
+            Get-LocalCheckOtherRepository -Root $Own | Should-BeLikeString "*/$(Split-Path -Leaf $Other)"
         }
         finally
         {

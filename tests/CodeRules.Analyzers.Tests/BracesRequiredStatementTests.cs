@@ -41,7 +41,7 @@ public sealed class BracesRequiredStatementTests
             }
             """;
 
-        await AnalyzerRunner.VerifyAsync<BracesRequiredAnalyzer>(source, allowUnsafe: true);
+        await AnalyzerRunner.VerifyUnsafeAsync<BracesRequiredAnalyzer>(source);
     }
 
     [Theory]

@@ -85,7 +85,7 @@ public sealed class ReadOnlyCollectionMemberTests
     [InlineData("public FrozenDictionary<string, int> Get() => FrozenDictionary<string, int>.Empty;")]
     [InlineData("public ReadOnlyObservableCollection<int> Get() => new(new System.Collections.ObjectModel.ObservableCollection<int>());")]
     [InlineData("public IEnumerable<int> Get() => [];")]
-    [InlineData("public string Get() => \"\";")]
+    [InlineData("""public string Get() => "";""")]
     [InlineData("public byte[] Get() => [];")]
     [InlineData("public Task<IReadOnlyList<int>> GetAsync() => Task.FromResult<IReadOnlyList<int>>([]);")]
     [InlineData("public ValueTask<ImmutableArray<int>> GetAsync() => new(ImmutableArray<int>.Empty);")]
@@ -133,7 +133,7 @@ public sealed class ReadOnlyCollectionMemberTests
     [Fact]
     public async Task ReportsAMemberOfAPublicInterfaceAsync()
     {
-        const string source = """
+        const string Source = """
         using System.Collections.Generic;
 
         public interface ISample
@@ -144,13 +144,13 @@ public sealed class ReadOnlyCollectionMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(Source);
     }
 
     [Fact]
     public async Task DoesNotReportAnOverrideAsync()
     {
-        const string source = """
+        const string Source = """
         using System.Collections.Generic;
 
         public abstract class Base
@@ -168,13 +168,13 @@ public sealed class ReadOnlyCollectionMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(Source);
     }
 
     [Fact]
     public async Task DoesNotReportAnInterfaceImplementationAsync()
     {
-        const string source = """
+        const string Source = """
         using System.Collections.Generic;
 
         public interface ISample
@@ -203,13 +203,13 @@ public sealed class ReadOnlyCollectionMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(Source);
     }
 
     [Fact]
     public async Task ReportsAMemberThatOnlyLooksLikeAnImplementationAsync()
     {
-        const string source = """
+        const string Source = """
         using System.Collections.Generic;
 
         public interface ISample
@@ -225,7 +225,7 @@ public sealed class ReadOnlyCollectionMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(Source);
     }
 
     [Theory]
@@ -242,7 +242,7 @@ public sealed class ReadOnlyCollectionMemberTests
     [Fact]
     public async Task DoesNotReportAParameterOrAReturnOfALocalFunctionAsync()
     {
-        const string source = """
+        const string Source = """
             public void Run(List<int> items)
             {
                 List<int> Local() => items;
@@ -250,13 +250,13 @@ public sealed class ReadOnlyCollectionMemberTests
             }
         """;
 
-        await RunAsync(source);
+        await RunAsync(Source);
     }
 
     [Fact]
     public async Task ReportsAPartialMemberOnceAsync()
     {
-        const string source = """
+        const string Source = """
         using System.Collections.Generic;
 
         public partial class Sample
@@ -274,7 +274,7 @@ public sealed class ReadOnlyCollectionMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(Source);
     }
 
     [Theory]
@@ -302,7 +302,7 @@ public sealed class ReadOnlyCollectionMemberTests
     [Fact]
     public async Task AnalysesAnExplicitPropertyOfARecordAsAPropertyAsync()
     {
-        const string source = """
+        const string Source = """
         using System.Collections.Generic;
 
         public record R(List<int> Items)
@@ -311,13 +311,13 @@ public sealed class ReadOnlyCollectionMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(Source);
     }
 
     [Fact]
     public async Task DoesNotReportARecordParameterThatImplementsAnInterfaceAsync()
     {
-        const string source = """
+        const string Source = """
         using System.Collections.Generic;
 
         public interface IHasItems
@@ -328,19 +328,19 @@ public sealed class ReadOnlyCollectionMemberTests
         public record R(List<int> Items) : IHasItems;
         """;
 
-        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(Source);
     }
 
     [Fact]
     public async Task DoesNotReportARecordParameterInATestProjectAsync()
     {
-        const string source = """
+        const string Source = """
         using System.Collections.Generic;
 
         public record R(List<int> Items);
         """;
 
-        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(source, isTestProject: true);
+        await AnalyzerRunner.VerifyAsync<ReadOnlyCollectionAnalyzer>(Source, isTestProject: true);
     }
 
     [Theory]

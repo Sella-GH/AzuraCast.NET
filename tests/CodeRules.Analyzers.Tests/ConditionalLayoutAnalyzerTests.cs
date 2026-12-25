@@ -7,7 +7,9 @@ namespace CodeRules.Analyzers.Tests;
 
 public sealed class ConditionalLayoutAnalyzerTests
 {
-    private const string Long = "\"a text that is so long that the two branches do not fit together on one line\"";
+    private const string Long = """
+        "a text that is so long that the two branches do not fit together on one line"
+        """;
 
     private static async Task RunAsync(string members)
         => await AnalyzerRunner.VerifyAsync<ConditionalLayoutAnalyzer>(AnalyzerRunner.InClass(members).Replace("LONG", Long, StringComparison.Ordinal));
@@ -102,15 +104,15 @@ public sealed class ConditionalLayoutAnalyzerTests
     {
         // The line is `    private static string Label(bool flag) => (flag) ? "<text>" : "no";` and the text fills it up to the length.
         const string Start = "    private static string Label(bool flag) => (flag)";
-        const string End = " : \"no\";";
-        string text = new('x', length - Start.Length - End.Length - " ? \"\"".Length);
+        const string End = """ : "no";""";
+        string text = new('x', length - $"""{Start} ? ""{End}""".Length);
         string marked = (fits)
             ? $"{Start}\r\n        {{|RUL0008:?|}} \"{text}\"\r\n        : \"no\";"
             : $"{Start}\r\n        ? \"{text}\"\r\n        : \"no\";";
 
         string joined = (fits)
-            ? $"{Start} ? \"{text}\"{End}"
-            : $"{Start} {{|RUL0008:?|}} \"{text}\" {{|RUL0008::|}} \"no\";";
+            ? $"""{Start} ? "{text}"{End}"""
+            : $$"""{{Start}} {|RUL0008:?|} "{{text}}" {|RUL0008::|} "no";""";
 
         await RunAsync($"{marked}\r\n\r\n{joined.Replace("Label", "Other", StringComparison.Ordinal)}");
     }

@@ -16,10 +16,10 @@ $script:Statuses = @('current', 'draft', 'deprecated', 'superseded')
 $script:Audiences = @('[agent]', '[human]', '[agent, human]')
 $script:MaximumSummary = 200
 $script:Site = 'docs/site/'
-$script:Include = [regex]::new('^\[!INCLUDE\s*\[[^\]]*\]\(([^)\s]+)\)\]\s*$', 'CultureInvariant')
+$script:Include = [regex]::new('^\[!INCLUDE\s*\[[^\]]*\]\(([^)\s]+)\)\]\s*\z', 'CultureInvariant')
 
-$script:Date = [regex]::new('^([0-9]{4})-([0-9]{2})-([0-9]{2})$', 'CultureInvariant')
-$script:BlockScalar = [regex]::new('^[>|][-+]?$', 'CultureInvariant')
+$script:Date = [regex]::new('^([0-9]{4})-([0-9]{2})-([0-9]{2})\z', 'CultureInvariant')
+$script:BlockScalar = [regex]::new('^[>|][-+]?\z', 'CultureInvariant')
 
 function Test-DocsCheckSiteKey
 {
@@ -37,7 +37,7 @@ function Test-DocsCheckSiteKey
         [string]$Key
     )
 
-    return $Path.StartsWith($script:Site, [System.StringComparison]::Ordinal) -and ($Key -ceq 'uid' -or $Key.StartsWith('_', [System.StringComparison]::Ordinal))
+    return $Path -cmatch "^$([regex]::Escape($script:Site))" -and ($Key -ceq 'uid' -or $Key -cmatch '^_')
 }
 
 function Get-DocsCheckTitleHeading
@@ -59,7 +59,7 @@ function Get-DocsCheckTitleHeading
     )
 
     $own = $Document.Headings | Where-Object { $_.Level -eq 1 } | Select-Object -First 1
-    if ($null -ne $own -or -not $Document.Path.StartsWith($script:Site, [System.StringComparison]::Ordinal))
+    if ($null -ne $own -or $Document.Path -cnotmatch "^$([regex]::Escape($script:Site))")
     {
         return $own
     }
@@ -104,7 +104,8 @@ function Test-DocsCheckRealDate
     }
 
     $parsed = [datetime]::MinValue
-    return [datetime]::TryParseExact($Text, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$parsed)
+    return [datetime]::TryParseExact(
+        $Text, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$parsed)
 }
 
 function Add-DocsCheckFrontMatterFinding
@@ -117,19 +118,19 @@ function Add-DocsCheckFrontMatterFinding
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [System.Collections.Generic.List[object]]$Findings,
+        [System.Collections.Generic.List[object]]$Found,
 
         [Parameter(Mandatory)]
         [pscustomobject]$Document,
 
         [Parameter(Mandatory)]
-        [int]$Line,
+        [int]$LineNumber,
 
         [Parameter(Mandatory)]
         [string]$Message
     )
 
-    $Findings.Add((New-DocsCheckFinding -Path $Document.Path -Line $Line -Rule 'front-matter' -Message $Message))
+    $Found.Add((New-DocsCheckFinding -Path $Document.Path -LineNumber $LineNumber -Rule 'front-matter' -Message $Message))
 }
 
 function Get-DocsCheckEntryText
@@ -142,15 +143,15 @@ function Get-DocsCheckEntryText
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [pscustomobject]$Entry
+        [pscustomobject]$FrontMatterEntry
     )
 
-    if ($Entry.IsList)
+    if ($FrontMatterEntry.IsList)
     {
-        return $Entry.Raw
+        return $FrontMatterEntry.Raw
     }
 
-    return $Entry.Value
+    return $FrontMatterEntry.Value
 }
 
 function Get-DocsCheckSupersededProblem
@@ -166,7 +167,7 @@ function Get-DocsCheckSupersededProblem
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [System.Collections.IDictionary]$Entry,
+        [System.Collections.IDictionary]$FrontMatter,
 
         [Parameter(Mandatory)]
         [string]$Root,
@@ -176,17 +177,18 @@ function Get-DocsCheckSupersededProblem
         [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]$Cache
     )
 
-    $superseded = $Entry.Contains('status') -and -not $Entry['status'].IsList -and $Entry['status'].Value -ceq 'superseded'
-    if (-not $Entry.Contains('superseded_by'))
+    $superseded = $FrontMatter.Contains('status') -and -not $FrontMatter['status'].IsList -and
+    $FrontMatter['status'].Value -ceq 'superseded'
+    if (-not $FrontMatter.Contains('superseded_by'))
     {
         if ($superseded)
         {
-            [pscustomobject]@{ Line = $Entry['status'].Line; Message = 'status superseded needs the key superseded_by' }
+            [pscustomobject]@{ Line = $FrontMatter['status'].Line; Message = 'status superseded needs the key superseded_by' }
         }
         return
     }
 
-    $by = $Entry['superseded_by']
+    $by = $FrontMatter['superseded_by']
     if (-not $superseded)
     {
         [pscustomobject]@{ Line = $by.Line; Message = 'superseded_by is allowed only with the status superseded' }
@@ -194,7 +196,7 @@ function Get-DocsCheckSupersededProblem
     }
 
     $path = "$($by.Value)"
-    if ($by.IsList -or $path -ceq '' -or $path.StartsWith('/', [System.StringComparison]::Ordinal) -or
+    if ($by.IsList -or $path -ceq '' -or $path -cmatch '^/' -or
         -not (Test-DocsCheckPathExact -Root $Root -RelativePath $path -Cache $Cache) -or
         -not [System.IO.File]::Exists([System.IO.Path]::Combine($Root, $path)))
     {
@@ -213,13 +215,15 @@ function Get-DocsCheckFrontMatterFinding
     A page of docs/site/ may also carry the DocFX keys, and without a # heading of its own it takes the one of its first include.
     Root is the repository, where superseded_by is looked up.
     Today is the date as yyyy-MM-dd that last_reviewed must not exceed.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document,
+        [pscustomobject[]]$Documents,
 
         [Parameter(Mandatory)]
         [string]$Root,
@@ -228,20 +232,21 @@ function Get-DocsCheckFrontMatterFinding
         [string]$Today
     )
 
-    $directoryCache = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new([System.StringComparer]::Ordinal)
+    $directoryCache = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new(
+        [System.StringComparer]::Ordinal)
     $findings = [System.Collections.Generic.List[object]]::new()
     $byPath = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
-    foreach ($doc in $Document)
+    foreach ($doc in $Documents)
     {
         $byPath[$doc.Path] = $doc
     }
-    foreach ($doc in $Document)
+    foreach ($doc in $Documents)
     {
         if (-not $doc.Path.Contains('/'))
         {
             if ($doc.HasFrontMatter)
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line 1 -Message "$($doc.Path) must not have front matter"
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber 1 -Message "$($doc.Path) must not have front matter"
             }
             continue
         }
@@ -252,12 +257,12 @@ function Get-DocsCheckFrontMatterFinding
 
         if (-not $doc.HasFrontMatter)
         {
-            Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line 1 -Message 'missing front matter (the file must start with "---")'
+            Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber 1 -Message 'missing front matter (the file must start with "---")'
             continue
         }
         if ($doc.FrontMatterEnd -lt 0)
         {
-            Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line 1 -Message 'front matter is not closed with "---"'
+            Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber 1 -Message 'front matter is not closed with "---"'
             continue
         }
 
@@ -265,26 +270,33 @@ function Get-DocsCheckFrontMatterFinding
         $entries = $parsed.Entries
         foreach ($problem in $parsed.Problems)
         {
-            Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $problem.Line -Message $problem.Message
+            $problemFinding = @{
+                Found = $findings
+                Document = $doc
+                LineNumber = $problem.Line
+                Message = $problem.Message
+            }
+            Add-DocsCheckFrontMatterFinding @problemFinding
         }
 
         foreach ($key in $script:Required)
         {
             if (-not $entries.Contains($key))
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line 1 -Message "missing required key `"$key`""
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber 1 -Message "missing required key `"$key`""
             }
         }
-        if ($doc.Path.StartsWith('docs/900-templates/', [System.StringComparison]::Ordinal))
+        if ($doc.Path -cmatch '^docs/900-templates/')
         {
             continue
         }
 
         foreach ($key in $entries.Keys)
         {
-            if ($script:Required -cnotcontains $key -and $script:Optional -cnotcontains $key -and -not (Test-DocsCheckSiteKey -Path $doc.Path -Key $key))
+            if ($script:Required -cnotcontains $key -and $script:Optional -cnotcontains $key -and
+                -not (Test-DocsCheckSiteKey -Path $doc.Path -Key $key))
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $entries[$key].Line -Message "unknown key `"$key`""
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $entries[$key].Line -Message "unknown key `"$key`""
             }
         }
 
@@ -293,7 +305,7 @@ function Get-DocsCheckFrontMatterFinding
             $type = $entries['type']
             if ($type.IsList -or $script:Types -cnotcontains $type.Value)
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $type.Line -Message "type `"$($type.Raw)`" is not one of $($script:Types -join ', ')"
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $type.Line -Message "type `"$($type.Raw)`" is not one of $($script:Types -join ', ')"
             }
         }
 
@@ -302,18 +314,24 @@ function Get-DocsCheckFrontMatterFinding
             $status = $entries['status']
             if ($status.IsList -or $script:Statuses -cnotcontains $status.Value)
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $status.Line -Message "status `"$($status.Raw)`" is not one of $($script:Statuses -join ', ')"
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $status.Line -Message "status `"$($status.Raw)`" is not one of $($script:Statuses -join ', ')"
             }
         }
 
-        foreach ($problem in Get-DocsCheckSupersededProblem -Entry $entries -Root $Root -Cache $directoryCache)
+        foreach ($problem in Get-DocsCheckSupersededProblem -FrontMatter $entries -Root $Root -Cache $directoryCache)
         {
-            Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $problem.Line -Message $problem.Message
+            $problemFinding = @{
+                Found = $findings
+                Document = $doc
+                LineNumber = $problem.Line
+                Message = $problem.Message
+            }
+            Add-DocsCheckFrontMatterFinding @problemFinding
         }
 
         if ($entries.Contains('covers') -and -not $entries['covers'].IsList)
         {
-            Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $entries['covers'].Line -Message 'covers must be a list, such as [src/**, scripts/*.ps1]'
+            Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $entries['covers'].Line -Message 'covers must be a list, such as [src/**, scripts/*.ps1]'
         }
 
         if ($entries.Contains('audience'))
@@ -322,7 +340,7 @@ function Get-DocsCheckFrontMatterFinding
             $text = if ($audience.IsList) { "[$($audience.Items -join ', ')]" } else { '' }
             if ($script:Audiences -cnotcontains $text)
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $audience.Line -Message "audience `"$($audience.Raw)`" must be [agent], [human] or [agent, human]"
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $audience.Line -Message "audience `"$($audience.Raw)`" must be [agent], [human] or [agent, human]"
             }
         }
 
@@ -331,11 +349,11 @@ function Get-DocsCheckFrontMatterFinding
             $reviewed = $entries['last_reviewed']
             if ($reviewed.IsList -or -not (Test-DocsCheckRealDate -Text $reviewed.Value))
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $reviewed.Line -Message "last_reviewed `"$($reviewed.Raw)`" is not a real date (YYYY-MM-DD)"
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $reviewed.Line -Message "last_reviewed `"$($reviewed.Raw)`" is not a real date (YYYY-MM-DD)"
             }
             elseif ([string]::CompareOrdinal($reviewed.Value, $Today) -gt 0)
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $reviewed.Line -Message "last_reviewed $($reviewed.Value) is after today ($Today)"
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $reviewed.Line -Message "last_reviewed $($reviewed.Value) is after today ($Today)"
             }
         }
 
@@ -344,18 +362,18 @@ function Get-DocsCheckFrontMatterFinding
             $summary = $entries['summary']
             if ($summary.IsList -or $summary.Value -ceq '' -or $script:BlockScalar.IsMatch($summary.Value))
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $summary.Line -Message 'summary must be one non-empty line'
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $summary.Line -Message 'summary must be one non-empty line'
             }
             elseif ((Split-DocsCheckSentence -Line $summary.Value).Parts.Count -gt 1)
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $summary.Line -Message 'summary must be one sentence'
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $summary.Line -Message 'summary must be one sentence'
             }
             elseif ($summary.Value.Length -gt $script:MaximumSummary)
             {
                 $length = Measure-DocsCheckCharacter -Text $summary.Value
                 if ($length -gt $script:MaximumSummary)
                 {
-                    Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $summary.Line -Message "summary has $length characters, the limit is $script:MaximumSummary"
+                    Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $summary.Line -Message "summary has $length characters, the limit is $script:MaximumSummary"
                 }
             }
         }
@@ -366,11 +384,11 @@ function Get-DocsCheckFrontMatterFinding
             $heading = Get-DocsCheckTitleHeading -Document $doc -ByPath $byPath
             if ($null -eq $heading)
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $title.Line -Message 'the document has no "# " heading to match the title'
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $title.Line -Message 'the document has no "# " heading to match the title'
             }
             elseif ($title.IsList -or $title.Value -cne $heading.Text)
             {
-                Add-DocsCheckFrontMatterFinding -Findings $findings -Document $doc -Line $title.Line -Message "title `"$(Get-DocsCheckEntryText -Entry $title)`" differs from the heading `"$($heading.Text)`" (line $($heading.Line))"
+                Add-DocsCheckFrontMatterFinding -Found $findings -Document $doc -LineNumber $title.Line -Message "title `"$(Get-DocsCheckEntryText -FrontMatterEntry $title)`" differs from the heading `"$($heading.Text)`" (line $($heading.Line))"
             }
         }
     }

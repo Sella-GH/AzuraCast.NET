@@ -31,7 +31,7 @@ Describe 'Split-DocsCheckSentence' {
         @{ Line = '**Never** rewrite it, **ever.** Add a new one.'; Part = '**Never** rewrite it, **ever.**', 'Add a new one.' }
         @{ Line = '- Call `a`. `b` follows.'; Part = 'Call `a`.', '`b` follows.' }
     ) {
-        (Split-DocsCheckSentence $Line).Parts | Should -BeExactly $Part
+        (Split-DocsCheckSentence $Line).Parts | Should-BeCollection $Part
     }
 
     It 'keeps <Line> whole' -ForEach @(
@@ -100,7 +100,7 @@ Describe 'Split-DocsCheckSentence' {
         @{ Line = 'It is version 1.5 of it.' }
         @{ Line = 'It holds. [^1] shows the measurement.' }
     ) {
-        (Split-DocsCheckSentence $Line).Parts.Count | Should -Be 1
+        (Split-DocsCheckSentence $Line).Parts.Count | Should-Be 1
     }
 }
 
@@ -114,13 +114,13 @@ Describe 'ConvertTo-DocsCheckSentenceLine' {
         @{ Line = '> - One. Two.'; Result = '> - One.', '>   Two.' }
         @{ Line = 'Fine.'; Result = , 'Fine.' }
     ) {
-        ConvertTo-DocsCheckSentenceLine $Line | Should -BeExactly $Result
+        ConvertTo-DocsCheckSentenceLine $Line | Should-BeCollection $Result
     }
 }
 
 Describe 'Test-DocsCheckSentenceCandidate' {
     It 'tells a line that can hold two sentences' {
-        Test-DocsCheckSentenceCandidate 'One. Two.' | Should -BeTrue
-        Test-DocsCheckSentenceCandidate 'One, two. and three' | Should -BeFalse
+        Test-DocsCheckSentenceCandidate 'One. Two.' | Should-BeTrue
+        Test-DocsCheckSentenceCandidate 'One, two. and three' | Should-BeFalse
     }
 }

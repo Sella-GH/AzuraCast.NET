@@ -8,9 +8,16 @@ $ErrorActionPreference = 'Stop'
 $script:Container = [regex]::new('^ {0,3}(?:>[ \t]?|(?:[-*+]|[0-9]{1,9}[.)])[ \t]+)', 'CultureInvariant')
 $script:Quote = [regex]::new('^(?: {0,3}>[ \t]?)+', 'CultureInvariant')
 # The tag names that open a block which may interrupt a paragraph
-$script:BlockTag = [System.Collections.Generic.HashSet[string]]::new([string[]]('address article aside base basefont blockquote body caption center col colgroup dd details dialog dir div dl dt fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 head header hr html iframe legend li link main menu menuitem nav noframes ol optgroup option p param search section summary table tbody td tfoot th thead title tr track ul' -split ' '), [System.StringComparer]::Ordinal)
+$script:BlockTag = [System.Collections.Generic.HashSet[string]]::new(
+    [string[]](('address article aside base basefont blockquote body caption center col colgroup dd details ' +
+            'dialog dir div dl dt fieldset figcaption figure footer form frame frameset h1 h2 h3 h4 h5 h6 ' +
+            'head header hr html iframe legend li link main menu menuitem nav noframes ol optgroup option p ' +
+            'param search section summary table tbody td tfoot th thead title tr track ul') -split ' '),
+    [System.StringComparer]::Ordinal)
 # A complete opening or closing tag alone on its line, which opens a block that cannot interrupt a paragraph
-$script:CompleteTag = [regex]::new('^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"''=<>`]+|''[^'']*''|"[^"]*"))?)*\s*/?>|</[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*\z', 'CultureInvariant')
+$script:CompleteTag = [regex]::new(
+    '^ {0,3}(?:<[A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z_:][A-Za-z0-9_.:-]*(?:\s*=\s*(?:[^\s"''=<>`]+|''[^'']*''|"[^"]*"))?)*\s*/?>|</[A-Za-z][A-Za-z0-9-]*\s*>)[ \t]*\z',
+    'CultureInvariant')
 $script:ListPrefix = [regex]::new('^\s*(?:[-*+]|[0-9]{1,9}[.)])[ \t]+', 'CultureInvariant')
 $script:Verbatim = [regex]::new('^ {0,3}<(pre|script|style|textarea)\b', 'CultureInvariant, IgnoreCase')
 $script:CommentStart = [regex]::new('^ {0,3}<!--', 'CultureInvariant')
@@ -93,7 +100,8 @@ function New-DocsCheckHtmlBlock
     <#
     .SYNOPSIS
     A scanner of raw HTML blocks, outside a block.
-    .DESCRIPTION
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Close, Depth, the number of quotation markers, Column, where the text of the list item starts, and ItemOutside, whether the opening line starts with a list marker.
     Close is $null outside a block, 'blank' for a block that a blank line ends, or the expression of its end.
     #>
     [OutputType([pscustomobject])]
@@ -127,7 +135,8 @@ function Test-DocsCheckHtmlBlock
 
     $measured = if ($Block.ItemOutside) { $Line } else { $script:Quote.Replace($Line, '') }
     $content = $measured.TrimStart()
-    $leftItem = $Block.Column -gt 0 -and $content -ne '' -and (Get-DocsCheckColumn -Prefix $measured.Substring(0, $measured.Length - $content.Length)) -lt $Block.Column
+    $leftItem = $Block.Column -gt 0 -and $content -ne '' -and
+    (Get-DocsCheckColumn -Prefix $measured.Substring(0, $measured.Length - $content.Length)) -lt $Block.Column
     if ((Measure-DocsCheckQuoteDepth -Line $Line) -lt $Block.Depth -or $leftItem)
     {
         $Block.Close = $null
@@ -178,7 +187,7 @@ function Reset-DocsCheckHtmlBlock
     }
 }
 
-function Start-DocsCheckHtmlBlock
+function Open-DocsCheckHtmlBlock
 {
     <#
     .SYNOPSIS
@@ -201,7 +210,7 @@ function Start-DocsCheckHtmlBlock
     )
 
     $inner = Remove-DocsCheckContainer -Line $Line
-    if (-not $inner.TrimStart().StartsWith('<', [System.StringComparison]::Ordinal))
+    if ($inner.TrimStart() -cnotmatch '^<')
     {
         return $false
     }
@@ -215,7 +224,8 @@ function Start-DocsCheckHtmlBlock
     $verbatim = $script:Verbatim.Match($inner)
     if ($verbatim.Success -or $script:CommentStart.IsMatch($inner))
     {
-        $end = if ($verbatim.Success) { [regex]::new("</$($verbatim.Groups[1].Value)>", 'CultureInvariant, IgnoreCase') } else { [regex]::new('-->', 'CultureInvariant') }
+        $end = if ($verbatim.Success) { [regex]::new("</$($verbatim.Groups[1].Value)>", 'CultureInvariant, IgnoreCase') }
+        else { [regex]::new('-->', 'CultureInvariant') }
         if (-not $end.IsMatch($inner))
         {
             $Block.Close = $end
@@ -225,12 +235,14 @@ function Start-DocsCheckHtmlBlock
 
     $name = $script:TagName.Match($inner)
     $afterParagraph = $false
-    if ($null -ne $Previous -and -not $script:InterruptingItem.IsMatch($script:Quote.Replace($Line, '')) -and (Measure-DocsCheckQuoteDepth -Line $Previous) -ge $depth)
+    if ($null -ne $Previous -and -not $script:InterruptingItem.IsMatch($script:Quote.Replace($Line, '')) -and
+        (Measure-DocsCheckQuoteDepth -Line $Previous) -ge $depth)
     {
         $before = Remove-DocsCheckContainer -Line $Previous
         $afterParagraph = $before.Trim() -ne '' -and -not $script:NoParagraph.IsMatch($before)
     }
-    if (($name.Success -and $script:BlockTag.Contains($name.Groups[1].Value.ToLowerInvariant())) -or (-not $afterParagraph -and $script:CompleteTag.IsMatch($inner)))
+    if (($name.Success -and $script:BlockTag.Contains($name.Groups[1].Value.ToLowerInvariant())) -or
+        (-not $afterParagraph -and $script:CompleteTag.IsMatch($inner)))
     {
         $Block.Close = 'blank'
         return $true
@@ -239,4 +251,5 @@ function Start-DocsCheckHtmlBlock
     return $false
 }
 
-Export-ModuleMember -Function Get-DocsCheckColumn, Remove-DocsCheckContainer, New-DocsCheckHtmlBlock, Test-DocsCheckHtmlBlock, Step-DocsCheckHtmlBlock, Reset-DocsCheckHtmlBlock, Start-DocsCheckHtmlBlock
+Export-ModuleMember -Function Get-DocsCheckColumn, Remove-DocsCheckContainer, New-DocsCheckHtmlBlock,
+Test-DocsCheckHtmlBlock, Step-DocsCheckHtmlBlock, Reset-DocsCheckHtmlBlock, Open-DocsCheckHtmlBlock

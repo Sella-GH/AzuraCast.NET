@@ -2,6 +2,7 @@
 # docs/500-operations/030-local-check.md describes the files and the tools.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
 
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckStorage.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PinnedArchive.psm1')
@@ -33,11 +34,13 @@ function Get-ToolPinTable
         foreach ($property in $data.PSObject.Properties)
         {
             $name = $property.Name
-            if ($name.StartsWith('$')) { continue }
+            if ($name -cmatch '^\$') { continue }
             if ($table.Contains($name))
             {
                 $message = "the tool $name is pinned in both $(Split-Path -Leaf $script:GeneralPinPath) and $(Split-Path -Leaf $script:ProjectPinPath). Remove one of the two pins"
-                throw [System.Management.Automation.ErrorRecord]::new([System.IO.InvalidDataException]::new($message), 'ToolPinDuplicate', [System.Management.Automation.ErrorCategory]::InvalidData, $name)
+                throw [System.Management.Automation.ErrorRecord]::new(
+                    [System.IO.InvalidDataException]::new($message), 'ToolPinDuplicate',
+                    [System.Management.Automation.ErrorCategory]::InvalidData, $name)
             }
             $table[$name] = [pscustomobject]@{ Name = $name; Path = $path; General = $general; Pin = $property.Value }
         }
@@ -56,16 +59,18 @@ function Get-ToolPinName
     [CmdletBinding()]
     param()
 
-    return [string[]]@((Get-ToolPinTable).Keys | Sort-Object)
+    return [string[]]@((Get-ToolPinTable).Keys | Sort-Object -Culture 'en-US')
 }
 
 function Get-ToolPinLocation
 {
     <#
     .SYNOPSIS
-    Where a tool is pinned: its Name as the file spells it, the Path of the file and General, which is true for the general file.
+    Where a tool is pinned.
     .DESCRIPTION
     A name that is no pinned tool throws the error ID ToolUnknown.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Name as the file spells it, Path of the file and General, which is true for the general file.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -78,7 +83,8 @@ function Get-ToolPinLocation
     if (-not $table.Contains($Name))
     {
         $exception = [System.ArgumentException]::new("no pinned tool is called '$Name'. The tools are $(($table.Keys | Sort-Object) -join ', ')")
-        throw [System.Management.Automation.ErrorRecord]::new($exception, 'ToolUnknown', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Name)
+        throw [System.Management.Automation.ErrorRecord]::new(
+            $exception, 'ToolUnknown', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Name)
     }
 
     return $table[$Name] | Select-Object -Property Name, Path, General
@@ -91,6 +97,8 @@ function Get-ToolPin
     The pin of one tool, as its file has it.
     .DESCRIPTION
     A name that is no pinned tool throws the error ID ToolUnknown.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with version and, as the tool needs them, repository, tag, versionArguments, versionPattern, archives, wholeArchive and module.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -108,9 +116,11 @@ function Get-ToolArchive
 {
     <#
     .SYNOPSIS
-    The archives of a version of a tool, one for each platform that the pin has: the platform, the name and the address of the download.
+    The archives of a version of a tool, one for each platform that the pin has.
     .DESCRIPTION
     A pin without archives gives none.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Platform, Name, the file name of the archive, and Uri, the address of the download.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -130,6 +140,25 @@ function Get-ToolArchive
         $name = $entry.Value.name -f $Version
         [pscustomobject]@{ Platform = $entry.Name; Name = $name; Uri = "https://github.com/$($pin.repository)/releases/download/$($pin.tag -f $Version)/$name" }
     }
+}
+
+function Get-ModulePackageUri
+{
+    <#
+    .SYNOPSIS
+    The address of the package of a module version in the PowerShell Gallery.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [string]$Version
+    )
+
+    return "https://www.powershellgallery.com/api/v2/package/$Name/$Version"
 }
 
 function Get-ToolPlatform
@@ -153,7 +182,7 @@ function Get-ToolPlatform
     return $null
 }
 
-function Get-PinnedTool
+function Install-PinnedTool
 {
     <#
     .SYNOPSIS
@@ -169,6 +198,8 @@ function Get-PinnedTool
         [string]$Name
     )
 
+    # A program on PATH that fails to name its version is not the pinned one, and the download goes on
+    $PSNativeCommandUseErrorActionPreference = $false
     $location = Get-ToolPinLocation -Name $Name
     $pin = Get-ToolPin -Name $location.Name
     $tool = $location.Name
@@ -176,11 +207,12 @@ function Get-PinnedTool
     $file = Split-Path -Leaf $location.Path
     if (-not $pin.PSObject.Properties['versionArguments'] -or -not $pin.PSObject.Properties['versionPattern'])
     {
-        throw "scripts/$file has no versionArguments and versionPattern for $tool, so it names no program to run"
+        throw [System.IO.InvalidDataException]::new("scripts/$file has no versionArguments and versionPattern for $tool, so it names no program to run")
     }
 
     # A function or an alias of the same name, such as one of a profile, is no program
-    $onPath = Get-Command $tool -CommandType Application, ExternalScript -ErrorAction SilentlyContinue | Select-Object -First 1
+    $onPath = Get-Command $tool -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
+        Select-Object -First 1
     if ($onPath)
     {
         $arguments = [string[]]@($pin.versionArguments)
@@ -199,25 +231,35 @@ function Get-PinnedTool
     $entry = $pin.archives.$platform
     if (-not $entry.PSObject.Properties['sha256'])
     {
-        throw "scripts/$file has no SHA-256 of $tool for $platform"
+        throw [System.IO.InvalidDataException]::new("scripts/$file has no SHA-256 of $tool for $platform")
     }
     $executable = if ($entry.PSObject.Properties['member']) { $entry.member -f $version }
-    elseif ($platform.StartsWith('win-')) { "$tool.exe" }
+    elseif ($platform -cmatch '^win-') { "$tool.exe" }
     else { $tool }
     $wholeArchive = [bool]($pin.PSObject.Properties['wholeArchive'] -and $pin.wholeArchive)
 
     # An archive can be large, so it goes to the work folder and is deleted after the extraction
-    $download = Join-Path (Get-LocalCheckWorkDirectory) "local-check-$tool-$([guid]::NewGuid().ToString('N'))"
+    $download = Join-Path (Initialize-LocalCheckWorkDirectory) "local-check-$tool-$([guid]::NewGuid().ToString('N'))"
     $null = New-Item -ItemType Directory -Force -Path $download
     try
     {
-        return Install-PinnedArchive -Tool $tool -Version $version -Executable $executable -Archive $archive.Name -Uri $archive.Uri -Sha256 $entry.sha256 `
-            -DownloadDirectory $download -WholeArchive:$wholeArchive
+        $install = @{
+            Tool = $tool
+            Version = $version
+            Executable = $executable
+            Archive = $archive.Name
+            Uri = $archive.Uri
+            Sha256 = $entry.sha256
+            DownloadDirectory = $download
+            WholeArchive = $wholeArchive
+        }
+        return Install-PinnedArchive @install
     }
     finally
     {
-        Remove-Item -LiteralPath $download -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $download -Recurse -Force -ErrorAction Continue
     }
 }
 
-Export-ModuleMember -Function Get-ToolPin, Get-ToolPinName, Get-ToolPinLocation, Get-ToolArchive, Get-ToolPlatform, Get-PinnedTool
+Export-ModuleMember -Function Get-ToolPin, Get-ToolPinName, Get-ToolPinLocation, Get-ToolArchive, Get-ModulePackageUri,
+Get-ToolPlatform, Install-PinnedTool

@@ -46,23 +46,23 @@ function ConvertTo-RepositoryPath
         [string]$Root,
 
         [Parameter(Mandatory)]
-        [string]$Entry
+        [string]$Path
     )
 
-    if ([System.IO.Path]::IsPathRooted($Entry))
+    if ([System.IO.Path]::IsPathRooted($Path))
     {
-        $full = [System.IO.Path]::GetFullPath($Entry)
+        $full = [System.IO.Path]::GetFullPath($Path)
         $prefix = $Root.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
-        if (-not $full.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase))
+        if ($full -notmatch "^$([regex]::Escape($prefix))")
         {
-            Stop-ConventionRun -Message "The file $Entry is outside the repository $Root."
+            Stop-ConventionRun -Message "The file $Path is outside the repository $Root."
         }
 
         return $full.Substring($prefix.Length).Replace('\', '/')
     }
 
-    $relative = $Entry.Replace('\', '/')
-    while ($relative.StartsWith('./', [System.StringComparison]::Ordinal))
+    $relative = $Path.Replace('\', '/')
+    while ($relative -cmatch '^\./')
     {
         $relative = $relative.Substring(2)
     }
@@ -74,26 +74,27 @@ function ConvertFrom-ConventionDiff
 {
     <#
     .SYNOPSIS
-    The added or modified line numbers of every file in the output of git diff -U0, as a hashtable of path to a set of line numbers.
+    The added or modified line numbers of every file in the output of git diff -U0, as a dictionary from a path to a set of line numbers.
     #>
-    [OutputType([hashtable])]
+    [OutputType([System.Collections.Generic.Dictionary[string, object]])]
     [CmdletBinding()]
     param(
         [AllowEmptyString()]
         [string]$Diff
     )
 
-    $map = @{}
+    # Git tells paths apart that differ only in capital letters, which @{} does not
+    $map = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
     $current = $null
     $inHunk = $false
     foreach ($line in ($Diff -split "`n"))
     {
-        if ($line.StartsWith('diff --git ', [System.StringComparison]::Ordinal))
+        if ($line -cmatch '^diff --git ')
         {
             $inHunk = $false
             $current = $null
         }
-        elseif (-not $inHunk -and $line.StartsWith('+++ ', [System.StringComparison]::Ordinal))
+        elseif (-not $inHunk -and $line -cmatch '^\+\+\+ ')
         {
             $name = $line.Substring(4).TrimEnd("`r", "`t")
             if ($name -eq '/dev/null')
@@ -117,12 +118,12 @@ function ConvertFrom-ConventionDiff
         elseif ($inHunk -and $current)
         {
             # Only added lines count: diff.interHunkContext can put unchanged lines into a hunk despite -U0
-            if ($line.StartsWith('+', [System.StringComparison]::Ordinal))
+            if ($line -cmatch '^\+')
             {
                 $null = $map[$current].Add($number)
                 $number++
             }
-            elseif ($line.StartsWith(' ', [System.StringComparison]::Ordinal))
+            elseif ($line -cmatch '^ ')
             {
                 $number++
             }
@@ -136,7 +137,11 @@ function Get-ConventionTarget
 {
     <#
     .SYNOPSIS
-    The files to check, each with the set of its changed lines, or $null when every line counts.
+    The files to check.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, relative to the repository, and Changed, the set of the changed line numbers, or $null when every line counts.
+    .PARAMETER NoRenames
+    Lists a file that was only renamed too, with every line of it as changed, for a check that reads whole files.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -151,7 +156,9 @@ function Get-ConventionTarget
 
         [switch]$All,
 
-        [string[]]$File = @()
+        [string[]]$File = @(),
+
+        [switch]$NoRenames
     )
 
     if ($Staged -and $All)
@@ -173,7 +180,7 @@ function Get-ConventionTarget
             }
             foreach ($name in $names)
             {
-                $null = $filter.Add((ConvertTo-RepositoryPath -Root $Root -Entry $name))
+                $null = $filter.Add((ConvertTo-RepositoryPath -Root $Root -Path $name))
             }
         }
     }
@@ -212,25 +219,29 @@ function Get-ConventionTarget
         return $targets.ToArray()
     }
 
-    $diffArguments = @('diff', '-U0', '--inter-hunk-context=0', '--no-color', '--no-ext-diff', '-M', '--diff-filter=ACMR', '--src-prefix=a/', '--dst-prefix=b/')
+    $renames = if ($NoRenames) { '--no-renames' } else { '-M' }
+    $diffArguments = [System.Collections.Generic.List[string]]::new([string[]]@(
+            'diff', '-U0', '--inter-hunk-context=0', '--no-color', '--no-ext-diff', $renames, '--diff-filter=ACMR',
+            '--src-prefix=a/', '--dst-prefix=b/'))
     $untracked = @()
     if ($Staged)
     {
-        $diffArguments += '--cached'
+        $diffArguments.Add('--cached')
     }
     else
     {
         $mergeBase = Invoke-ConventionGit -Root $Root -ArgumentList @('merge-base', $Base, 'HEAD')
-        if ($mergeBase.ExitCode -ne 0 -or $mergeBase.Output.Trim() -notmatch '^[0-9a-f]{40}$')
+        if ($mergeBase.ExitCode -ne 0 -or $mergeBase.Output.Trim() -notmatch '^[0-9a-f]{40}\z')
         {
             Stop-ConventionRun -Message "The base $Base was not found, so the changed lines are unknown."
         }
-        $diffArguments += $mergeBase.Output.Trim()
+        $diffArguments.Add($mergeBase.Output.Trim())
 
         $untracked = @(Get-ConventionFile -Root $Root -Untracked)
     }
 
-    $diff = Invoke-ConventionGit -Root $Root -ArgumentList ($diffArguments + '--')
+    $diffArguments.Add('--')
+    $diff = Invoke-ConventionGit -Root $Root -ArgumentList $diffArguments
     if ($diff.ExitCode -ne 0)
     {
         Stop-ConventionRun -Message "git diff failed: $($diff.Error.Trim())"

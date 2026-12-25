@@ -81,7 +81,7 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
     {
         SyntaxKind chainKind = chain.Kind();
         List<string> candidates = [];
-        Dictionary<string, SubjectComparisons> subjects = new(StringComparer.Ordinal);
+        Dictionary<string, SubjectComparisons> subjects = [with(StringComparer.Ordinal)];
         foreach (ExpressionSyntax operand in GetOperands(chain, chainKind))
         {
             if (operand.DescendantNodesAndSelf().Any(IsCallOrWrite))
@@ -106,11 +106,11 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
 
     private static void AnalyzeSingle(in OperationAnalysisContext context, INamedTypeSymbol? expressionType)
     {
-        if (context.Operation is not IBinaryOperation operation ||
-            operation.OperatorKind is not (BinaryOperatorKind.LessThan or BinaryOperatorKind.LessThanOrEqual or BinaryOperatorKind.GreaterThan or BinaryOperatorKind.GreaterThanOrEqual) ||
-            operation.OperatorMethod is not null ||
-            operation.IsLifted ||
-            operation.Syntax is not BinaryExpressionSyntax syntax)
+        if (context.Operation is not IBinaryOperation operation
+            || operation.OperatorKind is not (BinaryOperatorKind.LessThan or BinaryOperatorKind.LessThanOrEqual or BinaryOperatorKind.GreaterThan or BinaryOperatorKind.GreaterThanOrEqual)
+            || operation.OperatorMethod is not null
+            || operation.IsLifted
+            || operation.Syntax is not BinaryExpressionSyntax syntax)
         {
             return;
         }
@@ -122,11 +122,11 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
         bool constantIsRight = ReferenceEquals(constant, operation.RightOperand);
         IOperation value = (constantIsRight) ? operation.LeftOperand : operation.RightOperand;
 
-        if (!constant.ConstantValue.HasValue ||
-            value.ConstantValue.HasValue ||
-            !IsPatternEquivalent(value, constant) ||
-            MatchesNoOrEveryValue(operation, value, constant.ConstantValue.Value) ||
-            ExpressionTrees.IsInExpressionTree(operation, expressionType))
+        if (!constant.ConstantValue.HasValue
+            || value.ConstantValue.HasValue
+            || !IsPatternEquivalent(value, constant)
+            || MatchesNoOrEveryValue(operation, value, constant.ConstantValue.Value)
+            || ExpressionTrees.IsInExpressionTree(operation, expressionType))
         {
             return;
         }
@@ -173,7 +173,7 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
         {
             double number = Convert.ToDouble(constant, CultureInfo.InvariantCulture);
 
-            // NaN passes no comparison, so a comparison with an infinity never holds for every value
+            // NaN passes no comparison, so a comparison with an infinity never holds for every value.
             bool isInfinity = (isBelow) ? double.IsNegativeInfinity(number) : double.IsPositiveInfinity(number);
 
             return isStrict && isInfinity;
@@ -187,7 +187,7 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
             ? underlying.SpecialType
             : type?.SpecialType ?? SpecialType.None;
 
-        // The limits of a native integer depend on the platform, except the smallest value of an unsigned one
+        // The limits of a native integer depend on the platform, except the smallest value of an unsigned one.
 #pragma warning disable IDE0072 // Only the numbers have limits, and the other special types take the discard arm (2026-12-24).
         (decimal Smallest, decimal Largest)? limits = special switch
         {
@@ -235,18 +235,18 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
                 return false;
         }
 
-        return type is not null &&
-            (type.TypeKind is TypeKind.Enum ||
-                IsSmallIntegerOrChar(type) ||
-                type.SpecialType is SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal or SpecialType.System_IntPtr or SpecialType.System_UIntPtr);
+        return type is not null
+            && (type.TypeKind is TypeKind.Enum
+                || IsSmallIntegerOrChar(type)
+                || type.SpecialType is SpecialType.System_Int32 or SpecialType.System_UInt32 or SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_Single or SpecialType.System_Double or SpecialType.System_Decimal or SpecialType.System_IntPtr or SpecialType.System_UIntPtr);
     }
 
     private static bool IsSmallIntegerOrChar(ITypeSymbol type)
         => type.SpecialType is SpecialType.System_SByte or SpecialType.System_Byte or SpecialType.System_Int16 or SpecialType.System_UInt16 or SpecialType.System_Char;
 
     private static bool IsCallOrWrite(SyntaxNode node)
-        => node is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or AssignmentExpressionSyntax or AwaitExpressionSyntax ||
-            node.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression or SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression;
+        => node is InvocationExpressionSyntax or BaseObjectCreationExpressionSyntax or AssignmentExpressionSyntax or AwaitExpressionSyntax
+            || node.Kind() is SyntaxKind.PreIncrementExpression or SyntaxKind.PreDecrementExpression or SyntaxKind.PostIncrementExpression or SyntaxKind.PostDecrementExpression;
 
     private static List<ExpressionSyntax> GetOperands(BinaryExpressionSyntax chain, SyntaxKind chainKind)
     {
@@ -315,10 +315,10 @@ internal sealed class RelationalPatternAnalyzer : DiagnosticAnalyzer
 
         ITypeSymbol? type = model.GetTypeInfo(subject, cancellationToken).Type;
         bool isString = type?.SpecialType is SpecialType.System_String;
-        return type is not null &&
-            (isString || !type.IsReferenceType) &&
-            model.ClassifyConversion(constant, type) is { IsImplicit: true, IsUserDefined: false } &&
-            (isString || model.GetOperation(comparison, cancellationToken) is not IBinaryOperation { OperatorMethod: not null });
+        return type is not null
+            && (isString || !type.IsReferenceType)
+            && model.ClassifyConversion(constant, type) is { IsImplicit: true, IsUserDefined: false }
+            && (isString || model.GetOperation(comparison, cancellationToken) is not IBinaryOperation { OperatorMethod: not null });
     }
 
     private static SyntaxKind Mirror(SyntaxKind kind)

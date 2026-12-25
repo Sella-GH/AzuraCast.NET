@@ -23,8 +23,8 @@ public sealed class TupleResultMemberTests
     }
 
     [Theory]
-    [InlineData("public (int, string) {|RUL0005:Get|}() => (1, \"a\");")]
-    [InlineData("public (int Id, string Name) {|RUL0005:Get|}() => (1, \"a\");")]
+    [InlineData("""public (int, string) {|RUL0005:Get|}() => (1, "a");""")]
+    [InlineData("""public (int Id, string Name) {|RUL0005:Get|}() => (1, "a");""")]
     [InlineData("internal (int, int) {|RUL0005:Get|}() => (1, 2);")]
     [InlineData("protected (int, int) {|RUL0005:Get|}() => (1, 2);")]
     [InlineData("protected internal (int, int) {|RUL0005:Get|}() => (1, 2);")]
@@ -36,7 +36,7 @@ public sealed class TupleResultMemberTests
     [InlineData("public Task<(int, int)> {|RUL0005:GetAsync|}() => Task.FromResult((1, 2));")]
     [InlineData("public ValueTask<(int, int)> {|RUL0005:GetAsync|}() => new((1, 2));")]
     [InlineData("public IAsyncEnumerable<(int, int)> {|RUL0005:Stream|}() => throw new NotSupportedException();")]
-    [InlineData("public async Task<(int Id, string Name)> {|RUL0005:GetAsync|}() => await Task.FromResult((1, \"a\"));")]
+    [InlineData("""public async Task<(int Id, string Name)> {|RUL0005:GetAsync|}() => await Task.FromResult((1, "a"));""")]
     public async Task ReportsATupleReturnedByAMethodThatIsNotPrivateAsync(string member)
         => await RunAsync(member);
 
@@ -62,12 +62,12 @@ public sealed class TupleResultMemberTests
     [InlineData("public Sample((int, int) pair) { }")]
     [InlineData("public (int, int) Field = (1, 2);")]
     public async Task DoesNotReportOtherShapesAsync(string member)
-        => await RunAsync(member + "\ninternal readonly struct Money { public Money(int amount) { } }");
+        => await RunAsync($"{member}\ninternal readonly struct Money {{ public Money(int amount) {{ }} }}");
 
     [Fact]
     public async Task DoesNotReportALocalFunctionOrALambdaAsync()
     {
-        const string source = """
+        const string Source = """
             public int Run()
             {
                 (int, int) Local() => (1, 2);
@@ -76,13 +76,13 @@ public sealed class TupleResultMemberTests
             }
         """;
 
-        await RunAsync(source);
+        await RunAsync(Source);
     }
 
     [Fact]
     public async Task DoesNotReportAnOverrideAsync()
     {
-        const string source = """
+        const string Source = """
         public abstract class Base
         {
             public abstract (int, int) {|RUL0005:Get|}();
@@ -98,13 +98,13 @@ public sealed class TupleResultMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>(Source);
     }
 
     [Fact]
     public async Task DoesNotReportAnInterfaceImplementationAsync()
     {
-        const string source = """
+        const string Source = """
         public interface ISample
         {
             (int, int) {|RUL0005:Get|}();
@@ -121,7 +121,7 @@ public sealed class TupleResultMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>(Source);
     }
 
     [Theory]
@@ -133,7 +133,7 @@ public sealed class TupleResultMemberTests
     [Fact]
     public async Task ReportsAPartialMethodOnceAsync()
     {
-        const string source = """
+        const string Source = """
         public partial class Sample
         {
             public partial (int, int) {|RUL0005:Get|}();
@@ -145,6 +145,6 @@ public sealed class TupleResultMemberTests
         }
         """;
 
-        await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>(source);
+        await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>(Source);
     }
 }

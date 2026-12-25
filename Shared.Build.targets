@@ -11,6 +11,12 @@
     <JsonSerializerIsReflectionEnabledByDefault>False</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
 
+  <!-- A null or a missing value that the type does not allow fails the read, also in a source-generated context that does not say so. A library sets both in its contexts, because these switches belong to the program: https://learn.microsoft.com/dotnet/standard/serialization/system-text-json/nullable-annotations -->
+  <ItemGroup Condition="'$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe'">
+    <RuntimeHostConfigurationOption Include="System.Text.Json.Serialization.RespectNullableAnnotationsDefault" Value="true" />
+    <RuntimeHostConfigurationOption Include="System.Text.Json.Serialization.RespectRequiredConstructorParametersDefault" Value="true" />
+  </ItemGroup>
+
   <!-- The compiled files name their sources under /_/ instead of the folder of the repository, so no path of a machine ships, also not from a local publish. The SDK writes the same names into Source Link, so a debugger still finds the source of a package. A Debug build keeps the real paths, because a debugger finds no breakpoint without them: https://learn.microsoft.com/dotnet/csharp/language-reference/compiler-options/advanced#pathmap -->
   <PropertyGroup Condition="'$(DeterministicSourcePaths)' == '' And '$(Configuration)' != 'Debug'">
     <DeterministicSourcePaths>true</DeterministicSourcePaths>
@@ -21,12 +27,13 @@
     <PathMap>$(_RepositoryPath.Substring(0, 1).ToUpperInvariant())$(_RepositoryPath.Substring(1))=/_/,$(_RepositoryPath.Substring(0, 1).ToLowerInvariant())$(_RepositoryPath.Substring(1))=/_/,$(PathMap)</PathMap>
   </PropertyGroup>
 
-  <!-- The banned-symbol list applies to every AOT-compatible project except tests: https://github.com/dotnet/roslyn-analyzers/blob/main/src/Microsoft.CodeAnalysis.BannedApiAnalyzers/BannedApiAnalyzers.Help.md -->
-  <PropertyGroup Condition="('$(IsAotCompatible)' == 'true' Or '$(PublishAot)' == 'true') And '$(IsTestProject)' != 'true'">
+  <!-- The banned-symbol list applies to every project except tests, and the second one only to a project that is compatible with native AOT: https://github.com/dotnet/roslyn/blob/main/src/RoslynAnalyzers/Microsoft.CodeAnalysis.BannedApiAnalyzers/BannedApiAnalyzers.Help.md -->
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
     <UseBannedSymbols>true</UseBannedSymbols>
   </PropertyGroup>
   <ItemGroup Condition="'$(UseBannedSymbols)' == 'true'">
     <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Aot.txt" Condition="'$(IsAotCompatible)' == 'true' Or '$(PublishAot)' == 'true'" />
   </ItemGroup>
 
   <!-- Without its analyser the list does nothing and nobody notices. The project references the package itself, so that Dependabot can move its version. -->
@@ -37,7 +44,7 @@
     <Error Condition="'@(_BannedSymbolAnalyser)' == ''" Text="BannedSymbols.txt applies to this project, but its analyser is missing. Add the package Microsoft.CodeAnalysis.BannedApiAnalyzers." />
   </Target>
 
-  <!-- The analysers in src/CodeRules.Analyzers run in every project that imports this file. RUL0003 and RUL0005 skip a test project themselves, and a project reference delivers no props file, so the property that they read is made visible here. A project that must build without them sets UseCodeRules to false. -->
+  <!-- The analysers in src/CodeRules.Analyzers run in every project that imports this file. RUL0003, RUL0005 and RUL0010 skip a test project themselves, and a project reference delivers no props file, so the property that they read is made visible here. A project that must build without them sets UseCodeRules to false. -->
   <ItemGroup Condition="'$(UseCodeRules)' != 'false'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src/CodeRules.Analyzers/CodeRules.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <CompilerVisibleProperty Include="IsTestProject" />
@@ -84,6 +91,8 @@
       <SourceDateTime>$([System.DateTimeOffset]::FromUnixTimeSeconds($(SourceDateEpoch)).UtcDateTime.ToString('yyyy-MM-dd HH:mm:ss'))</SourceDateTime>
       <SourceYear>$(SourceDateTime.Substring(0, 4))</SourceYear>
       <Copyright>$(Copyright.Replace('{year}', '$(SourceYear)'))</Copyright>
+      <!-- The files in a package get this time, because two packs of one commit otherwise differ: https://learn.microsoft.com/nuget/create-packages/deterministic-packages -->
+      <DeterministicTimestamp Condition="'$(DeterministicTimestamp)' == ''">$(SourceDateEpoch)</DeterministicTimestamp>
     </PropertyGroup>
   </Target>
 </Project>

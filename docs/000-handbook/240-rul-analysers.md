@@ -1,17 +1,17 @@
 ---
 title: The RUL analysers for C#
 type: reference
-summary: What each of the analysers RUL0001 to RUL0009 in src/CodeRules.Analyzers reports and skips, how a project gets them, and how one is switched off.
+summary: What each of the analysers RUL0001 to RUL0027 in src/CodeRules.Analyzers reports and skips, how a project gets them, and how one is switched off.
 audience: [agent, human]
 covers: [src/CodeRules.Analyzers/**, Shared.Build.targets]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
 # The RUL analysers for C#
 
-The analysers in [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) check rules of the [C# coding rules](110-csharp-coding.md) that no package checks.
-This page says what each one reports and skips, and the coding rules give the reasons.
+The analysers in [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) check rules of the [C# coding rules](110-csharp-coding.md), of [JSON, trimming and analysers](120-csharp-json-aot-and-analysers.md), of [asynchronous C# code](250-csharp-async.md), of [errors and resources](260-csharp-errors.md) and of [tests](270-csharp-tests.md) that no package checks.
+This page says what each one reports and skips, and those pages give the reasons.
 
 ## How a project gets them
 
@@ -19,7 +19,7 @@ This page says what each one reports and skips, and the coding rules give the re
 - A project that must build without them sets the property `UseCodeRules` to `false`.
 - They have the category `Style` and the severity warning, and the [.editorconfig](../../.editorconfig) makes RUL0007 an error.
 - They skip generated code, that is the output of source generators and of the SDK and every file that the `.editorconfig` marks as generated.
-- They run in the compiler of every SDK from 10.0.400 on.
+- They run in the compiler of every SDK from 11.0.100 on.
 - The solution lists the project and its tests, `tests/CodeRules.Analyzers.Tests`, so the checks run both.
 - The two projects take only `Shared.Build.props` from the root folder.
   Their packages and versions stand in their own project files, and a central list of versions does not apply to them.
@@ -44,6 +44,8 @@ This has two limits, because the rule cannot see what other code does:
 
 - A chain with a harmless call in between is not reported, although a pattern would mean the same.
 - A chain on a property whose getter changes something is reported, although a pattern reads it once instead of twice.
+
+A chain that is never or always true, such as `x > 10 && x < 0`, is reported on purpose, because the compiler then refuses the pattern (CS8518) or warns about it (CS8794) and so names a fault that the code already has.
 
 It skips a comparison that a user-defined operator makes, one with `NaN`, one with a constant that the type of the value does not take (a `float` with `0.1`) and one of references, such as an `object` with a text.
 A single comparison is skipped as well in these cases:
@@ -70,6 +72,108 @@ Two members keep their mutable type:
 
 RUL0005 reports a method that is not private, also a `private protected` one, and returns a tuple, also a nullable one and one inside `Task<T>`, `ValueTask<T>` and `IAsyncEnumerable<T>`.
 It skips test projects, overrides and interface implementations.
+
+## Asynchronous methods
+
+### RUL0010: An argument check in an async method
+
+It reports an `async` method that checks an argument before its first `await`, also an asynchronous iterator, an override and an interface implementation, because the split into two methods changes no signature.
+
+A check is one of these:
+
+- A call of a throw helper with a parameter of the method or a value taken from one.
+  A throw helper is a static method without a result that has a parameter `string paramName`, so those of the framework count and those that the project writes in the same form.
+- A `throw` of a new `ArgumentException` or of a type derived from it.
+
+It skips test projects, `async void`, the entry point of a program, local functions and lambdas, a check of the state of an object such as `ObjectDisposedException.ThrowIf`, and a check in a `try` block with a `catch`.
+
+### RUL0011: The order of token and progress
+
+It reports a method or a constructor with a parameter after its `CancellationToken` that is neither a token nor an `IProgress<T>`, and one with an `IProgress<T>` in front of the token.
+
+- An optional parameter behind a required token is reported too, and the token then gets a default and moves behind it.
+- It skips overrides and interface implementations, so the finding is at the declaration that dictates the order.
+- It skips a token that an extension method extends.
+- A `params` parameter, one by reference such as `out`, and one with an attribute such as `[CallerMemberName]` may follow the token.
+
+### RUL0012: A returned task
+
+It reports each task that a method, a local function or a lambda returns without `await`.
+It skips the whole function in these cases:
+
+- It checks an argument in the sense of [RUL0010](#rul0010-an-argument-check-in-an-async-method).
+- It returns only tasks that are completed already, such as `Task.CompletedTask` or `Task.FromResult(value)`.
+- It returns `null`, `default` or something else somewhere that cannot be awaited.
+- It returns from a `try`, `using` or `lock`, or after a `using` declaration in the same block.
+- It cannot be `async`: it has a parameter by reference or of a `ref struct`, it is unsafe or synchronised, or it is part of an expression tree.
+
+### Tasks and async void
+
+| Rule | Reports | Skips |
+|---|---|---|
+| RUL0018 | A task that is assigned to a discard (`_ = SaveAsync();`), which silences MA0134 | A discarded result of an `await` and a discard of anything else |
+| RUL0019 | A `TaskCompletionSource` that is created without `RunContinuationsAsynchronously` | Options that are no constant, because only the caller knows them |
+| RUL0020 | An `async void` method or local function whose name ends with `Async`, about which RCS1047 is silent | An override and an implementation of an interface |
+
+## The runtime and trimming
+
+| Rule | Reports | Skips |
+|---|---|---|
+| RUL0021 | A `#pragma warning disable` or a `SuppressMessage` for a trim or AOT warning (`IL2xxx`, `IL3xxx`) | `UnconditionalSuppressMessage`, which the publish sees, and a `#pragma` without an ID |
+| RUL0022 | A `stackalloc` with which its method takes more than 1024 bytes, and one whose length nothing compares with a constant first | The size of a structure, which counts as one byte for each element |
+
+RUL0022 accepts a comparison with a constant above zero, a throw helper such as `ThrowIfGreaterThan`, and `Min` or `Clamp` with a constant, all of them before the `stackalloc` in the same member.
+It checks neither the direction of the comparison nor the height of the limit, so the review looks at both.
+
+## Errors and resources
+
+| Rule | Reports | Skips |
+|---|---|---|
+| RUL0013 | The filter of a `catch` of `Exception` or `SystemException` that only leaves types out, in every form of `is not` and `!(... is ...)` | A `catch` that throws, because the failure goes on, and a filter with any other condition, such as a token that was cancelled |
+| RUL0014 | `TaskCanceledException` in a `catch` or in its filter | Every other place, such as a test that expects the type |
+| RUL0015 | `Dispose(bool)` and `GC.SuppressFinalize` in a sealed class | An override, an implementation of an interface, a struct, and the call in a class that has or inherits a finalizer |
+| RUL0016 | An exception type that adds a property and does not override `ToString()` itself, also when its base type does | A property that is private, static, an override or an explicit implementation of an interface |
+| RUL0017 | The message of a new exception, or of a call of its base constructor, that stands in the code as text and does not end with `.`, `!` or `?`, also one that ends with a value | Test projects, an empty message, one from a constant or a variable, and one that ends with the `Message` of something else, which has its own full stop |
+
+RUL0016 does not see whether `ToString()` returns every property, so the review looks for that.
+
+## Wording and parameters
+
+| Rule | Reports | Skips |
+|---|---|---|
+| RUL0023 | A `//` comment behind code, every `/* */` comment, and a comment that begins with a lower-case letter or does not end with `.`, `!`, `?` or `:`, also in test projects | [The comments below](#comments-that-rul0023-skips-or-allows) |
+| RUL0024 | An ordinary or interpolated string, also a UTF-8 one, with `\"` or `\\`, and a verbatim string with a backslash, a quote or a line break | A string on one line that starts or ends with a quote, a string with the escape of a control character, such as `\n` or `\u`, a verbatim string that needs no `@`, a character literal, and every language version before C# 11 |
+| RUL0025 | A method or a constructor that other types see and that has two or more `bool` or `bool?` parameters passed by value | Test projects, overrides and interface implementations, operators, `extern` and `[LibraryImport]` methods, lambdas, local functions, delegate types, and a constructor in which every such parameter has a property of the same name, in any case |
+
+### Comments that RUL0023 skips or allows
+
+`//` lines that each stand alone on their line, with nothing between them, are one comment.
+A comment behind code and a `/* */` comment get only the finding of their place.
+A closing bracket or quote may follow the mark at the end.
+
+It skips these comments:
+
+- A documentation comment, a comment in a directive line, such as the reason of a `#pragma`, and code that a directive leaves out.
+- A comment without a letter, such as a line that separates.
+- A comment that a tool reads: one that begins with `language=`, `lang=`, `ReSharper`, `cspell:`, `@formatter:`, `csharpier-ignore` or `spell-checker:`, and one that holds `NOSONAR`.
+  Such a line is not joined to the lines around it.
+- Commented-out code, that is a comment that ends with `;`, `{` or `}`, because S125 reports it.
+
+The end is not checked when the comment ends with an `http://` or `https://` address, because a full stop would become a part of it.
+
+A lower-case start is allowed when the first word is an identifier:
+
+- It has an upper-case letter, a digit, an underscore, a dot, a bracket or a backtick.
+  A dot or another mark behind the word does not count.
+- Or the same word is an identifier in the file.
+  A keyword such as `if` or `return` is no identifier.
+
+## Tests
+
+| Rule | Reports | Skips |
+|---|---|---|
+| RUL0026 | A test class of xunit that sets the current directory, an environment variable or a default culture of all threads | A class in a collection with `DisableParallelization`, an assembly that runs no tests in parallel, and a class without a test, such as a fixture, for which the review looks |
+| RUL0027 | An `if`, a `switch` and a loop in a test method of xunit or NUnit, `[UnityTest]` included, also in a lambda inside it, and of nested ones only the outermost | Every helper outside a test method, a switch expression and `?:` |
 
 ## Expressions and blocks
 

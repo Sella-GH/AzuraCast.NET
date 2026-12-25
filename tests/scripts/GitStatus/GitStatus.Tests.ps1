@@ -8,7 +8,7 @@ BeforeAll {
 Describe 'Get-GitStatusEntry' {
     It 'returns nothing for a clean tree' {
         $repository = New-Repository 'clean'
-        @(Get-GitStatusEntry -WorkingDirectory $repository).Count | Should -Be 0
+        @(Get-GitStatusEntry -WorkingDirectory $repository).Count | Should-Be 0
     }
 
     It 'lists every untracked file of a new directory' {
@@ -16,9 +16,9 @@ Describe 'Get-GitStatusEntry' {
         Set-RepositoryFile $repository 'dir/one.txt' 'a'
         Set-RepositoryFile $repository 'dir/two.txt' 'b'
         $entries = @(Get-GitStatusEntry -WorkingDirectory $repository)
-        $entries.Count | Should -Be 2
-        $entries.Status | Select-Object -Unique | Should -Be '??'
-        $entries.Path | Should -Be @('dir/one.txt', 'dir/two.txt')
+        $entries.Count | Should-Be 2
+        $entries.Status | Select-Object -Unique | Should-BeString '??'
+        $entries.Path | Should-BeCollection @('dir/one.txt', 'dir/two.txt')
     }
 
     It 'reports a modified and a staged file with their codes' {
@@ -27,31 +27,31 @@ Describe 'Get-GitStatusEntry' {
         Set-RepositoryFile $repository 'b.txt' 'changed'
         git -C $repository add b.txt
         $entries = @(Get-GitStatusEntry -WorkingDirectory $repository)
-        ($entries | Where-Object Path -EQ 'a.txt').Status | Should -Be ' M'
-        ($entries | Where-Object Path -EQ 'b.txt').Status | Should -Be 'M '
+        ($entries | Where-Object Path -EQ 'a.txt').Status | Should-BeString ' M'
+        ($entries | Where-Object Path -EQ 'b.txt').Status | Should-BeString 'M '
     }
 
     It 'gives the new path of a rename and skips the old one' {
         $repository = New-Repository 'renamed' @{ 'old.txt' = 'some content that is long enough to be recognised' }
         git -C $repository mv old.txt new.txt
         $entries = @(Get-GitStatusEntry -WorkingDirectory $repository)
-        $entries.Count | Should -Be 1
-        $entries[0].Status | Should -Be 'R '
-        $entries[0].Path | Should -Be 'new.txt'
+        $entries.Count | Should-Be 1
+        $entries[0].Status | Should-BeString 'R '
+        $entries[0].Path | Should-BeString 'new.txt'
     }
 
     It 'lists a changed submodule that .gitmodules ignores' {
         $repository = New-Repository 'submodule'
         Add-IgnoredSubmodule $repository
         Set-RepositoryFile $repository 'sub/inner.txt' 'changed'
-        @(Get-GitStatusEntry -WorkingDirectory $repository).Path | Should -Be @('sub')
+        @(Get-GitStatusEntry -WorkingDirectory $repository).Path | Should-BeCollection @('sub')
     }
 
     It 'returns a path with a space and a non-ASCII letter unquoted' {
         $repository = New-Repository 'names'
         $name = "a b $([char]0xE4).txt"
         Set-RepositoryFile $repository $name 'x'
-        @(Get-GitStatusEntry -WorkingDirectory $repository).Path | Should -Be @($name)
+        @(Get-GitStatusEntry -WorkingDirectory $repository).Path | Should-BeCollection @($name)
     }
 
     It 'throws outside a repository' {
@@ -59,7 +59,8 @@ Describe 'Get-GitStatusEntry' {
         $env:GIT_CEILING_DIRECTORIES = $TestDrive
         try
         {
-            { Get-GitStatusEntry -WorkingDirectory $directory } | Should -Throw '*git status failed*'
+            { Get-GitStatusEntry -WorkingDirectory $directory } |
+                Should-Throw -ExceptionType ([System.InvalidOperationException]) -ExceptionMessage '*git status failed*'
         }
         finally
         {

@@ -1,4 +1,6 @@
-name: "AzuraCast.NET CodeQL config"
+# The configuration of CodeQL for the workflow and for the local check, which docs/500-operations/060-codeql.md describes.
+# The packs are pinned, so an analysis changes only through a reviewed commit. Dependabot does not update them.
+name: CodeQL
 
 packs:
   csharp:

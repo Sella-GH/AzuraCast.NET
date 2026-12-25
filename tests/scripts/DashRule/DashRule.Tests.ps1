@@ -16,7 +16,7 @@ Describe 'dash' {
         @{ File = 'my folder/a b.txt' }
     ) {
         $repository = New-Repository "dash-$($File.Length)" @{ $File = @("Before $($script:Dash) after") }
-        Get-Rule $repository @{ All = $true } | Should -Be @("${File}:1:dash")
+        Get-Rule $repository @{ All = $true } | Should-BeCollection @("${File}:1:dash")
     }
 
     It 'allows the em dash in the message file <File> of a locale that needs it' -ForEach @(
@@ -30,7 +30,16 @@ Describe 'dash' {
         @{ File = 'i18n/ru/messages.json' }
     ) {
         $repository = New-Repository "dash-locale-$($File.Length)" @{ $File = @("Text $($script:Dash) text") }
-        Get-Rule $repository @{ All = $true } | Should -BeNullOrEmpty
+        Get-Rule $repository @{ All = $true } | Should-BeCollection @()
+    }
+
+    It 'allows the dashes of a licence text in <File>' -ForEach @(
+        @{ File = 'scripts/licences/spdx/Example.txt' }
+        @{ File = 'scripts/licences/packages/example.package.txt' }
+        @{ File = 'ThirdPartyLicenses/Example.txt' }
+    ) {
+        $repository = New-Repository "dash-licence-$($File.Length)" @{ $File = @("2001$([char]0x2013)2002 $($script:Dash)") }
+        Get-Rule $repository @{ All = $true } | Should-BeCollection @()
     }
 
     It 'tells the locale paths from the others: <Path> is exempt: <Exempt>' -ForEach @(
@@ -52,24 +61,29 @@ Describe 'dash' {
         @{ Path = 'tools/zh-helper/run.ps1'; Exempt = $false }
         @{ Path = 'src/uk-holidays/data.json'; Exempt = $false }
         @{ Path = 'i18n/ru/messages.cs'; Exempt = $false }
+        @{ Path = 'scripts/licences/spdx/Example.txt'; Exempt = $true }
+        @{ Path = 'docs/licences.txt'; Exempt = $false }
+        @{ Path = 'licences/build.ps1'; Exempt = $false }
     ) {
-        Test-DashExempt -RelativePath $Path | Should -Be $Exempt
+        Test-DashExempt -RelativePath $Path | Should-Be $Exempt
     }
 
     It 'reports an en dash and names it' {
         $repository = New-Repository 'en-dash' @{ 'a.txt' = @("1$([char]0x2013)3") }
         $found = Get-Finding $repository
-        $found.Rule | Should -Be 'dash'
-        $found.Message | Should -BeLike 'An en dash (U+2013)*'
+        $found.Rule | Should-BeString 'dash'
+        $found.Message | Should-BeLikeString 'An en dash (U+2013)*'
     }
 
     It 'leaves Markdown to the documentation check' -ForEach @('CHANGELOG.md', 'docs/a.md', 'README.MD') {
         $repository = New-Repository 'markdown-dash' @{ $_ = @("Text $($script:Dash) text") }
-        Get-Rule $repository | Should -BeNullOrEmpty
+        Get-Rule $repository | Should-BeCollection @()
     }
 
     It 'silences a line with a waiver' {
-        $repository = New-Repository 'dash-waiver' @{ 'a.txt' = @("$($script:Allow) dash - a quotation", "Text $($script:Dash)", "Text $($script:Dash)") }
-        Get-Rule $repository | Should -Be @('a.txt:3:dash')
+        $repository = New-Repository 'dash-waiver' @{
+            'a.txt' = @("$($script:Allow) dash - a quotation", "Text $($script:Dash)", "Text $($script:Dash)")
+        }
+        Get-Rule $repository | Should-BeCollection @('a.txt:3:dash')
     }
 }

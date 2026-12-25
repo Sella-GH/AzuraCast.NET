@@ -3,7 +3,8 @@
 BeforeAll {
     . (Join-Path $PSScriptRoot '../TestHelpers.ps1')
     . (Join-Path $PSScriptRoot '../ConventionTestHelpers.ps1')
-    Import-ScriptModule 'ConventionFinding', 'ConventionRepository', 'CommentText', 'CSharpCodeView', 'PlanRationaleRule', 'UserTextSemicolonRule', 'ConventionCheck'
+    Import-ScriptModule 'ConventionFinding', 'ConventionRepository', 'CommentText', 'CSharpCodeView',
+    'PlanRationaleRule', 'UserTextSemicolonRule', 'ConventionCheck'
 }
 
 Describe 'plan-rationale' {
@@ -20,12 +21,12 @@ Describe 'plan-rationale' {
         @{ File = 'a.mjs'; Text = 'according to the plan'; Line = 'const a = 1 // according to the plan' }
     ) {
         $repository = New-Repository 'plan' @{ $File = @($Line) }
-        Get-Rule $repository | Should -Be @("${File}:1:plan-rationale")
+        Get-Rule $repository | Should-BeCollection @("${File}:1:plan-rationale")
     }
 
     It 'reports a line inside a block comment' {
         $repository = New-Repository 'plan-block' @{ 'a.cs' = @('/*', ' * Fine.', ' * Done per step 9.', ' */') }
-        Get-Rule $repository | Should -Be @('a.cs:3:plan-rationale')
+        Get-Rule $repository | Should-BeCollection @('a.cs:3:plan-rationale')
     }
 
     It 'leaves <Line> alone' -ForEach @(
@@ -38,17 +39,20 @@ Describe 'plan-rationale' {
         @{ Line = 'var url = "https://example.test/per-step-9"; // fine' }
     ) {
         $repository = New-Repository 'plan-clean' @{ 'a.cs' = @($Line) }
-        Get-Rule $repository | Should -BeNullOrEmpty
+        Get-Rule $repository | Should-BeCollection @()
     }
 
     It 'does not read a plan step in a multi-line string of a C# file as a comment' {
         $repository = New-Repository 'plan-verbatim' @{ 'a.cs' = @('var s = @"one', '// per step 9', 'two";') }
-        Get-Rule $repository | Should -BeNullOrEmpty
+        Get-Rule $repository | Should-BeCollection @()
     }
 
     It 'does not read a plan step as a comment in Markdown or JSON' {
-        $repository = New-Repository 'plan-docs' @{ 'plan.md' = @('Do this per step 9 of the plan.', '# see step 3'); 'a.json' = @('{ "a": "per step 9" }') }
-        Get-Rule $repository | Should -BeNullOrEmpty
+        $repository = New-Repository 'plan-docs' @{
+            'plan.md' = @('Do this per step 9 of the plan.', '# see step 3')
+            'a.json' = @('{ "a": "per step 9" }')
+        }
+        Get-Rule $repository | Should-BeCollection @()
     }
 
     It 'reads the comments of <Name>' -ForEach @(
@@ -59,11 +63,11 @@ Describe 'plan-rationale' {
         @{ Name = 'a.xaml'; Line = '<!-- See step 7 -->' }
     ) {
         $repository = New-Repository 'plan-more' @{ $Name = @($Line) }
-        Get-Rule $repository | Should -Be "${Name}:1:plan-rationale"
+        Get-Rule $repository | Should-BeString "${Name}:1:plan-rationale"
     }
 
     It 'does not read a # inside a string as a comment' {
         $repository = New-Repository 'plan-hash' @{ 'a.ps1' = @('$a = ''# see step 3''', 'echo "x#per step 9"') }
-        Get-Rule $repository | Should -BeNullOrEmpty
+        Get-Rule $repository | Should-BeCollection @()
     }
 }

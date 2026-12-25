@@ -4,9 +4,13 @@ BeforeAll {
     . (Join-Path $PSScriptRoot '../TestHelpers.ps1')
     Import-ScriptModule 'PathGlob'
 
-    function script:Test-Glob([string[]]$Glob, [string]$Path)
+    function script:Test-Glob
     {
-        return Test-PathGlob -Matcher (New-PathGlobMatcher -Glob $Glob) -Path $Path
+        [CmdletBinding()]
+        [OutputType([bool])]
+        param([string[]]$Glob, [string]$Path)
+
+        return Test-PathGlob -Matcher @(New-PathGlobMatcher -Globs $Glob) -Path $Path
     }
 }
 
@@ -19,7 +23,7 @@ Describe 'Test-PathGlob' {
         @{ Path = 'xab.cs'; Expected = $false }
         @{ Path = 'docs/src/a.cs'; Expected = $false }
     ) {
-        Test-Glob @('src/**', '*.props', 'a/**/b.cs', 'x?.cs') $Path | Should -Be $Expected
+        Test-Glob @('src/**', '*.props', 'a/**/b.cs', 'x?.cs') $Path | Should-Be $Expected
     }
 
     It 'keeps the meaning of the wildcards: <Glob> on <Path> is <Expected>' -ForEach @(
@@ -41,24 +45,25 @@ Describe 'Test-PathGlob' {
         @{ Glob = 'src/**'; Path = 'SRC/a.cs'; Expected = $false }
         @{ Glob = 'a.b'; Path = 'aXb'; Expected = $false }
     ) {
-        Test-Glob @($Glob) $Path | Should -Be $Expected
+        Test-Glob @($Glob) $Path | Should-Be $Expected
     }
 
     It 'matches a dot segment only by a glob that names a dot' {
-        Test-Glob @('tests/**') 'tests/A/.editorconfig' | Should -BeFalse
-        Test-Glob @('tests/**', 'tests/**/.*') 'tests/A/.editorconfig' | Should -BeTrue
-        Test-Glob @('*') '.editorconfig' | Should -BeFalse
+        Test-Glob @('tests/**') 'tests/A/.editorconfig' | Should-BeFalse
+        Test-Glob @('tests/**', 'tests/**/.*') 'tests/A/.editorconfig' | Should-BeTrue
+        Test-Glob @('*') '.editorconfig' | Should-BeFalse
     }
 
     It 'matches a dot segment by a wildcard with DotSegment, as filter-sarif does' {
-        $matcher = New-PathGlobMatcher -Glob @('**/obj/**', 'src/*.cs') -DotSegment
-        Test-PathGlob -Matcher $matcher -Path 'src/A/obj/Release/.NETCoreApp,Version=v10.0.AssemblyAttributes.cs' | Should -BeTrue
-        Test-PathGlob -Matcher $matcher -Path '.x/obj/a.cs' | Should -BeTrue
-        Test-PathGlob -Matcher $matcher -Path 'src/.a.cs' | Should -BeTrue
-        Test-PathGlob -Matcher $matcher -Path 'src/a/b.cs' | Should -BeFalse
+        $matcher = @(New-PathGlobMatcher -Globs @('**/obj/**', 'src/*.cs') -DotSegment)
+        Test-PathGlob -Matcher $matcher -Path 'src/A/obj/Release/.NETCoreApp,Version=v10.0.AssemblyAttributes.cs' |
+            Should-BeTrue
+        Test-PathGlob -Matcher $matcher -Path '.x/obj/a.cs' | Should-BeTrue
+        Test-PathGlob -Matcher $matcher -Path 'src/.a.cs' | Should-BeTrue
+        Test-PathGlob -Matcher $matcher -Path 'src/a/b.cs' | Should-BeFalse
     }
 
     It 'matches nothing without a glob' {
-        Test-Glob @() 'a.cs' | Should -BeFalse
+        Test-Glob @() 'a.cs' | Should-BeFalse
     }
 }

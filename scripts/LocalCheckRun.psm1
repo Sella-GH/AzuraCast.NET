@@ -19,15 +19,16 @@ function New-LocalCheckContext
 {
     <#
     .SYNOPSIS
-    The context that every step takes: the definition, the root of the repository, the base branch, the parts of the run, its Pester folders, a log folder of its own and the start of the run.
-    .DESCRIPTION
-    Step holds the steps of the chosen parts, and StepName the name of every row that a complete run has, which the stamp asks for.
+    The context that every step of a run takes.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Definition, Root, Base and Part, Step, the steps of the chosen parts, and StepName, the name of every row that a complete run has, which the stamp asks for.
+    It also has Pester, the plan of Get-LocalCheckPesterPlan, LogDirectory, a log folder of its own, and RunStart.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Definition,
+        [pscustomobject]$Definition,
 
         [Parameter(Mandatory)]
         [string]$Root,
@@ -51,8 +52,8 @@ function New-LocalCheckContext
         Base = $Base
         Part = $Part
         Step = $steps
-        StepName = [string[]]@(@($steps | ForEach-Object { $_.Name }) + $script:CleanTreeStep)
-        Pester = Get-LocalCheckPesterPlan -Root $Root -Part $Part -Folder $PesterFolder
+        StepName = [string[]]@(@(foreach ($step in $steps) { $step.Name }) + $script:CleanTreeStep)
+        Pester = Get-LocalCheckPesterPlan -Root $Root -Part $Part -Folders $PesterFolder
         LogDirectory = New-LocalCheckLogDirectory -Name $Definition.Name
         RunStart = [System.TimeProvider]::System.GetLocalNow()
     }
@@ -72,17 +73,17 @@ function Select-StepResult
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowNull()]
-        [object[]]$Output
+        [object[]]$ActionOutput
     )
 
-    $results = @($Output | Where-Object { $null -ne $_ -and $_.PSObject.Properties['Status'] })
+    $results = @($ActionOutput | Where-Object { $null -ne $_ -and $_.PSObject.Properties['Status'] })
     if ($results.Count -eq 0)
     {
         return New-StepResult -Status FAIL -Detail 'the step returned no result'
     }
     if ($results.Count -gt 1)
     {
-        return New-StepResult -Status FAIL -Detail "the step returned $($results.Count) results ($(@($results | ForEach-Object { $_.Status }) -join ', ')), but an action returns one"
+        return New-StepResult -Status FAIL -Detail "the step returned $($results.Count) results ($(@(foreach ($result in $results) { $result.Status }) -join ', ')), but an action returns one"
     }
     $status = "$($results[0].Status)".ToUpperInvariant()
     if ($status -notin 'PASS', 'FAIL', 'SKIP')
@@ -102,16 +103,18 @@ function Invoke-LocalCheckStep
     .DESCRIPTION
     An exception fails the step, and so does an action that does not return exactly one result.
     A NotSupportedException and a WebException skip it instead: a tool that does not exist for this platform, and a download without a network.
-    The property MaySkip of the row holds the reason of the definition why a skip of the step does not block the push, or an empty text.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Step, the name of the step, Status, Seconds, Detail and MaySkip.
+    MaySkip is the reason of the definition why a skip of the step does not block the push, or an empty text.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context,
+        [pscustomobject]$Context,
 
         [Parameter(Mandatory)]
-        $Step
+        [pscustomobject]$Step
     )
 
     $log = Join-Path $Context.LogDirectory $Step.LogName
@@ -125,7 +128,7 @@ function Invoke-LocalCheckStep
         do
         {
             $output = @(& $Step.Action $Context $log)
-            $result = Select-StepResult -Output $output
+            $result = Select-StepResult -ActionOutput $output
         } while ($false)
     }
     catch [System.NotSupportedException], [System.Net.WebException]
@@ -134,6 +137,7 @@ function Invoke-LocalCheckStep
     }
     catch
     {
+        # An action is any code of a project, and whatever it throws fails its step alone, so the other steps still run
         $result = New-StepResult -Status FAIL -Detail $_.Exception.Message
     }
     $watch.Stop()
@@ -151,7 +155,13 @@ function Invoke-LocalCheckStep
         Get-Content -LiteralPath $log -Tail $tail | ForEach-Object { Write-Host "    | $_" }
     }
 
-    return [pscustomobject]@{ Step = $Step.Name; Status = $result.Status; Seconds = [math]::Round($watch.Elapsed.TotalSeconds); Detail = $detail; MaySkip = $Step.MaySkip }
+    return [pscustomobject]@{
+        Step = $Step.Name
+        Status = $result.Status
+        Seconds = [math]::Round($watch.Elapsed.TotalSeconds)
+        Detail = $detail
+        MaySkip = $Step.MaySkip
+    }
 }
 
 function Get-TreeEntry
@@ -178,12 +188,14 @@ function Invoke-LocalCheckRun
     .DESCRIPTION
     A step without a part always runs.
     The last step fails when the run changed or left a file that git does not ignore.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Step, Status, Seconds, Detail and MaySkip, one for each step and one for the clean working tree.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context
+        [pscustomobject]$Context
     )
 
     $rows = [System.Collections.Generic.List[object]]::new()
@@ -200,7 +212,7 @@ function Invoke-LocalCheckRun
         $cleanTree = {
             param($Context, $Log)
             $new = @(Get-TreeEntry -Root $Context.Root | Where-Object { $_ -notin $before })
-            $new | Add-Content -Path $Log
+            $new | Add-Content -LiteralPath $Log
             if ($new.Count -gt 0)
             {
                 return New-StepResult -Status FAIL -Detail "the run changed or left $($new.Count) file(s). Ignore or remove them"
@@ -208,7 +220,13 @@ function Invoke-LocalCheckRun
 
             return New-StepResult -Status PASS
         }
-        $rows.Add((Invoke-LocalCheckStep -Context $Context -Step ([pscustomobject]@{ Name = $script:CleanTreeStep; Action = $cleanTree; MaySkip = ''; LogName = 'clean-working-tree.log' })))
+        $lastStep = [pscustomobject]@{
+            Name = $script:CleanTreeStep
+            Action = $cleanTree
+            MaySkip = ''
+            LogName = 'clean-working-tree.log'
+        }
+        $rows.Add((Invoke-LocalCheckStep -Context $Context -Step $lastStep))
     }
     finally
     {
@@ -223,6 +241,8 @@ function Get-LocalCheckFailure
     <#
     .SYNOPSIS
     The rows that fail the run: every one that is neither PASS nor SKIP, and under -Strict every SKIP.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Step, Status, Seconds, Detail and MaySkip, the rows of Row as they came in.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]

@@ -8,8 +8,10 @@ BeforeAll {
 
 Describe 'xml-remarks' {
     It 'reports a remarks element in a C# documentation comment' {
-        $repository = New-RuleRepository 'xml-remarks' 'remarks' @{ 'A.cs' = @('/// <summary>One.</summary>', '/// <remarks>', '/// More.', '/// </remarks>', 'class A { }') }
-        Get-Rule $repository | Should -Be @('A.cs:2:xml-remarks')
+        $repository = New-RuleRepository 'xml-remarks' 'remarks' @{
+            'A.cs' = @('/// <summary>One.</summary>', '/// <remarks>', '/// More.', '/// </remarks>', 'class A { }')
+        }
+        Get-Rule $repository | Should-BeCollection @('A.cs:2:xml-remarks')
     }
 
     It 'leaves a summary, a plain comment and other file types alone' {
@@ -17,6 +19,6 @@ Describe 'xml-remarks' {
             'A.cs' = @('/// <summary>One.</summary>', '// <remarks> is not documentation', 'class A { }')
             'a.md' = @('/// <remarks>')
         }
-        Get-Rule $repository | Should -BeNullOrEmpty
+        Get-Rule $repository | Should-BeCollection @()
     }
 }
