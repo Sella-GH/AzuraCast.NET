@@ -5,6 +5,7 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Unicode;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -73,6 +74,7 @@ public sealed class AzuraCastDownload : IAsyncDisposable, IDisposable
     /// <remarks>
     /// The check does not depend on the operating system.
     /// A name with a control character or a character that is invalid on Windows or on Unix, or the name <c language="text">.</c> or <c language="text">..</c>, gives <see langword="null"/>.
+    /// So does a name without quotation marks whose bytes are no valid UTF-8, which the library reads as UTF-8, because AzuraCast sends it so.
     /// </remarks>
     public string? FileName { get; }
 
@@ -146,7 +148,12 @@ public sealed class AzuraCastDownload : IAsyncDisposable, IDisposable
                 : string.Empty;
 
             if (name is [not '"', ..] && !name.Contains('=', StringComparison.Ordinal))
-                return Encoding.UTF8.GetString(Encoding.Latin1.GetBytes(name));
+            {
+                byte[] bytes = Encoding.Latin1.GetBytes(name);
+
+                // A decoder that accepts wrong bytes puts another character in their place, and the name would not be the server's.
+                return (Utf8.IsValid(bytes)) ? Encoding.UTF8.GetString(bytes) : null;
+            }
         }
 
         ContentDispositionHeaderValue? disposition = headers.ContentDisposition;

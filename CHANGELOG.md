@@ -17,6 +17,7 @@ The version of the package is the version of the AzuraCast release that it cover
 
 - `MaxResponseContentBufferSize` of the HTTP client now limits the text and JSON answers that the library reads, and a longer one throws an `AzuraCastTransportException`.
   Downloads and the live feed have no limit, and nothing changes for a client without a limit of its own.
+- A download whose file name is no valid UTF-8 has no `FileName`, instead of a name with replacement characters.
 
 ## [0.24.3] - 2026-12-24
 

@@ -139,6 +139,7 @@ Every error and every failure to get an answer names the request that the caller
 The download owns the stream and the `HttpResponseMessage` behind it, so the caller must dispose it: `Dispose` releases the response, and `DisposeAsync` also disposes the stream first.
 It exposes the content type, the content length, and a file name from the `Content-Disposition` header that is reduced to the part after its last `/` or `\` and dropped when that part is empty, `.` or `..`, or holds a character that is invalid in a file name on Windows or Unix or a control character (U+0000 to U+001F and U+007F to U+009F).
 AzuraCast writes the file name of a playlist export without quotation marks and in UTF-8, so the download reads such a name from the raw header.
+It gives no file name when the bytes of such a name are no valid UTF-8.
 The sender disposes the response itself on every path that does not hand the download over.
 
 ### Uploads

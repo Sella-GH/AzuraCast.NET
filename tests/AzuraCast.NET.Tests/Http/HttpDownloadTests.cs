@@ -39,6 +39,7 @@ public sealed class HttpDownloadTests
     [Theory]
     [InlineData("attachment; filename=\"../../etc/passwd\"", "passwd")]
     [InlineData("attachment; filename*=UTF-8''Caf%C3%A9.mp3", "Café.mp3")]
+    [InlineData("attachment; filename=\"Caf\u00E9.mp3\"", "Café.mp3")]
     [InlineData("attachment", null)]
     [InlineData("attachment; filename=\"..\\..\\boot.ini\"", "boot.ini")]
     [InlineData("attachment; filename=a.mp3", "a.mp3")]
@@ -71,7 +72,9 @@ public sealed class HttpDownloadTests
     [InlineData("playlist_hits_(2024).m3u", "playlist_hits_(2024).m3u")]
     [InlineData("playlist_mix,_ab.m3u", "playlist_mix,_ab.m3u")]
     [InlineData("playlist_m\u00C3\u00BCll_[x].json", "playlist_müll_[x].json")]
-    public async Task ThePlainFileNameOfAPlaylistExportIsReadAsync(string sent, string expected)
+    [InlineData("playlist_m\u00FCll_[x].json", null)]
+    [InlineData("playlist_\u00C3.json", null)]
+    public async Task ThePlainFileNameOfAPlaylistExportIsReadAsync(string sent, string? expected)
     {
         using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => CreateDownload($"attachment; filename={sent}"));
         using HttpTestHost host = new(stubServer);
