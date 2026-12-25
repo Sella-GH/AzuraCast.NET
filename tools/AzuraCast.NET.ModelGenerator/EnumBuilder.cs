@@ -43,7 +43,7 @@ internal sealed class EnumBuilder
         List<string> names = [];
         if (schema.Extensions is not null && schema.Extensions.TryGetValue("x-enumNames", out IOpenApiExtension? extension) && extension is JsonNodeExtension { Node: JsonArray array })
         {
-            // The names stand at the indices of the listed values, so the name of a null goes with it
+            // The names stand at the indices of the listed values, so the name of a null goes with it.
             for (int index = 0; index < array.Count; index++)
             {
                 if (index < schema.Enum!.Count && TypeResolver.IsNullValue(schema.Enum[index]))

@@ -236,7 +236,7 @@ public static partial class ResponseAnonymiser
     [GeneratedRegex(AuditCredentialPattern + @"(?!<password>)(?:[^""\\]|\\\\(?:\\.|[^""\\])|\\[^""\\])+(?=\\"")", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
     private static partial Regex AuditPasswordPattern { get; }
 
-    // A text can hold the JSON of a value, such as a whole object that the audit log names, whose quotation marks are escaped once and whose escapes are escaped twice
+    // A text can hold the JSON of a value, such as a whole object that the audit log names, whose quotation marks are escaped once and whose escapes are escaped twice.
     [GeneratedRegex(@"(?<prefix>\\""" + CredentialNamePattern + @"\\""\s*:\s*\\"")(?:[^""\\]|\\\\(?:\\.|[^""\\])|\\[^""\\])+(?=\\"")", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
     private static partial Regex NestedPasswordPattern { get; }
 

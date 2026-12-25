@@ -67,7 +67,7 @@ internal static class GeneratorPipeline
                     foreach ((string code, IOpenApiResponse response) in operation.Responses)
                     {
                         IOpenApiSchema? schema = MediaTypes.JsonSchemaOf(response.Content);
-                        // No description types the body of an error, so an inline one needs no name
+                        // No description types the body of an error, so an inline one needs no name.
                         if (schema is not null && (code[0] is '2' || schema is OpenApiSchemaReference))
                             planner.AddUsage(folder, builder.ResolveResponseRoot(schema, operationId).Dependencies);
                     }
@@ -142,7 +142,7 @@ internal static class GeneratorPipeline
         if (duplicates.Length is 0)
             return;
 
-        throw new InvalidOperationException("Two operations of one area give the same member name: " + string.Join(", ", duplicates));
+        throw new InvalidOperationException($"Two operations of one area give the same member name: {string.Join(", ", duplicates)}.");
     }
 
     private static List<GeneratedFile> EmitFiles(ModelBuilder builder, IReadOnlyList<OperationNode> operations, IReadOnlyDictionary<string, string> enumTexts)
