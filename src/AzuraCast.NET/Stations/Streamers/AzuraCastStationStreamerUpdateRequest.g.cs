@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 
 using AzuraCast.Api.Serialization;
@@ -142,4 +144,16 @@ public sealed record class AzuraCastStationStreamerUpdateRequest : IAzuraCastReq
             "schedule_items" => _setProperties.IsMarked(7),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"StreamerUsername = {StreamerUsername}");
+        builder.Append(CultureInfo.CurrentCulture, $", DisplayName = {DisplayName}");
+        builder.Append(CultureInfo.CurrentCulture, $", Comments = {Comments}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsActive = {IsActive}");
+        builder.Append(CultureInfo.CurrentCulture, $", EnforceSchedule = {EnforceSchedule}");
+        builder.Append(CultureInfo.CurrentCulture, $", ReactivateAt = {ReactivateAt}");
+        builder.Append(CultureInfo.CurrentCulture, $", ScheduleItems = {ScheduleItems}");
+        return true;
+    }
 }

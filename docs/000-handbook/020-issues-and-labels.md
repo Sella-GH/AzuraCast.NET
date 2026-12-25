@@ -3,6 +3,7 @@ title: Issues and labels
 type: rules
 summary: The six issue types, the four general area labels, and the GitHub relationships that link related issues.
 audience: [agent, human]
+covers: [scripts/Find-UntypedIssue.ps1, scripts/UntypedIssue.psm1]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -24,6 +25,13 @@ These rules apply to every issue and pull request, for coding agents and people 
    | `Docs` | Writing, restructuring or checking documents |
    | `Dependencies` | Updating, replacing or working around packages, tools, actions and SDKs, a security advisory included |
    | `Task` | Any other piece of work, such as the set-up of the repository or a release |
+
+   [Find-UntypedIssue.ps1](../../scripts/Find-UntypedIssue.ps1) lists the open issues and those closed in the last 30 days that have no type, and it ends with an error when there is one.
+   `-ClosedDays` changes the days, and `-Repository <owner>/<name>` reads another repository than that of the checkout:
+
+   ```bash
+   pwsh scripts/Find-UntypedIssue.ps1
+   ```
 
 2. **Pick the type by the main purpose, and set it with the labels when the issue is created,** because an issue without them is found by nobody who filters:
 

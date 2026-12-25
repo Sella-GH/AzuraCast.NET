@@ -31,7 +31,9 @@ public sealed class RelationalPatternAnalyzerTests
     [InlineData("n == 1 || n == 2")]
     [InlineData("m == 1 || m == 2.5m")]
     [InlineData("c == 'a' || c == 'b'")]
-    [InlineData("s == \"a\" || s == \"b\"")]
+    [InlineData("""
+        s == "a" || s == "b"
+        """)]
     public async Task ReportsAChainWhoseConstantsTheTypeOfTheValueTakesAsync(string condition)
         => await VerifyChainAsync($"{{|RUL0002:{condition}|}}");
 
@@ -39,7 +41,9 @@ public sealed class RelationalPatternAnalyzerTests
     [InlineData("f == 0.1 || f == 0.2")]
     [InlineData("x == 1L || x == 2L")]
     [InlineData("d == double.NaN || d == 1.0")]
-    [InlineData("o == \"a\" || o == \"b\"")]
+    [InlineData("""
+        o == "a" || o == "b"
+        """)]
     [InlineData("money == 1 || money == 2")]
     [InlineData("wrapped == 1 || wrapped == 2")]
     [InlineData("wrapped >= 1 && wrapped <= 9")]
@@ -179,13 +183,13 @@ public sealed class RelationalPatternAnalyzerTests
     [InlineData("0 <= u")]
     [InlineData("x <= int.MaxValue")]
     [InlineData("int.MinValue <= x")]
-    [InlineData("c >= '\\0'")]
+    [InlineData("""c >= '\0'""")]
     [InlineData("m <= decimal.MaxValue")]
     [InlineData("0 > u")]
     [InlineData("x > int.MaxValue")]
     [InlineData("int.MinValue > x")]
     [InlineData("l < long.MinValue")]
-    [InlineData("c < '\\0'")]
+    [InlineData("""c < '\0'""")]
     [InlineData("b > byte.MaxValue")]
     [InlineData("m > decimal.MaxValue")]
     [InlineData("d > double.PositiveInfinity")]

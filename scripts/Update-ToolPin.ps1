@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Moves the pin of a tool to a release, or lists the pins that are out of date.
@@ -10,7 +11,7 @@ A general pin moves only with -General.
 The release is read with gh api, or without a login when gh cannot.
 Each archive of the tool is downloaded and compared with the SHA-256 that the release publishes for it, and the version and the hashes are written only when every archive matches.
 One archive at a time is on the disk.
-A tool without archives, such as a PowerShell module of the PowerShell Gallery, gets only its version written.
+A PowerShell module has no archive on its release, so its package is downloaded from the PowerShell Gallery, compared with the SHA-512 that the Gallery publishes, and its SHA-256 is written.
 A pin without repository, such as the pin of a Docker image, is changed by hand.
 docs/500-operations/030-local-check.md describes the pins.
 
@@ -37,13 +38,12 @@ pwsh scripts/Update-ToolPin.ps1 -Tool shellcheck -General
 .EXAMPLE
 pwsh scripts/Update-ToolPin.ps1 -Tool gitleaks -Version 8.30.1 -General
 #>
-[CmdletBinding(DefaultParameterSetName = 'Update')]
+[CmdletBinding(DefaultParameterSetName = 'Update', PositionalBinding = $false)]
 param(
     [Parameter(Mandatory, ParameterSetName = 'Update')]
     [string]$Tool,
 
     [Parameter(ParameterSetName = 'Update')]
-    [ValidatePattern('^\d+\.\d+\.\d+$')]
     [string]$Version,
 
     [Parameter(ParameterSetName = 'Update')]
@@ -53,8 +53,19 @@ param(
     [switch]$Check
 )
 
+# This stands first because the runtime reads the limit once, when the process runs its first pattern.
+# A pattern that a text from outside keeps busy for longer then ends with an error, so the run fails and never passes.
+[System.AppContext]::SetData('REGEX_DEFAULT_MATCH_TIMEOUT', [timespan]::FromSeconds(1))
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+# Not a validation attribute of the parameter, which runs its pattern before the limit above is set
+$versionPattern = '^[0-9]+\.[0-9]+\.[0-9]+\z'
+if ($PSBoundParameters.ContainsKey('Version') -and $Version -notmatch $versionPattern)
+{
+    Write-Host "Failed: -Version takes a version such as 1.2.3, not '$Version'."
+    exit 1
+}
 
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckStorage.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckTools.psm1')
@@ -99,6 +110,10 @@ try
     if (-not $Version)
     {
         $Version = Get-ToolPinTarget -Tool $name
+        if ($Version -notmatch $versionPattern)
+        {
+            throw "The newest release of $name has the version '$Version', which is not of the form 1.2.3."
+        }
         if ($Version -eq $pinned)
         {
             Write-Host "$name $pinned is up to date."
@@ -106,7 +121,7 @@ try
         }
     }
 
-    $workDirectory = Join-Path (Get-LocalCheckWorkDirectory) "local-check-tool-pin-$([guid]::NewGuid().ToString('N'))"
+    $workDirectory = Join-Path (Initialize-LocalCheckWorkDirectory) "local-check-tool-pin-$([guid]::NewGuid().ToString('N'))"
     $null = New-Item -ItemType Directory -Force -Path $workDirectory
     Set-ToolPin -Tool $name -Version $Version -DownloadDirectory $workDirectory
     if ($Version -eq $pinned)
@@ -125,5 +140,8 @@ catch
 }
 finally
 {
-    if ($workDirectory -and (Test-Path $workDirectory)) { Remove-Item -Recurse -Force -Path $workDirectory -ErrorAction SilentlyContinue }
+    if ($workDirectory -and (Test-Path -LiteralPath $workDirectory))
+    {
+        Remove-Item -LiteralPath $workDirectory -Recurse -Force -ErrorAction Continue
+    }
 }

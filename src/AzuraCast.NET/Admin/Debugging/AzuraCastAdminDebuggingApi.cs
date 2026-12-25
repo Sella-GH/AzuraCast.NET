@@ -30,10 +30,15 @@ internal sealed class AzuraCastAdminDebuggingApi(AzuraCastClientContext context)
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminDebugClearQueue")]
-    public async Task ClearQueueAsync(string queue, CancellationToken cancellationToken = default)
+    public Task ClearQueueAsync(string queue, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(queue);
 
+        return ClearQueueCoreAsync(queue, cancellationToken);
+    }
+
+    private async Task ClearQueueCoreAsync(string queue, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(AdminDebuggingOperations.AdminDebugClearQueue);
         builder.With(AzuraCastParameterNames.Queue, queue);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -49,10 +54,15 @@ internal sealed class AzuraCastAdminDebuggingApi(AzuraCastClientContext context)
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminDebugRunSyncTask")]
-    public async Task<AzuraCastAdminDebugLogResult> RunSyncTaskAsync(string task, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAdminDebugLogResult> RunSyncTaskAsync(string task, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(task);
 
+        return RunSyncTaskCoreAsync(task, cancellationToken);
+    }
+
+    private async Task<AzuraCastAdminDebugLogResult> RunSyncTaskCoreAsync(string task, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastAdminDebugLogResult> builder = new(AdminDebuggingOperations.AdminDebugRunSyncTask);
         builder.With(AzuraCastParameterNames.Task, task);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -68,10 +78,15 @@ internal sealed class AzuraCastAdminDebuggingApi(AzuraCastClientContext context)
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminDebugStationNowPlaying")]
-    public async Task<AzuraCastAdminDebugLogResult> RunStationNowPlayingAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAdminDebugLogResult> RunStationNowPlayingAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return RunStationNowPlayingCoreAsync(station, cancellationToken);
+    }
+
+    private async Task<AzuraCastAdminDebugLogResult> RunStationNowPlayingCoreAsync(AzuraCastStationRef station, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastAdminDebugLogResult> builder = new(AdminDebuggingOperations.AdminDebugStationNowPlaying);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -79,10 +94,15 @@ internal sealed class AzuraCastAdminDebuggingApi(AzuraCastClientContext context)
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminDebugStationNextSong")]
-    public async Task<AzuraCastAdminDebugLogResult> RunStationNextSongAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAdminDebugLogResult> RunStationNextSongAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return RunStationNextSongCoreAsync(station, cancellationToken);
+    }
+
+    private async Task<AzuraCastAdminDebugLogResult> RunStationNextSongCoreAsync(AzuraCastStationRef station, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastAdminDebugLogResult> builder = new(AdminDebuggingOperations.AdminDebugStationNextSong);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -90,10 +110,15 @@ internal sealed class AzuraCastAdminDebuggingApi(AzuraCastClientContext context)
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminDebugClearStationQueue")]
-    public async Task<AzuraCastAdminDebugLogResult> ClearStationQueueAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAdminDebugLogResult> ClearStationQueueAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return ClearStationQueueCoreAsync(station, cancellationToken);
+    }
+
+    private async Task<AzuraCastAdminDebugLogResult> ClearStationQueueCoreAsync(AzuraCastStationRef station, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastAdminDebugLogResult> builder = new(AdminDebuggingOperations.AdminDebugClearStationQueue);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -101,10 +126,15 @@ internal sealed class AzuraCastAdminDebuggingApi(AzuraCastClientContext context)
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminDebugClearStationComputedAutoCue")]
-    public async Task ClearStationComputedAutoCueAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
+    public Task ClearStationComputedAutoCueAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return ClearStationComputedAutoCueCoreAsync(station, cancellationToken);
+    }
+
+    private async Task ClearStationComputedAutoCueCoreAsync(AzuraCastStationRef station, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(AdminDebuggingOperations.AdminDebugClearStationComputedAutoCue);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -112,10 +142,15 @@ internal sealed class AzuraCastAdminDebuggingApi(AzuraCastClientContext context)
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminDebugSyncStationMediaAllowEmptyStorage")]
-    public async Task<AzuraCastAdminDebugLogResult> RunStationMediaSyncAllowingEmptyStorageAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAdminDebugLogResult> RunStationMediaSyncAllowingEmptyStorageAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return RunStationMediaSyncAllowingEmptyStorageCoreAsync(station, cancellationToken);
+    }
+
+    private async Task<AzuraCastAdminDebugLogResult> RunStationMediaSyncAllowingEmptyStorageCoreAsync(AzuraCastStationRef station, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastAdminDebugLogResult> builder = new(AdminDebuggingOperations.AdminDebugSyncStationMediaAllowEmptyStorage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -123,11 +158,18 @@ internal sealed class AzuraCastAdminDebuggingApi(AzuraCastClientContext context)
 
     /// <inheritdoc/>
     [AzuraCastOperation("putAdminDebugTelnetCommand")]
-    public async Task<AzuraCastAdminDebugLogResult> SendStationTelnetCommandAsync(AzuraCastStationRef station, AzuraCastAdminDebugTelnetUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAdminDebugLogResult> SendStationTelnetCommandAsync(AzuraCastStationRef station, AzuraCastAdminDebugTelnetUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
         ArgumentNullException.ThrowIfNull(request);
 
+#pragma warning disable S5332 // The word names the command that the server runs, and the call goes to the API of the connection like every other (2026-12-25).
+        return SendStationTelnetCommandCoreAsync(station, request, cancellationToken);
+#pragma warning restore S5332
+    }
+
+    private async Task<AzuraCastAdminDebugLogResult> SendStationTelnetCommandCoreAsync(AzuraCastStationRef station, AzuraCastAdminDebugTelnetUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAdminDebugTelnetUpdateRequest, AzuraCastAdminDebugLogResult> builder = new(AdminDebuggingOperations.PutAdminDebugTelnetCommand);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);

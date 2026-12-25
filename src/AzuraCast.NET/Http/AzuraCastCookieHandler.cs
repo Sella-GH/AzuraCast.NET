@@ -19,10 +19,15 @@ internal sealed class AzuraCastCookieHandler : DelegatingHandler
     internal const string HeaderName = "Cookie";
 
     /// <inheritdoc/>
-    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return SendCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendCoreAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
         if (!request.Options.TryGetValue(AzuraCastRequestOptions.Cookie, out KeyValuePair<string, string> cookie) || !IsOnOriginOfConnection(request))
             return await base.SendAsync(request, cancellationToken).ConfigureAwait(false);
 

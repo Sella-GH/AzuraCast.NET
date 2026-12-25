@@ -32,8 +32,8 @@ public sealed class LoggingTransferEventTests
     [Fact]
     public async Task ADownloadLogsItsTypeAndAnnouncedLengthWhenItIsHandedOverAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Debug);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Debug);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -53,8 +53,8 @@ public sealed class LoggingTransferEventTests
     [Fact]
     public async Task ADownloadWithoutAnAnnouncedLengthOrTypeSaysSoAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => CreateStreamed());
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Debug);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => CreateStreamed());
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Debug);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -69,17 +69,17 @@ public sealed class LoggingTransferEventTests
     [InlineData(false)]
     public async Task ADownloadLogsTheBytesTheCallerReadAndTheTimeSinceItOpenedOnceWhenItIsDisposedAsync(bool disposeAsynchronously)
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UnixEpoch);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
-        using HttpTestHost host = new(server, timeProvider: clock, minimumLevel: LogLevel.Debug);
+        FakeTimeProvider stubClock = new(DateTimeOffset.UnixEpoch);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
+        using HttpTestHost host = new(stubServer, timeProvider: stubClock, minimumLevel: LogLevel.Debug);
         AzuraCastDownload download = await host.DownloadAsync();
         byte[] buffer = new byte[4];
         await download.Stream.ReadExactlyAsync(buffer, TestContext.Current.CancellationToken);
         Assert.Empty(LoggingTestKit.WithId(host.Logs, 2401));
-        clock.Advance(TimeSpan.FromSeconds(5));
+        stubClock.Advance(TimeSpan.FromSeconds(5));
 
         await CloseAsync(download, disposeAsynchronously);
-        clock.Advance(TimeSpan.FromSeconds(5));
+        stubClock.Advance(TimeSpan.FromSeconds(5));
         await CloseAsync(download, !disposeAsynchronously);
 
         FakeLogRecord closed = Assert.Single(LoggingTestKit.WithId(host.Logs, 2401));
@@ -95,8 +95,8 @@ public sealed class LoggingTransferEventTests
     [InlineData(false)]
     public async Task ADownloadIsReleasedWhenTheProviderThrowsOnItsRecordAsync(bool disposeAsynchronously)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
-        using HttpTestHost host = new(server, configureBuilders: static builders => AddThrowingProvider(builders), minimumLevel: LogLevel.Debug);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
+        using HttpTestHost host = new(stubServer, configureBuilders: static builders => AddThrowingProvider(builders), minimumLevel: LogLevel.Debug);
         AzuraCastDownload download = await host.DownloadAsync();
 
         Exception? failure = await Record.ExceptionAsync(async () => await CloseAsync(download, disposeAsynchronously));
@@ -108,8 +108,8 @@ public sealed class LoggingTransferEventTests
     [Fact]
     public async Task ADownloadThatWasReadToTheEndCountsEveryByteAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Debug);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Debug);
 
         await using (AzuraCastDownload download = await host.DownloadAsync())
         {
@@ -125,8 +125,8 @@ public sealed class LoggingTransferEventTests
     [InlineData("byte")]
     public async Task ADownloadCountsTheBytesOfEverySynchronousReadAsync(string overload)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Debug);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Debug);
 
         await using (AzuraCastDownload download = await host.DownloadAsync())
         {
@@ -142,8 +142,8 @@ public sealed class LoggingTransferEventTests
     [InlineData(LogLevel.Information, false)]
     public async Task TheStreamOfADownloadGivesTheSameBytesAndTheSameCancellationAtEveryLevelAsync(LogLevel level, bool isCounted)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
-        using HttpTestHost host = new(server, minimumLevel: level);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
+        using HttpTestHost host = new(stubServer, minimumLevel: level);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -161,8 +161,8 @@ public sealed class LoggingTransferEventTests
     [Fact]
     public async Task AtInformationADownloadLogsNothingAndItsStreamIsNotWrappedAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Information);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Information);
 
         await using (AzuraCastDownload download = await host.DownloadAsync())
         {
@@ -176,8 +176,8 @@ public sealed class LoggingTransferEventTests
     [Fact]
     public async Task TheEventStreamIsNeitherLoggedNorWrappedAsADownloadAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, "data: first\n\n");
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, "data: first\n\n");
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Trace);
 
         await using (AzuraCastDownload stream = await LoggingTestKit.OpenEventStreamAsync(host))
         {
@@ -193,14 +193,14 @@ public sealed class LoggingTransferEventTests
     public async Task AnUploadLogsItsTypeAndAnnouncedLengthAndTheBytesItSentAsync()
     {
         byte[] bytes = Encoding.ASCII.GetBytes(LoggingTestKit.UploadText);
-        FakeTimeProvider clock = new(DateTimeOffset.UnixEpoch);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
-        using HttpTestHost host = new(server, timeProvider: clock, minimumLevel: LogLevel.Debug);
+        FakeTimeProvider stubClock = new(DateTimeOffset.UnixEpoch);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        using HttpTestHost host = new(mockServer, timeProvider: stubClock, minimumLevel: LogLevel.Debug);
         await using MemoryStream file = new(bytes);
 
         await UploadAsync(host, file);
 
-        HttpSeenRequest request = Assert.Single(server.Seen);
+        HttpSeenRequest request = Assert.Single(mockServer.Seen);
         FakeLogRecord started = Assert.Single(LoggingTestKit.WithId(host.Logs, 2402));
         FakeLogRecord sent = Assert.Single(LoggingTestKit.WithId(host.Logs, 2403));
         Assert.Equal("UploadStarted", started.Id.Name);
@@ -220,13 +220,13 @@ public sealed class LoggingTransferEventTests
     [Fact]
     public async Task AnUploadStandsWhenTheProviderThrowsOnItsRecordAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
-        using HttpTestHost host = new(server, configureBuilders: static builders => AddThrowingProvider(builders), minimumLevel: LogLevel.Debug);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        using HttpTestHost host = new(mockServer, configureBuilders: static builders => AddThrowingProvider(builders), minimumLevel: LogLevel.Debug);
         await using MemoryStream file = new(Encoding.ASCII.GetBytes(LoggingTestKit.UploadText));
 
         await UploadAsync(host, file);
 
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 
     [Fact]
@@ -234,14 +234,14 @@ public sealed class LoggingTransferEventTests
     {
         byte[] bytes = new byte[200 * 1024];
         RandomNumberGenerator.Fill(bytes);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Debug);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        using HttpTestHost host = new(mockServer, minimumLevel: LogLevel.Debug);
         await using MemoryStream source = new(bytes);
-        await using HttpForwardOnlyStream file = new(source);
+        await using FakeHttpForwardOnlyStream stubFile = new(source);
 
-        await UploadAsync(host, file);
+        await UploadAsync(host, stubFile);
 
-        HttpSeenRequest request = Assert.Single(server.Seen);
+        HttpSeenRequest request = Assert.Single(mockServer.Seen);
         Assert.Equal("no length", LoggingTestKit.State(Assert.Single(LoggingTestKit.WithId(host.Logs, 2402)), "ContentLength"));
         Assert.Equal(bytes.Length.ToString(CultureInfo.InvariantCulture), LoggingTestKit.State(Assert.Single(LoggingTestKit.WithId(host.Logs, 2403)), "Bytes"));
         Assert.Equal(bytes.Length, source.Position);
@@ -252,24 +252,24 @@ public sealed class LoggingTransferEventTests
     public async Task AtInformationAnUploadLogsNothingAndSendsTheSameBytesAsync()
     {
         byte[] bytes = Encoding.ASCII.GetBytes(LoggingTestKit.UploadText);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Information);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        using HttpTestHost host = new(mockServer, minimumLevel: LogLevel.Information);
         await using MemoryStream file = new(bytes);
 
         await UploadAsync(host, file);
 
-        Assert.Contains(LoggingTestKit.UploadText, Encoding.ASCII.GetString(Assert.Single(server.Seen).Body), StringComparison.Ordinal);
+        Assert.Contains(LoggingTestKit.UploadText, Encoding.ASCII.GetString(Assert.Single(mockServer.Seen).Body), StringComparison.Ordinal);
         Assert.Empty(LoggingTestKit.OfLibrary(host.Logs));
     }
 
     [Fact]
     public async Task NoTransferRecordAtDebugOrAboveCarriesAKeyAHostAQueryAHeaderOrABodyAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (request.Method == HttpMethod.Post)
-            ? HttpFakeHandler.Json(RecordedKit.StatusBody)
-            : HttpFakeHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText));
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static request => (request.Method == HttpMethod.Post)
+            ? FakeHttpHandler.Json(RecordedKit.StatusBody)
+            : FakeHttpHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText));
 
-        using HttpTestHost host = new(server, logSensitiveData: true, minimumLevel: LogLevel.Trace);
+        using HttpTestHost host = new(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Trace);
         await using MemoryStream file = new(Encoding.ASCII.GetBytes(LoggingTestKit.UploadText));
 
         await UploadAsync(host, file);
@@ -297,7 +297,7 @@ public sealed class LoggingTransferEventTests
     }
 
     private static void AddThrowingProvider(AzuraCastHttpClientBuilders builders)
-        => builders.Client.Services.AddSingleton<ILoggerProvider>(static _ => new LoggingThrowingProvider(2401, 2403));
+        => builders.Client.Services.AddSingleton<ILoggerProvider>(static _ => new FakeLoggingThrowingProvider(2401, 2403));
 
 #pragma warning disable MA0045 // The synchronous reads are what this test checks (2026-12-16).
     private static string ReadAllSynchronously(Stream stream, string overload)
@@ -344,7 +344,7 @@ public sealed class LoggingTransferEventTests
 
 #pragma warning disable CA2000 // The response owns its content, and the client that receives it disposes both (2026-12-16).
     private static HttpResponseMessage CreateStreamed()
-        => new(HttpStatusCode.OK) { Content = new StreamContent(new HttpForwardOnlyStream(new MemoryStream(Encoding.ASCII.GetBytes(LoggingTestKit.AudioText)))) };
+        => new(HttpStatusCode.OK) { Content = new StreamContent(new FakeHttpForwardOnlyStream(new MemoryStream(Encoding.ASCII.GetBytes(LoggingTestKit.AudioText)))) };
 #pragma warning restore CA2000
 
     private static void AssertNoSensitiveData(string? text)

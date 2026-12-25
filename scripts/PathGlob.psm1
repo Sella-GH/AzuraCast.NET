@@ -35,13 +35,18 @@ function ConvertTo-GlobPattern
             continue
         }
 
-        if (-not $segment.StartsWith('.'))
+        if ($segment -cnotmatch '^\.')
         {
             $null = $pattern.Append($noDot)
         }
         foreach ($character in $segment.ToCharArray())
         {
-            $null = $pattern.Append($(switch ($character) { '*' { '[^/]*' } '?' { '[^/]' } default { [regex]::Escape([string]$character) } }))
+            $null = $pattern.Append($(switch ($character)
+                    {
+                        '*' { '[^/]*' }
+                        '?' { '[^/]' }
+                        default { [regex]::Escape([string]$character) }
+                    }))
         }
         if (-not $last)
         {
@@ -60,17 +65,21 @@ function New-PathGlobMatcher
     .PARAMETER DotSegment
     Lets a wildcard match a segment that starts with a dot.
     #>
-    [OutputType([regex[]], [object[]])]
+    [OutputType([regex[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [string[]]$Glob,
+        [string[]]$Globs,
 
         [switch]$DotSegment
     )
 
-    return , [regex[]]@($Glob | ForEach-Object { [regex]::new((ConvertTo-GlobPattern -Glob $_ -DotSegment:$DotSegment), [System.Text.RegularExpressions.RegexOptions]::CultureInvariant) })
+    return [regex[]]@(foreach ($glob in $Globs)
+        {
+            [regex]::new((ConvertTo-GlobPattern -Glob $glob -DotSegment:$DotSegment),
+                [System.Text.RegularExpressions.RegexOptions]::CultureInvariant)
+        })
 }
 
 function Test-PathGlob

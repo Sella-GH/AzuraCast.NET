@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 
 using AzuraCast.Api.Serialization;
@@ -100,4 +102,19 @@ public sealed record class AzuraCastAdminUserWithDetails
     /// </summary>
     /// <example>true</example>
     public required bool IsMe { get; init; }
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Id = {Id}");
+        builder.Append(CultureInfo.CurrentCulture, $", Email = {Email}");
+        builder.Append(CultureInfo.CurrentCulture, $", Name = {Name}");
+        builder.Append(CultureInfo.CurrentCulture, $", Locale = {Locale}");
+        builder.Append(CultureInfo.CurrentCulture, $", Show24HourTime = {Show24HourTime}");
+        builder.Append(CultureInfo.CurrentCulture, $", CreatedAt = {CreatedAt}");
+        builder.Append(CultureInfo.CurrentCulture, $", UpdatedAt = {UpdatedAt}");
+        builder.Append(CultureInfo.CurrentCulture, $", Roles = {Roles}");
+        builder.Append(CultureInfo.CurrentCulture, $", Links = {Links}");
+        builder.Append(CultureInfo.CurrentCulture, $", IsMe = {IsMe}");
+        return true;
+    }
 }

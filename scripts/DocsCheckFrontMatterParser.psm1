@@ -3,10 +3,10 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$script:KeyLine = [regex]::new('^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+([^\r\n\u2028\u2029]*?))?\s*$', 'CultureInvariant')
-$script:Quoted = [regex]::new('^(["''])([^\r\n\u2028\u2029]*)\1$', 'CultureInvariant')
+$script:KeyLine = [regex]::new('^([A-Za-z_][A-Za-z0-9_-]*):(?:\s+([^\r\n\u2028\u2029]*?))?\s*\z', 'CultureInvariant')
+$script:Quoted = [regex]::new('^(["''])([^\r\n\u2028\u2029]*)\1\z', 'CultureInvariant')
 # A quote inside is doubled in single quotes and follows a backslash in double quotes
-$script:QuotedScalar = [regex]::new('^(?:''(?:[^'']|'''')*''|"(?:[^"\\]|\\.)*")$', 'CultureInvariant')
+$script:QuotedScalar = [regex]::new('^(?:''(?:[^'']|'''')*''|"(?:[^"\\]|\\.)*")\z', 'CultureInvariant')
 $script:Escape = [regex]::new('\\(["\\])', 'CultureInvariant')
 # An item of a list: a comma inside its quotes belongs to it
 $script:ListItem = [regex]::new('(?<=^|,)\s*(?:"(?:[^"\\]|\\.)*"|''(?:[^'']|'''')*'')?[^,]*', 'CultureInvariant')
@@ -71,8 +71,9 @@ function Read-DocsCheckFrontMatter
     .SYNOPSIS
     Parses the simple YAML subset of the front matter of a document: key: value and inline lists.
     .DESCRIPTION
-    Returns Entries, an ordinal dictionary from the key to its Value, Items, IsList, Raw and Line, and Problems, the lines that cannot be read.
     A key that repeats keeps its first position and its last value.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Entries, an ordinal dictionary from the key to its Value, Items, IsList, Raw and Line, and Problems, the lines that cannot be read, each with Line and Message.
     A list value has IsList set and its items in Items, and a scalar has IsList unset and its text in Value.
     #>
     [OutputType([pscustomobject])]
@@ -88,7 +89,7 @@ function Read-DocsCheckFrontMatter
     {
         $text = $Document.Lines[$i]
         $trimmed = $text.Trim()
-        if ($trimmed -ceq '' -or $trimmed.StartsWith('#', [System.StringComparison]::Ordinal))
+        if ($trimmed -ceq '' -or $trimmed -cmatch '^#')
         {
             continue
         }
@@ -101,13 +102,14 @@ function Read-DocsCheckFrontMatter
 
         $key = $match.Groups[1].Value
         $raw = $match.Groups[2].Value
-        $isList = $raw.StartsWith('[', [System.StringComparison]::Ordinal) -and $raw.EndsWith(']', [System.StringComparison]::Ordinal)
+        $isList = $raw -cmatch '^\[' -and $raw -cmatch '\]\z'
         $value = $null
         $items = [string[]]@()
         if ($isList)
         {
             $inner = $raw.Substring(1, $raw.Length - 2).Trim()
-            $listed = if ($inner -ceq '') { @() } else { @($script:ListItem.Matches($inner) | ForEach-Object { $_.Value.Trim() }) }
+            $listed = if ($inner -ceq '') { @() }
+            else { @(foreach ($element in $script:ListItem.Matches($inner)) { $element.Value.Trim() }) }
             foreach ($item in $listed)
             {
                 if (-not (Test-DocsCheckYamlScalar -Text $item))
@@ -115,13 +117,14 @@ function Read-DocsCheckFrontMatter
                     $problems.Add([pscustomobject]@{ Line = $i + 1; Message = "the list item `"$item`" of `"$key`" is no valid YAML scalar. Rephrase it" })
                 }
             }
-            $items = [string[]]@($listed | ForEach-Object { Remove-DocsCheckQuote -Text $_ })
+            $items = [string[]]@(foreach ($item in $listed) { Remove-DocsCheckQuote -Text $item })
         }
         else
         {
             if (-not (Test-DocsCheckYamlScalar -Text $raw))
             {
-                $problems.Add([pscustomobject]@{ Line = $i + 1; Message = ('the value of "{0}" is no valid YAML scalar, because it holds ": " or " #", starts with a YAML indicator or has a quote inside its quotes that is not escaped. Rephrase it' -f $key) })
+                $template = 'the value of "{0}" is no valid YAML scalar, because it holds ": " or " #", starts with a YAML indicator or has a quote inside its quotes that is not escaped. Rephrase it'
+                $problems.Add([pscustomobject]@{ Line = $i + 1; Message = ($template -f $key) })
             }
             $value = Remove-DocsCheckQuote -Text $raw
         }
@@ -140,6 +143,8 @@ function Get-DocsCheckFrontMatter
     <#
     .SYNOPSIS
     The parsed front matter of a document, or $null when it has none that is closed.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Entries and Problems, as Read-DocsCheckFrontMatter returns them.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -169,7 +174,7 @@ function Test-DocsCheckDocsFile
         [string]$Path
     )
 
-    return $Path.StartsWith('docs/', [System.StringComparison]::Ordinal)
+    return $Path -cmatch '^docs/'
 }
 
 function Test-DocsCheckRecord
@@ -195,4 +200,5 @@ function Test-DocsCheckRecord
     return $entries.Contains('type') -and -not $entries['type'].IsList -and $entries['type'].Value -ceq 'history'
 }
 
-Export-ModuleMember -Function Read-DocsCheckFrontMatter, Get-DocsCheckFrontMatter, Test-DocsCheckDocsFile, Test-DocsCheckRecord
+Export-ModuleMember -Function Read-DocsCheckFrontMatter, Get-DocsCheckFrontMatter, Test-DocsCheckDocsFile,
+Test-DocsCheckRecord

@@ -97,16 +97,16 @@ internal sealed class ConditionalLayoutAnalyzer : DiagnosticAnalyzer
         => conditional.Condition.Span.Length + " ? ".Length + conditional.WhenTrue.Span.Length + " : ".Length + conditional.WhenFalse.Span.Length;
 
     private static bool CanBeJoined(ConditionalExpressionSyntax conditional, CancellationToken cancellationToken)
-        => LineSpans.IsOnOneLine(conditional.Condition, cancellationToken) &&
-            LineSpans.IsOnOneLine(conditional.WhenTrue, cancellationToken) &&
-            LineSpans.IsOnOneLine(conditional.WhenFalse, cancellationToken) &&
-            conditional.DescendantTrivia(conditional.Span).All(static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia) || trivia.IsKind(SyntaxKind.EndOfLineTrivia));
+        => LineSpans.IsOnOneLine(conditional.Condition, cancellationToken)
+            && LineSpans.IsOnOneLine(conditional.WhenTrue, cancellationToken)
+            && LineSpans.IsOnOneLine(conditional.WhenFalse, cancellationToken)
+            && conditional.DescendantTrivia(conditional.Span).All(static trivia => trivia.IsKind(SyntaxKind.WhitespaceTrivia) || trivia.IsKind(SyntaxKind.EndOfLineTrivia));
 
     /// <summary>
     /// Says whether the conditional holds another one or stands in one.
     /// A lambda starts an expression of its own, so a conditional in its body is not nested in one around the lambda.
     /// </summary>
     private static bool IsNested(ConditionalExpressionSyntax conditional)
-        => conditional.Ancestors().TakeWhile(static node => node is not (AnonymousFunctionExpressionSyntax or StatementSyntax or MemberDeclarationSyntax)).Any(static node => node is ConditionalExpressionSyntax) ||
-            conditional.DescendantNodes(static node => node is not AnonymousFunctionExpressionSyntax).Any(static node => node is ConditionalExpressionSyntax);
+        => conditional.Ancestors().TakeWhile(static node => node is not (AnonymousFunctionExpressionSyntax or StatementSyntax or MemberDeclarationSyntax)).Any(static node => node is ConditionalExpressionSyntax)
+            || conditional.DescendantNodes(static node => node is not AnonymousFunctionExpressionSyntax).Any(static node => node is ConditionalExpressionSyntax);
 }

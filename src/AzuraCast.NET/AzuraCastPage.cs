@@ -10,6 +10,7 @@ namespace AzuraCast.Api;
 /// <remarks>
 /// A loop over the pages stops after the page whose <see cref="Number"/> has reached <see cref="TotalPages"/>.
 /// An empty list has one page without rows, and a page after the last one has no rows either.
+/// The library does not change a page after it returned it, so several threads can read it at once.
 /// </remarks>
 public sealed record class AzuraCastPage<T>
 {

@@ -18,6 +18,6 @@ internal static class TestProjectDetector
     /// <param name="options">The options of the analyser run.</param>
     /// <returns><see langword="true"/> for a test project.</returns>
     internal static bool IsTestProject(AnalyzerOptions options)
-        => options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(IsTestProjectKey, out string? value) &&
-            string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
+        => options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(IsTestProjectKey, out string? value)
+            && string.Equals(value, "true", StringComparison.OrdinalIgnoreCase);
 }

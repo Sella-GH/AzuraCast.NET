@@ -3,43 +3,57 @@
 # $script:Root is the root of this repository, and the files of a test go to $TestDrive.
 # Pester runs only *.Tests.ps1, so this file is not a test.
 
+# They reach the tests of the file that loads this one, where a misspelled variable is otherwise empty and its check can pass
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
 $script:Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $script:Scripts = Join-Path $script:Root 'scripts'
 
-function script:Import-ScriptModule([string[]]$Name)
+function script:Import-ScriptModule
 {
     <#
     .SYNOPSIS
     Imports modules of scripts/ by name, again when they are loaded.
     #>
-    foreach ($module in $Name)
+    [CmdletBinding()]
+    param([string[]]$ModuleName)
+
+    foreach ($module in $ModuleName)
     {
         # test-graph: allow-data - The graph reads the names of the modules at each call.
         Import-Module (Join-Path $script:Scripts "$module.psm1") -Force
     }
 }
 
-function script:Set-RepositoryFile([string]$Repository, [string]$Path, [string[]]$Line)
+function script:Set-RepositoryFile
 {
     <#
     .SYNOPSIS
     Writes the lines as a file of a repository, with the folders that it needs.
     #>
+    [CmdletBinding()]
+    param([string]$Repository, [string]$Path, [string[]]$Line)
+
     $full = Join-Path $Repository $Path
-    New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force
     [System.IO.File]::WriteAllText($full, (($Line -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
 }
 
-function script:New-Repository([string]$Name, [hashtable]$File = @{})
+function script:New-Repository
 {
     <#
     .SYNOPSIS
     A repository whose first commit holds the files, on the branch main.
     #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$Name, [hashtable]$File = @{})
+
     $ErrorActionPreference = 'Stop'
     $PSNativeCommandUseErrorActionPreference = $true
     $path = Join-Path $TestDrive "$Name-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
-    New-Item -ItemType Directory -Path $path | Out-Null
+    $null = New-Item -ItemType Directory -Path $path
     git -C $path init --quiet --initial-branch=main
     git -C $path config user.name test
     git -C $path config user.email test@example.test
@@ -58,12 +72,16 @@ function script:New-Repository([string]$Name, [hashtable]$File = @{})
     return $path
 }
 
-function script:New-RepositoryWithOrigin([string]$Name, [hashtable]$File = @{})
+function script:New-RepositoryWithOrigin
 {
     <#
     .SYNOPSIS
     A repository like New-Repository with a bare origin that already holds main.
     #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([string]$Name, [hashtable]$File = @{})
+
     $ErrorActionPreference = 'Stop'
     $PSNativeCommandUseErrorActionPreference = $true
     $repository = New-Repository $Name $File
@@ -75,12 +93,15 @@ function script:New-RepositoryWithOrigin([string]$Name, [hashtable]$File = @{})
     return $repository
 }
 
-function script:Add-RepositoryCommit([string]$Repository, [string[]]$ChangedPath, [string]$Message = 'change')
+function script:Add-RepositoryCommit
 {
     <#
     .SYNOPSIS
     Commits the files, each with its text changed.
     #>
+    [CmdletBinding()]
+    param([string]$Repository, [string[]]$ChangedPath, [string]$Message = 'change')
+
     $ErrorActionPreference = 'Stop'
     $PSNativeCommandUseErrorActionPreference = $true
     foreach ($path in $ChangedPath)
@@ -91,12 +112,15 @@ function script:Add-RepositoryCommit([string]$Repository, [string[]]$ChangedPath
     git -C $Repository commit --quiet --allow-empty --message $Message
 }
 
-function script:Add-IgnoredSubmodule([string]$Repository)
+function script:Add-IgnoredSubmodule
 {
     <#
     .SYNOPSIS
     Adds a committed submodule in sub whose changes .gitmodules tells git to ignore.
     #>
+    [CmdletBinding()]
+    param([string]$Repository)
+
     $ErrorActionPreference = 'Stop'
     $PSNativeCommandUseErrorActionPreference = $true
     $inner = New-Repository 'inner' @{ 'inner.txt' = 'one' }
@@ -106,16 +130,20 @@ function script:Add-IgnoredSubmodule([string]$Repository)
     git -C $Repository commit --quiet --message submodule
 }
 
-function script:Invoke-ChildScript([string]$Script, [string[]]$Argument = @(), [string]$WorkingDirectory = $TestDrive)
+function script:Invoke-ChildScript
 {
     <#
     .SYNOPSIS
     Runs a script in a child process and returns its exit code and its output lines.
     #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([string]$Script, [string[]]$Argument = @(), [string]$WorkingDirectory = $TestDrive)
+
     Push-Location $WorkingDirectory
     try
     {
-        $output = & ([System.Environment]::ProcessPath) -NoProfile -File $Script @Argument 2>&1
+        $output = & ([System.Environment]::ProcessPath) -NoProfile -NonInteractive -File $Script @Argument 2>&1
         return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Line = @($output | ForEach-Object { "$_" }) }
     }
     finally

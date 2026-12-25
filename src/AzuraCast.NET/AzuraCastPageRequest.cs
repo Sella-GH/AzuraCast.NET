@@ -8,6 +8,7 @@ namespace AzuraCast.Api;
 /// </summary>
 /// <remarks>
 /// The server gives a call without a key at most 25 rows per page, whatever size it asks for, so a loop over the pages follows <see cref="AzuraCastPage{T}.TotalPages"/> of the answer.
+/// A page request cannot change after it was made, so calls that run at the same time can share it.
 /// </remarks>
 public sealed record class AzuraCastPageRequest
 {

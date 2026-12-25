@@ -23,20 +23,30 @@ internal sealed class AzuraCastPublicNowPlayingApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationNowPlaying")]
-    public async Task<AzuraCastNowPlaying> GetAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
+    public Task<AzuraCastNowPlaying> GetAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return GetCoreAsync(station, cancellationToken);
+    }
+
+    private async Task<AzuraCastNowPlaying> GetCoreAsync(AzuraCastStationRef station, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastNowPlaying> builder = new(PublicNowPlayingOperations.GetStationNowPlaying);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         return await context.SendAsync(station, builder, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
-    public async Task<Uri> GetArtUriAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
+    public Task<Uri> GetArtUriAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return GetArtUriCoreAsync(station, cancellationToken);
+    }
+
+    private async Task<Uri> GetArtUriCoreAsync(AzuraCastStationRef station, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicNowPlayingOperations.GetStationNowPlayingArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         return await context.BuildUriAsync(station, builder, cancellationToken).ConfigureAwait(false);
@@ -44,10 +54,15 @@ internal sealed class AzuraCastPublicNowPlayingApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationNowPlayingArt")]
-    public async Task<AzuraCastDownload> DownloadArtAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
+    public Task<AzuraCastDownload> DownloadArtAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
 
+        return DownloadArtCoreAsync(station, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> DownloadArtCoreAsync(AzuraCastStationRef station, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicNowPlayingOperations.GetStationNowPlayingArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         return await context.SendDownloadAsync(station, builder, cancellationToken).ConfigureAwait(false);

@@ -5,6 +5,7 @@ using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Unicode;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,6 +17,7 @@ namespace AzuraCast.Api.Http;
 /// <remarks>
 /// The result owns the HTTP response, so the stream stays readable until the result is disposed.
 /// Dispose it when the stream has been read.
+/// Its properties do not change, so several threads can read them, but the stream has one position, so only one thread at a time reads or disposes the download.
 /// While <c language="text">Debug</c> logging is on, the library counts the bytes that the caller reads from <see cref="Stream"/> for its log event, and the stream is a read-only view of the response stream that behaves the same.
 /// </remarks>
 public sealed class AzuraCastDownload : IAsyncDisposable, IDisposable
@@ -72,6 +74,7 @@ public sealed class AzuraCastDownload : IAsyncDisposable, IDisposable
     /// <remarks>
     /// The check does not depend on the operating system.
     /// A name with a control character or a character that is invalid on Windows or on Unix, or the name <c language="text">.</c> or <c language="text">..</c>, gives <see langword="null"/>.
+    /// So does a name without quotation marks whose bytes are no valid UTF-8, which the library reads as UTF-8, because AzuraCast sends it so.
     /// </remarks>
     public string? FileName { get; }
 
@@ -136,7 +139,7 @@ public sealed class AzuraCastDownload : IAsyncDisposable, IDisposable
 
     private static string? ReadHeaderFileName(HttpContentHeaders headers)
     {
-        // AzuraCast writes the name of a playlist export without quotation marks and in UTF-8, which is no valid header, so the framework gives no name for one with a bracket, a comma or a letter outside ASCII
+        // AzuraCast writes the name of a playlist export without quotation marks and in UTF-8, which is no valid header, so the framework gives no name for one with a bracket, a comma or a letter outside ASCII.
         if (headers.NonValidated.TryGetValues(AzuraCastFileContent.DispositionHeader, out HeaderStringValues values))
         {
             string value = values.ToString();
@@ -145,7 +148,12 @@ public sealed class AzuraCastDownload : IAsyncDisposable, IDisposable
                 : string.Empty;
 
             if (name is [not '"', ..] && !name.Contains('=', StringComparison.Ordinal))
-                return Encoding.UTF8.GetString(Encoding.Latin1.GetBytes(name));
+            {
+                byte[] bytes = Encoding.Latin1.GetBytes(name);
+
+                // A decoder that accepts wrong bytes puts another character in their place, and the name would not be the server's.
+                return (Utf8.IsValid(bytes)) ? Encoding.UTF8.GetString(bytes) : null;
+            }
         }
 
         ContentDispositionHeaderValue? disposition = headers.ContentDisposition;

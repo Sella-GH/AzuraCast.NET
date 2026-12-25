@@ -23,8 +23,8 @@ public sealed class HttpDownloadTests
     [Fact]
     public async Task ADownloadIsReadableAfterTheCallReturnsAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => CreateDownload("attachment; filename=\"Rock & Roll.mp3\""));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => CreateDownload("attachment; filename=\"Rock & Roll.mp3\""));
+        using HttpTestHost host = new(stubServer);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
         await using MemoryStream copy = new();
@@ -39,6 +39,7 @@ public sealed class HttpDownloadTests
     [Theory]
     [InlineData("attachment; filename=\"../../etc/passwd\"", "passwd")]
     [InlineData("attachment; filename*=UTF-8''Caf%C3%A9.mp3", "Café.mp3")]
+    [InlineData("attachment; filename=\"Caf\u00E9.mp3\"", "Café.mp3")]
     [InlineData("attachment", null)]
     [InlineData("attachment; filename=\"..\\..\\boot.ini\"", "boot.ini")]
     [InlineData("attachment; filename=a.mp3", "a.mp3")]
@@ -59,8 +60,8 @@ public sealed class HttpDownloadTests
     [InlineData("attachment; filename*=UTF-8''a%C2%85b.mp3", null)]
     public async Task TheFileNameHasNoDirectoryAsync(string disposition, string? expected)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => CreateDownload(disposition));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => CreateDownload(disposition));
+        using HttpTestHost host = new(stubServer);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -71,10 +72,12 @@ public sealed class HttpDownloadTests
     [InlineData("playlist_hits_(2024).m3u", "playlist_hits_(2024).m3u")]
     [InlineData("playlist_mix,_ab.m3u", "playlist_mix,_ab.m3u")]
     [InlineData("playlist_m\u00C3\u00BCll_[x].json", "playlist_müll_[x].json")]
-    public async Task ThePlainFileNameOfAPlaylistExportIsReadAsync(string sent, string expected)
+    [InlineData("playlist_m\u00FCll_[x].json", null)]
+    [InlineData("playlist_\u00C3.json", null)]
+    public async Task ThePlainFileNameOfAPlaylistExportIsReadAsync(string sent, string? expected)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => CreateDownload($"attachment; filename={sent}"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => CreateDownload($"attachment; filename={sent}"));
+        using HttpTestHost host = new(stubServer);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -84,8 +87,8 @@ public sealed class HttpDownloadTests
     [Fact]
     public async Task ADownloadThatFailsIsAnApiExceptionWithTheServersMessageAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, """{"code":404,"type":"NotFoundException","message":"File not found.","formatted_message":"File not found.","extra_data":[],"success":false}""");
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, """{"code":404,"type":"NotFoundException","message":"File not found.","formatted_message":"File not found.","extra_data":[],"success":false}""");
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(host.DownloadAsync);
 
@@ -95,8 +98,8 @@ public sealed class HttpDownloadTests
     [Fact]
     public async Task DisposingTheDownloadReleasesTheStreamAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => CreateDownload("attachment; filename=a.mp3"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => CreateDownload("attachment; filename=a.mp3"));
+        using HttpTestHost host = new(stubServer);
 
         Stream stream;
         await using (AzuraCastDownload download = await host.DownloadAsync())
@@ -110,8 +113,8 @@ public sealed class HttpDownloadTests
     [Fact]
     public async Task DisposingTheDownloadWithoutWaitingReleasesTheStreamAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => CreateDownload("attachment; filename=a.mp3"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => CreateDownload("attachment; filename=a.mp3"));
+        using HttpTestHost host = new(stubServer);
 
         Stream stream;
 #pragma warning disable CA1849, MA0042, RCS1261, S6966 // The synchronous Dispose is the path under test (2026-12-13).
@@ -127,21 +130,21 @@ public sealed class HttpDownloadTests
     [Fact]
     public async Task TheBodyTimeoutDoesNotLimitTheReadOfADownloadAsync()
     {
-        HttpTimerClock clock = new();
+        FakeHttpTimerClock stubClock = new();
         TimeSpan delay = TimeSpan.FromMilliseconds(400);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ =>
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ =>
         {
-            HttpResponseMessage response = new(HttpStatusCode.OK) { Content = new StreamContent(new HttpSlowStream(delay, Content, clock)) };
+            HttpResponseMessage response = new(HttpStatusCode.OK) { Content = new StreamContent(new FakeHttpSlowStream(delay, Content, stubClock)) };
             response.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(RecordedKit.AudioType);
             return response;
         });
-        using HttpTestHost host = new(server, bodyTimeout: TimeSpan.FromMilliseconds(100), timeProvider: clock);
+        using HttpTestHost host = new(stubServer, bodyTimeout: TimeSpan.FromMilliseconds(100), timeProvider: stubClock);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
         await using MemoryStream copy = new();
         Task<Exception?> reading = Record.ExceptionAsync(async () => await download.Stream.CopyToAsync(copy, TestContext.Current.CancellationToken)).AsTask();
-        await clock.WaitForTimerAsync(delay);
-        clock.Advance(delay);
+        await stubClock.WaitForTimerAsync(delay);
+        stubClock.Advance(delay);
         Assert.Null(await reading);
 
         Assert.Equal(Content, copy.ToArray());

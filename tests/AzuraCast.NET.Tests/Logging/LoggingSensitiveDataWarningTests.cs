@@ -28,9 +28,9 @@ public sealed class LoggingSensitiveDataWarningTests
     [Fact]
     public async Task NoWarningIsLoggedWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration(logSensitiveData: false);
-        await using ServiceProvider provider = Start(configuration, server, "main");
+        await using ServiceProvider provider = Start(configuration, stubServer, "main");
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
 
         IAzuraCastClient first = factory.Create("main");
@@ -44,9 +44,9 @@ public sealed class LoggingSensitiveDataWarningTests
     [Fact]
     public async Task AnInstanceThatStartsWithTheSwitchOnWarnsOnceAtCreateAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration(logSensitiveData: true);
-        await using ServiceProvider provider = Start(configuration, server, "main");
+        await using ServiceProvider provider = Start(configuration, stubServer, "main");
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
 
         IAzuraCastClient first = factory.Create("main");
@@ -66,9 +66,9 @@ public sealed class LoggingSensitiveDataWarningTests
     [Fact]
     public async Task AReloadThatTurnsTheSwitchOnWarnsOnTheNextCallAndOnlyOnceAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration(logSensitiveData: false);
-        await using ServiceProvider provider = Start(configuration, server, "main");
+        await using ServiceProvider provider = Start(configuration, stubServer, "main");
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create("main");
         FakeLogCollector logs = provider.GetFakeLogCollector();
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
@@ -91,9 +91,9 @@ public sealed class LoggingSensitiveDataWarningTests
     [Fact]
     public async Task TheSwitchOfAReloadedInstanceDecidesWhatTheTraceRecordsCarryAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration(logSensitiveData: false);
-        await using ServiceProvider provider = Start(configuration, server, "main");
+        await using ServiceProvider provider = Start(configuration, stubServer, "main");
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create("main");
         FakeLogCollector logs = provider.GetFakeLogCollector();
 
@@ -111,7 +111,7 @@ public sealed class LoggingSensitiveDataWarningTests
     [Fact]
     public async Task EveryInstanceWarnsOnceUnderItsOwnNameAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         Dictionary<string, string?> values = new(StringComparer.Ordinal)
         {
             ["Main:BaseAddress"] = RootTestKit.Address,
@@ -122,9 +122,9 @@ public sealed class LoggingSensitiveDataWarningTests
         };
         IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
-        services.AddAzuraCast("main", configuration.GetSection("Main"), RootTestKit.Server(server));
-        services.AddAzuraCast("other", configuration.GetSection("Other"), RootTestKit.Server(server));
-        services.AddAzuraCast("quiet", configuration.GetSection("Quiet"), RootTestKit.Server(server));
+        services.AddAzuraCast("main", configuration.GetSection("Main"), RootTestKit.Server(stubServer));
+        services.AddAzuraCast("other", configuration.GetSection("Other"), RootTestKit.Server(stubServer));
+        services.AddAzuraCast("quiet", configuration.GetSection("Quiet"), RootTestKit.Server(stubServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
 
@@ -142,9 +142,9 @@ public sealed class LoggingSensitiveDataWarningTests
     [Fact]
     public async Task AClientWithoutOptionsNeverWarnsAndNeverLogsRawDataAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
-        services.AddAzuraCastClientFactory(RootTestKit.Server(server));
+        services.AddAzuraCastClientFactory(RootTestKit.Server(stubServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
         AzuraCastConnection connection = HttpTestHost.CreateConnection(apiKey: RootTestKit.Key);
@@ -170,10 +170,10 @@ public sealed class LoggingSensitiveDataWarningTests
     [Fact]
     public async Task AClientWithoutOptionsNeverWarnsEvenWhenAnInstanceDoesAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration(logSensitiveData: true);
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
-        services.AddAzuraCast("main", configuration.GetSection("AzuraCast"), RootTestKit.Server(server));
+        services.AddAzuraCast("main", configuration.GetSection("AzuraCast"), RootTestKit.Server(stubServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
 
@@ -189,9 +189,9 @@ public sealed class LoggingSensitiveDataWarningTests
     [InlineData(true)]
     public async Task TheHostWideSwitchWarnsOnceForTheFactoryAtTheFirstCreateAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
-        services.AddAzuraCastClientFactory(static options => options.LogSensitiveData = true, RootTestKit.Server(server));
+        services.AddAzuraCastClientFactory(static options => options.LogSensitiveData = true, RootTestKit.Server(stubServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
         FakeLogCollector logs = provider.GetFakeLogCollector();
@@ -214,9 +214,9 @@ public sealed class LoggingSensitiveDataWarningTests
     [InlineData(true)]
     public async Task TheSwitchOfOneCallWarnsOnceForTheFactoryAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
-        services.AddAzuraCastClientFactory(RootTestKit.Server(server));
+        services.AddAzuraCastClientFactory(RootTestKit.Server(stubServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
         FakeLogCollector logs = provider.GetFakeLogCollector();
@@ -238,9 +238,9 @@ public sealed class LoggingSensitiveDataWarningTests
     [InlineData(true)]
     public async Task NoSharedWarningIsLoggedWhileTheSwitchIsOffAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
-        services.AddAzuraCastClientFactory(static options => options.LogSensitiveData = false, RootTestKit.Server(server));
+        services.AddAzuraCastClientFactory(static options => options.LogSensitiveData = false, RootTestKit.Server(stubServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
         AzuraCastSharedClientOptions off = new();
@@ -265,7 +265,7 @@ public sealed class LoggingSensitiveDataWarningTests
         return RootTestKit.CreateConfiguration(values);
     }
 
-    private static ServiceProvider Start(IConfigurationRoot configuration, HttpFakeHandler server, string name)
+    private static ServiceProvider Start(IConfigurationRoot configuration, FakeHttpHandler server, string name)
     {
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
         services.AddAzuraCast(name, configuration.GetSection("AzuraCast"), RootTestKit.Server(server));

@@ -50,6 +50,10 @@ internal sealed class ModelBuilder
     public IReadOnlySet<string> ExtraContextTypes
         => _registry.ExtraContextTypes;
 
+    /// <inheritdoc cref="ModelRegistry.UndecidedSecrets"/>
+    public IReadOnlySet<string> UndecidedSecrets
+        => _registry.UndecidedSecrets;
+
     /// <inheritdoc cref="ModelRegistry.ContextTypeOf"/>
     public string ContextTypeOf(string typeName)
         => _registry.ContextTypeOf(typeName);

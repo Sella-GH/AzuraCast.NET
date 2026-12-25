@@ -2,12 +2,15 @@
 # docs/500-operations/030-local-check.md describes the local check.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
 
 function New-StepResult
 {
     <#
     .SYNOPSIS
-    The result of a step: PASS, FAIL or SKIP and a detail for the table of the run.
+    The result of a step for the table of the run.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status, which is PASS, FAIL or SKIP, and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -37,14 +40,16 @@ function Invoke-Logged
         [string]$Log,
 
         [Parameter(Mandatory)]
-        [string]$File,
+        [string]$FilePath,
 
         [AllowEmptyCollection()]
         [string[]]$Arguments = @(),
 
-        [hashtable]$Environment = @{}
+        [System.Collections.IDictionary]$Environment = @{}
     )
 
+    # A failed program is the result that the caller judges
+    $PSNativeCommandUseErrorActionPreference = $false
     $saved = @{}
     foreach ($name in $Environment.Keys)
     {
@@ -57,8 +62,9 @@ function Invoke-Logged
             # [System.Environment]::SetEnvironmentVariable would get "" for $null and keep an empty variable
             Set-Item -LiteralPath "Env:$name" -Value $Environment[$name]
         }
-        "> $File $($Arguments -join ' ')" | Add-Content -Path $Log
-        & $File @Arguments *>> $Log
+        "> $FilePath $($Arguments -join ' ')" | Add-Content -LiteralPath $Log
+        # A redirection has no literal form and reads its file as a pattern
+        & $FilePath @Arguments *>> ([System.Management.Automation.WildcardPattern]::Escape($Log))
         return $LASTEXITCODE
     }
     finally
@@ -75,6 +81,8 @@ function Invoke-CommandStep
     <#
     .SYNOPSIS
     A step that is one native command: PASS with exit code 0, FAIL with any other.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -83,15 +91,15 @@ function Invoke-CommandStep
         [string]$Log,
 
         [Parameter(Mandatory)]
-        [string]$File,
+        [string]$FilePath,
 
         [AllowEmptyCollection()]
         [string[]]$Arguments = @(),
 
-        [hashtable]$Environment = @{}
+        [System.Collections.IDictionary]$Environment = @{}
     )
 
-    $code = Invoke-Logged -Log $Log -File $File -Arguments $Arguments -Environment $Environment
+    $code = Invoke-Logged -Log $Log -FilePath $FilePath -Arguments $Arguments -Environment $Environment
     if ($code -ne 0)
     {
         return New-StepResult -Status FAIL -Detail "exit code $code"
@@ -130,4 +138,5 @@ function Write-LocalCheckRefusal
     return 1
 }
 
-Export-ModuleMember -Function Write-LocalCheckRefusal, New-StepResult, Invoke-Logged, Invoke-CommandStep, Get-PowerShellPath
+Export-ModuleMember -Function Write-LocalCheckRefusal, New-StepResult, Invoke-Logged, Invoke-CommandStep,
+Get-PowerShellPath

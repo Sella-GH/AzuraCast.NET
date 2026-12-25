@@ -4,8 +4,10 @@ $ErrorActionPreference = 'Stop'
 
 # The files whose comments the rules read, by extension, and the folder of the hooks, which are shell scripts without an extension
 $script:CommentExtension = @(
-    '.cs', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.inc', '.inl', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.cts', '.mts', '.vue', '.css', '.scss', '.uss', '.sql'
-    '.ps1', '.psm1', '.psd1', '.py', '.sh', '.yml', '.yaml', '.toml', '.env', '.editorconfig', '.gitignore', '.gitattributes', '.gitleaksignore', '.dockerignore', '.npmignore', '.prettierignore', '.eslintignore'
+    '.cs', '.c', '.cc', '.cpp', '.cxx', '.h', '.hh', '.hpp', '.hxx', '.inc', '.inl', '.js', '.mjs', '.cjs', '.jsx',
+    '.ts', '.tsx', '.cts', '.mts', '.vue', '.css', '.scss', '.uss', '.sql'
+    '.ps1', '.psm1', '.psd1', '.py', '.sh', '.yml', '.yaml', '.toml', '.env', '.editorconfig', '.gitignore',
+    '.gitattributes', '.gitleaksignore', '.dockerignore', '.npmignore', '.prettierignore', '.eslintignore'
     '.csproj', '.props', '.targets', '.slnx', '.xml', '.xaml', '.uxml', '.config', '.nuspec', '.resx'
 )
 $script:ShellFolder = '.githooks/'
@@ -24,7 +26,7 @@ function Get-CommentExtension
     )
 
     $extension = [System.IO.Path]::GetExtension($RelativePath).ToLowerInvariant()
-    if (-not $extension -and $RelativePath.StartsWith($script:ShellFolder, [System.StringComparison]::Ordinal))
+    if (-not $extension -and $RelativePath -cmatch "^$([regex]::Escape($script:ShellFolder))")
     {
         return '.sh'
     }
@@ -42,20 +44,21 @@ function Get-PowerShellCommentText
     .SYNOPSIS
     The comment text of every line of a PowerShell file as its tokenizer reads it, which also reads a file that does not parse.
     #>
-    [OutputType([object[]])]
+    [OutputType([string[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line
+        [string[]]$Lines
     )
 
     $tokens = $null
     $errors = $null
     # The tokenizer ends a line at a lone carriage return, which would shift the line numbers
-    $null = [System.Management.Automation.Language.Parser]::ParseInput(($Line -join "`n").Replace("`r", ' '), [ref]$tokens, [ref]$errors)
-    $result = [string[]]::new($Line.Count)
+    $null = [System.Management.Automation.Language.Parser]::ParseInput(
+        ($Lines -join "`n").Replace("`r", ' '), [ref]$tokens, [ref]$errors)
+    $result = [string[]]::new($Lines.Count)
     $pending = [System.Collections.Generic.Queue[object]]::new([object[]]$tokens)
     while ($pending.Count -gt 0)
     {
@@ -73,7 +76,8 @@ function Get-PowerShellCommentText
             continue
         }
 
-        $text = if ($token.Text.StartsWith('<#', [System.StringComparison]::Ordinal)) { $token.Text.Substring(2) -replace '#>$', '' } else { $token.Text.Substring(1) }
+        $text = if ($token.Text -cmatch '^<#') { $token.Text.Substring(2) -replace '#>$', '' }
+        else { $token.Text.Substring(1) }
         $number = $token.Extent.StartLineNumber - 1
         foreach ($part in $text.Split("`n"))
         {
@@ -85,7 +89,7 @@ function Get-PowerShellCommentText
         }
     }
 
-    return , $result
+    return $result
 }
 
 function Get-CommentText
@@ -101,13 +105,13 @@ function Get-CommentText
     In YAML, a quote after a letter or a digit starts no string, as in a plain value that holds an apostrophe, and in Vue an apostrophe there starts none, as in the text of a template.
     A marker inside a string is not a comment, and PowerShell files are read by the tokenizer of PowerShell, which knows its here-strings.
     #>
-    [OutputType([object[]])]
+    [OutputType([string[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [Parameter(Mandatory)]
         [string]$Extension
@@ -115,7 +119,7 @@ function Get-CommentText
 
     if ($Extension -in '.ps1', '.psm1', '.psd1')
     {
-        return , (Get-PowerShellCommentText -Line $Line)
+        return Get-PowerShellCommentText -Lines $Lines
     }
 
     $xml = $Extension -in '.csproj', '.props', '.targets', '.slnx', '.xml', '.uxml', '.config', '.nuspec', '.resx'
@@ -127,7 +131,8 @@ function Get-CommentText
     $slashBlock = $javaScript -or $cpp -or $scss -or $sql -or $Extension -in '.css', '.uss'
     $html = $xml -or $Extension -in '.xaml', '.vue'
     $yaml = $Extension -in '.yml', '.yaml'
-    $plain = $Extension -in '.editorconfig', '.env', '.gitignore', '.gitattributes', '.gitleaksignore', '.dockerignore', '.npmignore', '.prettierignore', '.eslintignore'
+    $plain = $Extension -in '.editorconfig', '.env', '.gitignore', '.gitattributes', '.gitleaksignore', '.dockerignore',
+    '.npmignore', '.prettierignore', '.eslintignore'
     $hash = $plain -or $yaml -or $Extension -in '.py', '.sh', '.toml'
     # In these languages a backslash keeps the next character of a string from ending it
     $escape = $javaScript -or $cpp -or $scss -or $python -or $Extension -in '.css', '.uss'
@@ -135,15 +140,15 @@ function Get-CommentText
     $quotes = if ($javaScript) { '"''`' } elseif ($xml -or $plain -or $Extension -eq '.xaml') { '' } else { '"''' }
     $closers = @{ c = '*/'; html = '-->'; doubleDoc = '"""'; singleDoc = "'''"; doubleText = '"""'; singleText = "'''" }
 
-    $result = [string[]]::new($Line.Count)
+    $result = [string[]]::new($Lines.Count)
     $block = ''
     # A string of SQL may run over several lines
     $quote = [char]0
     # The end of the last line of Python code, which says whether a triple-quoted string is a docstring
     $lastCode = ''
-    for ($n = 0; $n -lt $Line.Count; $n++)
+    for ($n = 0; $n -lt $Lines.Count; $n++)
     {
-        $text = $Line[$n]
+        $text = $Lines[$n]
         $comment = [System.Text.StringBuilder]::new()
         if (-not $sql)
         {
@@ -158,7 +163,7 @@ function Get-CommentText
                 $closer = $closers[$block]
                 $end = $text.IndexOf($closer, $i, [System.StringComparison]::Ordinal)
                 $length = if ($end -lt 0) { $text.Length - $i } else { $end - $i }
-                if (-not $block.EndsWith('Text', [System.StringComparison]::Ordinal))
+                if ($block -cnotmatch 'Text\z')
                 {
                     $null = $comment.Append($text.Substring($i, $length))
                 }
@@ -192,14 +197,17 @@ function Get-CommentText
                 continue
             }
 
-            if ($python -and ([string]::CompareOrdinal($text, $i, '"""', 0, 3) -eq 0 -or [string]::CompareOrdinal($text, $i, "'''", 0, 3) -eq 0))
+            if ($python -and
+                ([string]::CompareOrdinal($text, $i, '"""', 0, 3) -eq 0 -or
+                [string]::CompareOrdinal($text, $i, "'''", 0, 3) -eq 0))
             {
-                $doc = $code.ToString() -match '^\s*[rRuUbBfF]{0,2}$' -and ($lastCode -eq '' -or $lastCode.EndsWith(':', [System.StringComparison]::Ordinal))
+                $doc = $code.ToString() -match '^\s*[rRuUbBfF]{0,2}\z' -and ($lastCode -eq '' -or $lastCode -cmatch ':\z')
                 $block = $(if ($c -eq '"') { 'double' } else { 'single' }) + $(if ($doc) { 'Doc' } else { 'Text' })
                 $null = $code.Append('""')
                 $i += 3
             }
-            elseif ($cpp -and $c -eq '"' -and $code.ToString() -cmatch '(?:^|\W)(?:u8|[uUL])?R$' -and $text.Substring($i) -match '^"(?<delimiter>[^\s()\\"]{0,16})\(')
+            elseif ($cpp -and $c -eq '"' -and $code.ToString() -cmatch '(?:^|\W)(?:u8|[uUL])?R$' -and
+                $text.Substring($i) -match '^"(?<delimiter>[^\s()\\"]{0,16})\(')
             {
                 $block = 'rawText'
                 $closers[$block] = ")$($Matches['delimiter'])`""
@@ -211,7 +219,9 @@ function Get-CommentText
                 $null = $code.Append($c)
                 $i++
             }
-            elseif ($quotes.Contains($c) -and -not (($yaml -or ($Extension -eq '.vue' -and $c -eq "'")) -and $i -gt 0 -and [char]::IsLetterOrDigit($text[$i - 1])))
+            elseif ($quotes.Contains($c) -and
+                -not (($yaml -or ($Extension -eq '.vue' -and $c -eq "'")) -and
+                    $i -gt 0 -and [char]::IsLetterOrDigit($text[$i - 1])))
             {
                 $quote = $c
                 $null = $code.Append($c)
@@ -222,7 +232,10 @@ function Get-CommentText
                 # Outside a string a backslash stands in a regular expression, whose \/ is no comment marker
                 $i += 2
             }
-            elseif ((($javaScript -or $cpp) -and $c -eq '/' -and $next -eq '/') -or ($scss -and $c -eq '/' -and $next -eq '/' -and ($i -eq 0 -or [char]::IsWhiteSpace($text[$i - 1]) -or $text[$i - 1] -in ';', '{', '}')) -or ($sql -and $c -eq '-' -and $next -eq '-'))
+            elseif ((($javaScript -or $cpp) -and $c -eq '/' -and $next -eq '/') -or
+                ($scss -and $c -eq '/' -and $next -eq '/' -and
+                ($i -eq 0 -or [char]::IsWhiteSpace($text[$i - 1]) -or $text[$i - 1] -in ';', '{', '}')) -or
+                ($sql -and $c -eq '-' -and $next -eq '-'))
             {
                 $null = $comment.Append($text.Substring($i + 2))
                 $i = $text.Length
@@ -262,7 +275,7 @@ function Get-CommentText
         }
     }
 
-    return , $result
+    return $result
 }
 
 Export-ModuleMember -Function Get-CommentExtension, Get-CommentText

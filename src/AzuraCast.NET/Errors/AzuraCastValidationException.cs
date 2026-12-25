@@ -46,4 +46,23 @@ public sealed class AzuraCastValidationException : AzuraCastApiException
     /// Gets the messages of the rejected fields, keyed by the field's name, such as <c language="text">short_name</c>, or empty when the server named no field.
     /// </summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> FieldMessages { get; init; } = ReadOnlyDictionary<string, IReadOnlyList<string>>.Empty;
+
+    /// <summary>
+    /// Creates the text of the exception: the text of <see cref="AzuraCastApiException.ToString"/> followed by one line for each field of <see cref="FieldMessages"/>.
+    /// </summary>
+    /// <returns>The text, which holds text of the server and is therefore untrusted.</returns>
+    public override string ToString()
+    {
+        IReadOnlyDictionary<string, IReadOnlyList<string>> shown = (Shown is null)
+            ? FieldMessages
+            : Shown.FieldMessages;
+
+        List<KeyValuePair<string, string>> fields = [with(shown.Count)];
+        foreach ((string field, IReadOnlyList<string> messages) in shown)
+        {
+            fields.Add(KeyValuePair.Create(field, string.Join(' ', messages)));
+        }
+
+        return AzuraCastExceptionText.AppendEntries(base.ToString(), nameof(FieldMessages), fields);
+    }
 }

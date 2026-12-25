@@ -3,7 +3,7 @@ title: Handbook overview
 type: reference
 summary: Which page of the handbook to read for which task, which document owns which kind of fact, and how the pages are numbered.
 audience: [agent, human]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -32,11 +32,16 @@ The [documentation index](../README.md) lists every page, so it shows which lang
 | Commit, open a pull request or merge | [Commits and pull requests](040-commits-and-prs.md) and the [gate](010-working-rules.md#the-gate-and-the-push) |
 | Write or move code | [Code layout](070-code-layout.md) and every page of the language or engine in the [documentation index](../README.md) |
 | Handle a secret, a host name, outside input or a vulnerability | [Security](080-security.md) |
+| Write or change a workflow | [Workflows](010-working-rules.md#workflows), and the page *GitHub Actions* in a repository on GitHub |
 | Work on a Windows machine | [Working on Windows](200-windows-tooling.md) |
 | Open or sort an issue | The page *Issues and labels* |
 | Change a readme, a contributor guide, a security policy or an issue form | The page *Community files*, in a public repository |
 | Move to a new major version of the platform | The page on that move |
-| Write PowerShell | [PowerShell rules](170-powershell.md) |
+| Write PowerShell | [PowerShell rules](170-powershell.md), [PowerShell code](300-powershell-code.md), [PowerShell tests](310-powershell-tests.md) and [PowerShell pitfalls](320-powershell-pitfalls.md) |
+| Write a shell script or a Git hook | [Shell scripts](330-shell.md) |
+| Write SQL, a migration or a call of sqlcmd | The page *SQL and databases*, in a project with a database |
+| Write a Dockerfile, a Compose file or a workflow that builds an image | The page *Containers*, in a project with a Dockerfile |
+| Change the configuration of a server | The page *Servers*, in a project with a server |
 
 A page that the table names without a link may be missing here, because the project does not need it.
 

@@ -50,6 +50,16 @@ public sealed class ContractMapRuleTests
     private static readonly GeneratorHarness Generated = GeneratorHarness.Run(Schemas, Paths);
 
     [Fact]
+    public void TheTableSuppressesTheCouplingThatItsRecordsCause()
+    {
+        string table = Generated.Result.ContractMap.Content;
+
+        Assert.Contains("using System.Diagnostics.CodeAnalysis;\r\n", table, StringComparison.Ordinal);
+        Assert.Contains("""[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = """, table, StringComparison.Ordinal);
+        Assert.Contains(" (2026-12-25).\")]\r\ninternal static class SchemaTypes", table, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheTableListsEveryRecordByItsSourceKeyInOrderWithTheTypeInfoOfTheContext()
     {
         string table = Generated.Result.ContractMap.Content;
@@ -57,8 +67,8 @@ public sealed class ContractMapRuleTests
         Assert.Equal("Contract/SchemaTypes.g.cs", Generated.Result.ContractMap.RelativePath);
         Assert.StartsWith(GeneratorRules.GeneratedMarker, table, StringComparison.Ordinal);
         Assert.Contains("namespace AzuraCast.NET.Tests.Contract;", table, StringComparison.Ordinal);
-        Assert.Contains("[\"schema:Other\"] = AzuraCastJsonContext.Default.AzuraCastOther,", table, StringComparison.Ordinal);
-        Assert.Contains("[\"schema:Thing\"] = AzuraCastJsonContext.Default.AzuraCastThing", table, StringComparison.Ordinal);
+        Assert.Contains("""["schema:Other"] = AzuraCastJsonContext.Default.AzuraCastOther,""", table, StringComparison.Ordinal);
+        Assert.Contains("""["schema:Thing"] = AzuraCastJsonContext.Default.AzuraCastThing""", table, StringComparison.Ordinal);
         Assert.True(table.IndexOf("request:Thing:Create", StringComparison.Ordinal) < table.IndexOf("schema:Other", StringComparison.Ordinal), "The keys are in ordinal order.");
     }
 
@@ -67,7 +77,7 @@ public sealed class ContractMapRuleTests
     {
         string table = Generated.Result.ContractMap.Content;
 
-        Assert.Contains("[\"request:Thing:Create\"] = AzuraCastJsonContext.AzuraCastThingCreateRequest,", table, StringComparison.Ordinal);
+        Assert.Contains("""["request:Thing:Create"] = AzuraCastJsonContext.AzuraCastThingCreateRequest,""", table, StringComparison.Ordinal);
         Assert.Contains("[\"schema:Thing\"] = AzuraCastJsonContext.Default.AzuraCastThing\r\n", table, StringComparison.Ordinal);
     }
 

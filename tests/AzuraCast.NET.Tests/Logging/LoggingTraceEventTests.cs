@@ -33,8 +33,8 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task ARequestShowsTheMaskedPathTheMaskedKeyAndTheBodyAsTypeAndLengthWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json("""{"id":1}"""));
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json("""{"id":1}"""));
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Trace);
 
         await LoggingTestKit.CreatePlaylistAsync(host);
 
@@ -51,8 +51,8 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task AQueryValueIsMaskedInTheUrlOfARequestWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = LoggingTestKit.AnsweringList();
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = LoggingTestKit.AnsweringList();
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Trace);
 
         await LoggingTestKit.ListFilesAsync(host);
 
@@ -66,8 +66,8 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task TheAnswerHeadersAreMaskedAndTheBodyIsTypeAndLengthWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = new(static (_, _) => Task.FromResult(CreateEchoingAnswer()));
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = new(static (_, _) => Task.FromResult(CreateEchoingAnswer()));
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Trace);
 
         await LoggingTestKit.ListFilesAsync(host);
 
@@ -91,13 +91,13 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task ARequestCarriesEverythingRawWhileTheSwitchIsOnAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request =>
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static request =>
         {
             string body = (request.Method == HttpMethod.Post) ? """{"id":1}""" : "[]";
 
-            return HttpFakeHandler.Json(body);
+            return FakeHttpHandler.Json(body);
         });
-        using HttpTestHost host = new(server, logSensitiveData: true, minimumLevel: LogLevel.Trace);
+        using HttpTestHost host = new(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Trace);
 
         await LoggingTestKit.CreatePlaylistAsync(host);
         await LoggingTestKit.ListFilesAsync(host);
@@ -113,8 +113,8 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task TheAnswerCarriesItsHeadersAndWholeBodyWhileTheSwitchIsOnAsync()
     {
-        using HttpFakeHandler server = new(static (_, _) => Task.FromResult(CreateEchoingAnswer(body: $"[{LoggingTestKit.BodyText}]")));
-        using HttpTestHost host = new(server, logSensitiveData: true, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = new(static (_, _) => Task.FromResult(CreateEchoingAnswer(body: $"[{LoggingTestKit.BodyText}]")));
+        using HttpTestHost host = new(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Trace);
 
         await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await LoggingTestKit.ListFilesAsync(host));
 
@@ -131,11 +131,11 @@ public sealed class LoggingTraceEventTests
     public async Task TheBodyIsLoggedBeforeTheWarningsOfAnAnswerThatIsNoJsonOrDoesNotFitAsync()
     {
         int call = 0;
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => (Interlocked.Increment(ref call) is 1)
-            ? HttpFakeHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Text.Html, "<html></html>")
-            : HttpFakeHandler.Json("""{"x":1}"""));
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref call) is 1)
+            ? FakeHttpHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Text.Html, "<html></html>")
+            : FakeHttpHandler.Json("""{"x":1}"""));
 
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Trace);
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Trace);
 
         await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await LoggingTestKit.ListFilesAsync(host));
         await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await LoggingTestKit.ListFilesAsync(host));
@@ -152,8 +152,8 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task TheBodyOfAnErrorAnswerIsLoggedAndStillMappedAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, RecordedKit.NotFoundBody);
-        using HttpTestHost host = new(server, logSensitiveData: true, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, RecordedKit.NotFoundBody);
+        using HttpTestHost host = new(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Trace);
 
         AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await LoggingTestKit.ListFilesAsync(host));
 
@@ -169,8 +169,8 @@ public sealed class LoggingTraceEventTests
     [InlineData(LogLevel.Trace, true)]
     public async Task AnErrorAnswerWithAnUnknownCharsetStillBecomesTheSameExceptionAtEveryLevelAsync(LogLevel level, bool logSensitiveData)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.BadGateway, "text/html; charset=windows-1252", "<html>Bad gateway</html>");
-        using HttpTestHost host = new(server, logSensitiveData: logSensitiveData, minimumLevel: level);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.BadGateway, "text/html; charset=windows-1252", "<html>Bad gateway</html>");
+        using HttpTestHost host = new(stubServer, logSensitiveData: logSensitiveData, minimumLevel: level);
 
         AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(async () => await LoggingTestKit.ListFilesAsync(host));
 
@@ -190,12 +190,12 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task TheBodyIsNeitherBufferedNorReadWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        using HttpTestHost host = new(server, bodyTimeout: TimeSpan.FromMilliseconds(200), minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        using HttpTestHost host = new(stubServer, bodyTimeout: TimeSpan.FromMilliseconds(200), minimumLevel: LogLevel.Trace);
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(host.GetStatusAsync);
 
-        Assert.IsAssignableFrom<OperationCanceledException>(exception.InnerException);
+        Assert.IsType<OperationCanceledException>(exception.InnerException, exactMatch: false);
         FakeLogRecord body = Assert.Single(LoggingTestKit.WithId(host.Logs, 3002));
         Assert.Equal("application/json, length unknown", LoggingTestKit.State(body, "Body"));
     }
@@ -203,8 +203,8 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task AKeyThatAnAnswerOrAConsumerHandlerCopiesNeverShowsWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = new(static (_, _) => Task.FromResult(CreateKeyEchoingAnswer()));
-        using HttpTestHost host = new(server, configureBuilders: static builders => builders.Client.AddHttpMessageHandler(static () => new LoggingKeyCopyingHandler()), minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = new(static (_, _) => Task.FromResult(CreateKeyEchoingAnswer()));
+        using HttpTestHost host = new(stubServer, configureBuilders: static builders => builders.Client.AddHttpMessageHandler(static () => new FakeLoggingKeyCopyingHandler()), minimumLevel: LogLevel.Trace);
 
         await LoggingTestKit.ListFilesAsync(host);
 
@@ -219,11 +219,11 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task ADownloadAndTheEventStreamAreNeverLoggedAsABodyAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (request.Uri.AbsolutePath.EndsWith("sse", StringComparison.Ordinal))
-            ? HttpFakeHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, "data: first\n\n")
-            : HttpFakeHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText));
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static request => (request.Uri.AbsolutePath.EndsWith("sse", StringComparison.Ordinal))
+            ? FakeHttpHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, "data: first\n\n")
+            : FakeHttpHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText));
 
-        using HttpTestHost host = new(server, logSensitiveData: true, minimumLevel: LogLevel.Trace);
+        using HttpTestHost host = new(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Trace);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
         await using AzuraCastDownload stream = await LoggingTestKit.OpenEventStreamAsync(host);
@@ -239,15 +239,15 @@ public sealed class LoggingTraceEventTests
     public async Task EveryAttemptOfARetriedRequestIsLoggedWhileTheSwitchIsOnAsync()
     {
         int call = 0;
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => (Interlocked.Increment(ref call) is 1)
-            ? HttpFakeHandler.CreateUnavailable()
-            : HttpFakeHandler.Json("[]"));
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref call) is 1)
+            ? FakeHttpHandler.CreateUnavailable()
+            : FakeHttpHandler.Json("[]"));
 
-        using HttpTestHost host = new(server, logSensitiveData: true, minimumLevel: LogLevel.Trace);
+        using HttpTestHost host = new(mockServer, logSensitiveData: true, minimumLevel: LogLevel.Trace);
 
         await LoggingTestKit.ListFilesAsync(host);
 
-        Assert.Equal(2, server.Seen.Count);
+        Assert.Equal(2, mockServer.Seen.Count);
         IReadOnlyList<FakeLogRecord> sending = LoggingTestKit.WithId(host.Logs, 3000);
         IReadOnlyList<FakeLogRecord> headers = LoggingTestKit.WithId(host.Logs, 3001);
         Assert.Equal(2, sending.Count);
@@ -261,8 +261,8 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task ASwitchThatChangesBetweenCallsAppliesToTheNextCallAsync()
     {
-        using HttpFakeHandler server = LoggingTestKit.AnsweringList();
-        using HttpTestHost host = new(server, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = LoggingTestKit.AnsweringList();
+        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Trace);
 
         await LoggingTestKit.ListFilesAsync(host);
         host.LogSensitiveData = true;
@@ -279,8 +279,8 @@ public sealed class LoggingTraceEventTests
     [Fact]
     public async Task AnUploadIsNeverReadByTheTraceHandlerAndStillSendsAllItsBytesAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
-        using HttpTestHost host = new(server, logSensitiveData: true, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        using HttpTestHost host = new(mockServer, logSensitiveData: true, minimumLevel: LogLevel.Trace);
         await using MemoryStream file = new(Encoding.ASCII.GetBytes(LoggingTestKit.UploadText));
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> request = new(StationsMediaOperations.PostUploadFile);
         request.With("station_id", 1).WithFile("file", file, "a.mp3", RecordedKit.AudioType);
@@ -288,7 +288,7 @@ public sealed class LoggingTraceEventTests
         AzuraCastStatus status = await host.Sender.SendStatusAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken);
 
         Assert.True(status.Success);
-        HttpSeenRequest seen = Assert.Single(server.Seen);
+        HttpSeenRequest seen = Assert.Single(mockServer.Seen);
         Assert.Contains(LoggingTestKit.UploadText, Encoding.Latin1.GetString(seen.Body), StringComparison.Ordinal);
         FakeLogRecord sending = Assert.Single(LoggingTestKit.WithId(host.Logs, 3000));
         string body = LoggingTestKit.State(sending, "Body");
@@ -304,9 +304,9 @@ public sealed class LoggingTraceEventTests
         FakeLogCollector logs = new();
         using FakeLoggerProvider provider = new(logs);
         using ILoggerFactory loggerFactory = LoggerFactory.Create(builder => builder.SetMinimumLevel(LogLevel.Debug).AddProvider(provider));
-        using LoggingThrowingContent content = new();
-        using HttpRequestMessage request = new(HttpMethod.Post, new Uri($"https://{LoggingTestKit.Host}/api/x?a=1")) { Content = content };
-        using AzuraCastTraceHandler handler = new(loggerFactory, TimeProvider.System) { InnerHandler = new LoggingNoContentHandler() };
+        using FakeLoggingThrowingContent stubContent = new();
+        using HttpRequestMessage request = new(HttpMethod.Post, new Uri($"https://{LoggingTestKit.Host}/api/x?a=1")) { Content = stubContent };
+        using AzuraCastTraceHandler handler = new(loggerFactory, TimeProvider.System) { InnerHandler = new FakeLoggingNoContentHandler() };
         using HttpMessageInvoker invoker = new(handler);
 
         using HttpResponseMessage response = await invoker.SendAsync(request, TestContext.Current.CancellationToken);
@@ -328,7 +328,7 @@ public sealed class LoggingTraceEventTests
 
     private static HttpResponseMessage CreateEchoingAnswer(string body = "[]")
     {
-        HttpResponseMessage response = HttpFakeHandler.Json(body);
+        HttpResponseMessage response = FakeHttpHandler.Json(body);
         response.Headers.TryAddWithoutValidation("Set-Cookie", LoggingTestKit.Cookie);
         response.Headers.TryAddWithoutValidation("X-Echo", Echo);
         return response;
@@ -336,7 +336,7 @@ public sealed class LoggingTraceEventTests
 
     private static HttpResponseMessage CreateKeyEchoingAnswer()
     {
-        HttpResponseMessage response = HttpFakeHandler.Json("[]");
+        HttpResponseMessage response = FakeHttpHandler.Json("[]");
         response.Headers.TryAddWithoutValidation("X-Echo", $"key={HttpTestHost.Key}");
         return response;
     }

@@ -4,7 +4,7 @@ type: rules
 summary: The labels for the parts of this product and who applies them, next to the four general area labels.
 audience: [agent, human]
 covers: [.github/dependabot.yml, scripts/OpenApiPullRequest.psm1]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 

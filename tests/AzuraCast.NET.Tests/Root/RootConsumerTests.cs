@@ -54,7 +54,7 @@ public sealed class RootConsumerTests
         await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDirectoriesAsync(byConnection, 1, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDirectoriesAsync(byResolver, 1, TestContext.Current.CancellationToken));
 
-        // The default of 30 seconds would end the body too, so only the time shows whose timeout it was
+        // The default of 30 seconds would end the body too, so only the time shows whose timeout it was.
         Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(20));
     }
 

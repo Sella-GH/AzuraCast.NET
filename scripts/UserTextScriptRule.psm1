@@ -1,4 +1,4 @@
-# The rule user-text-semicolon for the messages of scripts: the text of an exception, an error, a warning, a step result, output and a console line in PowerShell and of an echo in a hook.
+# The messages of scripts, that is the text of an exception, an error, a warning, a step result, output and a console line in PowerShell and of a printf or an echo in a hook, and the rule user-text-semicolon over them.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -6,26 +6,24 @@ Import-Module (Join-Path $PSScriptRoot 'ConventionFinding.psm1')
 
 # The commands whose string arguments a person reads
 $script:MessageCommand = @('Write-Error', 'Write-Warning', 'Write-Host', 'Write-Output', 'New-StepResult')
-$script:Console = [regex]::new('^\[(?:System\.)?Console\](?:::(?:Error|Out))?$', 'IgnoreCase')
-$script:Echo = [regex]::new('(?:^|[;&|{)]|\b(?:then|else|do)\b)\s*(?:[0-9]?>&[0-9]\s+)?echo(?:\s+(?:-[neE]+|[0-9]?>&[0-9]))*\s+(?<text>"(?:[^"\\\r\n]|\\.)*"|''[^''\r\n]*'')')
+$script:Console = [regex]::new('^\[(?:System\.)?Console\](?:::(?:Error|Out))?\z', 'IgnoreCase')
+# A printf or an echo where a command can start, with all its arguments, of which the quoted ones are the text
+$script:Print = [regex]::new(
+    '(?:^|[;&|{)]|\b(?:then|else|do)\b)\s*(?:[0-9]?>&[0-9]\s+)?(?:printf|echo)' +
+    '(?:\s+(?:(?<text>"(?:[^"\\\r\n]|\\.)*"|''[^''\r\n]*'')|[0-9]?>&[0-9]|[^\s"'';&|<>(){}]+))+')
 $script:Message = 'A semicolon in {0}: write two sentences, or use a comma or a colon.'
 
-function Get-StringFinding
+function Get-StringText
 {
     <#
     .SYNOPSIS
-    A finding on the line of the first semicolon in a PowerShell string expression, or $null when it has none.
-    .DESCRIPTION
-    The code of an expandable string, such as $(...), does not count.
+    The source of a PowerShell string expression as long as it is, without the code of an expandable string, such as $(...).
     #>
-    [OutputType([pscustomobject])]
+    [OutputType([string])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [System.Management.Automation.Language.Ast]$Node,
-
-        [Parameter(Mandatory)]
-        [string]$What
+        [System.Management.Automation.Language.Ast]$Node
     )
 
     $text = $Node.Extent.Text.ToCharArray()
@@ -40,14 +38,7 @@ function Get-StringFinding
         }
     }
 
-    $index = [array]::IndexOf($text, [char]';')
-    if ($index -lt 0)
-    {
-        return $null
-    }
-
-    $newlines = @($text[0..$index] | Where-Object { $_ -eq "`n" }).Count
-    return New-ConventionFinding -Line ($Node.Extent.StartLineNumber + $newlines) -Rule 'user-text-semicolon' -Message ($script:Message -f $What)
+    return [string]::new($text)
 }
 
 function Test-StringNode
@@ -60,7 +51,7 @@ function Test-StringNode
     [CmdletBinding()]
     param(
         [AllowNull()]
-        $Node
+        [System.Management.Automation.Language.Ast]$Node
     )
 
     if ($Node -is [System.Management.Automation.Language.ExpandableStringExpressionAst])
@@ -68,7 +59,8 @@ function Test-StringNode
         return $true
     }
 
-    return $Node -is [System.Management.Automation.Language.StringConstantExpressionAst] -and $Node.StringConstantType -ne [System.Management.Automation.Language.StringConstantType]::BareWord
+    return $Node -is [System.Management.Automation.Language.StringConstantExpressionAst] -and
+    $Node.StringConstantType -ne [System.Management.Automation.Language.StringConstantType]::BareWord
 }
 
 function Get-MessageString
@@ -86,7 +78,9 @@ function Get-MessageString
 
     if ($Node -is [System.Management.Automation.Language.ParenExpressionAst])
     {
-        if ($Node.Pipeline -is [System.Management.Automation.Language.PipelineAst] -and $Node.Pipeline.PipelineElements.Count -eq 1 -and $Node.Pipeline.PipelineElements[0] -is [System.Management.Automation.Language.CommandExpressionAst])
+        if ($Node.Pipeline -is [System.Management.Automation.Language.PipelineAst] -and
+            $Node.Pipeline.PipelineElements.Count -eq 1 -and
+            $Node.Pipeline.PipelineElements[0] -is [System.Management.Automation.Language.CommandExpressionAst])
         {
             Get-MessageString -Node $Node.Pipeline.PipelineElements[0].Expression
         }
@@ -126,7 +120,8 @@ function Get-CallString
         foreach ($node in $argument.FindAll({ param($n) Test-StringNode $n }, $true))
         {
             $parent = $node.Parent
-            while ($parent -ne $Call -and $parent -isnot [System.Management.Automation.Language.ExpandableStringExpressionAst])
+            while ($parent -ne $Call -and
+                $parent -isnot [System.Management.Automation.Language.ExpandableStringExpressionAst])
             {
                 $parent = $parent.Parent
             }
@@ -138,11 +133,13 @@ function Get-CallString
     }
 }
 
-function Find-PowerShellMessageFinding
+function Get-PowerShellMessage
 {
     <#
     .SYNOPSIS
-    The semicolons in [XException]::new("..."), throw "...", Write-Error, Write-Warning, Write-Host, Write-Output, New-StepResult, the Write and WriteLine of [Console] and StringBuilder.AppendLine of a PowerShell file.
+    The messages of [XException]::new("..."), throw "...", Write-Error, Write-Warning, Write-Host, Write-Output, New-StepResult, the Write and WriteLine of [Console] and StringBuilder.AppendLine of a PowerShell file.
+    .DESCRIPTION
+    Each has Line, the line that it starts on, Text, its source without the code of an expandable string, and What it is.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -150,21 +147,27 @@ function Find-PowerShellMessageFinding
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line
+        [string[]]$Lines
     )
 
     $tokens = $null
     $errors = $null
-    $ast = [System.Management.Automation.Language.Parser]::ParseInput(($Line -join "`n"), [ref]$tokens, [ref]$errors)
-    $found = [System.Collections.Generic.List[object]]::new()
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput(($Lines -join "`n"), [ref]$tokens, [ref]$errors)
     $candidate = [System.Collections.Generic.List[object]]::new()
 
-    foreach ($node in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -or $n -is [System.Management.Automation.Language.ThrowStatementAst] -or $n -is [System.Management.Automation.Language.CommandAst] }, $true))
+    foreach ($node in $ast.FindAll({
+                param($n)
+                $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -or
+                $n -is [System.Management.Automation.Language.ThrowStatementAst] -or
+                $n -is [System.Management.Automation.Language.CommandAst]
+            }, $true))
     {
         if ($node -is [System.Management.Automation.Language.InvokeMemberExpressionAst])
         {
             $member = $node.Member.Extent.Text
-            $isNew = $node.Static -and $member -eq 'new' -and $node.Expression -is [System.Management.Automation.Language.TypeExpressionAst] -and $node.Expression.TypeName.Name.EndsWith('Exception', [System.StringComparison]::Ordinal)
+            $isNew = $node.Static -and $member -eq 'new' -and
+            $node.Expression -is [System.Management.Automation.Language.TypeExpressionAst] -and
+            $node.Expression.TypeName.Name -cmatch 'Exception\z'
             $isAppend = -not $node.Static -and $member -eq 'AppendLine'
             $isConsole = $member -in 'Write', 'WriteLine' -and $script:Console.IsMatch($node.Expression.Extent.Text)
             if ($isNew)
@@ -185,7 +188,9 @@ function Find-PowerShellMessageFinding
         }
         elseif ($node -is [System.Management.Automation.Language.ThrowStatementAst])
         {
-            if ($node.Pipeline -is [System.Management.Automation.Language.PipelineAst] -and $node.Pipeline.PipelineElements.Count -eq 1 -and $node.Pipeline.PipelineElements[0] -is [System.Management.Automation.Language.CommandExpressionAst])
+            if ($node.Pipeline -is [System.Management.Automation.Language.PipelineAst] -and
+                $node.Pipeline.PipelineElements.Count -eq 1 -and
+                $node.Pipeline.PipelineElements[0] -is [System.Management.Automation.Language.CommandExpressionAst])
             {
                 foreach ($text in Get-MessageString -Node $node.Pipeline.PipelineElements[0].Expression)
                 {
@@ -209,68 +214,91 @@ function Find-PowerShellMessageFinding
     $seen = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($entry in $candidate)
     {
-        if (-not $seen.Add($entry.Node.Extent.StartOffset))
+        if ($seen.Add($entry.Node.Extent.StartOffset))
         {
-            continue
-        }
-        $finding = Get-StringFinding -Node $entry.Node -What $entry.What
-        if ($finding)
-        {
-            $found.Add($finding)
+            [pscustomobject]@{
+                Line = $entry.Node.Extent.StartLineNumber
+                Text = Get-StringText -Node $entry.Node
+                What = $entry.What
+            }
         }
     }
-
-    return $found.ToArray()
 }
 
-function Find-PatternMessageFinding
+function Get-HookMessage
 {
     <#
     .SYNOPSIS
-    The semicolons in the strings of a pattern, line by line, where a line that is a comment does not count.
+    The quoted strings that a hook prints with printf or echo, line by line, where a line that is a comment does not count, with the same properties as those of Get-PowerShellMessage.
     #>
-    [OutputType([object[]])]
+    [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
-
-        [Parameter(Mandatory)]
-        [regex]$Pattern,
-
-        [Parameter(Mandatory)]
-        [string]$What,
-
-        [Parameter(Mandatory)]
-        [string]$CommentStart
+        [string[]]$Lines
     )
 
-    $found = [System.Collections.Generic.List[object]]::new()
-    for ($n = 0; $n -lt $Line.Count; $n++)
+    for ($n = 0; $n -lt $Lines.Count; $n++)
     {
-        if ($Line[$n].TrimStart().StartsWith($CommentStart, [System.StringComparison]::Ordinal))
+        if ($Lines[$n].TrimStart() -cmatch '^#')
         {
             continue
         }
 
-        # The code of a shell expansion, ${...} or $(...), does not count
-        $texts = @(foreach ($match in $Pattern.Matches($Line[$n])) { [regex]::Replace($match.Groups['text'].Value, '\$\{[^}]*\}|\$\([^)]*\)', '') })
-        if ($texts -match ';')
+        foreach ($match in $script:Print.Matches($Lines[$n]))
         {
-            $found.Add((New-ConventionFinding -Line ($n + 1) -Rule 'user-text-semicolon' -Message ($script:Message -f $What)))
+            foreach ($text in $match.Groups['text'].Captures)
+            {
+                # The code of a shell expansion, ${...} or $(...), does not count
+                [pscustomobject]@{
+                    Line = $n + 1
+                    Text = [regex]::Replace($text.Value, '\$\{[^}]*\}|\$\([^)]*\)', '')
+                    What = 'the message of a hook'
+                }
+            }
         }
     }
+}
 
-    return $found.ToArray()
+function Get-ScriptMessage
+{
+    <#
+    .SYNOPSIS
+    The messages of one script, chosen by its path: PowerShell and the hooks (a printf or an echo).
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Line, the line that the message starts on, Text, its source without the code of an expandable string, and What it is.
+    #>
+    [OutputType([pscustomobject[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [AllowEmptyString()]
+        [string[]]$Lines,
+
+        [Parameter(Mandatory)]
+        [string]$RelativePath
+    )
+
+    if ($RelativePath -match '\.psm?1\z')
+    {
+        return Get-PowerShellMessage -Lines $Lines
+    }
+    if ($RelativePath -cmatch '^\.githooks/')
+    {
+        return Get-HookMessage -Lines $Lines
+    }
 }
 
 function Find-ScriptUserTextFinding
 {
     <#
     .SYNOPSIS
-    The semicolons in the messages of one script, chosen by its path: PowerShell and the hooks (an echo).
+    The semicolons in the messages of one script, one finding on the line of the first semicolon of a message.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, which is 0.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -278,22 +306,26 @@ function Find-ScriptUserTextFinding
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [Parameter(Mandatory)]
         [string]$RelativePath
     )
 
-    if ($RelativePath.EndsWith('.ps1', [System.StringComparison]::OrdinalIgnoreCase) -or $RelativePath.EndsWith('.psm1', [System.StringComparison]::OrdinalIgnoreCase))
+    # The messages in one line of a hook are one finding
+    $reported = -1
+    foreach ($message in Get-ScriptMessage -Lines $Lines -RelativePath $RelativePath)
     {
-        return Find-PowerShellMessageFinding -Line $Line
-    }
-    if ($RelativePath.StartsWith('.githooks/', [System.StringComparison]::Ordinal))
-    {
-        return Find-PatternMessageFinding -Line $Line -Pattern $script:Echo -What 'the message of an echo' -CommentStart '#'
-    }
+        $index = $message.Text.IndexOf(';', [System.StringComparison]::Ordinal)
+        if ($index -lt 0 -or ($message.What -eq 'the message of a hook' -and $message.Line -eq $reported))
+        {
+            continue
+        }
 
-    return @()
+        $reported = $message.Line
+        $number = $message.Line + $message.Text.Substring(0, $index).Split("`n").Count - 1
+        New-ConventionFinding -LineNumber $number -Rule 'user-text-semicolon' -Message ($script:Message -f $message.What)
+    }
 }
 
-Export-ModuleMember -Function Find-ScriptUserTextFinding
+Export-ModuleMember -Function Find-ScriptUserTextFinding, Get-ScriptMessage

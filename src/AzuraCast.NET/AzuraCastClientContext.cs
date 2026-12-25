@@ -51,7 +51,7 @@ internal sealed class AzuraCastClientContext
     /// </summary>
     public AzuraCastTelemetry Telemetry { get; }
 
-#pragma warning disable MA0214 // Without a listener the send methods pass on the task of the core method itself, so the telemetry allocates nothing (2026-12-23).
+#pragma warning disable RUL0012 // Without a listener the send methods pass on the task of the core method itself, so the telemetry allocates nothing (2026-12-25).
     /// <summary>
     /// Resolves the connection of a request whose answer is JSON data and sends it with <see cref="AzuraCastHttpSender.SendAsync{TBody, TResponse}"/>.
     /// </summary>
@@ -185,7 +185,7 @@ internal sealed class AzuraCastClientContext
             : SendDownloadCoreAsync(station, request, cancellationToken);
 #pragma warning restore CA2000
     }
-#pragma warning restore MA0214
+#pragma warning restore RUL0012
 
     /// <summary>
     /// Resolves the connection of a request and builds its absolute address without sending it, for an address that a caller opens or hands on.
@@ -272,10 +272,13 @@ internal sealed class AzuraCastClientContext
         return await Sender.SendDownloadAsync(connection, request, cancellationToken).ConfigureAwait(false);
     }
 
-    private async ValueTask<AzuraCastConnection> ResolveAsync<TBody, TResponse>(AzuraCastStationRef? station, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
+    private ValueTask<AzuraCastConnection> ResolveAsync<TBody, TResponse>(AzuraCastStationRef? station, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return await ResolveAsync(request.Description.Scope, station, cancellationToken).ConfigureAwait(false);
+        return ResolveCoreAsync(station, request, cancellationToken);
     }
+
+    private async ValueTask<AzuraCastConnection> ResolveCoreAsync<TBody, TResponse>(AzuraCastStationRef? station, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
+        => await ResolveAsync(request.Description.Scope, station, cancellationToken).ConfigureAwait(false);
 }

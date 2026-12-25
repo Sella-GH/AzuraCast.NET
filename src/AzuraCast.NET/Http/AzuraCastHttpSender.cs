@@ -30,6 +30,7 @@ namespace AzuraCast.Api.Http;
 /// The caller's cancellation passes through unwrapped, and every other failure of the network, the resilience pipeline, the body read or the JSON reader becomes an exception of the tree.
 /// The pipeline's timeouts end with the headers, so the sender bounds the read of a body with its own timeout, except for a download, which the caller reads.
 /// That timeout is one total budget for the whole read of a body, measured on the clock of the sender, not a limit for each chunk.
+/// A send ends with the headers too, so <see cref="System.Net.Http.HttpClient"/> does not apply its <see cref="System.Net.Http.HttpClient.MaxResponseContentBufferSize"/>, and the sender applies it to the bodies that it reads. A download and an event stream go to the caller and have no limit.
 /// A download has one more budget, the transfer timeout, which covers its headers together with those of every redirect it follows.
 /// An upload that goes in chunks, or whose length is unknown, has one such budget too, which covers the reading of the caller's stream and every request.
 /// </remarks>
@@ -107,20 +108,26 @@ internal sealed class AzuraCastHttpSender
     /// <exception cref="AzuraCastException">The server answered with an error, gave no answer, or answered with a body that does not fit the model.</exception>
     /// <exception cref="AzuraCastResponseFormatException">The answer lacks the cookie that the request reads from it.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public async Task<TResponse> SendAsync<TBody, TResponse>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
+    public Task<TResponse> SendAsync<TBody, TResponse>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, TResponse> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.Json, nameof(request));
 
         JsonTypeInfo<TResponse> typeInfo = request.Description.ResponseTypeInfo ?? throw new ArgumentException("The description has no type information for its answer.", nameof(request));
+
+        return SendCoreAsync(connection, request, typeInfo, cancellationToken);
+    }
+
+    private async Task<TResponse> SendCoreAsync<TBody, TResponse>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, TResponse> request, JsonTypeInfo<TResponse> typeInfo, CancellationToken cancellationToken)
+    {
         using AzuraCastSentRequest sent = await SendWithFileAsync(connection, request, cancellationToken).ConfigureAwait(false);
         HttpRequestMessage message = sent.Message;
         HttpResponseMessage response = sent.Response;
         await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
         TResponse answer = await ReadBodyAsync(message, response, async token => await ReadJsonAsync(message, response, typeInfo, request.Description.OperationId, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         if (request.AnswerCookie is { } cookie && !cookie.TryRead(response.Headers))
-            throw AzuraCastExceptionWrapper.CreateMissingCookie(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, cookie.Name);
+            throw AzuraCastExceptionWrapper.CreateMissingCookie(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, cookie.Name, AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
 
         request.UploadProgress?.ReportSucceeded(Logger, message);
         return answer;
@@ -140,13 +147,19 @@ internal sealed class AzuraCastHttpSender
     /// <remarks>
     /// A status with <c language="text">success</c> set to <see langword="false"/> is an error.
     /// </remarks>
-    public async Task<AzuraCastStatus> SendStatusAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastStatus> request, CancellationToken cancellationToken)
+    public Task<AzuraCastStatus> SendStatusAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastStatus> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.Status, nameof(request));
 
         JsonTypeInfo<AzuraCastStatus> typeInfo = request.Description.ResponseTypeInfo ?? throw new ArgumentException("The description has no type information for its answer.", nameof(request));
+
+        return SendStatusCoreAsync(connection, request, typeInfo, cancellationToken);
+    }
+
+    private async Task<AzuraCastStatus> SendStatusCoreAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastStatus> request, JsonTypeInfo<AzuraCastStatus> typeInfo, CancellationToken cancellationToken)
+    {
         using AzuraCastSentRequest sent = await SendWithFileAsync(connection, request, cancellationToken).ConfigureAwait(false);
         HttpRequestMessage message = sent.Message;
         HttpResponseMessage response = sent.Response;
@@ -167,12 +180,17 @@ internal sealed class AzuraCastHttpSender
     /// <exception cref="System.ArgumentException">The description of the request does not answer with text.</exception>
     /// <exception cref="AzuraCastException">The server answered with an error or gave no answer.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public async Task<string> SendTextAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, string> request, CancellationToken cancellationToken)
+    public Task<string> SendTextAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, string> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.Text, nameof(request));
 
+        return SendTextCoreAsync(connection, request, cancellationToken);
+    }
+
+    private async Task<string> SendTextCoreAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, string> request, CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = BuildMessage(connection, request);
         using HttpResponseMessage response = await SendHeadersAsync(message, request.Description, cancellationToken).ConfigureAwait(false);
         await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
@@ -190,12 +208,17 @@ internal sealed class AzuraCastHttpSender
     /// <exception cref="System.ArgumentException">The description of the request does not answer with nothing.</exception>
     /// <exception cref="AzuraCastException">The server answered with an error or gave no answer.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public async Task SendNoContentAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastNoContent> request, CancellationToken cancellationToken)
+    public Task SendNoContentAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastNoContent> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.None, nameof(request));
 
+        return SendNoContentCoreAsync(connection, request, cancellationToken);
+    }
+
+    private async Task SendNoContentCoreAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastNoContent> request, CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = BuildMessage(connection, request);
         using HttpResponseMessage response = await SendHeadersAsync(message, request.Description, cancellationToken).ConfigureAwait(false);
         await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
@@ -218,12 +241,17 @@ internal sealed class AzuraCastHttpSender
     /// Every error and every failure to get an answer names the request that the caller made, not a redirect of it.
     /// The time of the whole chain until the last headers arrive is one budget, the transfer timeout of the client's options. Its expiry ends as a transport error like the timeout of the transfer pipeline.
     /// </remarks>
-    public async Task<AzuraCastDownload> SendDownloadAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastBinaryContent> request, CancellationToken cancellationToken)
+    public Task<AzuraCastDownload> SendDownloadAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastBinaryContent> request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(request);
         ExpectAnswer(request.Description, AzuraCastResponseKind.Binary, nameof(request));
 
+        return SendDownloadCoreAsync(connection, request, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> SendDownloadCoreAsync<TBody>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, AzuraCastBinaryContent> request, CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = BuildMessage(connection, request);
         TimeSpan transferTimeout = _transferTimeout();
         message.Options.Set(AzuraCastRequestOptions.TransferTimeout, transferTimeout);
@@ -231,12 +259,12 @@ internal sealed class AzuraCastHttpSender
         using CancellationTokenSource chain = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         string clientName = GetClientName(request.Description);
         AzuraCastSendTimer sendTimer = new() { Name = AzuraCastTimeoutNames.Transfer, Limit = transferTimeout, Token = timer.Token };
-        HttpResponseMessage response = await SendHeadersAsync(message, message, clientName, chain.Token, cancellationToken, sendTimer).ConfigureAwait(false);
+        HttpResponseMessage response = await SendHeadersAsync(message, message, clientName, sendTimer, chain.Token, cancellationToken).ConfigureAwait(false);
         bool handedOver = false;
         try
         {
             if (message.Method == HttpMethod.Get || message.Method == HttpMethod.Head)
-                response = await AzuraCastRedirectFollower.FollowAsync(response, message, GetUri(message), connection, Logger, async next => await SendHeadersAsync(next, message, clientName, chain.Token, cancellationToken, sendTimer).ConfigureAwait(false)).ConfigureAwait(false);
+                response = await AzuraCastRedirectFollower.FollowAsync(response, message, GetUri(message), connection, Logger, async next => await SendHeadersAsync(next, message, clientName, sendTimer, chain.Token, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
 
             await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
             Stream stream = await OpenStreamAsync(message, response, cancellationToken).ConfigureAwait(false);
@@ -267,11 +295,18 @@ internal sealed class AzuraCastHttpSender
     /// It goes through the transfer client, whose pipeline has no short timeouts, and its time until the headers arrive is bounded by <paramref name="connectTimeout"/>, not by the transfer timeout.
     /// An open stream has no timeout of its own.
     /// </remarks>
-    public async Task<AzuraCastDownload> SendEventStreamAsync(AzuraCastConnection connection, Uri address, TimeSpan connectTimeout, CancellationToken cancellationToken)
+#pragma warning disable RCS1231 // The asynchronous method behind this one takes the time by value, so a reference here saves no copy (2026-12-25).
+    public Task<AzuraCastDownload> SendEventStreamAsync(AzuraCastConnection connection, Uri address, TimeSpan connectTimeout, CancellationToken cancellationToken)
+#pragma warning restore RCS1231
     {
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(address);
 
+        return SendEventStreamCoreAsync(connection, address, connectTimeout, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> SendEventStreamCoreAsync(AzuraCastConnection connection, Uri address, TimeSpan connectTimeout, CancellationToken cancellationToken)
+    {
         using HttpRequestMessage message = new(HttpMethod.Get, address) { Version = HttpVersion.Version20, VersionPolicy = HttpVersionPolicy.RequestVersionOrLower };
         message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(MediaTypeNames.Text.EventStream));
         message.Options.Set(AzuraCastRequestOptions.Connection, connection);
@@ -280,7 +315,7 @@ internal sealed class AzuraCastHttpSender
         using CancellationTokenSource timer = new(connectTimeout, TimeProvider);
         using CancellationTokenSource chain = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         AzuraCastSendTimer sendTimer = new() { Name = AzuraCastTimeoutNames.Connect, Limit = connectTimeout, Token = timer.Token };
-        HttpResponseMessage response = await SendHeadersAsync(message, message, AzuraCastHttpClientNames.ForTransfer(_clientName), chain.Token, cancellationToken, sendTimer).ConfigureAwait(false);
+        HttpResponseMessage response = await SendHeadersAsync(message, message, AzuraCastHttpClientNames.ForTransfer(_clientName), sendTimer, chain.Token, cancellationToken).ConfigureAwait(false);
         bool handedOver = false;
         try
         {
@@ -294,7 +329,8 @@ internal sealed class AzuraCastHttpSender
                     Method = message.Method,
                     RequestPath = requestPath,
                     StatusCode = response.StatusCode,
-                    ContentType = contentType
+                    ContentType = contentType,
+                    Shown = AzuraCastShownValues.ForContentType(contentType, address, connection.ApiKey)
                 };
             }
 
@@ -348,7 +384,7 @@ internal sealed class AzuraCastHttpSender
                 return await SendChunksAsync(connection, request, new AzuraCastUploadChunkReader(stream, chunkSize), cancellationToken).ConfigureAwait(false);
 
             // The send moves the position, so the size is taken before it.
-            request.UploadProgress?.ExpectSize(Math.Max(0, stream.Length - stream.Position));
+            request.UploadProgress?.ExpectSize(long.Max(0, stream.Length - stream.Position));
         }
 
         HttpRequestMessage message = BuildMessage(connection, request);
@@ -423,7 +459,7 @@ internal sealed class AzuraCastHttpSender
             if (!chunk.IsLast)
                 message.Options.Set(AzuraCastRequestOptions.IsRepeatable, value: true);
 
-            HttpResponseMessage response = await SendHeadersAsync(message, message, GetClientName(request.Description), uploadToken, cancellationToken, sendTimer).ConfigureAwait(false);
+            HttpResponseMessage response = await SendHeadersAsync(message, message, GetClientName(request.Description), sendTimer, uploadToken, cancellationToken).ConfigureAwait(false);
             return new AzuraCastSentRequest() { Message = message, Response = response };
         }
         catch
@@ -438,19 +474,20 @@ internal sealed class AzuraCastHttpSender
         if (UsesTransferClient(description))
             message.Options.Set(AzuraCastRequestOptions.TransferTimeout, _transferTimeout());
 
-        return await SendHeadersAsync(message, message, GetClientName(description), cancellationToken, cancellationToken).ConfigureAwait(false);
+        return await SendHeadersAsync(message, message, GetClientName(description), sendTimer: null, cancellationToken, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<HttpResponseMessage> SendHeadersAsync(HttpRequestMessage message, HttpRequestMessage reported, string clientName, CancellationToken sendToken, CancellationToken cancellationToken, AzuraCastSendTimer? sendTimer = null)
+    private async Task<HttpResponseMessage> SendHeadersAsync(HttpRequestMessage message, HttpRequestMessage reported, string clientName, AzuraCastSendTimer? sendTimer, CancellationToken sendToken, CancellationToken cancellationToken)
     {
         HttpClient client = _httpClientFactory.CreateClient(clientName);
         message.Options.Set(AzuraCastRequestOptions.LogSensitiveData, _logSensitiveData());
+        message.Options.Set(AzuraCastRequestOptions.MaxResponseContentBufferSize, client.MaxResponseContentBufferSize);
         long started = (Logger.IsEnabled(LogLevel.Debug)) ? TimeProvider.GetTimestamp() : 0;
 
         try
         {
             HttpResponseMessage response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, sendToken).ConfigureAwait(false);
-            // A handler of the consumer that answers by itself can leave the request out, which the errors and a download read from the answer
+            // A handler of the consumer that answers by itself can leave the request out, which the errors and a download read from the answer.
             response.RequestMessage ??= message;
             if (Logger.IsEnabled(LogLevel.Debug))
                 Logger.ResponseReceived(message.Method, AzuraCastRequestPath.Get(GetUri(message)), AzuraCastStatusCodes.ToNumber(response.StatusCode), TimeProvider.GetElapsedTime(started));
@@ -481,7 +518,7 @@ internal sealed class AzuraCastHttpSender
         AzuraCastApiException exception;
         try
         {
-            await TraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
+            await BufferAndTraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
             exception = await AzuraCastErrorMapper.CreateAsync(response, Logger, TimeProvider, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception readFailure) when (AzuraCastExceptionWrapper.IsTransportFailure(readFailure, in cancellationToken) || AzuraCastExceptionWrapper.IsUnreadableBody(readFailure))
@@ -489,7 +526,7 @@ internal sealed class AzuraCastHttpSender
             if (readFailure is OperationCanceledException && timer.IsCancellationRequested)
                 LogTimeout(message.Method, GetUri(message), AzuraCastTimeoutNames.Body, in bodyTimeout);
 
-            exception = AzuraCastErrorMapper.Create(Logger, message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, [], AzuraCastRetryAfter.Read(response.Headers.RetryAfter, TimeProvider));
+            exception = AzuraCastErrorMapper.Create(Logger, message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, [], AzuraCastRetryAfter.Read(response.Headers.RetryAfter, TimeProvider), AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
         }
 
         throw exception;
@@ -502,7 +539,7 @@ internal sealed class AzuraCastHttpSender
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         try
         {
-            await TraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
+            await BufferAndTraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
             return await read(timeout.Token).ConfigureAwait(false);
         }
         catch (Exception exception) when (AzuraCastExceptionWrapper.IsTransportFailure(exception, in cancellationToken))
@@ -514,7 +551,7 @@ internal sealed class AzuraCastHttpSender
         }
         catch (Exception exception) when (AzuraCastExceptionWrapper.IsUnreadableBody(exception))
         {
-            throw AzuraCastExceptionWrapper.CreateUnreadable(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, exception);
+            throw AzuraCastExceptionWrapper.CreateUnreadable(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, exception, AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
         }
     }
 
@@ -528,34 +565,37 @@ internal sealed class AzuraCastHttpSender
     }
 
     /// <summary>
-    /// Writes the <c language="text">Trace</c> record of an answer body before anything reads it.
+    /// Buffers an answer body where the limit of the client or the <c language="text">Trace</c> record needs it, and writes that record, before anything reads the body.
     /// </summary>
     /// <param name="message">The request that the answer belongs to.</param>
-    /// <param name="response">The answer, whose body is buffered while the switch is on.</param>
+    /// <param name="response">The answer.</param>
     /// <param name="cancellationToken">The token that stops the read, which carries the body timeout.</param>
+    /// <exception cref="System.Net.Http.HttpRequestException">The body is longer than the limit of the client, with <see cref="System.Net.Http.HttpRequestError.ConfigurationLimitExceeded"/>.</exception>
     /// <remarks>
-    /// While the switch for the raw data is off the record describes the body by the headers as they arrived, and nothing is buffered or read.
-    /// While it is on, the body is buffered first, so the record and the reads that follow (the JSON reader, the excerpt of a failure, the error mapper) use the same bytes.
-    /// The caller passes the token of its body timeout, so the read of the body for the record is part of that one budget.
-    /// A failed read throws the failure of the connection itself, not the <see cref="System.Net.Http.HttpRequestException"/> that the buffering wraps it in, so the exception that the caller sees does not depend on the level or the switch.
+    /// The body is buffered when the client has a limit below the default, and while <c language="text">Trace</c> is on with the switch for the raw data, so the record and the reads that follow (the JSON reader, the excerpt of a failure, the error mapper) use the same bytes.
+    /// Otherwise nothing is buffered, so the JSON reader takes the answer from the stream.
+    /// The limit does not depend on the level of the log, so a call ends the same way at every level.
+    /// The caller passes the token of its body timeout, so the read is part of that one budget.
+    /// A failed read throws the failure of the connection itself, not the <see cref="System.Net.Http.HttpRequestException"/> that the buffering wraps it in, so the exception that the caller sees does not depend on the buffering.
     /// </remarks>
-    private async Task TraceBodyAsync(HttpRequestMessage message, HttpResponseMessage response, CancellationToken cancellationToken)
+    private async Task BufferAndTraceBodyAsync(HttpRequestMessage message, HttpResponseMessage response, CancellationToken cancellationToken)
     {
-        if (!Logger.IsEnabled(LogLevel.Trace))
-            return;
-
         bool logSensitiveData = AzuraCastRequestOptions.IsSensitiveDataLogged(message);
-        if (logSensitiveData)
+        long limit = AzuraCastRequestOptions.GetMaxResponseContentBufferSize(message);
+        if (limit is < int.MaxValue || (logSensitiveData && Logger.IsEnabled(LogLevel.Trace)))
         {
             try
             {
-                await response.Content.LoadIntoBufferAsync(cancellationToken).ConfigureAwait(false);
+                await response.Content.LoadIntoBufferAsync(limit, cancellationToken).ConfigureAwait(false);
             }
             catch (HttpRequestException exception) when (exception.InnerException is IOException or ObjectDisposedException)
             {
                 ExceptionDispatchInfo.Throw(exception.InnerException);
             }
         }
+
+        if (!Logger.IsEnabled(LogLevel.Trace))
+            return;
 
         string body = await AzuraCastTraceFormat.ResponseBodyAsync(response.Content, logSensitiveData, cancellationToken).ConfigureAwait(false);
         Logger.ResponseBodyReceived(AzuraCastStatusCodes.ToNumber(response.StatusCode), message.Method, AzuraCastTraceFormat.Url(GetUri(message), logSensitiveData, AzuraCastRequestOptions.GetHiddenApiKey(message), AzuraCastRequestOptions.GetHiddenCookieValue(message)), body);

@@ -14,10 +14,12 @@ function Get-LocalCheckPushLease
 {
     <#
     .SYNOPSIS
-    The current branch and the commit of origin/<branch> in this clone, which the push later expects on origin.
+    The lease of a push, read from this clone: what the push later expects on origin.
     .DESCRIPTION
-    Branch is empty for a detached HEAD, and RemoteHead is empty when the clone has no origin/<branch>, which the push takes as a branch that origin must not hold yet.
     The run reads the lease before its first step, so a fetch in the background during the run does not move it.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Branch, empty for a detached HEAD, and RemoteHead, the commit of origin/<branch>.
+    RemoteHead is empty when the clone has no origin/<branch>, which the push takes as a branch that origin must not hold yet.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -52,19 +54,23 @@ function Test-KnownRemoteHead
         [string]$Root,
 
         [Parameter(Mandatory)]
-        $Lease
+        [pscustomobject]$Lease
     )
 
-    if ((Invoke-Git -Path $Root -ArgumentList @('merge-base', '--is-ancestor', $Lease.RemoteHead, 'HEAD') -OnFailure Result).ExitCode -eq 0)
+    $ancestry = @('merge-base', '--is-ancestor', $Lease.RemoteHead, 'HEAD')
+    if ((Invoke-Git -Path $Root -ArgumentList $ancestry -OnFailure Result).ExitCode -eq 0)
     {
         return $true
     }
-    $entries = @(Invoke-Git -Path $Root -ArgumentList @('rev-list', '--walk-reflogs', "refs/heads/$($Lease.Branch)") -OnFailure Null | Where-Object { $_ } | Select-Object -Unique -First $script:ReflogEntries)
+    $reflog = @('rev-list', '--walk-reflogs', "refs/heads/$($Lease.Branch)")
+    $entries = @(Invoke-Git -Path $Root -ArgumentList $reflog -OnFailure Null |
+            Where-Object { $_ } | Select-Object -Unique -First $script:ReflogEntries)
     if ($entries.Count -eq 0)
     {
         return $false
     }
-    $unknown = Invoke-Git -Path $Root -ArgumentList (@('rev-list', '--max-count=1', $Lease.RemoteHead, '--not') + $entries) -OnFailure Result
+    $search = @('rev-list', '--max-count=1', $Lease.RemoteHead, '--not') + $entries
+    $unknown = Invoke-Git -Path $Root -ArgumentList $search -OnFailure Result
 
     return $unknown.ExitCode -eq 0 -and -not $unknown.Output.Trim()
 }
@@ -85,7 +91,7 @@ function Get-LocalCheckPushProblem
         [string]$Root,
 
         [Parameter(Mandatory)]
-        $Lease,
+        [pscustomobject]$Lease,
 
         [Parameter(Mandatory)]
         [string]$Base
@@ -107,7 +113,8 @@ function Get-LocalCheckPushProblem
     {
         return "origin/$($Lease.Branch) is at $($Lease.RemoteHead.Substring(0, 12)), which this branch never held, so the push would delete commits of someone else or of another clone. Look at them with git log HEAD..origin/$($Lease.Branch), take them over with a rebase or a merge, then run the check again."
     }
-    $remote = Invoke-Git -Path $Root -ArgumentList @('ls-remote', '--symref', 'origin', 'HEAD') -OnFailure Result -NoPrompt
+    $question = @('ls-remote', '--symref', 'origin', 'HEAD')
+    $remote = Invoke-Git -Path $Root -ArgumentList $question -OnFailure Result -NoPrompt
     if ($remote.ExitCode -ne 0)
     {
         return "origin did not name its default branch (exit code $($remote.ExitCode)): $($remote.Error.Trim())"
@@ -138,7 +145,7 @@ function Invoke-LocalCheckPush
         [string]$Root,
 
         [Parameter(Mandatory)]
-        $Lease,
+        [pscustomobject]$Lease,
 
         [Parameter(Mandatory)]
         [string]$Commit
@@ -151,7 +158,9 @@ function Invoke-LocalCheckPush
         return Write-LocalCheckRefusal "Not pushed: the run started on branch '$($Lease.Branch)', but $now now. Run the check again on the branch to push."
     }
 
-    $result = Invoke-Git -Path $Root -ArgumentList @('push', '--no-follow-tags', "--force-with-lease=refs/heads/${branch}:$($Lease.RemoteHead)", 'origin', "${Commit}:refs/heads/$branch") -OnFailure Result -NoPrompt
+    $pushArguments = @('push', '--no-follow-tags', "--force-with-lease=refs/heads/${branch}:$($Lease.RemoteHead)",
+        'origin', "${Commit}:refs/heads/$branch")
+    $result = Invoke-Git -Path $Root -ArgumentList $pushArguments -OnFailure Result -NoPrompt
     if ($result.ExitCode -ne 0)
     {
         $expected = if ($Lease.RemoteHead) { "still at $($Lease.RemoteHead.Substring(0, 12))" } else { 'without the branch' }
@@ -166,7 +175,7 @@ function Invoke-LocalCheckPush
         $set = Invoke-Git -Path $Root -ArgumentList (@('config', '--replace-all') + $setting) -OnFailure Result
         if ($set.ExitCode -ne 0)
         {
-            Write-Host "The upstream of $branch was not set: $($set.Error.Trim())"
+            Write-Warning "The upstream of $branch was not set: $($set.Error.Trim())"
         }
     }
 

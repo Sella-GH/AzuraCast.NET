@@ -22,10 +22,14 @@ function New-ToolPinError
         [string]$Id,
 
         [Parameter(Mandatory)]
-        [string]$Message
+        [string]$Message,
+
+        [System.Exception]$InnerException
     )
 
-    return [System.Management.Automation.ErrorRecord]::new([System.InvalidOperationException]::new($Message), $Id, [System.Management.Automation.ErrorCategory]::InvalidData, $null)
+    return [System.Management.Automation.ErrorRecord]::new(
+        [System.InvalidOperationException]::new($Message, $InnerException), $Id,
+        [System.Management.Automation.ErrorCategory]::InvalidData, $null)
 }
 
 function Get-ReleasedToolPin
@@ -71,8 +75,13 @@ function Get-CodeQLActionVersion
         throw (New-ToolPinError -Id 'CodeQLActionNotFound' -Message "no github/codeql-action/init pinned to a commit in $WorkflowPath")
     }
 
-    $file = Invoke-GitHubApi -Uri "repos/github/codeql-action/contents/src/defaults.json?ref=$($match.Groups[1].Value)" -WorkingDirectory $script:Root
-    $defaults = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($file.content)) | ConvertFrom-Json
+    $request = @{
+        Uri = "repos/github/codeql-action/contents/src/defaults.json?ref=$($match.Groups[1].Value)"
+        WorkingDirectory = $script:Root
+    }
+    $file = Invoke-GitHubApi @request
+    $defaults = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($file.content)) |
+        ConvertFrom-Json
 
     return $defaults.cliVersion
 }
@@ -85,6 +94,7 @@ function Get-ToolPinTarget
     .DESCRIPTION
     A local codeql runs what the workflow runs, so a newer bundle than the one of the action is no update.
     The newest release is the highest version among the 100 newest releases, so a patch of an older line that came out later does not count.
+    A pin with line takes the newest release of that line, such as 7.6.11 for 7.6.
     A pin without repository throws the error ID ToolRepositoryMissing.
     #>
     [OutputType([string])]
@@ -102,8 +112,14 @@ function Get-ToolPinTarget
 
     $prefix = $pin.tag -f ''
     $releases = @(Invoke-GitHubApi -Uri "repos/$($pin.repository)/releases?per_page=100" -WorkingDirectory $script:Root)
-    $names = @($releases | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name.StartsWith($prefix) } | ForEach-Object { $_.tag_name.Substring($prefix.Length) })
-    $version = Select-NewestStableTag -Name $names
+    $names = @($releases | Where-Object {
+            -not $_.draft -and -not $_.prerelease -and $_.tag_name -cmatch "^$([regex]::Escape($prefix))"
+        } | ForEach-Object { $_.tag_name.Substring($prefix.Length) })
+    if ($pin.PSObject.Properties['line'])
+    {
+        $names = @($names | Where-Object { $_ -cmatch "^$([regex]::Escape($pin.line))\." })
+    }
+    $version = Select-NewestStableTag -Names $names
     if (-not $version)
     {
         throw (New-ToolPinError -Id 'ToolReleaseNotFound' -Message "no stable release found on $($pin.repository)")
@@ -116,9 +132,11 @@ function Get-OutdatedToolPin
 {
     <#
     .SYNOPSIS
-    The pins of both files whose version is not the one that Get-ToolPinTarget gives: the tool, the pinned version, the version it should have, the page of that release and General, which is true for a pin of the general file.
+    The pins of both files whose version is not the one that Get-ToolPinTarget gives.
     .DESCRIPTION
     A pin without repository has no target and is left out.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Tool, Pinned, the pinned version, Target, the version it should have, Uri, the page of that release, and General, which is true for a pin of the general file.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -151,7 +169,7 @@ function Get-ReleaseHash
     .DESCRIPTION
     A release that does not exist, an archive that it lacks and an archive without a SHA-256 digest throw, each with an error ID of its own.
     #>
-    [OutputType([hashtable])]
+    [OutputType([System.Collections.Generic.Dictionary[string, string]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
@@ -171,18 +189,28 @@ function Get-ReleaseHash
     }
     catch
     {
-        throw (New-ToolPinError -Id 'ToolReleaseNotFound' -Message "the release $tag of $($Pin.repository) cannot be read: $($_.Exception.Message)")
+        $failure = @{
+            Id = 'ToolReleaseNotFound'
+            Message = "the release $tag of $($Pin.repository) cannot be read: $($_.Exception.Message)"
+            InnerException = $_.Exception
+        }
+        throw (New-ToolPinError @failure)
     }
 
-    $hashes = @{}
+    $assets = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($asset in $release.assets)
+    {
+        $assets[$asset.name] = $asset
+    }
+    $hashes = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
     foreach ($name in $ArchiveName)
     {
-        $asset = $release.assets | Where-Object { $_.name -ceq $name }
+        $asset = $assets[$name]
         if (-not $asset)
         {
             throw (New-ToolPinError -Id 'ToolArchiveNotFound' -Message "the release $tag of $($Pin.repository) has no $name")
         }
-        if ($asset.digest -notmatch '^sha256:([0-9a-f]{64})$')
+        if ($asset.digest -notmatch '^sha256:([0-9a-f]{64})\z')
         {
             throw (New-ToolPinError -Id 'ToolDigestNotFound' -Message "GitHub gives no SHA-256 digest for $name in the release $tag of $($Pin.repository)")
         }
@@ -192,15 +220,75 @@ function Get-ReleaseHash
     return $hashes
 }
 
+function Get-ModulePackageHash
+{
+    <#
+    .SYNOPSIS
+    The SHA-256 of the package of a module version, after the download matched the SHA-512 that the PowerShell Gallery publishes for it.
+    .DESCRIPTION
+    A version that the Gallery does not give, a missing hash and another algorithm throw, each with an error ID, and another content throws the error ID ChecksumMismatch.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [string]$Version,
+
+        [Parameter(Mandatory)]
+        [string]$DownloadDirectory
+    )
+
+    try
+    {
+        $uri = "https://www.powershellgallery.com/api/v2/Packages(Id='$Name',Version='$Version')"
+        [xml]$entry = Invoke-RestMethod -Uri $uri -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 30
+    }
+    catch
+    {
+        $failure = @{
+            Id = 'ToolReleaseNotFound'
+            Message = "the PowerShell Gallery cannot be asked for $Name ${Version}: $($_.Exception.Message)"
+            InnerException = $_.Exception
+        }
+        throw (New-ToolPinError @failure)
+    }
+
+    $algorithm = $entry.SelectSingleNode("//*[local-name()='PackageHashAlgorithm']")
+    $published = $entry.SelectSingleNode("//*[local-name()='PackageHash']")
+    # 64 bytes in Base64
+    if ($null -eq $algorithm -or $algorithm.InnerText -cne 'SHA512' -or
+        $null -eq $published -or $published.InnerText -cnotmatch '^[A-Za-z0-9+/]{86}==\z')
+    {
+        throw (New-ToolPinError -Id 'ToolDigestNotFound' -Message "the PowerShell Gallery gives no SHA-512 hash for $Name $Version")
+    }
+
+    $sha512 = [System.Convert]::ToHexString([System.Convert]::FromBase64String($published.InnerText)).ToLowerInvariant()
+    $file = Join-Path $DownloadDirectory "$Name.$Version.zip"
+    $package = @{
+        Uri = Get-ModulePackageUri -Name $Name -Version $Version
+        Path = $file
+        Sha512 = $sha512
+        DisplayName = "$Name $Version"
+    }
+    Save-PinnedArchive @package
+    $sha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash.ToLowerInvariant()
+    Remove-Item -LiteralPath $file
+
+    return $sha256
+}
+
 function Set-ToolPin
 {
     <#
     .SYNOPSIS
-    Writes a version of a tool and the SHA-256 of each platform into the file that holds its pin.
+    Writes a version of a tool and the SHA-256 of each platform, or of its module package, into the file that holds its pin.
     .DESCRIPTION
     Every archive is downloaded from the address that the local check uses and compared with the hash that the release publishes, and the file is written only when all of them match.
     An archive that serves several platforms is downloaded once, and each download is deleted before the next one starts.
-    A PowerShell module has no archive, so only its version is written.
+    The package of a PowerShell module is downloaded from the PowerShell Gallery and compared with the SHA-512 that the Gallery publishes for it, and its SHA-256 is written.
     Every other key and the order of the entries stay, and so do the line endings of the file.
     A pin without repository throws the error ID ToolRepositoryMissing.
     #>
@@ -219,8 +307,9 @@ function Set-ToolPin
     $pin = Get-ReleasedToolPin -Tool $Tool
     $location = Get-ToolPinLocation -Name $Tool
     $archives = @(Get-ToolArchive -Tool $location.Name -Version $Version)
-    $downloads = @($archives | Sort-Object -Property Name -Unique)
-    $hashes = Get-ReleaseHash -Pin $pin -Version $Version -ArchiveName @($downloads | ForEach-Object { $_.Name })
+    $downloads = @($archives | Sort-Object -Property Name -Unique -CaseSensitive -Culture 'en-US')
+    $archiveNames = @(foreach ($download in $downloads) { $download.Name })
+    $hashes = Get-ReleaseHash -Pin $pin -Version $Version -ArchiveName $archiveNames
 
     foreach ($download in $downloads)
     {
@@ -228,6 +317,13 @@ function Set-ToolPin
         $file = Join-Path $DownloadDirectory $download.Name
         Save-PinnedArchive -Uri $download.Uri -Path $file -Sha256 $hashes[$download.Name] -DisplayName "$($location.Name) $Version"
         Remove-Item -LiteralPath $file
+    }
+    $moduleHash = $null
+    if ($pin.PSObject.Properties['module'])
+    {
+        Write-Host "Checking the package of $($pin.module.name) $Version"
+        $module = @{ Name = $pin.module.name; Version = $Version; DownloadDirectory = $DownloadDirectory }
+        $moduleHash = Get-ModulePackageHash @module
     }
 
     $text = [System.IO.File]::ReadAllText($location.Path)
@@ -238,10 +334,14 @@ function Set-ToolPin
     {
         $entry['archives'][$archive.Platform]['sha256'] = $hashes[$archive.Name]
     }
+    if ($moduleHash)
+    {
+        $entry['module']['sha256'] = $moduleHash
+    }
 
     $newLine = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
     $json = ($pins | ConvertTo-Json -Depth 20).ReplaceLineEndings($newLine)
-    if ($text.EndsWith("`n")) { $json += $newLine }
+    if ($text -cmatch '\n\z') { $json += $newLine }
     [System.IO.File]::WriteAllText($location.Path, $json, [System.Text.UTF8Encoding]::new($false))
 }
 

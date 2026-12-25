@@ -16,7 +16,7 @@ function New-PullRequestBody
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context
+        [pscustomobject]$Context
     )
 
     $builder = [System.Text.StringBuilder]::new()
@@ -41,9 +41,15 @@ function New-PullRequestBody
         $null = $builder.AppendLine("- ``VersionPrefix`` stays ``$($Context.NewPrefix)``")
     }
     $files = '- Files: `openapi/openapi.yml`, `openapi/upstream-commit.txt`'
-    $null = $builder.AppendLine($Context.ModelsGenerated ? "$files, ``Directory.Build.props`` and the generated models ($($Context.GeneratedFiles.Count) file(s) added, changed or deleted in ``$($Context.GeneratedLibraryDirectory)`` and ``$($Context.GeneratedContractFile)``)" : "$files and ``Directory.Build.props``")
-    if (-not $Context.ModelsGenerated)
+    if ($Context.ModelsGenerated)
     {
+        $places = "``$($Context.GeneratedLibraryDirectory)`` and ``$($Context.GeneratedContractFile)``"
+        $changed = "$($Context.GeneratedFiles.Count) file(s) added, changed or deleted in $places"
+        $null = $builder.AppendLine("$files, ``Directory.Build.props`` and the generated models ($changed)")
+    }
+    else
+    {
+        $null = $builder.AppendLine("$files and ``Directory.Build.props``")
         $null = $builder.AppendLine('- **The models are not generated,** because the generator refuses the patches below that have no match. Remove or correct them in this pull request and run the generator.')
     }
     $null = $builder.AppendLine()
@@ -84,7 +90,7 @@ function New-PullRequestBody
     }
     else
     {
-        $null = $builder.AppendLine("These recordings belong to a changed operation and have to be recorded again against a server of the new version (docs/200-development/055-record-fixtures.md).")
+        $null = $builder.AppendLine('These recordings belong to a changed operation and have to be recorded again against a server of the new version (docs/200-development/055-record-fixtures.md).')
         $null = $builder.AppendLine()
         foreach ($fixture in $Context.Fixtures) { $null = $builder.AppendLine("- ``$($fixture.File)``: ``$($fixture.Request)`` (operation ``$($fixture.Operation)``)") }
     }
@@ -136,24 +142,32 @@ function Publish-Update
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Context
+        [pscustomobject]$Context
     )
 
     $worktree = $Context.Worktree
     $title = $Context.Title
     $branch = $Context.Branch
-    $null = Invoke-Git -Path $worktree -ArgumentList @('add', 'openapi', 'Directory.Build.props', $Context.GeneratedLibraryDirectory, $Context.GeneratedContractFile)
+    $generated = @($Context.GeneratedLibraryDirectory, $Context.GeneratedContractFile)
+    $added = @('add', 'openapi', 'Directory.Build.props') + $generated
+    $null = Invoke-Git -Path $worktree -ArgumentList $added
     $null = Invoke-Git -Path $worktree -ArgumentList @('commit', '--quiet', '-m', $title, '-m', "Upstream commit: $($Context.CommitUrl)")
 
     $remote = @(Invoke-Git -Path $Context.Root -ArgumentList @('ls-remote', 'origin', "refs/heads/$branch"))
     $expected = if ($remote.Count -gt 0) { ($remote[0] -split '\s+')[0] } else { '' }
-    $null = Invoke-Git -Path $worktree -ArgumentList @('push', '--quiet', '--no-follow-tags', 'origin', "HEAD:refs/heads/$branch", "--force-with-lease=refs/heads/${branch}:$expected")
+    $lease = "--force-with-lease=refs/heads/${branch}:$expected"
+    $push = @('push', '--quiet', '--no-follow-tags', 'origin', "HEAD:refs/heads/$branch", $lease)
+    $null = Invoke-Git -Path $worktree -ArgumentList $push
     Write-Host "Pushed $branch."
 
     $bodyFile = Join-Path $Context.WorkDirectory 'pull-request-body.md'
     Write-LfFile -Path $bodyFile -Text $Context.Body
     # The filter of gh takes only the name of the branch, which a fork can use too
-    $existing = Invoke-Gh -Path $Context.Root -ArgumentList @('pr', 'list', '--head', $branch, '--state', 'open', '--json', 'number,isCrossRepository', '--jq', '[.[] | select(.isCrossRepository | not)][0].number // empty')
+    $query = @(
+        'pr', 'list', '--head', $branch, '--state', 'open', '--json', 'number,isCrossRepository'
+        '--jq', '[.[] | select(.isCrossRepository | not)][0].number // empty'
+    )
+    $existing = Invoke-Gh -Path $Context.Root -ArgumentList $query
     if ($existing.ExitCode -ne 0)
     {
         throw "gh pr list failed: $($existing.Lines -join ' | ')"
@@ -162,12 +176,17 @@ function Publish-Update
     $number = $existing.Output
     if ($number)
     {
-        $result = Invoke-Gh -Path $Context.Root -ArgumentList @('pr', 'edit', $number, '--title', $title, '--body-file', $bodyFile)
+        $edit = @('pr', 'edit', $number, '--title', $title, '--body-file', $bodyFile)
+        $result = Invoke-Gh -Path $Context.Root -ArgumentList $edit
         $verb = 'Updated'
     }
     else
     {
-        $result = Invoke-Gh -Path $Context.Root -ArgumentList @('pr', 'create', '--base', 'main', '--head', $branch, '--title', $title, '--body-file', $bodyFile, '--label', 'area-models')
+        $create = @(
+            'pr', 'create', '--base', 'main', '--head', $branch, '--title', $title
+            '--body-file', $bodyFile, '--label', 'area-models'
+        )
+        $result = Invoke-Gh -Path $Context.Root -ArgumentList $create
         $verb = 'Opened'
     }
     if ($result.ExitCode -ne 0)

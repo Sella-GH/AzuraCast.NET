@@ -8,29 +8,37 @@ BeforeAll {
 
     $script:Context = New-TestContext
 
-    function script:New-RepositoryContext([hashtable]$File = @{}, [hashtable]$Project = @{})
+    function script:New-RepositoryContext
     {
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
+        param([hashtable]$File = @{}, [hashtable]$Project = @{})
+
         return New-TestContext (New-TestDefinition $Project) (New-Repository 'steps' $File)
     }
 }
 
 Describe 'Invoke-GitleaksStep' {
     It 'runs over the history of the repository and fails on a finding' {
-        Mock -ModuleName LocalCheckSteps Get-PinnedTool { 'the-gitleaks' }
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { 'the-gitleaks' }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
         $own = New-RepositoryContext
-        (Invoke-GitleaksStep $own (New-LogFile)).Status | Should -Be 'PASS'
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter { $File -eq 'the-gitleaks' -and $Arguments[0] -eq 'git' -and '--config' -notin $Arguments }
+        (Invoke-GitleaksStep $own (New-LogFile)).Status | Should-BeString 'PASS'
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            $FilePath -eq 'the-gitleaks' -and $Arguments[0] -eq 'git' -and '--config' -notin $Arguments
+        }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 1 }
-        (Invoke-GitleaksStep $own (New-LogFile)).Status | Should -Be 'FAIL'
+        (Invoke-GitleaksStep $own (New-LogFile)).Status | Should-BeString 'FAIL'
     }
 
     It 'takes the configuration of the project' {
-        Mock -ModuleName LocalCheckSteps Get-PinnedTool { 'the-gitleaks' }
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { 'the-gitleaks' }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
         $own = New-RepositoryContext @{ 'tools/gitleaks.toml' = 'x' } @{ GitleaksConfiguration = 'tools/gitleaks.toml' }
         $null = Invoke-GitleaksStep $own (New-LogFile)
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -like '*--config*gitleaks.toml*' }
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            ($Arguments -join ' ') -like '*--config*gitleaks.toml*'
+        }
     }
 
     It 'finds a planted secret' -Tag 'Network' {
@@ -40,7 +48,7 @@ Describe 'Invoke-GitleaksStep' {
         Push-Location $own.Root
         try
         {
-            (Invoke-GitleaksStep $own (New-LogFile)).Status | Should -Be 'FAIL'
+            (Invoke-GitleaksStep $own (New-LogFile)).Status | Should-BeString 'FAIL'
         }
         finally
         {
@@ -52,10 +60,12 @@ Describe 'Invoke-GitleaksStep' {
 Describe 'Invoke-DocsCheckStep' {
     It 'runs the check of the repository and fails on findings' {
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
-        (Invoke-DocsCheckStep $Context (New-LogFile)).Status | Should -Be 'PASS'
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -like '*Test-Documentation.ps1*' }
+        (Invoke-DocsCheckStep $Context (New-LogFile)).Status | Should-BeString 'PASS'
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            ($Arguments -join ' ') -like '*Test-Documentation.ps1*'
+        }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 1 }
-        (Invoke-DocsCheckStep $Context (New-LogFile)).Status | Should -Be 'FAIL'
+        (Invoke-DocsCheckStep $Context (New-LogFile)).Status | Should-BeString 'FAIL'
     }
 }
 
@@ -68,35 +78,37 @@ Describe 'Invoke-DocsCoverageStep' {
             0
         }
         $output = @(Invoke-DocsCoverageStep $own (New-LogFile) 6>&1)
-        $output[-1].Status | Should -Be 'PASS'
-        $output[-1].Detail | Should -BeLike '1 to settle before the merge*'
-        "$($output[0])" | Should -BeLike '*docs/a.md: covers scripts/x.ps1'
+        $output[-1].Status | Should-BeString 'PASS'
+        $output[-1].Detail | Should-BeLikeString '1 to settle before the merge*'
+        "$($output[0])" | Should-BeLikeString '*docs/a.md: covers scripts/x.ps1'
     }
 
     It 'fails when the check itself fails' {
         $own = New-TestContext (New-TestDefinition) (New-RepositoryWithOrigin 'coverage')
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 2 }
-        (Invoke-DocsCoverageStep $own (New-LogFile)).Detail | Should -Be 'exit code 2'
+        (Invoke-DocsCoverageStep $own (New-LogFile)).Detail | Should-BeString 'exit code 2'
     }
 }
 
 Describe 'the steps that compare with the base' {
     BeforeAll {
-        $script:BaseStep = 'Invoke-DocsCoverageStep', 'Invoke-ConventionsStep'
+        $script:BaseStep = 'Invoke-DocsCoverageStep', 'Invoke-ConventionsStep', 'Invoke-BritishSpellingStep'
     }
 
-    It 'skip <_> in a clone with a remote and without origin/<Base>' -ForEach 'Invoke-DocsCoverageStep', 'Invoke-ConventionsStep' {
+    It 'skip <_> in a clone with a remote and without origin/<Base>' -ForEach 'Invoke-DocsCoverageStep',
+    'Invoke-ConventionsStep', 'Invoke-BritishSpellingStep' {
         $repository = New-RepositoryWithOrigin 'incomplete'
         git -C $repository branch lower
         $result = & $_ (New-TestContext (New-TestDefinition) $repository -Base 'lower') (New-LogFile)
-        $result.Status | Should -Be 'SKIP'
-        $result.Detail | Should -BeLike 'origin/lower not found*'
+        $result.Status | Should-BeString 'SKIP'
+        $result.Detail | Should-BeLikeString 'origin/lower not found*'
     }
 
-    It 'skip <_> in a repository without a remote and without the branch' -ForEach 'Invoke-DocsCoverageStep', 'Invoke-ConventionsStep' {
+    It 'skip <_> in a repository without a remote and without the branch' -ForEach 'Invoke-DocsCoverageStep',
+    'Invoke-ConventionsStep', 'Invoke-BritishSpellingStep' {
         $result = & $_ (New-TestContext (New-TestDefinition) (New-Repository 'steps') -Base 'other') (New-LogFile)
-        $result.Status | Should -Be 'SKIP'
-        $result.Detail | Should -BeLike 'other not found*'
+        $result.Status | Should-BeString 'SKIP'
+        $result.Detail | Should-BeLikeString 'other not found*'
     }
 
     It 'pass over an empty change on the base branch of a repository without a remote' {
@@ -111,7 +123,7 @@ Describe 'the steps that compare with the base' {
             foreach ($step in $script:BaseStep)
             {
                 $log = New-LogFile
-                (& $step $context $log).Status | Should -Be 'PASS' -Because ((Get-Content -LiteralPath $log) -join "`n")
+                (& $step $context $log).Status | Should-BeString 'PASS' -Because ((Get-Content -LiteralPath $log) -join "`n")
             }
         }
         finally
@@ -126,8 +138,26 @@ Describe 'Invoke-ConventionsStep' {
         $repository = New-RepositoryWithOrigin 'conventions'
         git -C $repository push --quiet origin HEAD:refs/heads/lower 2> $null
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
-        (Invoke-ConventionsStep (New-TestContext (New-TestDefinition) $repository -Base 'lower') (New-LogFile)).Status | Should -Be 'PASS'
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -like '*Test-Conventions.ps1 -Path * -Base origin/lower' }
+        (Invoke-ConventionsStep (New-TestContext (New-TestDefinition) $repository -Base 'lower') (New-LogFile)).Status |
+            Should-BeString 'PASS'
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            ($Arguments -join ' ') -like '*Test-Conventions.ps1 -Path * -Base origin/lower'
+        }
+    }
+}
+
+Describe 'Invoke-BritishSpellingStep' {
+    It 'compares with the base of the run and fails on findings' {
+        $repository = New-RepositoryWithOrigin 'spelling'
+        git -C $repository push --quiet origin HEAD:refs/heads/lower 2> $null
+        $own = New-TestContext (New-TestDefinition) $repository -Base 'lower'
+        Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
+        (Invoke-BritishSpellingStep $own (New-LogFile)).Status | Should-BeString 'PASS'
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            ($Arguments -join ' ') -like '*Test-BritishSpelling.ps1 -Path * -Base origin/lower'
+        }
+        Mock -ModuleName LocalCheckSteps Invoke-Logged { 1 }
+        (Invoke-BritishSpellingStep $own (New-LogFile)).Status | Should-BeString 'FAIL'
     }
 }
 
@@ -135,73 +165,134 @@ Describe 'Invoke-WorkflowTriggersStep' {
     It 'allows the triggers of the project module and names every other one' {
         $own = New-RepositoryContext @{ '.github/workflows/ci.yml' = 'on: push'; '.github/workflows/other.yaml' = 'on: workflow_dispatch' }
         $result = Invoke-WorkflowTriggersStep $own (New-LogFile)
-        $result.Status | Should -Be 'PASS'
-        $result.Detail | Should -Be '2 workflows'
+        $result.Status | Should-BeString 'PASS'
+        $result.Detail | Should-BeString '2 workflows'
         Set-RepositoryFile $own.Root '.github/workflows/other.yaml' 'on: push'
         $result = Invoke-WorkflowTriggersStep $own (New-LogFile)
-        $result.Status | Should -Be 'FAIL'
-        $result.Detail | Should -Be 'other.yaml: push is not allowed'
+        $result.Status | Should-BeString 'FAIL'
+        $result.Detail | Should-BeString 'other.yaml: push is not allowed'
+    }
+}
+
+Describe 'Invoke-WorkflowFormStep' {
+    It 'reads the workflows and the actions and names the count of the findings' {
+        $own = New-RepositoryContext @{
+            '.github/workflows/ci.yml' = 'on: workflow_call'
+            '.github/actions/build/action.yml' = 'runs:'
+            '.github/actions/build/data.yml' = 'uses: owner/name@v1'
+        }
+        $result = Invoke-WorkflowFormStep $own (New-LogFile)
+        $result.Status | Should-BeString 'PASS'
+        $result.Detail | Should-BeString '2 files'
+        Set-RepositoryFile $own.Root '.github/actions/build/action.yml' '      - uses: owner/name@v1'
+        $log = New-LogFile
+        $result = Invoke-WorkflowFormStep $own $log
+        $result.Status | Should-BeString 'FAIL'
+        $result.Detail | Should-BeString '1 findings in the log'
+        Get-Content -LiteralPath $log | Should-BeLikeString '.github/actions/build/action.yml:1: pin: owner/name@v1 is not pinned*'
+    }
+
+    It 'takes the own repository from origin' {
+        $own = New-RepositoryContext @{ '.github/workflows/ci.yml' = "jobs:`n  a:`n    permissions: {}`n    uses: owner/name/.github/workflows/b.yml@$('a' * 40)`non: workflow_call" }
+        (Invoke-WorkflowFormStep $own (New-LogFile)).Status | Should-BeString 'FAIL'
+        git -C $own.Root remote add origin https://github.com/owner/name.git
+        (Invoke-WorkflowFormStep $own (New-LogFile)).Status | Should-BeString 'PASS'
+    }
+}
+
+Describe 'Invoke-LineEndingStep' {
+    It 'fails on a file with other line endings than .gitattributes says' {
+        $own = New-RepositoryContext @{ '.gitattributes' = '*.sh text eol=lf'; 'a.sh' = "one`ntwo`n" }
+        (Invoke-LineEndingStep $own (New-LogFile)).Status | Should-BeString 'PASS'
+        [System.IO.File]::WriteAllText((Join-Path $own.Root 'a.sh'), "one`r`ntwo`r`n")
+        $log = New-LogFile
+        $result = Invoke-LineEndingStep $own $log
+        $result.Status | Should-BeString 'FAIL'
+        $result.Detail | Should-BeString '1 files in the log'
+        Get-Content -LiteralPath $log | Should-BeLikeString 'a.sh: the working copy has CRLF*'
     }
 }
 
 Describe 'Invoke-ActionlintStep' {
     It 'passes without a workflow and needs no tool' {
-        Mock -ModuleName LocalCheckSteps Get-PinnedTool { throw 'not needed' }
-        (Invoke-ActionlintStep (New-RepositoryContext) (New-LogFile)).Detail | Should -Be 'no workflow'
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { throw 'not needed' }
+        (Invoke-ActionlintStep (New-RepositoryContext) (New-LogFile)).Detail | Should-BeString 'no workflow'
     }
 
     It 'gives the pinned ShellCheck to actionlint and turns pyflakes off' {
-        Mock -ModuleName LocalCheckSteps Get-PinnedTool { "the $Name" }
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { "the $Name" }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
         $own = New-RepositoryContext @{ '.github/workflows/ci.yml' = 'on: push' }
-        (Invoke-ActionlintStep $own (New-LogFile)).Status | Should -Be 'PASS'
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter {
-            $File -eq 'the actionlint' -and ($Arguments -join '|') -eq '-shellcheck=the shellcheck|-pyflakes=' -and $Environment.Contains('SHELLCHECK_OPTS') -and $null -eq $Environment.SHELLCHECK_OPTS
+        (Invoke-ActionlintStep $own (New-LogFile)).Status | Should-BeString 'PASS'
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            $FilePath -eq 'the actionlint' -and ($Arguments -join '|') -eq '-shellcheck=the shellcheck|-pyflakes=' -and
+            $Environment.Contains('SHELLCHECK_OPTS') -and
+            $null -eq $Environment.SHELLCHECK_OPTS
         }
     }
 
     It 'gives a workflow with a script that does not fit into the pipe to actionlint without ShellCheck' {
-        Mock -ModuleName LocalCheckSteps Get-PinnedTool { "the $Name" }
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { "the $Name" }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
         $long = @('jobs:', '  a:', '    steps:', '      - run: |') + @("          echo '$('x' * 90)'") * 700 + @('      - run: true')
         # Ten spaces before each line make this one longer than the pipe, but actionlint takes them away
-        $short = @('jobs:', '  a:', '    steps:', '      - name: b', '        run: |') + @("          echo '$('x' * 20)'") * 140
+        $short = @('jobs:', '  a:', '    steps:', '      - name: b', '        run: |') + @(
+            "          echo '$('x' * 20)'"
+        ) * 140
         $own = New-RepositoryContext @{ '.github/workflows/long.yml' = $long; '.github/workflows/short.yml' = $short }
         $result = Invoke-ActionlintStep $own (New-LogFile)
-        $result.Status | Should -Be 'PASS'
-        $result.Detail | Should -BeLike 'without ShellCheck*: long.yml'
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq '-shellcheck=' -and $Arguments[-1] -like '*long.yml' -and $Arguments.Count -eq 3 }
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter { $Arguments[0] -eq '-shellcheck=the shellcheck' -and $Arguments[-1] -like '*short.yml' -and $Arguments.Count -eq 3 }
+        $result.Status | Should-BeString 'PASS'
+        $result.Detail | Should-BeLikeString 'without ShellCheck*: long.yml'
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            $Arguments[0] -eq '-shellcheck=' -and $Arguments[-1] -like '*long.yml' -and $Arguments.Count -eq 3
+        }
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            $Arguments[0] -eq '-shellcheck=the shellcheck' -and $Arguments[-1] -like '*short.yml' -and
+            $Arguments.Count -eq 3
+        }
 
         Mock -ModuleName LocalCheckSteps Invoke-Logged { $Arguments[0] -eq '-shellcheck=' ? 1 : 0 }
-        (Invoke-ActionlintStep $own (New-LogFile)).Status | Should -Be 'FAIL'
+        (Invoke-ActionlintStep $own (New-LogFile)).Status | Should-BeString 'FAIL'
     }
 
     It 'ends with a script that does not fit into the pipe' -Tag 'Network' {
-        $long = @('on: push', 'jobs:', '  a:', '    runs-on: ubuntu-latest', '    steps:', '      - run: |') + @("          echo '$('x' * 90)'") * 700
+        $long = @('on: push', 'jobs:', '  a:', '    runs-on: ubuntu-latest', '    steps:', '      - run: |') + @(
+            "          echo '$('x' * 90)'"
+        ) * 700
         $own = New-RepositoryContext @{ '.github/workflows/long.yml' = $long }
-        (Invoke-ActionlintStep $own (New-LogFile)).Status | Should -Be 'PASS'
+        (Invoke-ActionlintStep $own (New-LogFile)).Status | Should-BeString 'PASS'
     }
 
     It 'fails on a ShellCheck finding in a run step' -Tag 'Network' {
-        $own = New-RepositoryContext @{ '.github/workflows/planted.yml' = @('on: workflow_dispatch', 'jobs:', '  planted:', '    runs-on: ubuntu-latest', '    steps:', '      - run: cat $HOME/file') }
+        $own = New-RepositoryContext @{
+            '.github/workflows/planted.yml' = @(
+                'on: workflow_dispatch', 'jobs:', '  planted:', '    runs-on: ubuntu-latest', '    steps:',
+                '      - run: cat $HOME/file'
+            )
+        }
         $log = New-LogFile
         Push-Location $own.Root
         try
         {
-            (Invoke-ActionlintStep $own $log).Status | Should -Be 'FAIL'
+            (Invoke-ActionlintStep $own $log).Status | Should-BeString 'FAIL'
         }
         finally
         {
             Pop-Location
         }
-        Get-Content -Raw $log | Should -Match 'planted\.yml.*SC2086'
+        Get-Content -Raw $log | Should-MatchString 'planted\.yml.*SC2086'
     }
 }
 
 Describe 'Invoke-ShellCheckStep' {
     BeforeEach {
-        $script:Shell = New-RepositoryContext @{ 'scripts/a.sh' = 'true'; 'scripts/a.ps1' = 'x'; '.githooks/pre-commit' = 'true'; 'gone.sh' = 'true'; '.gitignore' = 'ignored.sh' }
+        $script:Shell = New-RepositoryContext @{
+            'scripts/a.sh' = 'true'
+            'scripts/a.ps1' = 'x'
+            '.githooks/pre-commit' = 'true'
+            'gone.sh' = 'true'
+            '.gitignore' = 'ignored.sh'
+        }
         Push-Location $Shell.Root
     }
 
@@ -213,20 +304,50 @@ Describe 'Invoke-ShellCheckStep' {
         Remove-Item 'gone.sh'
         Set-Content 'ignored.sh' 'true'
         Set-Content 'new.sh' 'true'
-        Mock -ModuleName LocalCheckSteps Get-PinnedTool { 'the-shellcheck' }
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { 'the-shellcheck' }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
         $result = Invoke-ShellCheckStep $Shell (New-LogFile)
-        $result.Detail | Should -Be '3 scripts'
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter {
-            $File -eq 'the-shellcheck' -and ($Arguments -join ' ') -eq '--norc --external-sources --source-path=SCRIPTDIR --format=gcc .githooks/pre-commit new.sh scripts/a.sh' -and $null -eq $Environment.SHELLCHECK_OPTS
+        $result.Detail | Should-BeString '3 scripts'
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            $FilePath -eq 'the-shellcheck' -and
+            ($Arguments -join ' ') -eq (
+                '--norc --enable=all --external-sources --source-path=SCRIPTDIR --format=gcc ' +
+                '.githooks/pre-commit new.sh scripts/a.sh') -and
+            $null -eq $Environment.SHELLCHECK_OPTS
         }
     }
 
     It 'fails on a finding in <_>' -Tag 'Network' -ForEach 'scripts/planted.sh', '.githooks/planted' {
         Set-RepositoryFile $Shell.Root $_ @('#!/bin/sh', 'cat $1')
         $log = New-LogFile
-        (Invoke-ShellCheckStep $Shell $log).Status | Should -Be 'FAIL'
-        Get-Content -Raw $log | Should -Match "$([regex]::Escape($_)):2:5: .*SC2086"
+        (Invoke-ShellCheckStep $Shell $log).Status | Should-BeString 'FAIL'
+        Get-Content -Raw $log | Should-MatchString "$([regex]::Escape($_)):2:5: .*SC2086"
+    }
+
+    It 'fails on a finding of an optional check' -Tag 'Network' {
+        Set-RepositoryFile $Shell.Root 'scripts/optional.sh' @('#!/usr/bin/env bash', '[ -f a.txt ]')
+        $log = New-LogFile
+        (Invoke-ShellCheckStep $Shell $log).Status | Should-BeString 'FAIL'
+        Get-Content -Raw $log | Should-MatchString 'scripts/optional\.sh:2:1: .*SC2292'
+    }
+}
+
+Describe 'the steps over files whose names differ only in capital letters' {
+    It 'gives ShellCheck both' {
+        $context = New-RepositoryContext @{ 'a.sh' = 'true' }
+        Set-RepositoryFile $context.Root 'A.sh' 'true'
+        Mock -ModuleName LocalCheckSteps Invoke-Git { 'a.sh'; 'A.sh' }
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { 'the-shellcheck' }
+        Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
+        (Invoke-ShellCheckStep $context (New-LogFile)).Detail | Should-BeString '2 scripts'
+    }
+
+    It 'gives the check of the form both' {
+        $context = New-RepositoryContext @{ '.github/workflows/a.yml' = 'on: push' }
+        Set-RepositoryFile $context.Root '.github/workflows/A.yml' 'on: push'
+        Mock -ModuleName LocalCheckSteps Invoke-Git { '.github/workflows/a.yml'; '.github/workflows/A.yml' }
+        Mock -ModuleName LocalCheckSteps Get-WorkflowFormProblem { }
+        (Invoke-WorkflowFormStep $context (New-LogFile)).Detail | Should-BeString '2 files'
     }
 }
 
@@ -234,31 +355,37 @@ Describe 'Invoke-ExecutableBitStep' {
     It 'fails for a script and a hook without the mode in the index, and passes once they have it' {
         $own = New-RepositoryContext @{ 'a.sh' = 'true'; '.githooks/pre-commit' = 'true'; 'b.ps1' = 'x' }
         $result = Invoke-ExecutableBitStep $own (New-LogFile)
-        $result.Status | Should -Be 'FAIL'
-        $result.Detail | Should -Be 'not executable in the index: .githooks/pre-commit, a.sh'
+        $result.Status | Should-BeString 'FAIL'
+        $result.Detail | Should-BeString 'not executable in the index: .githooks/pre-commit, a.sh'
         git -C $own.Root update-index --chmod=+x a.sh .githooks/pre-commit
         $result = Invoke-ExecutableBitStep $own (New-LogFile)
-        $result.Status | Should -Be 'PASS'
-        $result.Detail | Should -Be '2 scripts'
+        $result.Status | Should-BeString 'PASS'
+        $result.Detail | Should-BeString '2 scripts'
     }
 }
 
 Describe 'Invoke-ScriptAnalyzerStep' {
     It 'runs the PowerShell check and fails on findings' {
+        $repository = New-RepositoryWithOrigin 'analyser'
+        git -C $repository push --quiet origin HEAD:refs/heads/lower 2> $null
         Mock -ModuleName LocalCheckSteps Install-PinnedModule { }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 1 }
-        (Invoke-ScriptAnalyzerStep $Context (New-LogFile)).Status | Should -Be 'FAIL'
-        Should -Invoke -ModuleName LocalCheckSteps Invoke-Logged -Times 1 -Exactly -ParameterFilter { ($Arguments -join ' ') -like '*Test-PowerShell.ps1*' }
+        $context = New-TestContext (New-TestDefinition) $repository -Base 'lower'
+        (Invoke-ScriptAnalyzerStep $context (New-LogFile)).Status |
+            Should-BeString 'FAIL'
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckSteps -Times 1 -Exactly -ParameterFilter {
+            ($Arguments -join ' ') -like '*Test-PowerShell.ps1 -Path * -Base origin/lower'
+        }
     }
 }
 
 Describe 'Invoke-GitHookTestsStep' {
     It 'skips without bash and fails when a test failed' {
         Mock -ModuleName LocalCheckSteps Find-Bash { $null }
-        (Invoke-GitHookTestsStep $Context (New-LogFile)).Status | Should -Be 'SKIP'
+        (Invoke-GitHookTestsStep $Context (New-LogFile)).Status | Should-BeString 'SKIP'
         Mock -ModuleName LocalCheckSteps Find-Bash { 'bash' }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 1 }
-        (Invoke-GitHookTestsStep $Context (New-LogFile)).Status | Should -Be 'FAIL'
+        (Invoke-GitHookTestsStep $Context (New-LogFile)).Status | Should-BeString 'FAIL'
     }
 }
 
@@ -268,21 +395,60 @@ Describe 'the general steps in a run' {
     ) {
         $own = New-RepositoryContext @{ '.github/workflows/ci.yml' = 'on: push'; 'a.sh' = 'true' }
         $entry = $own.Definition.Step | Where-Object Name -EQ $Step
-        Mock -ModuleName LocalCheckSteps Get-PinnedTool { throw [System.Net.WebException]::new('offline') }
-        (Invoke-LocalCheckStep -Context $own -Step $entry 6> $null).Status | Should -Be 'SKIP'
-        Mock -ModuleName LocalCheckSteps Get-PinnedTool { throw 'checksum mismatch' }
-        (Invoke-LocalCheckStep -Context $own -Step $entry 6> $null).Status | Should -Be 'FAIL'
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { throw [System.Net.WebException]::new('offline') }
+        (Invoke-LocalCheckStep -Context $own -Step $entry 6> $null).Status | Should-BeString 'SKIP'
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { throw 'checksum mismatch' }
+        (Invoke-LocalCheckStep -Context $own -Step $entry 6> $null).Status | Should-BeString 'FAIL'
     }
 
     It 'belong to the parts that the documentation names' {
         $steps = $Context.Definition.Step
-        ($steps | Where-Object { -not $_.Part }).Name | Where-Object { $_ -ne 'Documentation coverage' } | Should -Be @('gitleaks', 'Documentation check', 'Conventions check')
-        ($steps | Where-Object Part -EQ 'docs').Name | Should -Be 'Documentation check tests'
-        ($steps | Where-Object Part -EQ 'workflows').Name | Should -Be @('Workflow triggers', 'actionlint')
-        ($steps | Where-Object Part -EQ 'powershell').Name | Should -Be 'PSScriptAnalyzer'
-        ($steps | Where-Object Part -EQ 'shell').Name | Should -Be @('ShellCheck', 'Executable bits')
-        ($steps | Where-Object Part -EQ 'pester').Name | Should -Be 'Pester'
-        ($steps | Where-Object Part -EQ 'hooks').Name | Should -Be 'Git hook tests'
+        ($steps | Where-Object { -not $_.Part }).Name |
+            Should-BeCollection @(
+                'gitleaks', 'Documentation check', 'Documentation coverage', 'Line endings', 'Conventions check',
+                'British spelling'
+            )
+        ($steps | Where-Object Part -EQ 'docs').Name | Should-BeString 'Documentation check tests'
+        ($steps | Where-Object Part -EQ 'workflows').Name | Should-BeCollection @('Workflow triggers', 'Workflow form', 'actionlint')
+        ($steps | Where-Object Part -EQ 'powershell').Name | Should-BeString 'PSScriptAnalyzer'
+        ($steps | Where-Object Part -EQ 'shell').Name | Should-BeCollection @('ShellCheck', 'Executable bits')
+        ($steps | Where-Object Part -EQ 'dockerfiles').Name | Should-BeString 'Dockerfile check'
+        ($steps | Where-Object Part -EQ 'pester').Name | Should-BeString 'Pester'
+        ($steps | Where-Object Part -EQ 'hooks').Name | Should-BeString 'Git hook tests'
+        ($steps | Where-Object Part -EQ 'linux').Name | Should-BeString 'Script tests on Linux'
+        @(Get-LocalCheckGeneralStep)[-1].Name | Should-BeString 'Script tests on Linux'
+    }
+
+    It 'skip the script tests on Linux without docker, with the reason of the project that allows it' {
+        $own = New-RepositoryContext @{} @{ MaySkip = @{ 'Script tests on Linux' = 'this machine has no Docker' } }
+        $own.Pester = [pscustomobject]@{ Ran = @('tests/scripts') }
+        $entry = $own.Definition.Step | Where-Object Name -EQ 'Script tests on Linux'
+        Mock -ModuleName LocalCheckLinux Test-LinuxHost { $false }
+        Mock -ModuleName LocalCheckDocker Get-Command { } -ParameterFilter { $Name -eq 'docker' }
+        $row = Invoke-LocalCheckStep -Context $own -Step $entry 6> $null
+        $row.Status | Should-BeString 'SKIP'
+        $row.MaySkip | Should-BeString 'this machine has no Docker'
+        $row.Detail | Should-BeString 'docker is not on PATH (allowed: this machine has no Docker)'
+    }
+
+    It 'leave out the script tests on Linux where the project says so, without a look for docker' {
+        $own = New-RepositoryContext @{} @{ LeaveOut = @{ 'Script tests on Linux' = 'a required check runs them' } }
+        $own.Pester = [pscustomobject]@{ Ran = @('tests/scripts') }
+        $entry = $own.Definition.Step | Where-Object Name -EQ 'Script tests on Linux'
+        Mock -ModuleName LocalCheckLinux Get-LocalDocker { throw 'docker was looked for' }
+        $row = Invoke-LocalCheckStep -Context $own -Step $entry 6> $null
+        $row.Status | Should-BeString 'SKIP'
+        $row.MaySkip | Should-BeString 'a required check runs them'
+        $row.Detail | Should-BeString 'the project leaves the step out (allowed: a required check runs them)'
+    }
+
+    It 'skip the check of a Dockerfile without docker' {
+        $own = New-RepositoryContext @{ 'Dockerfile' = 'x' }
+        $entry = $own.Definition.Step | Where-Object Name -EQ 'Dockerfile check'
+        Mock -ModuleName LocalCheckDocker Get-Command { } -ParameterFilter { $Name -eq 'docker' }
+        $row = Invoke-LocalCheckStep -Context $own -Step $entry 6> $null
+        $row.Status | Should-BeString 'SKIP'
+        $row.Detail | Should-BeString 'docker is not on PATH'
     }
 }
 
@@ -293,7 +459,7 @@ Describe 'Find-Bash' {
         function global:bash { }
         try
         {
-            Find-Bash | Should -Be $expected
+            Find-Bash | Should-BeString $expected
         }
         finally
         {
@@ -305,47 +471,69 @@ Describe 'Find-Bash' {
     Context 'on Windows' -Skip:(-not $IsWindows) {
         BeforeEach {
             $script:Wsl = Join-Path $TestDrive 'System32/bash.exe'
-            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $script:Wsl } } -ParameterFilter { $Name -eq 'bash' }
+            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $script:Wsl } } -ParameterFilter {
+                $Name -eq 'bash'
+            }
         }
 
         It 'finds the bash of Git for Windows next to <Git>/cmd/git.exe and not the one of WSL' {
             $bash = Join-Path $TestDrive 'GitCmd/bin/bash.exe'
-            New-Item -ItemType File -Path $bash -Force | Out-Null
+            $null = New-Item -ItemType File -Path $bash -Force
             $git = Join-Path $TestDrive 'GitCmd/cmd/git.exe'
-            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $git } } -ParameterFilter { $Name -eq 'git' }
-            Find-Bash | Should -Be (Resolve-Path $bash).Path
+            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $git } } -ParameterFilter {
+                $Name -eq 'git'
+            }
+            Find-Bash | Should-BeString (Resolve-Path $bash).Path
+        }
+
+        It 'finds it in a folder whose name is a pattern' {
+            $folder = (New-Item -ItemType Directory -Force -Path (Join-Path $TestDrive 'Git[1]/bin')).FullName
+            [System.IO.File]::WriteAllText((Join-Path $folder 'bash.exe'), '')
+            $git = Join-Path $TestDrive 'Git[1]/cmd/git.exe'
+            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $git } } -ParameterFilter {
+                $Name -eq 'git'
+            }
+            Find-Bash | Should-BeString (Resolve-Path -LiteralPath (Join-Path $folder 'bash.exe')).Path
         }
 
         It 'finds the bash of Git for Windows next to <Git>/mingw64/bin/git.exe' {
             $bash = Join-Path $TestDrive 'GitMingw/bin/bash.exe'
-            New-Item -ItemType File -Path $bash -Force | Out-Null
+            $null = New-Item -ItemType File -Path $bash -Force
             $git = Join-Path $TestDrive 'GitMingw/mingw64/bin/git.exe'
-            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $git } } -ParameterFilter { $Name -eq 'git' }
-            Find-Bash | Should -Be (Resolve-Path $bash).Path
+            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $git } } -ParameterFilter {
+                $Name -eq 'git'
+            }
+            Find-Bash | Should-BeString (Resolve-Path $bash).Path
         }
 
         It 'finds none when git has no bash next to it, even with the one of WSL on PATH' {
             $git = Join-Path $TestDrive 'GitBare/cmd/git.exe'
-            New-Item -ItemType File -Path $git -Force | Out-Null
-            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $git } } -ParameterFilter { $Name -eq 'git' }
-            Find-Bash | Should -BeNullOrEmpty
+            $null = New-Item -ItemType File -Path $git -Force
+            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = $git } } -ParameterFilter {
+                $Name -eq 'git'
+            }
+            Find-Bash | Should-BeNull
         }
 
         It 'finds none without git' {
             Mock -ModuleName LocalCheckSteps Get-Command { $null } -ParameterFilter { $Name -eq 'git' }
-            Find-Bash | Should -BeNullOrEmpty
+            Find-Bash | Should-BeNull
         }
     }
 
     Context 'off Windows' -Skip:$IsWindows {
         It 'takes the bash on PATH' {
-            Mock -ModuleName LocalCheckSteps Get-Command { [pscustomobject]@{ Source = '/usr/bin/bash' } } -ParameterFilter { $Name -eq 'bash' }
-            Find-Bash | Should -Be '/usr/bin/bash'
+            Mock -ModuleName LocalCheckSteps Get-Command {
+                [pscustomobject]@{ Source = '/usr/bin/bash' }
+            } -ParameterFilter {
+                $Name -eq 'bash'
+            }
+            Find-Bash | Should-BeString '/usr/bin/bash'
         }
 
         It 'finds none without a bash on PATH' {
             Mock -ModuleName LocalCheckSteps Get-Command { $null } -ParameterFilter { $Name -eq 'bash' }
-            Find-Bash | Should -BeNullOrEmpty
+            Find-Bash | Should-BeNull
         }
     }
 }

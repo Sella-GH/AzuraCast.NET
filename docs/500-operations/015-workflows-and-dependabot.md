@@ -1,10 +1,10 @@
 ---
 title: Workflows and Dependabot
 type: reference
-summary: Each workflow with its trigger, jobs and permissions, the pinned actions, and the Dependabot schedule and groups.
+summary: Each workflow with its trigger, jobs and permissions, its concurrency group, the pinned actions, and the Dependabot schedule and groups.
 audience: [agent, human]
-covers: [.github/workflows/**, .github/dependabot.yml]
-last_reviewed: 2026-12-24
+covers: [.github/workflows/**, .github/dependabot.yml, .github/lychee.toml]
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -25,9 +25,14 @@ The [local check](005-ci.md#the-local-check) is the CI of this repository, and i
 | [codeql.yml](../../.github/workflows/codeql.yml) | `schedule` (Monday, 04:23 UTC), `workflow_dispatch` | `analyze` for `actions` and `csharp`; for `csharp` it builds [AzuraCast.NET.slnx](../../AzuraCast.NET.slnx) in Release, removes the alerts that [sarif-filter.txt](../../.github/codeql/sarif-filter.txt) names and uploads the rest; the packs are in [codeql-config.yml](../../.github/codeql/codeql-config.yml) | `contents: read`, `security-events: write` |
 | [backports.yml](../../.github/workflows/backports.yml) | `issue_comment` of the owner, a member or a collaborator on a pull request, starting with `/backport to release/` | `backport` on `ubuntu-slim`: reads the release branch from the comment, then [backport-action](https://github.com/korthout/backport-action) copies the merged commit to a new branch and opens a pull request against the release branch | `contents: read`; the job `contents: write`, `pull-requests: write` |
 | [openapi-snapshot.yml](../../.github/workflows/openapi-snapshot.yml) | `schedule` (every day, 05:37 UTC), `workflow_dispatch` with the optional input `ref`, an AzuraCast tag or branch, passed as `-Ref` | `update` on `ubuntu-slim`: .NET from `global.json` plus the .NET 10 runtime for the overlay tool, the bot's Git identity, [scripts/Update-OpenApiSnapshot.ps1](../../scripts/Update-OpenApiSnapshot.ps1) ([Update the OpenAPI snapshot](095-update-the-openapi-snapshot.md)) | `contents: read`; the job `contents: write`, `pull-requests: write` |
+| [links.yml](../../.github/workflows/links.yml) | `schedule` (Monday, 05:17 UTC), `workflow_dispatch` | `links` on `ubuntu-slim`: [lychee-action](https://github.com/lycheeverse/lychee-action) checks the `http` and `https` links of every Markdown file, with the exceptions of [lychee.toml](../../.github/lychee.toml) | `contents: read` |
 
 - A release runs on GitHub and never on a machine, because NuGet trusted publishing needs the identity of a GitHub workflow ([releases runbook](025-releases.md)).
   A release from the newest release branch publishes that branch's site as well, so the site documents the newest package on nuget.org and not the unreleased state of `main`; a run of `site.yml` by hand publishes a release branch again, for example after a backported fix of a guide ([publish the site again](025-releases.md#publish-the-site-again)).
+- Every workflow but `backports.yml` and `ci.yml` has a concurrency group ([the form of a workflow](030-local-check.md#the-form-of-a-workflow)).
+  A newer run cancels the older one in the two workflows of the same pull request, in `codeql.yml` for the same ref and in `links.yml`.
+  A run of `release.yml`, `site.yml` or `openapi-snapshot.yml` that has started ends, because it can be about to publish or to push.
+  `backports.yml` has no group, because a group drops a run that waits when the next comment comes.
 - The two workflows of a pull request are separate, because an edit of the text starts its check again and must not repeat the builds, and a job that is skipped would count as passed.
 - `ci.yml` and `pull-request.yml` repeat the steps that set up .NET and the native AOT linker instead of sharing a composite action ([one job per file](../000-handbook/070-code-layout.md#one-job-per-file)).
   actionlint checks the script of a step in a workflow but not in a composite action, and the documentation of Dependabot does not say that it updates a pin in `.github/actions/` (checked on 2026-12-24).
@@ -40,7 +45,7 @@ The [local check](005-ci.md#the-local-check) is the CI of this repository, and i
 
 ## Pinned actions
 
-Every action is pinned to a full commit SHA with its version as a comment in the [workflow files](../../.github/workflows/), and Dependabot updates both together.
+Every action is pinned to a full commit SHA with its version as a comment in the [workflow files](../../.github/workflows/), and Dependabot updates both together, except in the workflows that [its table](#dependabot) leaves out.
 
 - `actions/checkout`
 - `actions/setup-dotnet`
@@ -53,6 +58,7 @@ Every action is pinned to a full commit SHA with its version as a comment in the
 - `github/codeql-action` (`init`, `analyze`, `upload-sarif`)
 - `advanced-security/filter-sarif`
 - `korthout/backport-action`
+- `lycheeverse/lychee-action`
 
 Each job asks for the permissions it writes, as the table of [workflows](#workflows) lists them.
 
@@ -65,6 +71,7 @@ Dependabot cannot read [scripts/tool-pins.json](../../scripts/tool-pins.json) an
 
 | Ecosystem | Prefix | Pull requests | What is left out |
 |---|---|---|---|
-| `github-actions` | `[Actions]` | One for all action updates together (the multi-ecosystem group `actions`) | nothing |
+| `github-actions` | `[Actions]` | One for all action updates together (the multi-ecosystem group `actions`) | the general workflows `backports.yml`, `links.yml` and `pull-request-text.yml`, whose next version brings the new pins |
 | `dotnet-sdk` | `[.NET SDK]` | One for the SDK of [global.json](../../global.json) | a new major, which is the [major move](../000-handbook/155-dotnet-major-move-of-the-library.md) |
-| `nuget`, with the .NET tools of [.config/dotnet-tools.json](../../.config/dotnet-tools.json) | `[NuGet]` | At most two: `analyzers` (`Meziantou.*`, `Microsoft.CodeAnalysis.*`, `Roslynator.*`, `SonarAnalyzer.*`) and `deps` (the rest) | every minor and major update, which is a task of its own ([working rules](../000-handbook/010-working-rules.md#dependencies)); `Microsoft.CodeAnalysis.CSharp`, which moves with the SDK pin by hand; the packages of [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) and its tests, which move together by hand |
+| `nuget` for the folders `/samples/*`, `/src/AzuraCast.NET`, `/tests/AzuraCast.NET.*` and `/tools/*`, with [Directory.Packages.props](../../Directory.Packages.props) and the .NET tools of [.config/dotnet-tools.json](../../.config/dotnet-tools.json) | `[NuGet]` | At most two: `analyzers` (`Meziantou.*`, `Microsoft.CodeAnalysis.*`, `Roslynator.*`, `SonarAnalyzer.*`) and `deps` (the rest) | every minor and major update, which is a task of its own ([working rules](../000-handbook/010-working-rules.md#dependencies)); `Microsoft.CodeAnalysis.CSharp`, which moves with the SDK pin by hand; `PolySharp`, which the RUL analysers use too, so the library takes their version by hand; the folders of [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) and its tests, whose packages move together by hand, because `exclude-paths` has no effect for NuGet |
+| `docker`, the base image of the dev container in [.devcontainer/](../../.devcontainer/) | `[Docker]` | One for the base image (the group `docker`) | a new major |

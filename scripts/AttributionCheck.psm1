@@ -13,8 +13,12 @@ $script:Option = [System.Text.RegularExpressions.RegexOptions]'IgnoreCase, Cultu
 # To add a tool, add an entry here and a test for it in tests/scripts/AttributionCheck/.
 # A first name (Claude, Devin) followed by a surname is a person. The name alone, with or without an address, counts.
 # Match the address, the name alone or the name with its product word.
-$script:Tool = @(
-    @{ Name = 'Claude'; Identity = @('@anthropic\.com\b', '^\s*claude\s*(?:<|$)', '\bclaude\s+(?:code|opus|sonnet|haiku|fable|[0-9])'); Generated = 'claude(?: code)?(?: (?:opus|sonnet|haiku|fable))?(?: v?[0-9][0-9.]*)?' }
+$script:ToolDefinition = @(
+    @{
+        Name = 'Claude'
+        Identity = @('@anthropic\.com\b', '^\s*claude\s*(?:<|$)', '\bclaude\s+(?:code|opus|sonnet|haiku|fable|[0-9])')
+        Generated = 'claude(?: code)?(?: (?:opus|sonnet|haiku|fable))?(?: v?[0-9][0-9.]*)?'
+    }
     @{ Name = 'GitHub Copilot'; Identity = @('\bcopilot\b'); Generated = '(?:github )?copilot(?: (?:coding agent|agent|chat|cli))?' }
     @{ Name = 'OpenAI Codex'; Identity = @('\bcodex\b', '\bopenai\b', '@openai\.com\b'); Generated = '(?:openai )?codex(?: cli)?|openai' }
     @{ Name = 'ChatGPT'; Identity = @('\bchat-?gpt\b'); Generated = 'chat-?gpt(?: [0-9][A-Za-z0-9_.]*)?' }
@@ -24,12 +28,27 @@ $script:Tool = @(
     @{ Name = 'Devin'; Identity = @('devin-ai-integration', '^\s*devin(?:\s+ai)?\s*(?:<|$)'); Generated = 'devin(?: ai)?' }
     @{ Name = 'Windsurf'; Identity = @('\bwindsurf\b', '\bcodeium\b'); Generated = 'windsurf|codeium' }
     @{ Name = 'Jules'; Identity = @('google-labs-jules'); Generated = 'google jules' }
-) | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Identity = @($_.Identity | ForEach-Object { [regex]::new($_, $script:Option) }); Generated = $_.Generated } }
+)
+$script:Tool = @(foreach ($definition in $script:ToolDefinition)
+    {
+        [pscustomobject]@{
+            Name = $definition.Name
+            Identity = @(foreach ($pattern in $definition.Identity) { [regex]::new($pattern, $script:Option) })
+            Generated = $definition.Generated
+        }
+    })
 
-$script:Trailer = [regex]::new('^\s*co-authored-by\s*:(.*)$', $script:Option)
-$script:GeneratedLine = [regex]::new("^generated (?:with|by) (?:the )?(?:$(@(for ($i = 0; $i -lt $script:Tool.Count; $i++) { "(?<t$i>$($script:Tool[$i].Generated))" }) -join '|'))$", $script:Option)
+$script:Trailer = [regex]::new('^\s*co-authored-by\s*:(.*)\z', $script:Option)
+# The trailer in which Claude Code links its session
+$script:Session = [regex]::new('^\s*claude-session\s*:', $script:Option)
+$script:GeneratedToolPattern = @(for ($i = 0; $i -lt $script:Tool.Count; $i++)
+    {
+        "(?<t$i>$($script:Tool[$i].Generated))"
+    }) -join '|'
+$script:GeneratedLine = [regex]::new(
+    "^generated (?:with|by) (?:the )?(?:$script:GeneratedToolPattern)\z", $script:Option)
 $script:Link = [regex]::new('\[([^\]]*)\]\([^)]*\)')
-$script:Edge = [regex]::new('^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$')
+$script:Edge = [regex]::new('^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+\z')
 $script:Space = [regex]::new('\s+')
 
 function Get-AttributionTool
@@ -66,10 +85,12 @@ function Find-Attribution
 {
     <#
     .SYNOPSIS
-    The AI attribution in a text, one finding per line, as objects with Line (from 1), Rule (trailer or generated), Tool and Text.
+    The AI attribution in a text, one finding per line.
     .DESCRIPTION
     Kind is where the text comes from: commit (a commit message), title (the pull request title) or text (the pull request text).
     In the text, fenced code is skipped: it quotes, it does not attribute.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Line (from 1), Rule (trailer, session or generated), Tool and Text.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
@@ -89,7 +110,9 @@ function Find-Attribution
         if ($trailer.Success)
         {
             $value = $trailer.Groups[1].Value
-            $tool = $script:Tool | Where-Object { @($_.Identity | Where-Object { $_.IsMatch($value) }).Count -gt 0 } | Select-Object -First 1
+            $tool = $script:Tool |
+                Where-Object { @($_.Identity | Where-Object { $_.IsMatch($value) }).Count -gt 0 } |
+                Select-Object -First 1
             if ($tool)
             {
                 [pscustomobject]@{ Line = $line.Number; Rule = 'trailer'; Tool = $tool.Name; Text = $line.Text.Trim() }
@@ -97,11 +120,22 @@ function Find-Attribution
             continue
         }
 
+        if ($script:Session.IsMatch($line.Text))
+        {
+            [pscustomobject]@{ Line = $line.Number; Rule = 'session'; Tool = 'Claude'; Text = $line.Text.Trim() }
+            continue
+        }
+
         $generated = $script:GeneratedLine.Match((ConvertTo-PlainLine -Line $line.Text))
         if ($generated.Success)
         {
             $index = @(for ($i = 0; $i -lt $script:Tool.Count; $i++) { if ($generated.Groups["t$i"].Success) { $i } })[0]
-            [pscustomobject]@{ Line = $line.Number; Rule = 'generated'; Tool = $script:Tool[$index].Name; Text = $line.Text.Trim() }
+            [pscustomobject]@{
+                Line = $line.Number
+                Rule = 'generated'
+                Tool = $script:Tool[$index].Name
+                Text = $line.Text.Trim()
+            }
         }
     }
 }
@@ -123,6 +157,10 @@ function Format-AttributionMessage
     {
         "a Co-Authored-By trailer names an AI tool ($($Finding.Tool))"
     }
+    elseif ($Finding.Rule -eq 'session')
+    {
+        "a line links the session of an AI tool ($($Finding.Tool))"
+    }
     else
     {
         "a `"Generated with`" or `"Generated by`" line names an AI tool ($($Finding.Tool))"
@@ -135,15 +173,17 @@ function Find-AttributionProblem
 {
     <#
     .SYNOPSIS
-    The findings of the commits, the title and the text of a pull request, as objects with Where and Message.
+    The findings of the commits, the title and the text of a pull request.
     .DESCRIPTION
     Each commit is an object with Sha and Message.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Where and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
-        [object[]]$Commit = @(),
+        [object[]]$Commits = @(),
 
         [AllowEmptyString()]
         [string]$Title = '',
@@ -152,11 +192,14 @@ function Find-AttributionProblem
         [string]$Body = ''
     )
 
-    foreach ($entry in $Commit)
+    foreach ($entry in $Commits)
     {
         foreach ($finding in Find-Attribution -Text $entry.Message -Kind commit)
         {
-            [pscustomobject]@{ Where = "commit $($entry.Sha.Substring(0, 7)), line $($finding.Line)"; Message = Format-AttributionMessage -Finding $finding }
+            [pscustomobject]@{
+                Where = "commit $($entry.Sha.Substring(0, 7)), line $($finding.Line)"
+                Message = Format-AttributionMessage -Finding $finding
+            }
         }
     }
     foreach ($finding in Find-Attribution -Text $Title -Kind title)
@@ -165,7 +208,10 @@ function Find-AttributionProblem
     }
     foreach ($finding in Find-Attribution -Text $Body -Kind text)
     {
-        [pscustomobject]@{ Where = "pull request text, line $($finding.Line)"; Message = Format-AttributionMessage -Finding $finding }
+        [pscustomobject]@{
+            Where = "pull request text, line $($finding.Line)"
+            Message = Format-AttributionMessage -Finding $finding
+        }
     }
 }
 
@@ -185,16 +231,16 @@ function Get-AttributionCommit
         [pscustomobject]$Range
     )
 
-    $record = [char]0x1e
     $field = [char]0x1f
-    $log = Invoke-PullRequestCheckGit -Root $Root -ArgumentList @('log', "--format=$record%H$field%B", "$($Range.Base)..$($Range.Head)")
-    foreach ($entry in $log.Split($record))
+    # A commit message holds any character but NUL, so NUL ends a commit, and only the first field mark separates the hash
+    $log = Invoke-PullRequestCheckGit -Root $Root -ArgumentList @('log', '-z', "--format=%H$field%B", "$($Range.Base)..$($Range.Head)")
+    foreach ($entry in $log.Split([char]0))
     {
         if ($entry -eq '')
         {
             continue
         }
-        $parts = $entry.Split($field)
+        $parts = $entry.Split($field, 2)
         [pscustomobject]@{ Sha = $parts[0]; Message = $(if ($parts.Count -gt 1) { $parts[1] } else { '' }) }
     }
 }
@@ -204,6 +250,8 @@ function Invoke-AttributionCheck
     <#
     .SYNOPSIS
     The attribution check with the flags of scripts/Test-Attribution.ps1, as the result of Invoke-PullRequestCheck.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with ExitCode, Output and Error.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -214,10 +262,12 @@ function Invoke-AttributionCheck
         [System.Collections.IDictionary]$Environment = [System.Environment]::GetEnvironmentVariables()
     )
 
-    return Invoke-PullRequestCheck -Name $script:Name -ArgumentList $ArgumentList -Environment $Environment -Check {
-        param($Argument)
-        $range = Resolve-PullRequestCheckRange -Argument $Argument
-        Find-AttributionProblem -Commit @(Get-AttributionCommit -Root $Argument.Root -Range $range) -Title $Argument.Title -Body $Argument.Body
+    $check = @{ Name = $script:Name; ArgumentList = $ArgumentList; Environment = $Environment }
+    return Invoke-PullRequestCheck @check -ScriptBlock {
+        param($CheckArgument)
+        $range = Resolve-PullRequestCheckRange -CheckArgument $CheckArgument
+        $commits = @(Get-AttributionCommit -Root $CheckArgument.Root -Range $range)
+        Find-AttributionProblem -Commits $commits -Title $CheckArgument.Title -Body $CheckArgument.Body
     }
 }
 

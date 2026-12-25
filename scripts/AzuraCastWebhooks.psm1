@@ -38,16 +38,18 @@ function ConvertFrom-AzuraCastWebhookLog
     <#
     .SYNOPSIS
     The calls of the receiver log, one object for each line, and nothing for a blank or a broken line.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with time, method, uri and body.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line = @()
+        [string[]]$Lines = @()
     )
 
-    foreach ($text in $Line)
+    foreach ($text in $Lines)
     {
         if ([string]::IsNullOrWhiteSpace($text))
         {
@@ -79,8 +81,8 @@ function Get-AzuraCastWebhookCall
     )
 
     $result = Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'sh', '-c', "cat $script:ReceiverFolder/hooks.log 2>/dev/null; true")
-    $result | Assert-AzuraCastExitCode -Step 'read the log of the webhook receiver'
-    return @(ConvertFrom-AzuraCastWebhookLog -Line $result.Lines)
+    $result | Assert-AzuraCastExitCode -Activity 'read the log of the webhook receiver'
+    return @(ConvertFrom-AzuraCastWebhookLog -Lines $result.Lines)
 }
 
 function Wait-AzuraCastWebhookCall
@@ -88,6 +90,8 @@ function Wait-AzuraCastWebhookCall
     <#
     .SYNOPSIS
     Waits until the receiver has logged a call and returns the first one, or the first one whose body holds the text.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with time, method, uri and body.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -106,7 +110,8 @@ function Wait-AzuraCastWebhookCall
     $deadline = [System.TimeProvider]::System.GetUtcNow().AddSeconds($TimeoutSeconds)
     do
     {
-        $calls = @(Get-AzuraCastWebhookCall -Container $Container | Where-Object { $_.body -like "*$Contains*" })
+        $received = @(Get-AzuraCastWebhookCall -Container $Container)
+        $calls = @($received | Where-Object { $_.body -match [regex]::Escape($Contains) })
         if ($calls.Count -gt 0)
         {
             return $calls[0]
@@ -139,19 +144,27 @@ function Start-AzuraCastWebhookReceiver
     $file = Join-Path ([System.IO.Path]::GetTempPath()) "hookrx-$([guid]::NewGuid().ToString('N')).php"
     try
     {
-        [System.IO.File]::WriteAllText($file, (Get-AzuraCastWebhookReceiverScript), [System.Text.UTF8Encoding]::new($false))
-        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', '-u', 'azuracast', $Container, 'mkdir', '-p', $script:ReceiverFolder) | Assert-AzuraCastExitCode -Step 'create the folder of the webhook receiver'
-        Invoke-Process -FilePath 'docker' -ArgumentList @('cp', $file, "${Container}:$script:ReceiverFolder/index.php") | Assert-AzuraCastExitCode -Step 'copy the webhook receiver into the container'
+        $encoding = [System.Text.UTF8Encoding]::new($false)
+        [System.IO.File]::WriteAllText($file, (Get-AzuraCastWebhookReceiverScript), $encoding)
+        $folder = @('exec', '-u', 'azuracast', $Container, 'mkdir', '-p', $script:ReceiverFolder)
+        Invoke-Process -FilePath 'docker' -ArgumentList $folder |
+            Assert-AzuraCastExitCode -Activity 'create the folder of the webhook receiver'
+        Invoke-Process -FilePath 'docker' -ArgumentList @('cp', $file, "${Container}:$script:ReceiverFolder/index.php") |
+            Assert-AzuraCastExitCode -Activity 'copy the webhook receiver into the container'
     }
     finally
     {
-        Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $file -Force -ErrorAction Continue
     }
 
-    $probe = Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'curl', '-s', '-o', '/dev/null', "http://127.0.0.1:$script:ReceiverPort/")
+    $address = "127.0.0.1:$script:ReceiverPort"
+    $probe = Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'curl', '-s', '-o', '/dev/null', "http://$address/")
     if ($probe.ExitCode -ne 0)
     {
-        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', '--detach', '-u', 'azuracast', $Container, 'php', '-S', "127.0.0.1:$script:ReceiverPort", '-t', $script:ReceiverFolder) | Assert-AzuraCastExitCode -Step 'start the webhook receiver'
+        $start = @('exec', '--detach', '-u', 'azuracast', $Container,
+            'php', '-S', $address, '-t', $script:ReceiverFolder)
+        Invoke-Process -FilePath 'docker' -ArgumentList $start |
+            Assert-AzuraCastExitCode -Activity 'start the webhook receiver'
         Start-Sleep -Seconds 2
     }
 
@@ -172,7 +185,8 @@ function Clear-AzuraCastWebhookLog
 
     if ($PSCmdlet.ShouldProcess($Container, 'Empty the log of the webhook receiver'))
     {
-        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'rm', '-f', "$script:ReceiverFolder/hooks.log") | Assert-AzuraCastExitCode -Step 'empty the log of the webhook receiver'
+        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'rm', '-f', "$script:ReceiverFolder/hooks.log") |
+            Assert-AzuraCastExitCode -Activity 'empty the log of the webhook receiver'
     }
 }
 
@@ -192,8 +206,9 @@ function Stop-AzuraCastWebhookReceiver
     {
         Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'pkill', '-f', "php -S 127.0.0.1:$script:ReceiverPort") |
             # pkill answers 1 when no process matches, such as after a start that failed
-            Assert-AzuraCastExitCode -Step 'stop the webhook receiver' -AllowedExitCode 0, 1
-        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'rm', '-rf', $script:ReceiverFolder) | Assert-AzuraCastExitCode -Step 'remove the folder of the webhook receiver'
+            Assert-AzuraCastExitCode -Activity 'stop the webhook receiver' -AllowedExitCode 0, 1
+        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'rm', '-rf', $script:ReceiverFolder) |
+            Assert-AzuraCastExitCode -Activity 'remove the folder of the webhook receiver'
     }
 }
 
@@ -229,8 +244,9 @@ function Set-AzuraCastWebhookTrigger
         return
     }
 
-    $body = @{ triggers = @($Trigger) }
-    Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Put -Path "api/station/$StationId/webhook/$WebhookId" -Body $body | Out-Null
+    $server = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey }
+    $change = @{ triggers = @($Trigger) }
+    $null = Invoke-AzuraCastApi @server -Method Put -Path "api/station/$StationId/webhook/$WebhookId" -Payload $change
     Clear-AzuraCastWebhookLog -Container $Container
 }
 
@@ -266,44 +282,58 @@ function Invoke-AzuraCastWebhookCapture
         [int]$TimeoutSeconds = 90
     )
 
-    $nowPlaying = Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/nowplaying/$StationId"
+    $server = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey }
+    $nowPlaying = Invoke-AzuraCastApi @server -Method Get -Path "api/nowplaying/$StationId"
     if ($nowPlaying.listeners.current -gt 0)
     {
         throw "The station has $($nowPlaying.listeners.current) listeners. Wait until the listeners of the history have left."
     }
 
-    $settings = Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path 'api/admin/settings'
+    $settings = Invoke-AzuraCastApi @server -Method Get -Path 'api/admin/settings'
     $filter = [bool]$settings.filter_local_user_urls
     $webhookId = 0
     $stopped = $false
     # .NET resolves a relative path against the folder of the process
     $OutputDirectory = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory)
-    New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
+    $null = New-Item -ItemType Directory -Path $OutputDirectory -Force
     $dj = New-AzuraCastCredential -Username 'probe_dj'
     $streamUrl = 'http://127.0.0.1:8000/radio.mp3'
     try
     {
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Put -Path 'api/admin/settings' -Body @{ filter_local_user_urls = $false } | Out-Null
+        $unfiltered = @{ filter_local_user_urls = $false }
+        $null = Invoke-AzuraCastApi @server -Method Put -Path 'api/admin/settings' -Payload $unfiltered
         Start-AzuraCastWebhookReceiver -Container $Container
-        Set-AzuraCastDj -BaseUrl $BaseUrl -ApiKey $ApiKey -StationId $StationId -Credential $dj -DisplayName 'Probe DJ'
+        Set-AzuraCastDj @server -StationId $StationId -Credential $dj -DisplayName 'Probe DJ'
 
-        $webhook = @{ name = $script:WebhookName; type = 'generic'; is_enabled = $true; triggers = @('song_changed'); config = @{ webhook_url = "http://127.0.0.1:$script:ReceiverPort/hook"; timeout = '5' } }
-        $created = Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/webhooks" -Body $webhook
+        $webhook = @{
+            name = $script:WebhookName
+            type = 'generic'
+            is_enabled = $true
+            triggers = @('song_changed')
+            config = @{ webhook_url = "http://127.0.0.1:$script:ReceiverPort/hook"; timeout = '5' }
+        }
+        $created = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/webhooks" -Payload $webhook
         $webhookId = [int]$created.id
         $wait = @{ Container = $Container; TimeoutSeconds = $TimeoutSeconds }
         $save = {
-            param([string]$Name, [string]$Contains = '')
-            $call = Wait-AzuraCastWebhookCall -Name $Name -Contains $Contains @wait
-            [System.IO.File]::WriteAllText((Join-Path $OutputDirectory "$Name.json"), $call.body, [System.Text.UTF8Encoding]::new($false))
+            param([string]$name, [string]$contains = '')
+            $call = Wait-AzuraCastWebhookCall -Name $name -Contains $contains @wait
+            $file = Join-Path $OutputDirectory "$name.json"
+            [System.IO.File]::WriteAllText($file, $call.body, [System.Text.UTF8Encoding]::new($false))
         }
-        $trigger = { param([string]$Value) Set-AzuraCastWebhookTrigger -BaseUrl $BaseUrl -ApiKey $ApiKey -Container $Container -StationId $StationId -WebhookId $webhookId -Trigger $Value }
-        $docker = { param([string]$Step, [string[]]$Argument) Invoke-Process -FilePath 'docker' -ArgumentList $Argument | Assert-AzuraCastExitCode -Step $Step }
+        $hook = @{ Container = $Container; StationId = $StationId; WebhookId = $webhookId }
+        $trigger = { param([string]$value) Set-AzuraCastWebhookTrigger @server @hook -Trigger $value }
+        $docker = {
+            param([string]$activity, [string[]]$argument)
+            Invoke-Process -FilePath 'docker' -ArgumentList $argument | Assert-AzuraCastExitCode -Activity $activity
+        }
 
         & $trigger 'song_changed'
         & $save 'song-changed'
 
         & $trigger 'listener_gained'
-        & $docker 'start a listener' @('exec', '--detach', $Container, 'sh', '-c', (Get-AzuraCastListenerCommand -Url $streamUrl -UserAgent 'curl/8.23.0' -Seconds 50))
+        $listener = Get-AzuraCastListenerCommand -Url $streamUrl -UserAgent 'curl/8.23.0' -Seconds 50
+        & $docker 'start a listener' @('exec', '--detach', $Container, 'sh', '-c', $listener)
         & $save 'listener-gained'
 
         & $trigger 'listener_lost'
@@ -312,16 +342,17 @@ function Invoke-AzuraCastWebhookCapture
         & $trigger 'station_offline'
         # Set before the call, because a call that fails or times out can have stopped the backend
         $stopped = $true
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/backend/stop" | Out-Null
+        $null = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/backend/stop"
         & $save 'station-offline'
 
         & $trigger 'station_online'
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/backend/start" | Out-Null
+        $null = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/backend/start"
         $stopped = $false
         & $save 'station-online'
 
         & $trigger 'live_connect'
-        & $docker 'start the DJ session' @('exec', '--detach', $Container, 'sh', '-c', (Get-AzuraCastDjCommand -Credential $dj -Seconds $DjSeconds))
+        $session = Get-AzuraCastDjCommand -Credential $dj -Seconds $DjSeconds
+        & $docker 'start the DJ session' @('exec', '--detach', $Container, 'sh', '-c', $session)
         & $save 'live-connect'
 
         & $trigger 'song_changed_live'
@@ -333,7 +364,7 @@ function Invoke-AzuraCastWebhookCapture
 
         # The test button ignores the trigger, and no DJ connects again, so that the only call is its own
         & $trigger 'live_connect'
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Put -Path "api/station/$StationId/webhook/$webhookId/test" | Out-Null
+        $null = Invoke-AzuraCastApi @server -Method Put -Path "api/station/$StationId/webhook/$webhookId/test"
         & $save 'test-button'
     }
     finally
@@ -342,7 +373,7 @@ function Invoke-AzuraCastWebhookCapture
         {
             if ($stopped)
             {
-                Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/backend/start" | Out-Null
+                $null = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/backend/start"
             }
         }
         finally
@@ -351,14 +382,15 @@ function Invoke-AzuraCastWebhookCapture
             {
                 if ($webhookId -gt 0)
                 {
-                    Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Delete -Path "api/station/$StationId/webhook/$webhookId" | Out-Null
+                    $null = Invoke-AzuraCastApi @server -Method Delete -Path "api/station/$StationId/webhook/$webhookId"
                 }
             }
             finally
             {
                 try
                 {
-                    Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Put -Path 'api/admin/settings' -Body @{ filter_local_user_urls = $filter } | Out-Null
+                    $earlier = @{ filter_local_user_urls = $filter }
+                    $null = Invoke-AzuraCastApi @server -Method Put -Path 'api/admin/settings' -Payload $earlier
                 }
                 finally
                 {
@@ -401,7 +433,8 @@ function Set-AzuraCastHostEntry
         "grep -q ' $HostName`$' /etc/hosts || echo '127.0.0.1 $HostName' >> /etc/hosts"
     }
 
-    Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'sh', '-c', $command) | Assert-AzuraCastExitCode -Step 'change the host entry'
+    Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'sh', '-c', $command) |
+        Assert-AzuraCastExitCode -Activity 'change the host entry'
 }
 
 function Send-AzuraCastSeedWebhook
@@ -431,8 +464,11 @@ function Send-AzuraCastSeedWebhook
         [int]$TimeoutSeconds = 90
     )
 
-    $webhooks = @(Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/station/$StationId/webhooks")
-    $webhook = $webhooks | Where-Object { $_.config.webhook_url -like "*$script:SeedWebhookHost*" } | Select-Object -First 1
+    $server = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey }
+    $webhooks = @(Invoke-AzuraCastApi @server -Method Get -Path "api/station/$StationId/webhooks")
+    $webhook = $webhooks |
+        Where-Object { $_.config.webhook_url -match [regex]::Escape($script:SeedWebhookHost) } |
+        Select-Object -First 1
     if ($null -eq $webhook)
     {
         throw "Station $StationId has no webhook that points at $script:SeedWebhookHost. Run the seed list first."
@@ -441,33 +477,34 @@ function Send-AzuraCastSeedWebhook
     # The now-playing process sends station_offline, and it reaches a station of a new install only seconds after the load of the test data
     try
     {
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/nowplaying/$StationId" | Out-Null
+        $null = Invoke-AzuraCastApi @server -Method Get -Path "api/nowplaying/$StationId"
     }
     catch [Microsoft.PowerShell.Commands.HttpResponseException]
     {
         throw "Now playing of station $StationId answers $([int]$_.Exception.Response.StatusCode), so the station sends no message to the webhook. Wait until now playing answers and run the script again."
     }
 
-    $settings = Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path 'api/admin/settings'
+    $settings = Invoke-AzuraCastApi @server -Method Get -Path 'api/admin/settings'
     $filter = [bool]$settings.filter_local_user_urls
     $stopped = $false
     try
     {
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Put -Path 'api/admin/settings' -Body @{ filter_local_user_urls = $false } | Out-Null
+        $unfiltered = @{ filter_local_user_urls = $false }
+        $null = Invoke-AzuraCastApi @server -Method Put -Path 'api/admin/settings' -Payload $unfiltered
         Set-AzuraCastHostEntry -Container $Container -HostName $script:SeedWebhookHost
         Start-AzuraCastWebhookReceiver -Container $Container
 
         # Set before the call, because a call that fails or times out can have stopped the backend
         $stopped = $true
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/backend/stop" | Out-Null
-        Wait-AzuraCastWebhookCall -Container $Container -Name 'the seed webhook' -TimeoutSeconds $TimeoutSeconds | Out-Null
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/backend/start" | Out-Null
+        $null = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/backend/stop"
+        $null = Wait-AzuraCastWebhookCall -Container $Container -Name 'the seed webhook' -TimeoutSeconds $TimeoutSeconds
+        $null = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/backend/start"
         $stopped = $false
 
         $deadline = [System.TimeProvider]::System.GetUtcNow().AddSeconds($TimeoutSeconds)
         do
         {
-            $current = Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/station/$StationId/webhook/$($webhook.id)"
+            $current = Invoke-AzuraCastApi @server -Method Get -Path "api/station/$StationId/webhook/$($webhook.id)"
             if ($null -ne $current.metadata -and $null -ne $current.metadata.last_message_sent)
             {
                 return
@@ -485,14 +522,15 @@ function Send-AzuraCastSeedWebhook
         {
             if ($stopped)
             {
-                Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/backend/start" | Out-Null
+                $null = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/backend/start"
             }
         }
         finally
         {
             try
             {
-                Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Put -Path 'api/admin/settings' -Body @{ filter_local_user_urls = $filter } | Out-Null
+                $earlier = @{ filter_local_user_urls = $filter }
+                $null = Invoke-AzuraCastApi @server -Method Put -Path 'api/admin/settings' -Payload $earlier
             }
             finally
             {
@@ -542,7 +580,12 @@ function Send-AzuraCastDjTitle
     $login = "$($Credential.UserName):$($Credential.GetNetworkCredential().Password)"
     # The harbor takes the update only after the stream has started and answers nothing useful, so the run waits a moment first
     Start-Sleep -Seconds 5
-    Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'curl', '-s', '-u', $login, "http://127.0.0.1:$Port/admin/metadata?mount=/&mode=updinfo&artist=$artistText&title=$titleText") | Assert-AzuraCastExitCode -Step 'send the title of the DJ'
+    $update = "http://127.0.0.1:$Port/admin/metadata?mount=/&mode=updinfo&artist=$artistText&title=$titleText"
+    Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'curl', '-s', '-u', $login, $update) |
+        Assert-AzuraCastExitCode -Activity 'send the title of the DJ'
 }
 
-Export-ModuleMember -Function Get-AzuraCastWebhookReceiverScript, ConvertFrom-AzuraCastWebhookLog, Get-AzuraCastWebhookCall, Wait-AzuraCastWebhookCall, Start-AzuraCastWebhookReceiver, Clear-AzuraCastWebhookLog, Stop-AzuraCastWebhookReceiver, Set-AzuraCastWebhookTrigger, Set-AzuraCastHostEntry, Send-AzuraCastSeedWebhook, Send-AzuraCastDjTitle, Invoke-AzuraCastWebhookCapture
+Export-ModuleMember -Function Get-AzuraCastWebhookReceiverScript, ConvertFrom-AzuraCastWebhookLog,
+Get-AzuraCastWebhookCall, Wait-AzuraCastWebhookCall, Start-AzuraCastWebhookReceiver, Clear-AzuraCastWebhookLog,
+Stop-AzuraCastWebhookReceiver, Set-AzuraCastWebhookTrigger, Set-AzuraCastHostEntry, Send-AzuraCastSeedWebhook,
+Send-AzuraCastDjTitle, Invoke-AzuraCastWebhookCapture

@@ -55,4 +55,4 @@ These rules apply to every commit and pull request of the repository.
    GitHub adds a `Co-authored-by` trailer for every author of the branch other than the one who merges.
    A stack merges without showing the message, so look at the authors and messages of its commits before.
 3. **The review looks for every form,** because a check cannot read intent.
-   Where the check of the pull request text runs, it refuses the known forms, except in a pull request of Dependabot.
+   Where the check of the pull request text runs, it refuses the known forms, except in a pull request of Dependabot and of a bot that the [configuration](../500-operations/010-text-checks.md#the-configuration) exempts.

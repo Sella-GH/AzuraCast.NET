@@ -46,8 +46,9 @@ AzuraCastAccountNewApiKey created = await client.Account.CreateApiKeyAsync(new A
 ```
 
 > [!WARNING]
-> Never log the object that `CreateApiKeyAsync` returns.
-> [`AzuraCastAccountNewApiKey.Key`](xref:AzuraCast.Api.AzuraCastAccountNewApiKey.Key) is the only time the server shows the whole key, and the text of the record shows it too.
+> Never log the key that `CreateApiKeyAsync` returns, and never serialise the object into a log.
+> [`AzuraCastAccountNewApiKey.Key`](xref:AzuraCast.Api.AzuraCastAccountNewApiKey.Key) is the only time the server shows the whole key.
+> `ToString()` of the object leaves the key out, but its JSON holds it.
 
 - `client.Account.ListApiKeysAsync` lists the keys with their IDs and comments but never the secret part, and `DeleteApiKeyAsync` with an ID revokes one.
 - `client.Admin.CreateApiKeyAsync` with the key of an administrator makes a key for any user, given by ID or e-mail address, also the first one.

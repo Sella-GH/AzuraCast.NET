@@ -25,11 +25,13 @@ function Resolve-GitBase
 {
     <#
     .SYNOPSIS
-    The ref that a change is measured against for a base branch, as Ref, and as Found whether that ref names a commit.
+    The ref that a change is measured against for a base branch.
     .DESCRIPTION
     The ref is origin/<Base>.
     A repository without a remote has no origin/<Base>, so there it is the local branch <Base>.
     A clone with a remote and without origin/<Base> is incomplete, so there the local branch does not stand in.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Ref and Found, whether Ref names a commit.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -41,7 +43,11 @@ function Resolve-GitBase
         [string]$Base
     )
 
-    $test = { param([string]$Name) $null -ne (Invoke-Git -Path $Path -ArgumentList @('rev-parse', '--verify', '--quiet', "$Name^{commit}") -OnFailure Null) }
+    $test = {
+        param([string]$Name)
+        $null -ne (Invoke-Git -Path $Path -ArgumentList @(
+                'rev-parse', '--verify', '--quiet', "$Name^{commit}") -OnFailure Null)
+    }
     $ref = "origin/$Base"
     $found = & $test $ref
     if (-not $found -and -not (Test-GitRemote -Path $Path))

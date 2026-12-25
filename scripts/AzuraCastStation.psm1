@@ -19,8 +19,10 @@ function New-AzuraCastCredential
         [string]$Username
     )
 
+    $characters = [System.Security.Cryptography.RandomNumberGenerator]::GetString(
+        $script:PasswordAlphabet, $script:PasswordLength)
     $password = [securestring]::new()
-    foreach ($character in [System.Security.Cryptography.RandomNumberGenerator]::GetString($script:PasswordAlphabet, $script:PasswordLength).ToCharArray())
+    foreach ($character in $characters.ToCharArray())
     {
         $password.AppendChar($character)
     }
@@ -36,6 +38,7 @@ function Invoke-AzuraCastApi
     .DESCRIPTION
     Invoke-RestMethod returns a JSON list as one object, so the answer goes out through a variable, which sends a list item by item.
     #>
+    [OutputType([object])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
@@ -50,17 +53,22 @@ function Invoke-AzuraCastApi
         [Parameter(Mandatory)]
         [string]$Path,
 
-        [object]$Body
+        [object]$Payload
     )
 
     $parameters = @{
         Method = $Method
         Uri = [uri]::new($BaseUrl, $Path)
         Headers = @{ 'X-API-Key' = $ApiKey }
+        # PowerShell would send the key on to the target of a redirect
+        MaximumRedirection = 0
+        # The limits are wide, because they only have to end a call to a server that has stopped answering
+        ConnectionTimeoutSeconds = 300
+        OperationTimeoutSeconds = 300
     }
-    if ($null -ne $Body)
+    if ($null -ne $Payload)
     {
-        $parameters.Body = ConvertTo-Json -InputObject $Body -Depth 5
+        $parameters.Body = ConvertTo-Json -InputObject $Payload -Depth 5
         $parameters.ContentType = 'application/json'
     }
 
@@ -94,16 +102,25 @@ function Set-AzuraCastDj
         [string]$DisplayName
     )
 
+    $server = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey }
     $username = $Credential.UserName
-    $body = @{ streamer_username = $username; streamer_password = $Credential.GetNetworkCredential().Password; display_name = $DisplayName; is_active = $true; enforce_schedule = $false }
-    $existing = @(Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/station/$StationId/streamers") | Where-Object { $_.streamer_username -eq $username }
+    $account = @{
+        streamer_username = $username
+        streamer_password = $Credential.GetNetworkCredential().Password
+        display_name = $DisplayName
+        is_active = $true
+        enforce_schedule = $false
+    }
+    $streamers = @(Invoke-AzuraCastApi @server -Method Get -Path "api/station/$StationId/streamers")
+    $existing = $streamers | Where-Object { $_.streamer_username -eq $username }
     if ($existing)
     {
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Put -Path "api/station/$StationId/streamer/$($existing.id)" -Body $body | Out-Null
+        $path = "api/station/$StationId/streamer/$($existing.id)"
+        $null = Invoke-AzuraCastApi @server -Method Put -Path $path -Payload $account
     }
     else
     {
-        Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/streamers" -Body $body | Out-Null
+        $null = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/streamers" -Payload $account
     }
 }
 
@@ -163,7 +180,7 @@ function Assert-AzuraCastExitCode
     .SYNOPSIS
     Throws when the result of Invoke-Process has none of the allowed exit codes.
     .DESCRIPTION
-    The message names the step and not the arguments, because some of them hold the login of the DJ.
+    The message names the activity and not the arguments, because some of them hold the login of the DJ.
     #>
     [CmdletBinding()]
     param(
@@ -171,7 +188,7 @@ function Assert-AzuraCastExitCode
         [pscustomobject]$Result,
 
         [Parameter(Mandatory)]
-        [string]$Step,
+        [string]$Activity,
 
         [int[]]$AllowedExitCode = @(0)
     )
@@ -180,9 +197,10 @@ function Assert-AzuraCastExitCode
     {
         if ($Result.ExitCode -notin $AllowedExitCode)
         {
-            throw "Could not $Step (exit code $($Result.ExitCode)): $($Result.Lines -join ' | ')"
+            throw "Could not $Activity (exit code $($Result.ExitCode)): $($Result.Lines -join ' | ')"
         }
     }
 }
 
-Export-ModuleMember -Function New-AzuraCastCredential, Invoke-AzuraCastApi, Set-AzuraCastDj, Get-AzuraCastListenerCommand, Get-AzuraCastDjCommand, Assert-AzuraCastExitCode
+Export-ModuleMember -Function New-AzuraCastCredential, Invoke-AzuraCastApi, Set-AzuraCastDj,
+Get-AzuraCastListenerCommand, Get-AzuraCastDjCommand, Assert-AzuraCastExitCode

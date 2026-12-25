@@ -1,10 +1,10 @@
 ---
 title: Run the local check
 type: runbook
-summary: Switch on the hook, lint the scripts, run the local check with a push on the committed state, open the pull request and follow its two checks.
+summary: Switch on the hooks, lint the scripts, run the local check with a push on the committed state, open the pull request and follow its two checks.
 audience: [agent, human]
-covers: [scripts/Invoke-LocalCheck.ps1, scripts/LocalCheckPush.psm1, scripts/Test-PowerShell.ps1, .githooks/**, .gitleaksignore, .github/workflows/pull-request.yml, .github/workflows/pull-request-text.yml]
-last_reviewed: 2026-12-24
+covers: [scripts/Invoke-LocalCheck.ps1, scripts/LocalCheckPush.psm1, scripts/Test-PowerShell.ps1, scripts/Invoke-ScriptTest.ps1, .githooks/**, .gitleaksignore, .github/workflows/pull-request.yml, .github/workflows/pull-request-text.yml]
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -18,20 +18,21 @@ What each check does and why it refuses is in [the local check](030-local-check.
 
 ## Before you start
 
-- PowerShell, the .NET SDK with its runtimes, the linker of Native AOT, and for step 6 the GitHub CLI signed in, as the [setup](../200-development/005-setup.md) describes them.
+- PowerShell 7.6 or newer, the .NET SDK with its runtimes, the linker of Native AOT, and for step 6 the GitHub CLI signed in, as the [setup](../200-development/005-setup.md) describes them.
+- Docker, for a change that brings the part `dockerfiles`, and on Windows and macOS also for the part `linux`, because a skipped step blocks the stamp and the push ([CI and the local check](005-ci.md#the-steps-of-this-repository)).
 - Your work is committed, because the check runs on the committed state and writes its stamp only for a clean working tree.
 
 ## Steps
 
-1. Switch on the pre-commit hook once per clone:
+1. Switch on the Git hooks once per clone:
 
    ```bash
    git config core.hooksPath .githooks
    ```
 
-   **Expect:** no output, and a commit now runs the conventions check on the staged lines and, when a Markdown file is staged, the documentation check on the whole tree.
-   **Otherwise:** the hook needs `pwsh` on `PATH`; install it.
-2. Lint and format the PowerShell scripts, which the check lints in full:
+   **Expect:** no output, and a commit now runs [the two Git hooks](050-hooks.md).
+   **Otherwise:** the hooks need `pwsh` 7.6 or newer on `PATH`; install it.
+2. Lint and format the changed PowerShell scripts, or every one with `-All` ([which files are analysed](020-powershell-check.md#which-files-are-analysed)):
 
    ```bash
    pwsh scripts/Test-PowerShell.ps1 -Fix
@@ -40,16 +41,15 @@ What each check does and why it refuses is in [the local check](030-local-check.
    **Expect:** exit code 0.
    Commit the files that it reformatted, because step 4 checks the committed state.
    **Otherwise:** read the finding the output names and fix it; one that does not apply is suppressed in its function with the reason and the date ([the rules](020-powershell-check.md#the-rules)).
-3. Run the Pester tests of the modules and scripts you changed, with the Pester version that [tool-pins.json](../../scripts/tool-pins.json) pins:
+3. Run the Pester tests of the modules and scripts you changed ([a run by hand](080-script-tests-on-linux.md#a-run-by-hand)):
 
    ```bash
-   pwsh -NoProfile -Command "Import-Module Pester -RequiredVersion <pinned version>; Invoke-Pester -Path tests/scripts/<module> -Output Detailed"
+   pwsh scripts/Invoke-ScriptTest.ps1 -Folders tests/scripts/<module>
    ```
 
    **Expect:** no failed test.
-   The local check in step 4 runs the test folders that the change reaches as well ([the test graph](030-local-check.md#the-test-graph)), so this step only finds a failure sooner.
+   The local check in step 4 runs the test folders that the change reaches as well ([the test graph](090-choice-of-the-script-tests.md#the-test-graph)), unless they were [checked in this state](090-choice-of-the-script-tests.md#files-that-were-checked), so this step finds a failure sooner.
    **Otherwise:** fix the script or the test, and run the step again.
-   When Pester is missing on a new machine, go on with step 4, which installs the pinned version.
 4. Run the local check on the committed state and push the branch when it passes:
 
    ```bash
@@ -62,7 +62,7 @@ What each check does and why it refuses is in [the local check](030-local-check.
    pwsh scripts/Invoke-LocalCheck.ps1 -Base <parent branch> -Push
    ```
 
-   The run chooses the parts and the test folders that the change against `origin/<base>` needs and prints them, for example `Parts: powershell, pester (the change against origin/main)` ([which parts run](030-local-check.md#which-parts-run), [the parts of this repository](065-local-check-parts.md)).
+   The run chooses the parts and the test folders that the change against `origin/<base>` needs and prints them, for example `Parts: powershell, pester, linux (the change against origin/main)` ([which parts run](030-local-check.md#which-parts-run), [the parts of this repository](065-local-check-parts.md)).
 
    **Expect:** every step passes, the run writes the [stamp](030-local-check.md#the-stamp) of the commit and then pushes the branch with its upstream.
    **Otherwise:** fix the finding the failed step names, commit and run it again.

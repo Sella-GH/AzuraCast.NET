@@ -32,7 +32,7 @@ function ConvertFrom-GitHubRemoteUrl
         [string]$Url
     )
 
-    $match = [regex]::Match($Url.Trim(), '^(?:https?://(?:[^@/]+@)?github\.com/|ssh://(?:[^@/]+@)?github\.com(?::\d+)?/|[^@/\s]+@github\.com:)(?<owner>[A-Za-z0-9._-]+)/(?<name>[A-Za-z0-9._-]+?)(?:\.git)?/?$')
+    $match = [regex]::Match($Url.Trim(), '^(?:https?://(?:[^@/]+@)?github\.com/|ssh://(?:[^@/]+@)?github\.com(?::[0-9]+)?/|[^@/\s]+@github\.com:)(?<owner>[A-Za-z0-9._-]+)/(?<name>[A-Za-z0-9._-]+?)(?:\.git)?/?\z')
 
     return $match.Success ? "$($match.Groups['owner'].Value)/$($match.Groups['name'].Value)" : ''
 }
@@ -41,13 +41,16 @@ function Get-OpenPullRequest
 {
     <#
     .SYNOPSIS
-    The open pull request of a branch of the repository itself: number, title, body, login of the author, name and commit of the base, and commit of the head.
+    The open pull request of a branch of the repository itself.
     .DESCRIPTION
     The result is $null when the branch has none.
     Several of them, with different bases, throw with their numbers, because one status would count for all, and a gh that fails throws with its error.
     The REST list gives the login of a bot as dependabot[bot], which the checks of the text compare, where gh pr view prints another form.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Number, Title, Body, Login of the author, BaseRef and BaseCommit, the name and the commit of the base, and Head, the commit of the head.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         [string]$Root,
@@ -63,7 +66,7 @@ function Get-OpenPullRequest
     $result = Invoke-Gh -Path $Root -ArgumentList @('api', $query)
     if ($result.ExitCode -ne 0)
     {
-        throw "gh api failed (exit code $($result.ExitCode)): $($result.Error)"
+        throw [System.InvalidOperationException]::new("gh api failed (exit code $($result.ExitCode)): $($result.Error)")
     }
     $open = @($result.Output | ConvertFrom-Json)
     if ($open.Count -eq 0)
@@ -72,7 +75,8 @@ function Get-OpenPullRequest
     }
     if ($open.Count -gt 1)
     {
-        throw "the branch $Branch has $($open.Count) open pull requests: $(@($open | ForEach-Object { "$($_.number) into $($_.base.ref)" }) -join ', '). The status counts for every one of them, but the run compared with one base only. Close the others first."
+        $list = @(foreach ($entry in $open) { "$($entry.number) into $($entry.base.ref)" }) -join ', '
+        throw [System.InvalidOperationException]::new("the branch $Branch has $($open.Count) open pull requests: $list. The status counts for every one of them, but the run compared with one base only. Close the others first.")
     }
     $found = $open[0]
 
@@ -97,10 +101,11 @@ function Format-StatusDescription
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Stamp
+        [pscustomobject]$Stamp
     )
 
-    $passedAt = ([System.DateTimeOffset]$Stamp.passedAt).ToUniversalTime().ToString("yyyy-MM-dd HH:mm'Z'", [cultureinfo]::InvariantCulture)
+    $passedAt = ([System.DateTimeOffset]$Stamp.passedAt).ToUniversalTime().ToString(
+        "yyyy-MM-dd HH:mm'Z'", [cultureinfo]::InvariantCulture)
     $skipped = @($Stamp.skipped).Count -gt 0 ? ". Skipped: $(@($Stamp.skipped) -join ', ')" : ''
     $parts = @($Stamp.parts).Count -gt 0 ? ". Parts: $(@($Stamp.parts) -join ', ')" : ''
     $description = "Passed at $passedAt against $($Stamp.base)$skipped$parts"
@@ -127,7 +132,7 @@ function Get-PullRequestTextProblem
         [string]$Root,
 
         [Parameter(Mandatory)]
-        $PullRequest,
+        [pscustomobject]$PullRequest,
 
         [Parameter(Mandatory)]
         [string]$LogDirectory
@@ -145,7 +150,8 @@ function Get-PullRequestTextProblem
     {
         $script = Join-Path $Root "scripts/$name"
         $log = Join-Path $LogDirectory "$name.log"
-        $code = Invoke-Logged $log (Get-PowerShellPath) (@('-NoProfile', '-File', $script) + $range) -Environment $environment
+        $check = @('-NoProfile', '-NonInteractive', '-File', $script) + $range
+        $code = Invoke-Logged $log (Get-PowerShellPath) $check -Environment $environment
         if ($code -ne 0)
         {
             "$name failed (exit code $code). Log: $log`n$((Get-Content -LiteralPath $log -Tail 12) -join "`n")"
@@ -170,7 +176,7 @@ function Invoke-LocalCheckPostStatus
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        $Definition,
+        [pscustomobject]$Definition,
 
         [Parameter(Mandatory)]
         [string]$Root
@@ -180,7 +186,7 @@ function Invoke-LocalCheckPostStatus
     {
         return Write-LocalCheckRefusal 'No status posted: the repository has no remote, so there is no pull request to post a status on.'
     }
-    $state = Get-LocalCheckState -Path $Root
+    $state = Get-LocalCheckState -Root $Root
     if (-not $state.Head)
     {
         return Write-LocalCheckRefusal 'No status posted: the repository has no commit.'
@@ -214,8 +220,9 @@ function Invoke-LocalCheckPostStatus
     {
         $pullRequest = Get-OpenPullRequest -Root $Root -Repository $repository -Branch $branch
     }
-    catch
+    catch [System.InvalidOperationException], [System.ArgumentException], [System.ComponentModel.Win32Exception]
     {
+        # A refusal of GitHub, an answer that is no JSON and a gh that cannot be started end -PostStatus like every other reason
         return Write-LocalCheckRefusal "No status posted: $($_.Exception.Message)"
     }
     if (-not $pullRequest)
@@ -243,14 +250,17 @@ function Invoke-LocalCheckPostStatus
     {
         return Write-LocalCheckRefusal "No status posted: the run does not cover the change. Missing: $gap. Run the local check again without -Part, with -Base $($pullRequest.BaseRef)."
     }
-    $problems = @(Get-PullRequestTextProblem -Root $Root -PullRequest $pullRequest -LogDirectory (New-LocalCheckLogDirectory -Name $Definition.Name))
+    $logDirectory = New-LocalCheckLogDirectory -Name $Definition.Name
+    $problems = @(Get-PullRequestTextProblem -Root $Root -PullRequest $pullRequest -LogDirectory $logDirectory)
     if ($problems.Count -gt 0)
     {
         return Write-LocalCheckRefusal "No status posted: $($problems -join "`n")"
     }
 
     $description = Format-StatusDescription -Stamp $stamp
-    $post = Invoke-Gh -Path $Root -ArgumentList @('api', '--method', 'POST', "repos/$repository/statuses/$($state.Head)", '-f', 'state=success', '-f', "context=$script:StatusContext", '-f', "description=$description")
+    $post = Invoke-Gh -Path $Root -ArgumentList @(
+        'api', '--method', 'POST', "repos/$repository/statuses/$($state.Head)", '-f', 'state=success',
+        '-f', "context=$script:StatusContext", '-f', "description=$description")
     if ($post.ExitCode -ne 0)
     {
         return Write-LocalCheckRefusal "No status posted: gh api failed (exit code $($post.ExitCode)): $($post.Error)"
@@ -260,4 +270,5 @@ function Invoke-LocalCheckPostStatus
     return 0
 }
 
-Export-ModuleMember -Function ConvertFrom-GitHubRemoteUrl, Get-OpenPullRequest, Format-StatusDescription, Get-PullRequestTextProblem, Invoke-LocalCheckPostStatus
+Export-ModuleMember -Function ConvertFrom-GitHubRemoteUrl, Get-OpenPullRequest, Format-StatusDescription,
+Get-PullRequestTextProblem, Invoke-LocalCheckPostStatus

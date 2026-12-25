@@ -56,34 +56,31 @@ public sealed class HttpPipelineKeyTests
     [Fact]
     public async Task AnOpenCircuitStaysWithItsOriginAndOtherConnectionsToItShareItAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (request.IsAtHost("bad.example"))
-            ? HttpFakeHandler.CreateUnavailable()
-            : HttpFakeHandler.Json(RootTestKit.Directories));
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => (request.IsAtHost("bad.example"))
+            ? FakeHttpHandler.CreateUnavailable()
+            : FakeHttpHandler.Json(RootTestKit.Directories));
 
-        using HttpTestHost host = new(server, HttpTestHost.BreakQuickly);
+        using HttpTestHost host = new(mockServer, HttpTestHost.BreakQuickly);
         AzuraCastConnection bad = HttpTestHost.CreateConnection("bad.example");
 
-        for (int attempt = 0; attempt is < 6; attempt++)
-        {
-            await Record.ExceptionAsync(async () => await host.SendDirectoriesAsync(bad, attempt + 1));
-        }
+        await host.RecordDirectoryFailuresAsync(bad, 6);
 
-        int reached = server.Seen.Count(static request => request.IsAtHost("bad.example"));
+        int reached = mockServer.Seen.Count(static request => request.IsAtHost("bad.example"));
         AzuraCastConnection again = HttpTestHost.CreateConnection("bad.example", "FAKE-KEY-0002");
         AzuraCastTransportException open = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await host.SendDirectoriesAsync(again, 7));
         await host.SendDirectoriesAsync(HttpTestHost.CreateConnection("good.example"), 8);
 
         Assert.IsType<BrokenCircuitException>(open.InnerException);
-        Assert.Equal(reached, server.Seen.Count(static request => request.IsAtHost("bad.example")));
-        Assert.Single(server.Seen, static request => request.IsAtHost("good.example"));
+        Assert.Equal(reached, mockServer.Seen.Count(static request => request.IsAtHost("bad.example")));
+        Assert.Single(mockServer.Seen, static request => request.IsAtHost("good.example"));
     }
 
     [Fact]
     public async Task NoLogRecordOfAnyCategoryHoldsTheHostAsync()
     {
         const string HostName = "log-secret-host.example";
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.CreateUnavailable());
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.CreateUnavailable());
+        using HttpTestHost host = new(stubServer);
         AzuraCastConnection connection = HttpTestHost.CreateConnection(HostName);
 
         await Record.ExceptionAsync(async () => await host.SendDirectoriesAsync(connection, 1));
@@ -91,16 +88,18 @@ public sealed class HttpPipelineKeyTests
 
         IReadOnlyList<FakeLogRecord> records = host.Logs.GetSnapshot();
         Assert.Contains(records, static record => record.Category?.StartsWith("Polly", StringComparison.Ordinal) is true);
-        foreach (FakeLogRecord record in records)
-        {
-            List<string> texts = [record.Category ?? string.Empty, record.Message, record.Exception?.ToString() ?? string.Empty];
-            foreach (KeyValuePair<string, string?> pair in record.StructuredState ?? [])
-            {
-                texts.Add($"{pair.Key}={pair.Value}");
-            }
+        Assert.All(records, static record => Assert.All(TextsOf(record), static text => Assert.DoesNotContain("log-secret-host", text, StringComparison.OrdinalIgnoreCase)));
+    }
 
-            Assert.All(texts, static text => Assert.DoesNotContain("log-secret-host", text, StringComparison.OrdinalIgnoreCase));
+    private static List<string> TextsOf(FakeLogRecord record)
+    {
+        List<string> texts = [record.Category ?? string.Empty, record.Message, record.Exception?.ToString() ?? string.Empty];
+        foreach (KeyValuePair<string, string?> pair in record.StructuredState ?? [])
+        {
+            texts.Add($"{pair.Key}={pair.Value}");
         }
+
+        return texts;
     }
 
     private static string Select(string address)

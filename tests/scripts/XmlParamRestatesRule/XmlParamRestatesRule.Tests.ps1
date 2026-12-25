@@ -15,7 +15,7 @@ Describe 'xml-param-restates' {
                 'Task Read(string filePath, CancellationToken cancellationToken);'
             )
         }
-        Get-Rule $repository | Should -Be @('A.cs:2:xml-param-restates', 'A.cs:3:xml-param-restates')
+        Get-Rule $repository | Should-BeCollection @('A.cs:2:xml-param-restates', 'A.cs:3:xml-param-restates')
     }
 
     It 'keeps a restating tag next to a needed one, because of CS1573' {
@@ -26,7 +26,7 @@ Describe 'xml-param-restates' {
                 'Task Read(string filePath, int timeout);'
             )
         }
-        Get-Rule $repository | Should -BeNullOrEmpty
+        Get-Rule $repository | Should-BeCollection @()
     }
 
     It 'counts a tag over several lines as a needed one' {
@@ -38,7 +38,7 @@ Describe 'xml-param-restates' {
                 'void Open(string filePath, int mode);'
             )
         }
-        Get-Rule $repository | Should -BeNullOrEmpty
+        Get-Rule $repository | Should-BeCollection @()
     }
 
     It 'groups the typeparam tags apart from the param tags' {
@@ -49,7 +49,7 @@ Describe 'xml-param-restates' {
                 'TEntity Find<TEntity>(int id);'
             )
         }
-        Get-Rule $repository | Should -Be @('A.cs:2:xml-param-restates')
+        Get-Rule $repository | Should-BeCollection @('A.cs:2:xml-param-restates')
     }
 
     It 'treats a tag as <Restates> for the words of <Name>: <Text>' -ForEach @(
@@ -65,6 +65,6 @@ Describe 'xml-param-restates' {
         @{ Name = 'id'; Text = 'The identifier.'; Restates = $false }
         @{ Name = 'timeout'; Text = 'Seconds, or 0 to wait forever.'; Restates = $false }
     ) {
-        Test-ParamRestatesName -Name $Name -Text $Text | Should -Be $Restates
+        Test-ParamRestatesName -Name $Name -Text $Text | Should-Be $Restates
     }
 }

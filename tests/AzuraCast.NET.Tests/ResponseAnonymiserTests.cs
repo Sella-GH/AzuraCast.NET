@@ -28,9 +28,9 @@ public sealed class ResponseAnonymiserTests
     [Fact]
     public void ReplacesThePlainAndTheEscapedOriginOfTheServer()
     {
-        AnonymisationResult result = ResponseAnonymiser.Anonymise(@"{""a"":""http://203.0.113.9:8080/api"",""b"":""http:\/\/203.0.113.9:8080\/x"",""c"":""https://203.0.113.9:8080/y""}", Context);
+        AnonymisationResult result = ResponseAnonymiser.Anonymise("""{"a":"http://203.0.113.9:8080/api","b":"http:\/\/203.0.113.9:8080\/x","c":"https://203.0.113.9:8080/y"}""", Context);
 
-        Assert.Equal(@"{""a"":""https://azuracast.example/api"",""b"":""https:\/\/azuracast.example\/x"",""c"":""https://azuracast.example/y""}", result.Text);
+        Assert.Equal("""{"a":"https://azuracast.example/api","b":"https:\/\/azuracast.example\/x","c":"https://azuracast.example/y"}""", result.Text);
         Assert.Equal(3, result.Counts[ResponseAnonymiser.OriginRule]);
     }
 
@@ -95,9 +95,9 @@ public sealed class ResponseAnonymiserTests
     [Fact]
     public void ReplacesThePasswordsOfAStationAndKeepsNullValues()
     {
-        AnonymisationResult result = ResponseAnonymiser.Anonymise(@"{""admin_pw"":""synthetic-pw"",""source_pw"":""a\""b"",""relay_pw"" : ""x"",""streamer_source_pw"":""y"",""other_pw"":null,""port"":8000}", Context);
+        AnonymisationResult result = ResponseAnonymiser.Anonymise("""{"admin_pw":"synthetic-pw","source_pw":"a\"b","relay_pw" : "x","streamer_source_pw":"y","other_pw":null,"port":8000}""", Context);
 
-        Assert.Equal(@"{""admin_pw"":""<password>"",""source_pw"":""<password>"",""relay_pw"" : ""<password>"",""streamer_source_pw"":""<password>"",""other_pw"":null,""port"":8000}", result.Text);
+        Assert.Equal("""{"admin_pw":"<password>","source_pw":"<password>","relay_pw" : "<password>","streamer_source_pw":"<password>","other_pw":null,"port":8000}""", result.Text);
         Assert.Equal(4, result.Counts[ResponseAnonymiser.PasswordRule]);
     }
 
@@ -136,8 +136,8 @@ public sealed class ResponseAnonymiserTests
     [Theory]
     [InlineData("jürgen@firma.test")]
     [InlineData("jane@müller.test")]
-    [InlineData(@"jane@m\u00fcller.test")]
-    [InlineData(@"j\\u00fcrgen@m\\u00fcller.test")]
+    [InlineData("""jane@m\u00fcller.test""")]
+    [InlineData("""j\\u00fcrgen@m\\u00fcller.test""")]
     public void ReplacesAnEmailAddressWithLettersBeyondAscii(string address)
         => Assert.Equal("user1@example.com", ResponseAnonymiser.Anonymise(address, Context).Text);
 
@@ -160,9 +160,9 @@ public sealed class ResponseAnonymiserTests
     [Fact]
     public void ReplacesTheSecretOfATwoFactorRegistrationInTheBodyAndInTheUri()
     {
-        AnonymisationResult result = ResponseAnonymiser.Anonymise(@"{""secret"":""ABC234XYZ"",""totp_uri"":""otpauth://totp/AzuraCast?image=x&issuer=AzuraCast&secret=ABC234XYZ""}", Context);
+        AnonymisationResult result = ResponseAnonymiser.Anonymise("""{"secret":"ABC234XYZ","totp_uri":"otpauth://totp/AzuraCast?image=x&issuer=AzuraCast&secret=ABC234XYZ"}""", Context);
 
-        Assert.Equal(@"{""secret"":""<secret>"",""totp_uri"":""otpauth://totp/AzuraCast?image=x&issuer=AzuraCast&secret=<secret>""}", result.Text);
+        Assert.Equal("""{"secret":"<secret>","totp_uri":"otpauth://totp/AzuraCast?image=x&issuer=AzuraCast&secret=<secret>"}""", result.Text);
         Assert.Equal(2, result.Counts[ResponseAnonymiser.SecretRule]);
     }
 
@@ -170,11 +170,11 @@ public sealed class ResponseAnonymiserTests
     public void ReplacesTheIdOfTheKeyTheTokenOfALoginLinkAndUuidsAndFurtherOrigins()
     {
         AnonymisationContext context = new(new Uri("http://203.0.113.9/"), "0123456789abcdef:secretpart", additionalOrigins: [new Uri("http://radio.test.invalid:8000/")]);
-        const string Text = @"{""id"":""0123456789abcdef"",""l"":""http:\/\/203.0.113.9\/login-as\/1\/AbC_d-9"",""u"":""1f1f4c98-0eee-6594-9d65-6fc0716feffb"",""v"":""1F1F4C98-0EEE-6594-9D65-6FC0716FEFFB"",""w"":""2f1f4c98-0eee-6594-9d65-6fc0716feffb"",""s"":""http://radio.test.invalid:8000/listen"",""b"":""radio.test.invalid""}";
+        const string Text = """{"id":"0123456789abcdef","l":"http:\/\/203.0.113.9\/login-as\/1\/AbC_d-9","u":"1f1f4c98-0eee-6594-9d65-6fc0716feffb","v":"1F1F4C98-0EEE-6594-9D65-6FC0716FEFFB","w":"2f1f4c98-0eee-6594-9d65-6fc0716feffb","s":"http://radio.test.invalid:8000/listen","b":"radio.test.invalid"}""";
 
         AnonymisationResult result = ResponseAnonymiser.Anonymise(Text, context);
 
-        Assert.Equal(@"{""id"":""<api key id>"",""l"":""https:\/\/azuracast.example\/login-as\/1\/<token>"",""u"":""00000000-0000-4000-8000-000000000001"",""v"":""00000000-0000-4000-8000-000000000001"",""w"":""00000000-0000-4000-8000-000000000002"",""s"":""https://azuracast.example/listen"",""b"":""azuracast.example""}", result.Text);
+        Assert.Equal("""{"id":"<api key id>","l":"https:\/\/azuracast.example\/login-as\/1\/<token>","u":"00000000-0000-4000-8000-000000000001","v":"00000000-0000-4000-8000-000000000001","w":"00000000-0000-4000-8000-000000000002","s":"https://azuracast.example/listen","b":"azuracast.example"}""", result.Text);
         Assert.Equal(1, result.Counts[ResponseAnonymiser.TokenRule]);
         Assert.Equal(3, result.Counts[ResponseAnonymiser.UuidRule]);
     }
@@ -182,11 +182,11 @@ public sealed class ResponseAnonymiserTests
     [Fact]
     public void ReplacesTheAvatarServiceOfAnAccountWithItsPlaceholderHost()
     {
-        const string Text = @"{""url_32"":""https://seccdn.libravatar.org/avatar/e64c7d89f26bd1972efa854d13d7dd61?d=https%3A%2F%2Fwww.azuracast.com%2Fimg%2Favatar.png&amp;size=32"",""service_url"":""https://libravatar.org""}";
+        const string Text = """{"url_32":"https://seccdn.libravatar.org/avatar/e64c7d89f26bd1972efa854d13d7dd61?d=https%3A%2F%2Fwww.azuracast.com%2Fimg%2Favatar.png&amp;size=32","service_url":"https://libravatar.org"}""";
 
         AnonymisationResult result = ResponseAnonymiser.Anonymise(Text, Context);
 
-        Assert.Equal(@"{""url_32"":""https://avatar.example/avatar/00000000000000000000000000000000?size=32"",""service_url"":""https://avatar.example""}", result.Text);
+        Assert.Equal("""{"url_32":"https://avatar.example/avatar/00000000000000000000000000000000?size=32","service_url":"https://avatar.example"}""", result.Text);
         Assert.Equal(2, result.Counts[ResponseAnonymiser.AvatarRule]);
     }
 
@@ -194,47 +194,47 @@ public sealed class ResponseAnonymiserTests
     [InlineData("https://seccdn.libravatar.org/avatar/0123abc?d=mm&size=64", "https://avatar.example/avatar/00000000000000000000000000000000?size=64")]
     [InlineData("https://libravatar.org/avatar/0123abc?d=mm", "https://avatar.example/avatar/00000000000000000000000000000000")]
     [InlineData("https://libravatar.org/avatar/0123abc", "https://avatar.example/avatar/00000000000000000000000000000000")]
-    [InlineData(@"https:\/\/seccdn.libravatar.org\/avatar\/0123abc?d=mm&amp;size=64", "https://avatar.example/avatar/00000000000000000000000000000000?size=64")]
+    [InlineData("""https:\/\/seccdn.libravatar.org\/avatar\/0123abc?d=mm&amp;size=64""", "https://avatar.example/avatar/00000000000000000000000000000000?size=64")]
     public void ReplacesTheHashOfAnAvatarInEveryFormOfTheAddress(string address, string expected)
         => Assert.Equal(expected, ResponseAnonymiser.Anonymise(address, Context).Text);
 
     [Fact]
     public void ReplacesTheUploadTimeInTheFileNameOfAnUploadedAsset()
     {
-        const string Text = @"{""art"":""/static/uploads/album_art.1797531137.png"",""other"":""/static/uploads/background.42.jpg"",""cover"":""/static/img/generic_song.jpg""}";
+        const string Text = """{"art":"/static/uploads/album_art.1797531137.png","other":"/static/uploads/background.42.jpg","cover":"/static/img/generic_song.jpg"}""";
 
         AnonymisationResult result = ResponseAnonymiser.Anonymise(Text, Context);
 
-        Assert.Equal(@"{""art"":""/static/uploads/album_art.1797523855.png"",""other"":""/static/uploads/background.1797523855.jpg"",""cover"":""/static/img/generic_song.jpg""}", result.Text);
+        Assert.Equal("""{"art":"/static/uploads/album_art.1797523855.png","other":"/static/uploads/background.1797523855.jpg","cover":"/static/img/generic_song.jpg"}""", result.Text);
         Assert.Equal(2, result.Counts[ResponseAnonymiser.AssetTimeRule]);
     }
 
     [Fact]
     public void ReplacesTheUploadTimeInAnAssetWhoseSlashesAreEscapedLikeInAWebhookPayload()
     {
-        const string Text = @"{""art"":""https:\/\/azuracast.example\/static\/uploads\/album_art.1797531137.png"",""streamer"":""\/api\/station\/9\/streamer\/9\/art-1797534128.jpg"",""waveform"":""\/api\/station\/9\/waveform\/944cae03be361a4e25a81508-1797534111.json""}";
+        const string Text = """{"art":"https:\/\/azuracast.example\/static\/uploads\/album_art.1797531137.png","streamer":"\/api\/station\/9\/streamer\/9\/art-1797534128.jpg","waveform":"\/api\/station\/9\/waveform\/944cae03be361a4e25a81508-1797534111.json"}""";
 
         AnonymisationResult result = ResponseAnonymiser.Anonymise(Text, Context);
 
-        Assert.Equal(@"{""art"":""https:\/\/azuracast.example\/static\/uploads\/album_art.1797523855.png"",""streamer"":""\/api\/station\/9\/streamer\/9\/art-1797523855.jpg"",""waveform"":""\/api\/station\/9\/waveform\/944cae03be361a4e25a81508-1797523855.json""}", result.Text);
+        Assert.Equal("""{"art":"https:\/\/azuracast.example\/static\/uploads\/album_art.1797523855.png","streamer":"\/api\/station\/9\/streamer\/9\/art-1797523855.jpg","waveform":"\/api\/station\/9\/waveform\/944cae03be361a4e25a81508-1797523855.json"}""", result.Text);
         Assert.Equal(3, result.Counts[ResponseAnonymiser.AssetTimeRule]);
     }
 
     [Fact]
     public void ReplacesTheUploadTimeInTheArtAndTheWaveformOfAFileAndInTheArtOfAStreamer()
     {
-        const string Text = @"{""streamer"":""/api/station/1/streamer/9/art-1797534128.jpg"",""art"":""/api/station/1/art/944cae03be361a4e25a81508-1797534111.jpg"",""waveform"":""/api/station/1/waveform/944cae03be361a4e25a81508-1797534111.json"",""none"":""/api/station/1/waveform/944cae03be361a4e25a81508-0.json"",""path"":""/api/station/1/art/18""}";
+        const string Text = """{"streamer":"/api/station/1/streamer/9/art-1797534128.jpg","art":"/api/station/1/art/944cae03be361a4e25a81508-1797534111.jpg","waveform":"/api/station/1/waveform/944cae03be361a4e25a81508-1797534111.json","none":"/api/station/1/waveform/944cae03be361a4e25a81508-0.json","path":"/api/station/1/art/18"}""";
 
         AnonymisationResult result = ResponseAnonymiser.Anonymise(Text, Context);
 
-        Assert.Equal(@"{""streamer"":""/api/station/1/streamer/9/art-1797523855.jpg"",""art"":""/api/station/1/art/944cae03be361a4e25a81508-1797523855.jpg"",""waveform"":""/api/station/1/waveform/944cae03be361a4e25a81508-1797523855.json"",""none"":""/api/station/1/waveform/944cae03be361a4e25a81508-0.json"",""path"":""/api/station/1/art/18""}", result.Text);
+        Assert.Equal("""{"streamer":"/api/station/1/streamer/9/art-1797523855.jpg","art":"/api/station/1/art/944cae03be361a4e25a81508-1797523855.jpg","waveform":"/api/station/1/waveform/944cae03be361a4e25a81508-1797523855.json","none":"/api/station/1/waveform/944cae03be361a4e25a81508-0.json","path":"/api/station/1/art/18"}""", result.Text);
         Assert.Equal(3, result.Counts[ResponseAnonymiser.AssetTimeRule]);
     }
 
     [Fact]
     public void LeavesPublicServiceHostsAndPlainTextAlone()
     {
-        const string Text = @"{""avatar"":""https://www.gravatar.com/avatar/x"",""version"":""0.24.1"",""time"":""2026-12-10T10:20:30+00:00""}";
+        const string Text = """{"avatar":"https://www.gravatar.com/avatar/x","version":"0.24.1","time":"2026-12-10T10:20:30+00:00"}""";
 
         AnonymisationResult result = ResponseAnonymiser.Anonymise(Text, Context);
 

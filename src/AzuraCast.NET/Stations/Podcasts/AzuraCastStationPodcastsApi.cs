@@ -28,7 +28,14 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getPodcasts", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastPodcast>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPodcastsListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastPodcast>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPodcastsListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastPodcast>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationPodcastsListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastPodcast>> builder = new(StationsPodcastsOperations.GetPodcastsPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
@@ -39,10 +46,15 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getPodcast")]
-    public async Task<AzuraCastPodcast> GetAsync(string podcastId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPodcast> GetAsync(string podcastId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
 
+        return GetCoreAsync(podcastId, cancellationToken);
+    }
+
+    private async Task<AzuraCastPodcast> GetCoreAsync(string podcastId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPodcast> builder = new(StationsPodcastsOperations.GetPodcast);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, podcastId);
@@ -51,10 +63,15 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("addPodcast")]
-    public async Task<AzuraCastPodcast> CreateAsync(AzuraCastPodcastCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPodcast> CreateAsync(AzuraCastPodcastCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastPodcast> CreateCoreAsync(AzuraCastPodcastCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastPodcastCreateRequest, AzuraCastPodcast> builder = new(StationsPodcastsOperations.AddPodcast);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -63,11 +80,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("editPodcast")]
-    public async Task UpdateAsync(string podcastId, AzuraCastPodcastUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(string podcastId, AzuraCastPodcastUpdateRequest request, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(podcastId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(string podcastId, AzuraCastPodcastUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastPodcastUpdateRequest, AzuraCastStatus> builder = new(StationsPodcastsOperations.EditPodcast);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, podcastId);
@@ -77,10 +99,15 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("deletePodcast")]
-    public async Task DeleteAsync(string podcastId, CancellationToken cancellationToken = default)
+    public Task DeleteAsync(string podcastId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
 
+        return DeleteCoreAsync(podcastId, cancellationToken);
+    }
+
+    private async Task DeleteCoreAsync(string podcastId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(StationsPodcastsOperations.DeletePodcast);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, podcastId);
@@ -98,12 +125,17 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("postPodcastArt")]
-    public async Task UploadArtAsync(string podcastId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadArtAsync(string podcastId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadArtCoreAsync(podcastId, content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadArtCoreAsync(string podcastId, Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsPodcastsOperations.PostPodcastArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -113,10 +145,15 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("deletePodcastArt")]
-    public async Task DeleteArtAsync(string podcastId, CancellationToken cancellationToken = default)
+    public Task DeleteArtAsync(string podcastId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
 
+        return DeleteArtCoreAsync(podcastId, cancellationToken);
+    }
+
+    private async Task DeleteArtCoreAsync(string podcastId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(StationsPodcastsOperations.DeletePodcastArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -125,10 +162,15 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getEpisodes")]
-    public async Task<IReadOnlyList<AzuraCastPodcastEpisode>> ListEpisodesAsync(string podcastId, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AzuraCastPodcastEpisode>> ListEpisodesAsync(string podcastId, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
 
+        return ListEpisodesCoreAsync(podcastId, query, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<AzuraCastPodcastEpisode>> ListEpisodesCoreAsync(string podcastId, AzuraCastStationPodcastsListEpisodesQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastPodcastEpisode>> builder = new(StationsPodcastsOperations.GetEpisodes);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -139,10 +181,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getEpisodes", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastPodcastEpisode>> ListEpisodesPageAsync(string podcastId, AzuraCastPageRequest page, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastPodcastEpisode>> ListEpisodesPageAsync(string podcastId, AzuraCastPageRequest page, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
+        ArgumentNullException.ThrowIfNull(page);
 
+        return ListEpisodesPageCoreAsync(podcastId, page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastPodcastEpisode>> ListEpisodesPageCoreAsync(string podcastId, AzuraCastPageRequest page, AzuraCastStationPodcastsListEpisodesQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastPodcastEpisode>> builder = new(StationsPodcastsOperations.GetEpisodesPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -154,11 +202,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getEpisode")]
-    public async Task<AzuraCastPodcastEpisode> GetEpisodeAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPodcastEpisode> GetEpisodeAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
 
+        return GetEpisodeCoreAsync(podcastId, episodeId, cancellationToken);
+    }
+
+    private async Task<AzuraCastPodcastEpisode> GetEpisodeCoreAsync(string podcastId, string episodeId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPodcastEpisode> builder = new(StationsPodcastsOperations.GetEpisode);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -168,11 +221,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("addEpisode")]
-    public async Task<AzuraCastPodcastEpisode> CreateEpisodeAsync(string podcastId, AzuraCastPodcastEpisodeCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPodcastEpisode> CreateEpisodeAsync(string podcastId, AzuraCastPodcastEpisodeCreateRequest request, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateEpisodeCoreAsync(podcastId, request, cancellationToken);
+    }
+
+    private async Task<AzuraCastPodcastEpisode> CreateEpisodeCoreAsync(string podcastId, AzuraCastPodcastEpisodeCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastPodcastEpisodeCreateRequest, AzuraCastPodcastEpisode> builder = new(StationsPodcastsOperations.AddEpisode);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -182,12 +240,17 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("editEpisode")]
-    public async Task UpdateEpisodeAsync(string podcastId, string episodeId, AzuraCastPodcastEpisodeUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateEpisodeAsync(string podcastId, string episodeId, AzuraCastPodcastEpisodeUpdateRequest request, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateEpisodeCoreAsync(podcastId, episodeId, request, cancellationToken);
+    }
+
+    private async Task UpdateEpisodeCoreAsync(string podcastId, string episodeId, AzuraCastPodcastEpisodeUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastPodcastEpisodeUpdateRequest, AzuraCastStatus> builder = new(StationsPodcastsOperations.EditEpisode);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -198,11 +261,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("deleteEpisode")]
-    public async Task DeleteEpisodeAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
+    public Task DeleteEpisodeAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
 
+        return DeleteEpisodeCoreAsync(podcastId, episodeId, cancellationToken);
+    }
+
+    private async Task DeleteEpisodeCoreAsync(string podcastId, string episodeId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(StationsPodcastsOperations.DeleteEpisode);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -212,13 +280,18 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("postPodcastEpisodeArt")]
-    public async Task UploadEpisodeArtAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadEpisodeArtAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadEpisodeArtCoreAsync(podcastId, episodeId, content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadEpisodeArtCoreAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsPodcastsOperations.PostPodcastEpisodeArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -229,11 +302,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("deletePodcastEpisodeArt")]
-    public async Task DeleteEpisodeArtAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
+    public Task DeleteEpisodeArtAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
 
+        return DeleteEpisodeArtCoreAsync(podcastId, episodeId, cancellationToken);
+    }
+
+    private async Task DeleteEpisodeArtCoreAsync(string podcastId, string episodeId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(StationsPodcastsOperations.DeletePodcastEpisodeArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -243,13 +321,18 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("postPodcastEpisodeMedia")]
-    public async Task UploadEpisodeMediaAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadEpisodeMediaAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadEpisodeMediaCoreAsync(podcastId, episodeId, content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadEpisodeMediaCoreAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsPodcastsOperations.PostPodcastEpisodeMedia);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -260,11 +343,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("deletePodcastEpisodeMedia")]
-    public async Task DeleteEpisodeMediaAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
+    public Task DeleteEpisodeMediaAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
 
+        return DeleteEpisodeMediaCoreAsync(podcastId, episodeId, cancellationToken);
+    }
+
+    private async Task DeleteEpisodeMediaCoreAsync(string podcastId, string episodeId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(StationsPodcastsOperations.DeletePodcastEpisodeMedia);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -274,10 +362,15 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getPodcastArt")]
-    public async Task<AzuraCastDownload> DownloadArtAsync(string podcastId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastDownload> DownloadArtAsync(string podcastId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
 
+        return DownloadArtCoreAsync(podcastId, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> DownloadArtCoreAsync(string podcastId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicStationsOperations.GetPodcastArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -286,11 +379,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getPodcastEpisodeArt")]
-    public async Task<AzuraCastDownload> DownloadEpisodeArtAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastDownload> DownloadEpisodeArtAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
 
+        return DownloadEpisodeArtCoreAsync(podcastId, episodeId, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> DownloadEpisodeArtCoreAsync(string podcastId, string episodeId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicStationsOperations.GetPodcastEpisodeArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -300,11 +398,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getPodcastEpisodeMedia")]
-    public async Task<AzuraCastDownload> DownloadEpisodeMediaAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastDownload> DownloadEpisodeMediaAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
 
+        return DownloadEpisodeMediaCoreAsync(podcastId, episodeId, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> DownloadEpisodeMediaCoreAsync(string podcastId, string episodeId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicStationsOperations.GetPodcastEpisodeMedia);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
@@ -314,11 +417,16 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationPodcastBatch")]
-    public async Task<AzuraCastPodcastBatchResult> RunBatchAsync(string podcastId, AzuraCastPodcastBatchRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPodcastBatchResult> RunBatchAsync(string podcastId, AzuraCastPodcastBatchRequest request, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         ArgumentNullException.ThrowIfNull(request);
 
+        return RunBatchCoreAsync(podcastId, request, cancellationToken);
+    }
+
+    private async Task<AzuraCastPodcastBatchResult> RunBatchCoreAsync(string podcastId, AzuraCastPodcastBatchRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastPodcastBatchRequest, AzuraCastPodcastBatchResult> builder = new(StationsPlaylistsOperations.PostStationPodcastBatch);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);

@@ -23,14 +23,14 @@ internal static partial class ExampleHosts
 
     private static bool IsReserved(string host)
     {
-        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
-            host.All(static character => char.IsAsciiDigit(character) || character is '.') ||
-            host.EndsWith(".example", StringComparison.OrdinalIgnoreCase) ||
-            host.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase) ||
-            host.EndsWith(".test", StringComparison.OrdinalIgnoreCase) ||
-            IsExampleDomain(host, "com") ||
-            IsExampleDomain(host, "net") ||
-            IsExampleDomain(host, "org");
+        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+            || host.All(static character => char.IsAsciiDigit(character) || character is '.')
+            || host.EndsWith(".example", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase)
+            || host.EndsWith(".test", StringComparison.OrdinalIgnoreCase)
+            || IsExampleDomain(host, "com")
+            || IsExampleDomain(host, "net")
+            || IsExampleDomain(host, "org");
     }
 
     private static bool IsExampleDomain(string host, string topLevel)

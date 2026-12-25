@@ -77,14 +77,14 @@ internal static partial class OperationEmitter
         {
             BodyKind.Json => operation.BodyTypeName!,
             BodyKind.Multipart => "AzuraCastMultipartContent",
-            _ => NoContent
+            BodyKind.None or _ => NoContent
         };
         string responseType = operation.ResponseKind switch
         {
             ResponseKind.Status or ResponseKind.Json => operation.ResponseTypeName!,
             ResponseKind.Text => "string",
             ResponseKind.Binary => "AzuraCastBinaryContent",
-            _ => NoContent
+            ResponseKind.None or _ => NoContent
         };
         AddNamespaces(namespaces, bodyType, folderOfType);
         AddNamespaces(namespaces, responseType, folderOfType);

@@ -25,7 +25,7 @@ public sealed class PlaylistEnumListTests
     }
 
     [Theory]
-    [InlineData("[\"\"]", 0)]
+    [InlineData("""[""]""", 0)]
     [InlineData("[]", 0)]
     [InlineData("""["interrupt","single_track","merge","loop_once"]""", 4)]
     public void AnEmptyTextThatPhpExplodesIsNoBackendOption(string options, int count)

@@ -29,6 +29,10 @@ internal static class Program
 
         // No arguments go to the host, so the key never stands on a command line.
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
+
+        // The builder checks the container only in Development, and a service that is missing shall fail the start everywhere.
+        ServiceProviderOptions containerChecks = new() { ValidateScopes = true, ValidateOnBuild = true };
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(containerChecks));
         builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
         using IHost host = builder.Build();
 

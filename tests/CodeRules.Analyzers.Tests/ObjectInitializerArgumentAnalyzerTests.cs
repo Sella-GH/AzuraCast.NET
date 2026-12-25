@@ -107,7 +107,7 @@ public sealed class ObjectInitializerArgumentAnalyzerTests
     [InlineData("items.Add({|RUL0004:new Item { Id = 1 }|});")]
     [InlineData("items.Insert(0, {|RUL0004:new Item { Id = 1 }|});")]
     [InlineData("set.Add({|RUL0004:new Item { Id = 1 }|});")]
-    [InlineData("map.Add(\"a\", {|RUL0004:new Item { Id = 1 }|});")]
+    [InlineData("""map.Add("a", {|RUL0004:new Item { Id = 1 }|});""")]
     [InlineData("action({|RUL0004:new Item { Id = 1 }|});")]
     [InlineData("action.Invoke({|RUL0004:new Item { Id = 1 }|});")]
     [InlineData("_ = function({|RUL0004:new Item { Id = 1 }|});")]
@@ -126,7 +126,7 @@ public sealed class ObjectInitializerArgumentAnalyzerTests
     [Theory]
     [InlineData("List<Item> list = new() { {|RUL0004:new Item { Id = 1 }|} };")]
     [InlineData("List<Item> list = new List<Item> { {|RUL0004:new Item { Id = 1 }|}, {|RUL0004:new() { Id = 2 }|} };")]
-    [InlineData("Dictionary<string, Item> dictionary = new() { { \"a\", {|RUL0004:new Item { Id = 1 }|} } };")]
+    [InlineData("""Dictionary<string, Item> dictionary = new() { { "a", {|RUL0004:new Item { Id = 1 }|} } };""")]
     [InlineData("HashSet<Item> hashSet = new() { {|RUL0004:new Item { Id = 1 }|} };")]
     public async Task ReportsAnObjectInitialiserInACollectionInitialiserAsync(string statement)
         => await RunAsync(statement);
@@ -167,8 +167,8 @@ public sealed class ObjectInitializerArgumentAnalyzerTests
     [InlineData("_ = ((dynamic)new Item { Id = 1 }).ToString();")]
     [InlineData("dynamic id = 1; Item item = new Item(id) { Child = null };")]
     [InlineData("TakeGeneric(new List<int> { 1 });")]
-    [InlineData("Dictionary<string, int> dictionary = new() { { \"a\", 1 } };")]
-    [InlineData("Dictionary<string, Item> dictionary = new() { [\"a\"] = new Item { Id = 1 } };")]
+    [InlineData("""Dictionary<string, int> dictionary = new() { { "a", 1 } };""")]
+    [InlineData("""Dictionary<string, Item> dictionary = new() { ["a"] = new Item { Id = 1 } };""")]
     [InlineData("Item item = new() { Numbers = { 1, 2 } };")]
     [InlineData("List<Item> list = [new Item(), new(1)];")]
     [InlineData("List<Item> list = new() { new Item(), existing };")]

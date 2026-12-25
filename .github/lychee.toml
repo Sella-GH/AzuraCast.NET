@@ -1,0 +1,8 @@
+# The links that .github/workflows/links.yml leaves out, read by lychee (https://github.com/lycheeverse/lychee/blob/master/lychee.example.toml).
+# Every entry has a comment with its reason and its date.
+
+# Regular expressions for addresses
+exclude = []
+
+# Regular expressions for the paths of files
+exclude_path = []

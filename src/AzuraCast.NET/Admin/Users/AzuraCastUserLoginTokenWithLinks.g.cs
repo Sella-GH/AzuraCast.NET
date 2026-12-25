@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 
 using AzuraCast.Api.Serialization;
@@ -70,4 +72,16 @@ public sealed record class AzuraCastUserLoginTokenWithLinks
         get;
         init => field = value ?? new Dictionary<string, string>(StringComparer.Ordinal);
     } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Id = {Id}");
+        builder.Append(CultureInfo.CurrentCulture, $", User = {User}");
+        builder.Append(CultureInfo.CurrentCulture, $", Type = {Type}");
+        builder.Append(CultureInfo.CurrentCulture, $", Comment = {Comment}");
+        builder.Append(CultureInfo.CurrentCulture, $", CreatedAt = {CreatedAt}");
+        builder.Append(CultureInfo.CurrentCulture, $", ExpiresAt = {ExpiresAt}");
+        builder.Append(CultureInfo.CurrentCulture, $", Links = {Links}");
+        return true;
+    }
 }

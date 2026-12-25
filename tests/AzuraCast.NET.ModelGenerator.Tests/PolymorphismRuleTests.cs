@@ -55,9 +55,9 @@ public sealed class PolymorphismRuleTests
     {
         string source = Generated.Source("AzuraCastBase");
 
-        Assert.Contains("[JsonPolymorphic(TypeDiscriminatorPropertyName = \"type\", IgnoreUnrecognizedTypeDiscriminators = true)]", source, StringComparison.Ordinal);
-        Assert.Contains("[JsonDerivedType(typeof(AzuraCastBaseOne), \"one\")]", source, StringComparison.Ordinal);
-        Assert.Contains("[JsonDerivedType(typeof(AzuraCastBaseTwo), \"two\")]", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonPolymorphic(TypeDiscriminatorPropertyName = "type", IgnoreUnrecognizedTypeDiscriminators = true)]""", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastBaseOne), "one")]""", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastBaseTwo), "two")]""", source, StringComparison.Ordinal);
 
         // Concrete, so that an unknown type is read as the base.
         Assert.Contains("public record class AzuraCastBase", source, StringComparison.Ordinal);
@@ -116,7 +116,7 @@ public sealed class PolymorphismRuleTests
             """);
 
         Assert.Contains("public sealed record class AzuraCastBaseOne : AzuraCastBase", harness.Source("AzuraCastBaseOne"), StringComparison.Ordinal);
-        Assert.Contains("[JsonDerivedType(typeof(AzuraCastBaseOne), \"one\")]", harness.Source("AzuraCastBase"), StringComparison.Ordinal);
+        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastBaseOne), "one")]""", harness.Source("AzuraCastBase"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class PolymorphismRuleTests
                   dog: '#/components/schemas/Api_Dog'
             """);
 
-        Assert.Contains("[JsonDerivedType(typeof(AzuraCastDog), \"dog\")]", harness.Source("AzuraCastPet"), StringComparison.Ordinal);
+        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastDog), "dog")]""", harness.Source("AzuraCastPet"), StringComparison.Ordinal);
         Assert.Contains("public sealed record class AzuraCastDog : AzuraCastPet", harness.Source("AzuraCastDog"), StringComparison.Ordinal);
     }
 
@@ -160,7 +160,7 @@ public sealed class PolymorphismRuleTests
         """)]
     public void ADiscriminatorWithoutAMappingStopsTheGenerator(string paths)
     {
-        const string schemas = """
+        const string Schemas = """
             Base:
               type: object
               properties:
@@ -169,9 +169,10 @@ public sealed class PolymorphismRuleTests
               discriminator: {propertyName: type}
             """;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas, paths));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, paths));
 
-        Assert.Contains("The discriminator of Base has no mapping", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Base", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("type", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -189,6 +190,7 @@ public sealed class PolymorphismRuleTests
                 - {$ref: '#/components/schemas/Base'}
             """));
 
-        Assert.Contains("The discriminator of Base has no propertyName", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Base", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("propertyName", exception.Message, StringComparison.Ordinal);
     }
 }

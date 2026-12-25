@@ -28,7 +28,7 @@ public sealed class SelfCheckTests
         CSharpCompilationOptions options = new(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable);
         CSharpCompilation compilation = CSharpCompilation.Create("SelfCheck", await ReadSourcesAsync(cancellationToken), GetReferences(), options);
 
-        // The rules that read types see nothing in a compilation with errors
+        // The rules that read types see nothing in a compilation with errors.
         Assert.DoesNotContain(compilation.GetDiagnostics(cancellationToken), static diagnostic => diagnostic.Severity is DiagnosticSeverity.Error);
 
         ImmutableArray<Diagnostic> found = await compilation
@@ -43,7 +43,7 @@ public sealed class SelfCheckTests
         List<SyntaxTree> trees = [];
         foreach (string project in SourceProjects)
         {
-            // Each folder on its own, because a missing one would leave its files unchecked
+            // Each folder on its own, because a missing one would leave its files unchecked.
             string[] files = Directory.GetFiles(Path.Join(AppContext.BaseDirectory, "Source", project), "*.cs");
             Assert.NotEmpty(files);
 
@@ -61,7 +61,7 @@ public sealed class SelfCheckTests
     {
         string platform = AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") as string ?? string.Empty;
 
-        // The sources themselves stand for the two assemblies of this project
+        // The sources themselves stand for the two assemblies of this project.
         return platform
             .Split(Path.PathSeparator)
             .Where(static file => !Path.GetFileName(file).StartsWith("CodeRules.", StringComparison.Ordinal))

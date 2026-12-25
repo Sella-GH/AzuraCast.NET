@@ -31,6 +31,8 @@ function Invoke-Overlay
     Applies the overlay file to a document and returns the targets that matched nothing and the other warnings.
     .DESCRIPTION
     The run leaves out --strict, which fails on a target without a match and writes no document, so that the comparison still runs and every such target is listed from the warnings of the tool.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Unmatched, the targets without a match, and OtherWarnings.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -48,13 +50,19 @@ function Invoke-Overlay
         [string]$WorkingDirectory
     )
 
-    $result = Invoke-Process -FilePath 'dotnet' -ArgumentList @('clio', 'apply', $InputPath, '--overlay', $OverlayPath, '--output', $OutputPath, '--force') -WorkingDirectory $WorkingDirectory
+    $arguments = @('clio', 'apply', $InputPath, '--overlay', $OverlayPath, '--output', $OutputPath, '--force')
+    $result = Invoke-Process -FilePath 'dotnet' -ArgumentList $arguments -WorkingDirectory $WorkingDirectory
     if ($result.ExitCode -ne 0)
     {
         throw "applying $OverlayPath to $InputPath failed (exit code $($result.ExitCode)): $($result.Lines -join ' | ')"
     }
-    $unmatched = @($result.Lines | ForEach-Object { if ($_ -match "Target '(.+)' matched 0 nodes") { $Matches[1] } })
-    $other = @($result.Lines | Where-Object { $_ -match '^\s+- ' -and $_ -notmatch 'matched 0 nodes' } | ForEach-Object { $_.Trim().Substring(2) })
+    $unmatched = @(foreach ($line in $result.Lines)
+        {
+            if ($line -match "Target '(.+)' matched 0 nodes") { $Matches[1] }
+        })
+    $other = @($result.Lines |
+            Where-Object { $_ -match '^\s+- ' -and $_ -notmatch 'matched 0 nodes' } |
+            ForEach-Object { $_.Trim().Substring(2) })
 
     return [pscustomobject]@{ Unmatched = $unmatched; OtherWarnings = $other }
 }
@@ -106,9 +114,12 @@ function Get-ChangedOperation
         return @()
     }
 
-    return @($ChangelogJson | ConvertFrom-Json -Depth 20 | Where-Object { $_.PSObject.Properties['operation'] -and $_.PSObject.Properties['path'] } |
+    # Two paths can differ in capital letters alone, which -Unique would otherwise take for one
+    return @($ChangelogJson |
+            ConvertFrom-Json -Depth 20 |
+            Where-Object { $_.PSObject.Properties['operation'] -and $_.PSObject.Properties['path'] } |
             ForEach-Object { [pscustomobject]@{ Method = $_.operation.ToUpperInvariant(); Path = [string]$_.path } } |
-            Sort-Object Method, Path -Unique)
+            Sort-Object -Property Method, Path -Culture 'en-US' -CaseSensitive -Unique)
 }
 
 Export-ModuleMember -Function Restore-DotnetTool, Invoke-Overlay, Invoke-Oasdiff, Get-ChangedOperation

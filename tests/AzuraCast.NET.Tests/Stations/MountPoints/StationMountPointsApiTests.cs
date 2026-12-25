@@ -67,7 +67,7 @@ public sealed class StationMountPointsApiTests
         AzuraCastStationMount created = await recorded.Client.Station(1).MountPoints.CreateAsync(body, TestContext.Current.CancellationToken);
 
         RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, "/api/station/1/mounts");
-        Assert.Equal("{\"name\":\"/rw88-mount2\",\"display_name\":\"rw88-mount2\",\"autodj_format\":\"mp3\",\"autodj_bitrate\":96}", sent.Body);
+        Assert.Equal("""{"name":"/rw88-mount2","display_name":"rw88-mount2","autodj_format":"mp3","autodj_bitrate":96}""", sent.Body);
         Assert.Equal(5, created.Id);
         Assert.Equal("/rw88-mount2", created.Name);
     }
@@ -81,7 +81,7 @@ public sealed class StationMountPointsApiTests
         await recorded.Client.Station(1).MountPoints.UpdateAsync(5, body, TestContext.Current.CancellationToken);
 
         RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, "/api/station/1/mount/5");
-        Assert.Equal("{\"display_name\":\"rw88-mount edited\",\"max_listener_duration\":60}", sent.Body);
+        Assert.Equal("""{"display_name":"rw88-mount edited","max_listener_duration":60}""", sent.Body);
     }
 
     [Fact]

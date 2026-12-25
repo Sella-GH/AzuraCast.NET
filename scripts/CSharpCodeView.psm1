@@ -13,24 +13,24 @@ function Get-LineStart
     .SYNOPSIS
     The offset of every line of a text that is the lines joined by a line feed, for the mapping of an offset to a line number.
     #>
-    [OutputType([object[]])]
+    [OutputType([int[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line
+        [string[]]$Lines
     )
 
-    $start = [int[]]::new($Line.Count)
+    $start = [int[]]::new($Lines.Count)
     $offset = 0
-    for ($n = 0; $n -lt $Line.Count; $n++)
+    for ($n = 0; $n -lt $Lines.Count; $n++)
     {
         $start[$n] = $offset
-        $offset += $Line[$n].Length + 1
+        $offset += $Lines[$n].Length + 1
     }
 
-    return , $start
+    return $start
 }
 
 function Get-LineNumber
@@ -64,7 +64,7 @@ function Get-SemicolonOffset
     .SYNOPSIS
     The offsets of the semicolons in the text of a string literal, where the code of an interpolation hole does not count.
     #>
-    [OutputType([object[]])]
+    [OutputType([int[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
@@ -81,22 +81,26 @@ function Get-SemicolonOffset
     }
 
     $found = [System.Collections.Generic.List[int]]::new()
-    for ($i = $text.IndexOf(';'); $i -ge 0; $i = $text.IndexOf(';', $i + 1))
+    for ($i = $text.IndexOf(';', [System.StringComparison]::Ordinal)
+        $i -ge 0
+        $i = $text.IndexOf(';', $i + 1, [System.StringComparison]::Ordinal))
     {
         $found.Add($i)
     }
 
-    return , $found.ToArray()
+    return $found.ToArray()
 }
 
 function Get-CodeView
 {
     <#
     .SYNOPSIS
-    The text with every comment and the inside of every string blanked out, the comments alone in a second view, and the string literals by offset.
+    The views of a C# text that the rules read.
     .DESCRIPTION
     The blanks keep the length and the line feeds, so that an offset in the view is the same offset in the text.
     A string keeps its quotes, so that a pattern that ends in front of a literal still matches.
+    .OUTPUTS
+    System.Collections.Hashtable with Text, the text with every comment and the inside of every string blanked out, Comment, the comments alone, and Strings, the string literals by offset.
     #>
     [OutputType([hashtable])]
     [CmdletBinding()]
@@ -123,7 +127,7 @@ function Get-CodeView
         if ($lexeme.Groups['string'].Success)
         {
             $strings.Add($lexeme.Index, $lexeme.Value)
-            $from = $Text.IndexOf('"', $lexeme.Index) + 1
+            $from = $Text.IndexOf('"', $lexeme.Index, [System.StringComparison]::Ordinal) + 1
             $to--
         }
         if (-not $lexeme.Groups['string'].Success -and $lexeme.Value[0] -eq '/')

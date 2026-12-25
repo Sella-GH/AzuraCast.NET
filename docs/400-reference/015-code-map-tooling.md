@@ -4,7 +4,7 @@ type: reference
 summary: Where to look first for the generated models, the OpenAPI snapshot and patches, the generator, the tests and the scripts.
 audience: [agent, human]
 covers: [tools/AzuraCast.NET.ModelGenerator/**, openapi/**, tests/**, scripts/**, .github/workflows/**, .devcontainer/**]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -44,6 +44,8 @@ Hand-written files beside them are the interfaces, the implementations and the t
 | [EnumTexts.cs](../../tools/AzuraCast.NET.ModelGenerator/EnumTexts.cs) | The summaries of the enums and their members, which the document does not give |
 | [ExampleHosts.cs](../../tools/AzuraCast.NET.ModelGenerator/ExampleHosts.cs) | Replaces the real host name of every URL and every e-mail address in a sample value of the document with `example.com` |
 | [GeneratedSuppressions.cs](../../tools/AzuraCast.NET.ModelGenerator/GeneratedSuppressions.cs) | The suppression attributes of the generated types and members, each with its reason |
+| [SecretProperties.cs](../../tools/AzuraCast.NET.ModelGenerator/SecretProperties.cs) | The properties that the text of a record leaves out, and those that only look like a secret, each with its reason ([how a new property is decided](../200-development/135-model-generator.md#how-a-new-property-is-decided)) |
+| [SchemaPosition.cs](../../tools/AzuraCast.NET.ModelGenerator/SchemaPosition.cs) | Where a schema stands in the model, which decides how its type is resolved |
 | [OutputWriter.cs](../../tools/AzuraCast.NET.ModelGenerator/OutputWriter.cs), [SourceWriter.cs](../../tools/AzuraCast.NET.ModelGenerator/SourceWriter.cs), [GeneratorReport.cs](../../tools/AzuraCast.NET.ModelGenerator/GeneratorReport.cs) | Write the files, delete the ones no longer produced and report what the generator decided by a listed rule |
 
 How to run it and add a patch or a rule is in the [model generator guide](../200-development/135-model-generator.md).
@@ -61,7 +63,7 @@ How to run it and add a patch or a rule is in the [model generator guide](../200
 | [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/) | Tests of the RUL analysers, and [SelfCheckTests.cs](../../tests/CodeRules.Analyzers.Tests/SelfCheckTests.cs), which runs every rule over the sources of the analysers and of these tests |
 | [tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/) | Compiles every `csharp` block of the guides and of the package readme in memory, on net10.0 and net11.0; the placeholder table and the implicit usings are in [GeneratedTrees.cs](../../tests/AzuraCast.NET.Documentation.Tests/GeneratedTrees.cs) |
 | [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/) | A native AOT consumer whose publish reports every trimming and AOT warning ([the AOT check](../500-operations/005-ci.md#the-aot-check)) |
-| [tests/scripts/](../../tests/scripts/), [tests/githooks/](../../tests/githooks/) | The Pester tests of the scripts and the test of the pre-commit hook |
+| [tests/scripts/](../../tests/scripts/), [tests/githooks/](../../tests/githooks/) | The Pester tests of the scripts and the tests of the hooks |
 
 The helpers that these projects share are in the [code map of the test helpers](035-code-map-test-helpers.md).
 
@@ -77,10 +79,15 @@ The local check and its tooling are in [scripts/](../../scripts/); [the local ch
 | [Test-Conventions.ps1](../../scripts/Test-Conventions.ps1), [Test-PowerShell.ps1](../../scripts/Test-PowerShell.ps1), [Test-Release.ps1](../../scripts/Test-Release.ps1), [ReleaseBranch.psm1](../../scripts/ReleaseBranch.psm1) | The conventions check of added lines, the PowerShell lint, and the check that the commit can be released, with the newest release branch that publishes the site |
 | [New-ContributorBox.ps1](../../scripts/New-ContributorBox.ps1), [ContributorBox.psm1](../../scripts/ContributorBox.psm1), [contributor-box/](../../scripts/contributor-box/) | Makes a WSL distribution for a contributor, with the shell scripts that provision it and that also provision a bare Ubuntu 26.04 machine ([contributor box](../200-development/105-contributor-box.md)) |
 | [.devcontainer/](../../.devcontainer/) | The dev container with the tools of the setup, installed with scripts of the contributor box ([dev container](../200-development/015-dev-container.md)) |
+| [.githooks/](../../.githooks/), [.claude/hooks/](../../.claude/hooks/) | The two Git hooks and the hook of the coding agent ([the hooks](../500-operations/050-hooks.md)) |
+| [Invoke-ScriptTest.ps1](../../scripts/Invoke-ScriptTest.ps1) | Runs the Pester tests of the scripts, each test file in a process of its own ([a run by hand](../500-operations/080-script-tests-on-linux.md#a-run-by-hand)) |
+| [Test-CommitMessage.ps1](../../scripts/Test-CommitMessage.ps1) | What the [commit-msg hook](../500-operations/050-hooks.md#the-commit-msg-hook) checks before a commit is made |
+| [Test-BritishSpelling.ps1](../../scripts/Test-BritishSpelling.ps1) | The [spelling check](../500-operations/010-text-checks.md#the-spelling-check) of the changed files |
+| [Find-UntypedIssue.ps1](../../scripts/Find-UntypedIssue.ps1) | Lists the open and the lately closed issues without an issue type ([issues and labels](../000-handbook/020-issues-and-labels.md)) |
 | [tool-pins.json](../../scripts/tool-pins.json), [tool-pins-project.json](../../scripts/tool-pins-project.json) | The pinned versions and hashes of the downloaded tools, the general ones and those of this repository |
 | [PinnedModule.psm1](../../scripts/PinnedModule.psm1) | The install of PSScriptAnalyzer and Pester for the [PowerShell check](../500-operations/020-powershell-check.md), in the pinned versions |
 | [Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1), [ToolPin.psm1](../../scripts/ToolPin.psm1) | Lists the pins that are out of date and moves a pin to a release, with every archive checked ([runbook](../500-operations/035-review-a-dependency-bump.md#move-a-pin-of-a-tool)) |
-| Every other `scripts/*.psm1` | The modules of the local check, the conventions check, the process, Git and GitHub helpers and the OpenAPI snapshot update, described in [the checks of the texts](../500-operations/010-text-checks.md), [the local check](../500-operations/030-local-check.md), [CI and the local check](../500-operations/005-ci.md#the-local-check), [the shared helpers](../500-operations/045-local-check-tooling.md#the-shared-helpers) and [the OpenAPI snapshot](../500-operations/105-openapi-snapshot.md) |
+| Every other `scripts/*.psm1` | The modules of the local check, the conventions check, the process, Git and GitHub helpers and the OpenAPI snapshot update, described in [the checks of the texts](../500-operations/010-text-checks.md), [the PowerShell check](../500-operations/020-powershell-check.md), [the local check](../500-operations/030-local-check.md), [the shared .NET steps](../500-operations/040-dotnet-local-check.md), [the hooks](../500-operations/050-hooks.md), [CodeQL](../500-operations/060-codeql.md), [the script tests on Linux](../500-operations/080-script-tests-on-linux.md), [the choice of the script tests](../500-operations/090-choice-of-the-script-tests.md), [CI and the local check](../500-operations/005-ci.md#the-local-check), [the shared helpers](../500-operations/045-local-check-tooling.md#the-shared-helpers) and [the OpenAPI snapshot](../500-operations/105-openapi-snapshot.md) |
 | [.github/workflows/](../../.github/workflows/) | The workflows: the two checks of a pull request, the CI after a merge, CodeQL, the OpenAPI snapshot, the backports, the site and the release, with the events that start each ([Workflows and Dependabot](../500-operations/015-workflows-and-dependabot.md#workflows)) |
 | [Test-Documentation.ps1](../../scripts/Test-Documentation.ps1), [DocsCheck.psm1](../../scripts/DocsCheck.psm1) | The documentation check: the command line and the report, with a `DocsCheck<name>.psm1` module each for the files, the Markdown, the finding and every group of rules |
 | [Test-Attribution.ps1](../../scripts/Test-Attribution.ps1), [AttributionCheck.psm1](../../scripts/AttributionCheck.psm1) | The attribution check of the pull request text |

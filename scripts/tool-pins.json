@@ -1,5 +1,5 @@
 {
-  "$comment": "The pinned tools of the local check and of the scripts. Each tool has a version, and one that is released on GitHub also a repository and a tag, with {0} for the version. A tool with a download also has versionArguments, versionPattern and, for each platform, an archive with name, sha256 and optionally member, the path of the executable inside it. A tool may set wholeArchive to unpack everything. A project adds its own pins in tool-pins-project.json beside this file. Update-ToolPin.ps1 moves a pin, and docs/500-operations/030-local-check.md describes both files.",
+  "$comment": "The pinned tools of the local check and of the scripts. Each tool has a version, and one that is released on GitHub also a repository and a tag, with {0} for the version. A tool with a download also has versionArguments, versionPattern and, for each platform, an archive with name, sha256 and optionally member, the path of the executable inside it. A tool may set wholeArchive to unpack everything, and line, the start of the versions that it stays on. A PowerShell module has module, with its name in the PowerShell Gallery and the SHA-256 of its package. A Docker image has image, with the digest of all its architectures. A project adds its own pins in tool-pins-project.json beside this file. Update-ToolPin.ps1 moves a pin, and docs/500-operations/030-local-check.md describes both files.",
   "actionlint": {
     "version": "1.7.12",
     "repository": "rhysd/actionlint",
@@ -70,15 +70,46 @@
       }
     }
   },
+  "oldest-powershell": {
+    "version": "7.6.11",
+    "repository": "PowerShell/PowerShell",
+    "tag": "v{0}",
+    "line": "7.6",
+    "versionArguments": [
+      "--version"
+    ],
+    "versionPattern": "^PowerShell {0}$",
+    "wholeArchive": true,
+    "archives": {
+      "linux-x64": {
+        "name": "powershell-{0}-linux-x64.tar.gz",
+        "member": "pwsh",
+        "sha256": "8c0150127a24e1d2058b725d205fde9c64217934f9ff7bb1b5e14ccc68a2d798"
+      },
+      "linux-arm64": {
+        "name": "powershell-{0}-linux-arm64.tar.gz",
+        "member": "pwsh",
+        "sha256": "92e565d57588b625d3f086b94101bc5b1250cc22d07f50b02b1f7313fee7ebb0"
+      }
+    }
+  },
   "pester": {
     "version": "6.3.0",
     "repository": "pester/Pester",
-    "tag": "{0}"
+    "tag": "{0}",
+    "module": {
+      "name": "Pester",
+      "sha256": "cb60972ace947c6f4ca37b4d32fef91b49bfc317bc3a66fddf74d4193fc2a3a2"
+    }
   },
   "psscriptanalyzer": {
     "version": "1.25.0",
     "repository": "PowerShell/PSScriptAnalyzer",
-    "tag": "{0}"
+    "tag": "{0}",
+    "module": {
+      "name": "PSScriptAnalyzer",
+      "sha256": "14e634c828eb98efb9f40b2918ba90f139ed5eccdf663a2a747736d996995d60"
+    }
   },
   "shellcheck": {
     "version": "0.12.0",
@@ -118,5 +149,9 @@
         "sha256": "c014f7e5f766d68c9ce6f2cd322f8c2b7e531dc7ad7f008b30ec76b6d606a307"
       }
     }
+  },
+  "script-test-image": {
+    "version": "11.0.101-resolute",
+    "image": "mcr.microsoft.com/dotnet/sdk@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831"
   }
 }

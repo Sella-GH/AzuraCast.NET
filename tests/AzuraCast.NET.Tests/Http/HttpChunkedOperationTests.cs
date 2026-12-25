@@ -62,14 +62,14 @@ public sealed class HttpChunkedOperationTests
     [MemberData(nameof(ChunkedOperations))]
     public async Task AnUploadOverTheChunkSizeGoesInChunksAsync(string operation)
     {
-        HttpUploadProgressRecorder progress = new();
+        FakeHttpUploadProgressRecorder mockProgress = new();
 
-        IReadOnlyList<HttpSeenRequest> requests = await SendAsync(async (client, file, token) => await Chunked[operation](client, file, progress, token));
+        IReadOnlyList<HttpSeenRequest> requests = await SendAsync(async (client, file, token) => await Chunked[operation](client, file, mockProgress, token));
 
         Assert.Equal(2, requests.Count);
         Assert.All(requests, static request => Assert.True(HttpFormBody.Read(request).HasFlowFields));
         // The server confirms the first chunk and refuses the last, so only the first is reported.
-        Assert.Equal([ChunkSize], progress.Values);
+        Assert.Equal([ChunkSize], mockProgress.Values);
     }
 
     [Theory]
@@ -96,12 +96,12 @@ public sealed class HttpChunkedOperationTests
 
     private static async Task<IReadOnlyList<HttpSeenRequest>> SendAsync(Func<IAzuraCastClient, Stream, CancellationToken, Task> upload)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request =>
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request =>
         {
             HttpFormBody body = HttpFormBody.Read(request);
             return (body.HasFlowFields && !string.Equals(body.Field("flowChunkNumber"), body.Field("flowTotalChunks"), StringComparison.Ordinal))
                 ? new HttpResponseMessage(HttpStatusCode.OK)
-                : HttpFakeHandler.Respond(HttpStatusCode.BadRequest, MediaTypeNames.Text.Plain, "end");
+                : FakeHttpHandler.Respond(HttpStatusCode.BadRequest, MediaTypeNames.Text.Plain, "end");
         });
         ServiceCollection services = RootTestKit.CreateServices();
         services.AddAzuraCast
@@ -112,13 +112,13 @@ public sealed class HttpChunkedOperationTests
                 options.BaseAddress = new Uri(RootTestKit.Address);
                 options.UploadChunkSize = ChunkSize;
             },
-            RootTestKit.Server(server)
+            RootTestKit.Server(mockServer)
         );
         await using ServiceProvider provider = services.BuildServiceProvider();
         await using MemoryStream file = new(new byte[ChunkSize + 2]);
 
         await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await upload(provider.GetRequiredKeyedService<IAzuraCastClient>("main"), file, TestContext.Current.CancellationToken));
 
-        return server.Seen;
+        return mockServer.Seen;
     }
 }

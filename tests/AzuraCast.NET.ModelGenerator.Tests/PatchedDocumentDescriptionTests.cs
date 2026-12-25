@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 
 using Microsoft.OpenApi;
@@ -37,17 +36,10 @@ public sealed class PatchedDocumentDescriptionTests
     {
         (OpenApiDocument document, GenerationResult result) = await PatchedDocument.LoadAsync();
 
-        HashSet<string> expected = [with(StringComparer.Ordinal)];
-        foreach ((string template, IOpenApiPathItem item) in document.Paths)
-        {
-            foreach ((HttpMethod method, OpenApiOperation operation) in item.Operations ?? [])
-            {
-                expected.Add($"{operation.OperationId} {method.Method.ToUpperInvariant()} {template}");
-            }
-        }
+        string[] expected = [.. RoutesOf(document).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        string[] described = [.. result.Operations.Select(static operation => $"{operation.OperationId} {operation.Method} {operation.PathTemplate}").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
-        string[] described = [.. result.Operations.Select(static operation => $"{operation.OperationId} {operation.Method} {operation.PathTemplate}")];
-        Assert.Equal([.. expected.Order(StringComparer.Ordinal)], [.. described.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
+        Assert.Equal(expected, described);
     }
 
     [Fact]
@@ -65,6 +57,9 @@ public sealed class PatchedDocumentDescriptionTests
 
         Assert.Empty(GeneratorRules.WritesWithoutBody.Keys.Except(OperationIdsOf(document), StringComparer.Ordinal));
     }
+
+    private static IEnumerable<string> RoutesOf(OpenApiDocument document)
+        => document.Paths.SelectMany(static path => (path.Value.Operations ?? []).Select(operation => $"{operation.Value.OperationId} {operation.Key.Method.ToUpperInvariant()} {path.Key}"));
 
     private static IEnumerable<string> OperationIdsOf(OpenApiDocument document)
         => OperationsOf(document).Select(static operation => operation.OperationId ?? string.Empty);

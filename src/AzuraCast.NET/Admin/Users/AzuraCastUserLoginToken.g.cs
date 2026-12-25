@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System;
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 
 using AzuraCast.Api.Serialization;
@@ -59,4 +61,15 @@ public sealed record class AzuraCastUserLoginToken
     /// <example>1640998800</example>
     [JsonConverter(typeof(AzuraCastUnixSecondsConverter))]
     public DateTimeOffset ExpiresAt { get; init; }
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Id = {Id}");
+        builder.Append(CultureInfo.CurrentCulture, $", User = {User}");
+        builder.Append(CultureInfo.CurrentCulture, $", Type = {Type}");
+        builder.Append(CultureInfo.CurrentCulture, $", Comment = {Comment}");
+        builder.Append(CultureInfo.CurrentCulture, $", CreatedAt = {CreatedAt}");
+        builder.Append(CultureInfo.CurrentCulture, $", ExpiresAt = {ExpiresAt}");
+        return true;
+    }
 }

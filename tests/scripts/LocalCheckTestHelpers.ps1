@@ -2,12 +2,16 @@
 #   . (Join-Path $PSScriptRoot '../LocalCheckTestHelpers.ps1')
 # It is a file of its own, so that the tests of the other scripts do not depend on the modules of the local check in the import graph.
 
-function script:New-TestProject([hashtable]$Change = @{})
+function script:New-TestProject
 {
     <#
     .SYNOPSIS
     The hashtable of a project module with a build, a package that needs it and a slow part that waits for its name.
     #>
+    [CmdletBinding()]
+    [OutputType([hashtable])]
+    param([hashtable]$Change = @{})
+
     $project = @{
         Name = 'sample'
         Part = @(
@@ -21,7 +25,11 @@ function script:New-TestProject([hashtable]$Change = @{})
             @{ Pattern = 'keep.txt' }
         )
         Step = @(
-            @{ Name = 'Build'; Part = 'build'; Action = { param($Context, $Log) [pscustomobject]@{ Status = 'PASS'; Detail = "$($Context.Definition.Name) $(Split-Path -Leaf $Log)" } } }
+            @{
+                Name = 'Build'
+                Part = 'build'
+                Action = { param($Context, $Log) [pscustomobject]@{ Status = 'PASS'; Detail = "$($Context.Definition.Name) $(Split-Path -Leaf $Log)" } }
+            }
             @{ Name = 'Pack'; Part = 'package'; Action = { [pscustomobject]@{ Status = 'PASS'; Detail = '' } } }
             @{ Name = 'Slow'; Part = 'slow'; Action = { [pscustomobject]@{ Status = 'PASS'; Detail = '' } } }
         )
@@ -35,26 +43,40 @@ function script:New-TestProject([hashtable]$Change = @{})
     return $project
 }
 
-function script:New-TestDefinition([hashtable]$Change = @{}, [string]$Root = $script:Root)
+function script:New-TestDefinition
 {
     <#
     .SYNOPSIS
-    The definition of the local check for a root, with the test project changed by the given keys.
+    The definition of the local check, with the test project changed by the given keys.
     #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param([hashtable]$Change = @{})
+
     if (-not (Get-Module -Name LocalCheckDefinition))
     {
         Import-ScriptModule 'LocalCheckDefinition'
     }
 
-    return New-LocalCheckDefinition -Root $Root -Project (New-TestProject $Change)
+    return New-LocalCheckDefinition -InputObject (New-TestProject $Change)
 }
 
-function script:New-TestContext($Definition = (New-TestDefinition), [string]$Root = $script:Root, [string[]]$Part = @(), [string[]]$PesterFolder = @('tests/scripts'), [string]$Base = 'main')
+function script:New-TestContext
 {
     <#
     .SYNOPSIS
     The context that the steps take, with a log folder in $TestDrive.
     #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [pscustomobject]$Definition = (New-TestDefinition),
+        [string]$Root = $script:Root,
+        [string[]]$Part = @(),
+        [string[]]$PesterFolder = @('tests/scripts'),
+        [string]$Base = 'main'
+    )
+
     if (-not (Get-Module -Name LocalCheckRun))
     {
         Import-ScriptModule 'LocalCheckRun'
@@ -65,7 +87,15 @@ function script:New-TestContext($Definition = (New-TestDefinition), [string]$Roo
     $env:LOCAL_CHECK_ROOT = Join-Path $TestDrive 'storage'
     try
     {
-        return New-LocalCheckContext -Definition $Definition -Root $Root -Base $Base -Part $Part -PesterFolder $PesterFolder
+        $context = @{
+            Definition = $Definition
+            Root = $Root
+            Base = $Base
+            Part = $Part
+            PesterFolder = $PesterFolder
+        }
+
+        return New-LocalCheckContext @context
     }
     finally
     {
@@ -79,8 +109,12 @@ function script:New-LogFile
     .SYNOPSIS
     The path of an empty log file in $TestDrive.
     #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param()
+
     $path = Join-Path $TestDrive "$([guid]::NewGuid().ToString('N')).log"
-    New-Item -ItemType File -Path $path | Out-Null
+    $null = New-Item -ItemType File -Path $path
 
     return $path
 }

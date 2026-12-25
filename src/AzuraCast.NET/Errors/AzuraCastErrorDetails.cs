@@ -75,4 +75,9 @@ internal sealed record class AzuraCastErrorDetails
     /// Gets the wait the server asked for, or <see langword="null"/> for none.
     /// </summary>
     public TimeSpan? RetryAfter { get; init; }
+
+    /// <summary>
+    /// Gets what the text of the exception shows for the server's text, without the secrets of the request, or <see langword="null"/> when the details hold no such text.
+    /// </summary>
+    public AzuraCastShownValues? Shown { get; init; }
 }

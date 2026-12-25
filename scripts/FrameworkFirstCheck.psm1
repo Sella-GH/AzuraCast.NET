@@ -19,9 +19,9 @@ $script:Rule = 'docs/000-handbook/010-working-rules.md'
 $script:Shown = 5
 
 $script:Option = [System.Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant'
-$script:Label = [regex]::new('^\s*(?:[-*+]\s+)?framework first\s*:(.*)$', $script:Option)
-$script:Checked = [regex]::new('^checked\b(.*)$', $script:Option)
-$script:NoneNeeded = [regex]::new('^none needed\s*(?:[\u2013\u2014:-]|$)(.*)$', $script:Option)
+$script:Label = [regex]::new('^\s*(?:[-*+]\s+)?framework first\s*:(.*)\z', $script:Option)
+$script:Checked = [regex]::new('^checked\b(.*)\z', $script:Option)
+$script:NoneNeeded = [regex]::new('^none needed\s*(?:[\u2013\u2014:-]|\z)(.*)\z', $script:Option)
 $script:Lead = [regex]::new('^[\s:\u2013\u2014-]+')
 # Between "what" and "why" of the first form: an en or em dash, or a hyphen with space around it
 $script:Separator = [regex]::new('\s*[\u2013\u2014]\s*|\s+-\s+')
@@ -106,7 +106,9 @@ function Find-FrameworkFirstLine
 {
     <#
     .SYNOPSIS
-    Every "Framework first:" line of the pull request text, as objects with Line (from 1), Text, Ok and Problem.
+    Every "Framework first:" line of the pull request text.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Line (from 1), Text, Ok and Problem, why the line is not good, or $null.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
@@ -167,19 +169,19 @@ function Select-FrameworkFirstCodeFile
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [string[]]$Path,
+        [string[]]$Paths,
 
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [string[]]$Glob
+        [string[]]$Globs
     )
 
-    if ($Glob.Count -eq 0)
+    if ($Globs.Count -eq 0)
     {
         return [string[]]@()
     }
-    $matcher = New-PathGlobMatcher -Glob $Glob -DotSegment
-    return [string[]]@($Path | Where-Object { Test-PathGlob -Matcher $matcher -Path $_ })
+    $matcher = [regex[]]@(New-PathGlobMatcher -Globs $Globs -DotSegment)
+    return [string[]]@($Paths | Where-Object { Test-PathGlob -Matcher $matcher -Path $_ })
 }
 
 function Get-FrameworkFirstCodeGlob
@@ -203,7 +205,7 @@ function Get-FrameworkFirstCodeGlob
     }
     catch [System.IO.InvalidDataException]
     {
-        throw (New-PullRequestCheckError $_.Exception.Message)
+        throw (New-PullRequestCheckError $_.Exception.Message -InnerException $_.Exception)
     }
 }
 
@@ -211,9 +213,11 @@ function Find-FrameworkFirstProblem
 {
     <#
     .SYNOPSIS
-    The findings of a pull request that changes the code files with this text, as objects with Where and Message.
+    The findings of a pull request that changes the code files with this text.
     .DESCRIPTION
     None without a code file or with one good line, one for a text without the line, and else one per line that is not good.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Where and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
@@ -256,6 +260,8 @@ function Invoke-FrameworkFirstCheck
     .DESCRIPTION
     The configuration is that of the root of the checked repository.
     The changed files are those of git diff <base>...<head>: what the head changed since it left the base.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with ExitCode, Output and Error.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -266,14 +272,16 @@ function Invoke-FrameworkFirstCheck
         [System.Collections.IDictionary]$Environment = [System.Environment]::GetEnvironmentVariables()
     )
 
-    return Invoke-PullRequestCheck -Name $script:Name -ArgumentList $ArgumentList -Environment $Environment -Check {
-        param($Argument)
-        $glob = @(Get-FrameworkFirstCodeGlob -Root $Argument.Root)
-        $range = Resolve-PullRequestCheckRange -Argument $Argument
-        $diff = Invoke-PullRequestCheckGit -Root $Argument.Root -ArgumentList @('diff', '--name-status', '-M', '-z', "$($range.Base)...$($range.Head)")
-        $file = @(Select-FrameworkFirstCodeFile -Path @(Get-FrameworkFirstChangedPath -Output $diff) -Glob $glob)
-        Find-FrameworkFirstProblem -File $file -Body $Argument.Body
+    $check = @{ Name = $script:Name; ArgumentList = $ArgumentList; Environment = $Environment }
+    return Invoke-PullRequestCheck @check -ScriptBlock {
+        param($CheckArgument)
+        $glob = @(Get-FrameworkFirstCodeGlob -Root $CheckArgument.Root)
+        $range = Resolve-PullRequestCheckRange -CheckArgument $CheckArgument
+        $diff = Invoke-PullRequestCheckGit -Root $CheckArgument.Root -ArgumentList @('diff', '--name-status', '-M', '-z', "$($range.Base)...$($range.Head)")
+        $file = @(Select-FrameworkFirstCodeFile -Paths @(Get-FrameworkFirstChangedPath -Output $diff) -Globs $glob)
+        Find-FrameworkFirstProblem -File $file -Body $CheckArgument.Body
     }
 }
 
-Export-ModuleMember -Function Find-FrameworkFirstLine, Get-FrameworkFirstChangedPath, Select-FrameworkFirstCodeFile, Get-FrameworkFirstCodeGlob, Find-FrameworkFirstProblem, Invoke-FrameworkFirstCheck
+Export-ModuleMember -Function Find-FrameworkFirstLine, Get-FrameworkFirstChangedPath, Select-FrameworkFirstCodeFile,
+Get-FrameworkFirstCodeGlob, Find-FrameworkFirstProblem, Invoke-FrameworkFirstCheck

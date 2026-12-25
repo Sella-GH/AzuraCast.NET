@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
 
 using AzuraCast.Api.Serialization;
 
@@ -702,4 +704,53 @@ public sealed record class AzuraCastSettingsUpdateRequest : IAzuraCastRequestBod
             "ip_source" => _setProperties.IsMarked(45),
             _ => true
         };
+
+    [SuppressMessage("Design", "MA0051:Method is too long", Justification = "The method has one statement for each property of the record, and the AzuraCast API sets how many there are (2026-12-25).")]
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"BaseUrl = {BaseUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", InstanceName = {InstanceName}");
+        builder.Append(CultureInfo.CurrentCulture, $", PreferBrowserUrl = {PreferBrowserUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", UseRadioProxy = {UseRadioProxy}");
+        builder.Append(CultureInfo.CurrentCulture, $", HistoryKeepDays = {HistoryKeepDays}");
+        builder.Append(CultureInfo.CurrentCulture, $", AlwaysUseSsl = {AlwaysUseSsl}");
+        builder.Append(CultureInfo.CurrentCulture, $", ApiAccessControl = {ApiAccessControl}");
+        builder.Append(CultureInfo.CurrentCulture, $", EnableLiquidsoapEditing = {EnableLiquidsoapEditing}");
+        builder.Append(CultureInfo.CurrentCulture, $", EnableAllWebhooks = {EnableAllWebhooks}");
+        builder.Append(CultureInfo.CurrentCulture, $", FilterLocalUserUrls = {FilterLocalUserUrls}");
+        builder.Append(CultureInfo.CurrentCulture, $", EnableStaticNowplaying = {EnableStaticNowplaying}");
+        builder.Append(CultureInfo.CurrentCulture, $", Analytics = {Analytics}");
+        builder.Append(CultureInfo.CurrentCulture, $", CheckForUpdates = {CheckForUpdates}");
+        builder.Append(CultureInfo.CurrentCulture, $", PublicTheme = {PublicTheme}");
+        builder.Append(CultureInfo.CurrentCulture, $", HideAlbumArt = {HideAlbumArt}");
+        builder.Append(CultureInfo.CurrentCulture, $", HomepageRedirectUrl = {HomepageRedirectUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", DefaultAlbumArtUrl = {DefaultAlbumArtUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", UseExternalAlbumArtWhenProcessingMedia = {UseExternalAlbumArtWhenProcessingMedia}");
+        builder.Append(CultureInfo.CurrentCulture, $", UseExternalAlbumArtInApis = {UseExternalAlbumArtInApis}");
+        builder.Append(CultureInfo.CurrentCulture, $", HideProductName = {HideProductName}");
+        builder.Append(CultureInfo.CurrentCulture, $", PublicCustomCss = {PublicCustomCss}");
+        builder.Append(CultureInfo.CurrentCulture, $", PublicCustomJs = {PublicCustomJs}");
+        builder.Append(CultureInfo.CurrentCulture, $", InternalCustomCss = {InternalCustomCss}");
+        builder.Append(CultureInfo.CurrentCulture, $", BackupEnabled = {BackupEnabled}");
+        builder.Append(CultureInfo.CurrentCulture, $", BackupTimeCode = {BackupTimeCode}");
+        builder.Append(CultureInfo.CurrentCulture, $", BackupExcludeMedia = {BackupExcludeMedia}");
+        builder.Append(CultureInfo.CurrentCulture, $", BackupKeepCopies = {BackupKeepCopies}");
+        builder.Append(CultureInfo.CurrentCulture, $", BackupStorageLocation = {BackupStorageLocation}");
+        builder.Append(CultureInfo.CurrentCulture, $", BackupFormat = {BackupFormat}");
+        builder.Append(CultureInfo.CurrentCulture, $", SyncDisabled = {SyncDisabled}");
+        builder.Append(CultureInfo.CurrentCulture, $", ExternalIp = {ExternalIp}");
+        builder.Append(CultureInfo.CurrentCulture, $", MailEnabled = {MailEnabled}");
+        builder.Append(CultureInfo.CurrentCulture, $", MailSenderName = {MailSenderName}");
+        builder.Append(CultureInfo.CurrentCulture, $", MailSenderEmail = {MailSenderEmail}");
+        builder.Append(CultureInfo.CurrentCulture, $", MailSmtpHost = {MailSmtpHost}");
+        builder.Append(CultureInfo.CurrentCulture, $", MailSmtpPort = {MailSmtpPort}");
+        builder.Append(CultureInfo.CurrentCulture, $", MailSmtpUsername = {MailSmtpUsername}");
+        builder.Append(CultureInfo.CurrentCulture, $", MailSmtpSecure = {MailSmtpSecure}");
+        builder.Append(CultureInfo.CurrentCulture, $", AvatarService = {AvatarService}");
+        builder.Append(CultureInfo.CurrentCulture, $", AvatarDefaultUrl = {AvatarDefaultUrl}");
+        builder.Append(CultureInfo.CurrentCulture, $", AcmeEmail = {AcmeEmail}");
+        builder.Append(CultureInfo.CurrentCulture, $", AcmeDomains = {AcmeDomains}");
+        builder.Append(CultureInfo.CurrentCulture, $", IpSource = {IpSource}");
+        return true;
+    }
 }

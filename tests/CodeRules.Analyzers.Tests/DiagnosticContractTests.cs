@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reflection;
 
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Diagnostics;
 
 using Xunit;
 
@@ -23,13 +22,17 @@ public sealed class DiagnosticContractTests
 
         Assert.NotEmpty(descriptors);
 
-        foreach (DiagnosticDescriptor descriptor in descriptors)
-        {
-            Assert.Equal(DiagnosticIds.Category, descriptor.Category);
-            Assert.Equal(DiagnosticSeverity.Warning, descriptor.DefaultSeverity);
-            Assert.True(descriptor.IsEnabledByDefault);
-            Assert.Empty(descriptor.HelpLinkUri);
-        }
+        Assert.All
+        (
+            descriptors,
+            static descriptor =>
+            {
+                Assert.Equal(DiagnosticIds.Category, descriptor.Category);
+                Assert.Equal(DiagnosticSeverity.Warning, descriptor.DefaultSeverity);
+                Assert.True(descriptor.IsEnabledByDefault);
+                Assert.Empty(descriptor.HelpLinkUri);
+            }
+        );
     }
 
     [Fact]
@@ -45,13 +48,9 @@ public sealed class DiagnosticContractTests
     {
         string releaseNotes = ReadReleaseNotes();
 
-        foreach (DiagnosticAnalyzer analyzer in AnalyzerRunner.GetAnalyzers())
-        {
-            foreach (DiagnosticDescriptor descriptor in analyzer.SupportedDiagnostics)
-            {
-                Assert.Contains($"{descriptor.Id} | {descriptor.Category} | Warning | {analyzer.GetType().Name}", releaseNotes, StringComparison.Ordinal);
-            }
-        }
+        IEnumerable<string> entries = AnalyzerRunner.GetAnalyzers().SelectMany(static analyzer => analyzer.SupportedDiagnostics, static (analyzer, descriptor) => $"{descriptor.Id} | {descriptor.Category} | Warning | {analyzer.GetType().Name}");
+
+        Assert.All(entries, entry => Assert.Contains(entry, releaseNotes, StringComparison.Ordinal));
     }
 
     private static HashSet<string> GetIdsOfDiagnosticIds()

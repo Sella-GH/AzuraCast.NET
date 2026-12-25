@@ -21,27 +21,39 @@ function Get-AffectedFixture
         [string]$Directory
     )
 
-    if (-not $Operations -or -not (Test-Path $Directory))
+    if (-not $Operations -or -not (Test-Path -LiteralPath $Directory))
     {
         return @()
     }
     $patterns = foreach ($operation in $Operations)
     {
-        $segments = [regex]::Split($ServerPrefix + $operation.Path, '(\{[^}]+\})') | ForEach-Object { if ($_ -match '^\{[^}]+\}$') { '[^/]+' } else { [regex]::Escape($_) } }
-        [pscustomobject]@{ Method = $operation.Method; Regex = [regex]::new('^' + ($segments -join '') + '$'); Operation = "$($operation.Method) $($operation.Path)" }
+        $segments = foreach ($segment in [regex]::Split($ServerPrefix + $operation.Path, '(\{[^}]+\})'))
+        {
+            if ($segment -match '^\{[^}]+\}\z') { '[^/]+' } else { [regex]::Escape($segment) }
+        }
+        [pscustomobject]@{
+            Method = $operation.Method
+            Regex = [regex]::new('^' + ($segments -join '') + '\z')
+            Operation = "$($operation.Method) $($operation.Path)"
+        }
     }
-    $found = foreach ($file in Get-ChildItem -Path $Directory -Filter '*.json' | Sort-Object Name)
+    $files = Get-ChildItem -LiteralPath $Directory -Filter '*.json' | Sort-Object -Property Name -Culture 'en-US'
+    $found = foreach ($file in $files)
     {
-        $fixture = Get-Content -Raw -Path $file.FullName | ConvertFrom-Json
+        $fixture = Get-Content -Raw -LiteralPath $file.FullName | ConvertFrom-Json
         if (-not $fixture.PSObject.Properties['method'] -or -not $fixture.PSObject.Properties['path'])
         {
             continue
         }
         $path = ([string]$fixture.path).Split('?')[0]
-        $hit = $patterns | Where-Object { $_.Method -eq ([string]$fixture.method).ToUpperInvariant() -and $_.Regex.IsMatch($path) } | Select-Object -First 1
+        $method = ([string]$fixture.method).ToUpperInvariant()
+        $hit = $patterns |
+            Where-Object { $_.Method -eq $method -and $_.Regex.IsMatch($path) } |
+            Select-Object -First 1
         if ($hit)
         {
-            [pscustomobject]@{ File = $file.Name; Request = "$($fixture.method) $($fixture.path)"; Operation = $hit.Operation }
+            $request = "$($fixture.method) $($fixture.path)"
+            [pscustomobject]@{ File = $file.Name; Request = $request; Operation = $hit.Operation }
         }
     }
 

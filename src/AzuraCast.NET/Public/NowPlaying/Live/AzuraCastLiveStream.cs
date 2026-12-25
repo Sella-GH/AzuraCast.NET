@@ -117,7 +117,7 @@ internal sealed class AzuraCastLiveStream : IAsyncDisposable
 
         AzuraCastLiveMessage message = _items.Current.Data;
         if (message.Connect is { Ping: > 0 } connect)
-            _silenceLimit = TimeSpan.FromSeconds(Math.Min(connect.Ping.Value, MaxPingSeconds) * SilentPings);
+            _silenceLimit = TimeSpan.FromSeconds(int.Min(connect.Ping.Value, MaxPingSeconds) * SilentPings);
 
         _hasMessage = true;
         _silence.CancelAfter(Timeout.InfiniteTimeSpan);
@@ -149,12 +149,15 @@ internal sealed class AzuraCastLiveStream : IAsyncDisposable
     public AzuraCastLiveDisconnectedException CreateDisconnected(int code, string? reason, string description)
     {
         string requestPath = AzuraCastRequestPath.Get(Address);
+        string? shownReason = (reason is null) ? null : AzuraCastRequestRedaction.Redact(reason, Address, ApiKey);
+
         return new($"{AzuraCastRequestPath.Describe(HttpMethod.Get, requestPath)} ended, because the stream {description}, which tells a client not to reconnect.")
         {
             Method = HttpMethod.Get,
             RequestPath = requestPath,
             DisconnectCode = code,
-            DisconnectReason = reason
+            DisconnectReason = reason,
+            Shown = new() { DisconnectReason = shownReason }
         };
     }
 

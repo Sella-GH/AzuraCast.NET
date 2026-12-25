@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 using AzuraCast.Api.Serialization;
 
@@ -20,10 +21,7 @@ public sealed class RequestPropertySetTests
 
         set.Mark(index);
 
-        for (int candidate = 0; candidate is < RequestPropertySet.Capacity; candidate++)
-        {
-            Assert.Equal(candidate == index, set.IsMarked(candidate));
-        }
+        Assert.All(Enumerable.Range(0, RequestPropertySet.Capacity), candidate => Assert.Equal(candidate == index, set.IsMarked(candidate)));
     }
 
     [Fact]

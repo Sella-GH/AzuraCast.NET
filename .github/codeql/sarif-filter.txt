@@ -37,9 +37,9 @@
 
 # A message handler hands its response to the HttpClient, which disposes it, and the query does not follow Task.FromResult (2026-12-23).
 -tests/AzuraCast.NET.AotCheck/AreaHandler.cs:cs/local-not-disposed =1
--tests/AzuraCast.NET.Tests/Http/HttpAnsweringHandler.cs:cs/local-not-disposed =1
--tests/AzuraCast.NET.Tests/Logging/LoggingNoContentHandler.cs:cs/local-not-disposed =1
--tests/AzuraCast.NET.Tests/LiveFeedHandler.cs:cs/local-not-disposed =1
+-tests/AzuraCast.NET.Tests/Http/FakeHttpAnsweringHandler.cs:cs/local-not-disposed =1
+-tests/AzuraCast.NET.Tests/Logging/FakeLoggingNoContentHandler.cs:cs/local-not-disposed =1
+-tests/AzuraCast.NET.Tests/FakeLiveFeedHandler.cs:cs/local-not-disposed =1
 
 # The <param> of a C# 14 extension block documents the receiver, and the block is no member that a summary describes (2026-12-19).
 -src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs:cs/xmldoc/missing-summary =1

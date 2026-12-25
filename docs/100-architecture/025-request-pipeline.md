@@ -41,6 +41,8 @@ A method of a list that sorts by one field alone calls `WithSortOrder`, which se
 - Every path segment, query key and query value is escaped with `Uri.EscapeDataString`, and a path value that is empty or a dot segment is refused ([AzuraCastPathArgument.cs](../../src/AzuraCast.NET/Http/AzuraCastPathArgument.cs)).
 - A whole number in the path is an ID, so `With` refuses one of zero or less with an `ArgumentOutOfRangeException` whose `ParamName` is the argument of the area method, which `[CallerArgumentExpression]` fills in, and no area method checks an ID itself.
   The connection is resolved only after the builder holds every value, so an ID of zero or less wins over a resolver that fails; a number in the query is sent as it is.
+  Its exception comes at the `await` and not at the call, because one check in the builder covers every method.
+  This departs from the rule for [an argument check](../000-handbook/250-csharp-async.md#waiting-for-a-task).
 - A point in time is written as UTC in the ISO 8601 round-trip form with a trailing `Z` (`2026-12-21T10:00:00.0000000Z`), so the server reads the same instant whatever the caller's offset.
 - A date without a time is written as `yyyy-MM-dd`.
 - An enum is written as the API spells it, by the JSON context, so its `[JsonStringEnumMemberName]` is the one place that holds the text ([enums](055-serialisation.md#enums)).
@@ -113,6 +115,17 @@ The sender reads `BodyTimeout`, `TransferTimeout` and `UploadChunkSize` again fo
 A timeout that expires becomes an [`AzuraCastTransportException`](../../src/AzuraCast.NET/Errors/AzuraCastTransportException.cs), except while the body of an error answer is read, which leaves the exception of its status.
 The caller's own cancellation never becomes one.
 
+### The limit of an answer
+
+The sender asks for the headers only (`HttpCompletionOption.ResponseHeadersRead`), so `HttpClient` does not apply its `MaxResponseContentBufferSize` to a body.
+The sender applies it instead: when the client has a limit below the default of `int.MaxValue`, it buffers the body with `LoadIntoBufferAsync` and that limit, within the body timeout, before anything reads it.
+This covers text, JSON and status answers, the answers of uploads and error answers, and it counts the bytes after decompression.
+A longer body of a success answer ends as an `AzuraCastTransportException` whose inner `HttpRequestException` has `HttpRequestError.ConfigurationLimitExceeded`, and a longer error answer keeps the exception of its status without a server message.
+A download and the event stream of the live feed go to the caller and have no limit.
+Without a limit nothing is buffered for it, so a JSON answer is read from the stream without a second copy of it.
+
+The sender buffers, and does not count a stream, because `ReadFromJsonAsync` and `ReadAsStringAsync` then keep their handling of the charset.
+
 ### Redirects for downloads
 
 The primary handler follows no redirect, because a redirect would send a request the library has not checked.
@@ -128,6 +141,7 @@ Every error and every failure to get an answer names the request that the caller
 The download owns the stream and the `HttpResponseMessage` behind it, so the caller must dispose it: `Dispose` releases the response, and `DisposeAsync` also disposes the stream first.
 It exposes the content type, the content length, and a file name from the `Content-Disposition` header that is reduced to the part after its last `/` or `\` and dropped when that part is empty, `.` or `..`, or holds a character that is invalid in a file name on Windows or Unix or a control character (U+0000 to U+001F and U+007F to U+009F).
 AzuraCast writes the file name of a playlist export without quotation marks and in UTF-8, so the download reads such a name from the raw header.
+It gives no file name when the bytes of such a name are no valid UTF-8.
 The sender disposes the response itself on every path that does not hand the download over.
 
 ### Uploads
@@ -154,8 +168,8 @@ The cancellation of the caller's token always passes through unwrapped.
 - The messages of the library's exceptions, its logs at `Debug` and above, and its `Trace` records while the switch is off never carry a host, a query or a key (an inner exception and the server's own fields can, as [exceptions](../400-reference/095-exceptions.md) describes), so the pipeline key is a number and the log events at `Debug` and above carry the method and the path only.
 - An unsafe method is retried only for a chunk of an upload before the last, because any other repeated POST could repeat its effect.
 - Every wait has a bound, and the body of an error answer is read through a size cap and a timeout, so a hostile server cannot hold a call open.
-  Only the `Trace` record with `LogSensitiveData` on buffers the whole body first, inside the same timeout.
-  A successful JSON or text body has the time limit of `BodyTimeout` but no size limit.
+  Only a client with [a limit for answers](#the-limit-of-an-answer) and the `Trace` record with `LogSensitiveData` on buffer the whole body first, inside the same timeout.
+  A successful JSON or text body has the time limit of `BodyTimeout`, and a size limit only when the client has one.
 - A caller's cancellation is never wrapped, so `OperationCanceledException` always means the caller asked for it.
 - [RootConnectionTests.cs](../../tests/AzuraCast.NET.Tests/Root/RootConnectionTests.cs) and [HttpKeyHandlerTests.cs](../../tests/AzuraCast.NET.Tests/Http/HttpKeyHandlerTests.cs) prove that each server sees only its own key.
 

@@ -1,5 +1,9 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
+
 using AzuraCast.Api.Serialization;
 
 namespace AzuraCast.Api;
@@ -602,4 +606,50 @@ public sealed record class AzuraCastStationBackendConfigurationRequest : IAzuraC
             "custom_config_bottom" => _setProperties.IsMarked(40),
             _ => true
         };
+
+    [SuppressMessage("Design", "MA0051:Method is too long", Justification = "The method has one statement for each property of the record, and the AzuraCast API sets how many there are (2026-12-25).")]
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Charset = {Charset}");
+        builder.Append(CultureInfo.CurrentCulture, $", DjPort = {DjPort}");
+        builder.Append(CultureInfo.CurrentCulture, $", TelnetPort = {TelnetPort}");
+        builder.Append(CultureInfo.CurrentCulture, $", RecordStreams = {RecordStreams}");
+        builder.Append(CultureInfo.CurrentCulture, $", RecordStreamsFormat = {RecordStreamsFormat}");
+        builder.Append(CultureInfo.CurrentCulture, $", RecordStreamsBitrate = {RecordStreamsBitrate}");
+        builder.Append(CultureInfo.CurrentCulture, $", UseManualAutodj = {UseManualAutodj}");
+        builder.Append(CultureInfo.CurrentCulture, $", ResetSequentialQueuesOnRestart = {ResetSequentialQueuesOnRestart}");
+        builder.Append(CultureInfo.CurrentCulture, $", AutodjQueueLength = {AutodjQueueLength}");
+        builder.Append(CultureInfo.CurrentCulture, $", DjMountPoint = {DjMountPoint}");
+        builder.Append(CultureInfo.CurrentCulture, $", DjBuffer = {DjBuffer}");
+        builder.Append(CultureInfo.CurrentCulture, $", AudioProcessingMethod = {AudioProcessingMethod}");
+        builder.Append(CultureInfo.CurrentCulture, $", PostProcessingIncludeLive = {PostProcessingIncludeLive}");
+        builder.Append(CultureInfo.CurrentCulture, $", StereoToolConfigurationPath = {StereoToolConfigurationPath}");
+        builder.Append(CultureInfo.CurrentCulture, $", MasterMePreset = {MasterMePreset}");
+        builder.Append(CultureInfo.CurrentCulture, $", MasterMeLoudnessTarget = {MasterMeLoudnessTarget}");
+        builder.Append(CultureInfo.CurrentCulture, $", EnableReplaygainMetadata = {EnableReplaygainMetadata}");
+        builder.Append(CultureInfo.CurrentCulture, $", CrossfadeType = {CrossfadeType}");
+        builder.Append(CultureInfo.CurrentCulture, $", Crossfade = {Crossfade}");
+        builder.Append(CultureInfo.CurrentCulture, $", CrossfadeSmartHigh = {CrossfadeSmartHigh}");
+        builder.Append(CultureInfo.CurrentCulture, $", CrossfadeSmartMedium = {CrossfadeSmartMedium}");
+        builder.Append(CultureInfo.CurrentCulture, $", CrossfadeSmartMargin = {CrossfadeSmartMargin}");
+        builder.Append(CultureInfo.CurrentCulture, $", DuplicatePreventionTimeRange = {DuplicatePreventionTimeRange}");
+        builder.Append(CultureInfo.CurrentCulture, $", DuplicatePreventionArtistTimeRange = {DuplicatePreventionArtistTimeRange}");
+        builder.Append(CultureInfo.CurrentCulture, $", PerformanceMode = {PerformanceMode}");
+        builder.Append(CultureInfo.CurrentCulture, $", HlsSegmentLength = {HlsSegmentLength}");
+        builder.Append(CultureInfo.CurrentCulture, $", HlsSegmentsInPlaylist = {HlsSegmentsInPlaylist}");
+        builder.Append(CultureInfo.CurrentCulture, $", HlsSegmentsOverhead = {HlsSegmentsOverhead}");
+        builder.Append(CultureInfo.CurrentCulture, $", HlsEnableOnPublicPlayer = {HlsEnableOnPublicPlayer}");
+        builder.Append(CultureInfo.CurrentCulture, $", HlsIsDefault = {HlsIsDefault}");
+        builder.Append(CultureInfo.CurrentCulture, $", LiveBroadcastText = {LiveBroadcastText}");
+        builder.Append(CultureInfo.CurrentCulture, $", EnableAutoCue = {EnableAutoCue}");
+        builder.Append(CultureInfo.CurrentCulture, $", WritePlaylistsToLiquidsoap = {WritePlaylistsToLiquidsoap}");
+        builder.Append(CultureInfo.CurrentCulture, $", ShareEncoders = {ShareEncoders}");
+        builder.Append(CultureInfo.CurrentCulture, $", CustomConfigTop = {CustomConfigTop}");
+        builder.Append(CultureInfo.CurrentCulture, $", CustomConfigPrePlaylists = {CustomConfigPrePlaylists}");
+        builder.Append(CultureInfo.CurrentCulture, $", CustomConfigPreLive = {CustomConfigPreLive}");
+        builder.Append(CultureInfo.CurrentCulture, $", CustomConfigPreFade = {CustomConfigPreFade}");
+        builder.Append(CultureInfo.CurrentCulture, $", CustomConfig = {CustomConfig}");
+        builder.Append(CultureInfo.CurrentCulture, $", CustomConfigBottom = {CustomConfigBottom}");
+        return true;
+    }
 }

@@ -4,7 +4,7 @@ type: reference
 summary: What each folder of the repository holds, what to read for the tasks that only this project has, and which file or document owns each fact of the project.
 audience: [agent, human]
 covers: [AzuraCast.NET.slnx]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -29,11 +29,12 @@ This page lists what the folders of this repository hold and where the facts of 
 | [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/) | The consumer that the local check publishes with Native AOT ([the AOT check](../500-operations/005-ci.md#the-aot-check)) |
 | [tests/AzuraCast.NET.Recorder/](../../tests/AzuraCast.NET.Recorder/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/) | The recorder of the fixtures and its tests |
 | [tests/AzuraCast.NET.Testing/](../../tests/AzuraCast.NET.Testing/) | The test helpers that the test projects share |
-| [tests/scripts/](../../tests/scripts/) and [tests/githooks/](../../tests/githooks/) | The Pester tests of the scripts and the tests of the Git hook |
+| [tests/scripts/](../../tests/scripts/) and [tests/githooks/](../../tests/githooks/) | The Pester tests of the scripts and the tests of the hooks |
 | [docs/](../README.md) | The documentation, and in [docs/site/](../site/) the DocFX site with the package readme, the guides and the generated API reference |
 | [scripts/](../../scripts/) | The local check, which is the CI, the text checks, the release conditions, the snapshot update, the contributor box, the tool pins, and the scripts that add history to a local AzuraCast and capture its webhook payloads ([code map of the scripts](../400-reference/015-code-map-tooling.md#scripts-and-automation), [CI](../500-operations/005-ci.md)) |
 | [.github/](../../.github/) | The workflows, the configurations of Dependabot and CodeQL, the instructions for Copilot, the issue forms and the pull request template |
-| [.githooks/](../../.githooks/) | The Git hook that guards a commit ([the hook](../500-operations/010-text-checks.md#the-pre-commit-hook)) |
+| [.githooks/](../../.githooks/) | The Git hooks that guard a commit and its message ([the hooks](../500-operations/050-hooks.md)) |
+| [.claude/hooks/](../../.claude/hooks/) | The hook of Claude Code that refuses a way around the checks, registered in [.claude/settings.json](../../.claude/settings.json) ([the hook of a coding agent](../500-operations/050-hooks.md#the-hook-of-a-coding-agent)) |
 | [.devcontainer/](../../.devcontainer/) | The dev container with the tools of the setup ([guide](../200-development/015-dev-container.md)) |
 | [.agents/skills/](../../.agents/skills/README.md) | The skills for coding agents, listed in their index |
 | [.claude/skills/](../../.claude/skills/) | The stubs that lead Claude Code to those skills |

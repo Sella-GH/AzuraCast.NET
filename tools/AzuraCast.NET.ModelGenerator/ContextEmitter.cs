@@ -91,7 +91,7 @@ internal static partial class ContextEmitter
             if (node.IsRequest)
             {
                 requests.Add(node);
-                writer.Line($"[JsonSerializable(typeof({node.TypeName}), TypeInfoPropertyName = \"{node.TypeName}Untracked\")]");
+                writer.Line($"""[JsonSerializable(typeof({node.TypeName}), TypeInfoPropertyName = "{node.TypeName}Untracked")]""");
             }
             else
             {
@@ -109,7 +109,7 @@ internal static partial class ContextEmitter
 
         foreach (string type in builder.ExtraContextTypes)
         {
-            writer.Line($"[JsonSerializable(typeof({type}), TypeInfoPropertyName = \"{TypeInfoName(type)}\")]");
+            writer.Line($"""[JsonSerializable(typeof({type}), TypeInfoPropertyName = "{TypeInfoName(type)}")]""");
         }
 
         writer.Line($"internal sealed partial class {ContextName}");
@@ -139,7 +139,7 @@ internal static partial class ContextEmitter
             writer.Line();
 
             ObjectNode request = requests[index];
-            writer.Summary($"The type info of <see cref=\"{request.TypeName}\"/>, which writes only the properties that were set.");
+            writer.Summary($"""The type info of <see cref="{request.TypeName}"/>, which writes only the properties that were set.""");
             writer.Line($"public static JsonTypeInfo<{request.TypeName}> {request.TypeName}");
             writer.Line($"    => GetTrackedTypeInfo<{request.TypeName}>();");
         }

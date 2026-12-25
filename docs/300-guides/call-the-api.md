@@ -48,7 +48,7 @@ IAzuraCastStation byName = client.Station("<station short name>");
 ```
 
 An ID below one and a name that is empty or a dot segment (`.` or `..`) are refused at once with an `ArgumentOutOfRangeException` or an `ArgumentException`.
-Every other numeric ID, such as that of a media file or a playlist, is refused the same way before the request is sent.
+Every other numeric ID, such as that of a media file or a playlist, is refused the same way at the `await`, before the request is sent.
 `Station(...)` sends nothing and makes a cheap object, so call it where you need it.
 
 ### Read the public data

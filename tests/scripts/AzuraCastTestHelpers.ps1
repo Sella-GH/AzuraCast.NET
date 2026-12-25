@@ -3,8 +3,12 @@
 # Pester runs only *.Tests.ps1, so this file is not a test.
 
 # A credential of the DJ account probe_dj with a password that the test knows
-function script:New-TestCredential([string]$Secret)
+function script:New-TestCredential
 {
+    [CmdletBinding()]
+    [OutputType([pscredential])]
+    param([string]$Secret)
+
     $secure = [securestring]::new()
     foreach ($character in $Secret.ToCharArray())
     {

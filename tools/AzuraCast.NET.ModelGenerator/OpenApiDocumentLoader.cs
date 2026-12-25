@@ -26,13 +26,13 @@ internal static class OpenApiDocumentLoader
 
         (OverlayDocument? overlay, OverlayDiagnostic? diagnostic) = await OverlayDocument.LoadFromUrlAsync(patchesPath, settings, cancellationToken);
         if (overlay is null)
-            throw new InvalidOperationException("The patch file did not load: " + string.Join(", ", diagnostic?.Errors ?? []));
+            throw new InvalidOperationException($"The patch file did not load: {string.Join(", ", diagnostic?.Errors ?? [])}.");
 
         OverlayApplicationResult<OpenApiDocument> result = await overlay.ApplyToDocumentAndLoadAsync(snapshotPath, "yaml", settings, strict: true, cancellationToken);
         if (result.Diagnostic is { } patchDiagnostic && (patchDiagnostic.Errors.Count is > 0 || patchDiagnostic.Warnings.Count is > 0))
         {
             // A target that matches no node is reported here. Without this check the action would be skipped and a model would stay wrong.
-            throw new InvalidOperationException("The patches did not apply cleanly: " + string.Join(", ", [.. patchDiagnostic.Errors, .. patchDiagnostic.Warnings]));
+            throw new InvalidOperationException($"The patches did not apply cleanly: {string.Join(", ", [.. patchDiagnostic.Errors, .. patchDiagnostic.Warnings])}.");
         }
 
         return result.Document ?? throw new InvalidOperationException("The patched OpenAPI document did not load.");
@@ -48,6 +48,6 @@ internal static class OpenApiDocumentLoader
         OpenApiReaderSettings settings = new();
         settings.AddYamlReader();
         Microsoft.OpenApi.Reader.ReadResult result = OpenApiDocument.Parse(yaml, "yaml", settings);
-        return result.Document ?? throw new InvalidOperationException("The document did not load: " + string.Join(", ", result.Diagnostic?.Errors ?? []));
+        return result.Document ?? throw new InvalidOperationException($"The document did not load: {string.Join(", ", result.Diagnostic?.Errors ?? [])}.");
     }
 }

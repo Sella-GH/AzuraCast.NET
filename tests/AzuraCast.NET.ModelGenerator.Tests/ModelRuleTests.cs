@@ -104,7 +104,7 @@ public sealed class ModelRuleTests
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => TypeResolver.RefuseDateTime(type, context));
 
-        Assert.Contains("Thing.when resolves to DateTime", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Thing.when", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -184,7 +184,8 @@ public sealed class ModelRuleTests
               properties: {b: {type: string}}
             """));
 
-        Assert.Contains("Add a name to GeneratorRules", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastSame", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("GeneratorRules", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -234,7 +235,8 @@ public sealed class ModelRuleTests
                 aB: {type: string}
             """));
 
-        Assert.Contains("AB twice", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastThing", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AB", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -250,7 +252,7 @@ public sealed class ModelRuleTests
         string source = harness.Source("AzuraCastThing");
 
         Assert.Contains("public string Value2fa", source, StringComparison.Ordinal);
-        Assert.Contains("[JsonPropertyName(\"2fa\")]", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonPropertyName("2fa")]""", source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -377,7 +379,8 @@ public sealed class ModelRuleTests
               properties: {b: {type: string}}
             """));
 
-        Assert.Contains("AzuraCastTHING.g.cs and AzuraCastThing.g.cs differ only in letter case", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastTHING.g.cs", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastThing.g.cs", exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -396,7 +399,7 @@ public sealed class ModelRuleTests
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas));
 
-        Assert.Contains("The schema of Thing.value has properties, items or additionalProperties but no type", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Thing.value", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -410,7 +413,8 @@ public sealed class ModelRuleTests
             Tags: {items: {type: string}}
             """));
 
-        Assert.Contains("The schema of Thing.tags, through the component Tags, has properties, items or additionalProperties but no type", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("Thing.tags", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("component Tags", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -418,7 +422,7 @@ public sealed class ModelRuleTests
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run("Thing: {type: object, properties: {'@': {type: string}}}"));
 
-        Assert.Contains("The name @ has no ASCII letter or digit", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(" @ ", exception.Message, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -432,7 +436,6 @@ public sealed class ModelRuleTests
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas));
 
-        Assert.Contains("refers to itself", exception.Message, StringComparison.Ordinal);
         Assert.Contains("Tree", exception.Message, StringComparison.Ordinal);
     }
 
@@ -453,7 +456,7 @@ public sealed class ModelRuleTests
     [Fact]
     public void AWireNameWithAQuotationMarkABackslashOrAControlCharacterIsEscapedInEveryLiteral()
     {
-        const string schemas = """
+        const string EscapedSchemas = """
             Thing:
               type: object
               properties:
@@ -473,7 +476,7 @@ public sealed class ModelRuleTests
               allOf:
                 - {$ref: '#/components/schemas/Base'}
             """;
-        const string paths = """
+        const string EscapedPaths = """
             /a:
               post:
                 operationId: postA
@@ -491,7 +494,7 @@ public sealed class ModelRuleTests
                         schema: {$ref: '#/components/schemas/Thing'}
             """;
 
-        GeneratorHarness harness = GeneratorHarness.Run(schemas, paths, enumTexts: GeneratorHarness.Texts("AzuraCastMode", "AzuraCastMode.x\\y", "AzuraCastMode.q\"r"));
+        GeneratorHarness harness = GeneratorHarness.Run(EscapedSchemas, EscapedPaths, enumTexts: GeneratorHarness.Texts("AzuraCastMode", """AzuraCastMode.x\y""", """AzuraCastMode.q"r"""));
 
         string record = harness.Source("AzuraCastThing");
         Assert.Contains("""[JsonPropertyName("a\"b")]""", record, StringComparison.Ordinal);

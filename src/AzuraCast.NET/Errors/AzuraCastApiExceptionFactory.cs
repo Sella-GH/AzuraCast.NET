@@ -25,7 +25,7 @@ internal static class AzuraCastApiExceptionFactory
             AzuraCastErrorKind.RateLimit => new AzuraCastRateLimitException(details),
             AzuraCastErrorKind.StationUnsupported => new AzuraCastStationUnsupportedException(details),
             AzuraCastErrorKind.Server => new AzuraCastServerException(details),
-            _ => new AzuraCastApiException(details)
+            AzuraCastErrorKind.Api or _ => new AzuraCastApiException(details)
         };
     }
 }

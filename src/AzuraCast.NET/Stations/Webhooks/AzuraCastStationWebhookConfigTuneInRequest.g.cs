@@ -1,5 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 
 using AzuraCast.Api.Serialization;
@@ -77,4 +79,12 @@ public sealed record class AzuraCastStationWebhookConfigTuneInRequest : IAzuraCa
             "rate_limit" => _setProperties.IsMarked(3),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"PartnerId = {PartnerId}");
+        builder.Append(CultureInfo.CurrentCulture, $", StationId = {StationId}");
+        builder.Append(CultureInfo.CurrentCulture, $", RateLimit = {RateLimit}");
+        return true;
+    }
 }

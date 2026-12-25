@@ -8,6 +8,7 @@ namespace AzuraCast.Api;
 /// </summary>
 /// <remarks>
 /// The client asks once per call, before it builds the request, so the retries of that call use the same answer and the next call sees a changed one.
+/// Calls that run at the same time ask at the same time, so a resolver has to allow several threads at once.
 /// A watch of the live feed asks once for each station it reads and again for each connection of the feed.
 /// An exception of the resolver reaches the caller as an <see cref="Errors.AzuraCastConnectionException"/> that holds it, except an <see cref="Errors.AzuraCastException"/> and a cancellation of the caller, which pass through.
 /// </remarks>

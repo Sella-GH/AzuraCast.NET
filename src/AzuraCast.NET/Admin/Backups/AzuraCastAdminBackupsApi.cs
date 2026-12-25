@@ -22,7 +22,14 @@ internal sealed class AzuraCastAdminBackupsApi(AzuraCastClientContext context) :
 
     /// <inheritdoc/>
     [AzuraCastOperation("getBackups", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastAdminBackup>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastAdminBackup>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastAdminBackup>> ListPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastAdminBackup>> builder = new(AdminBackupsOperations.GetBackupsPage);
         builder.WithPage(page);
@@ -31,10 +38,15 @@ internal sealed class AzuraCastAdminBackupsApi(AzuraCastClientContext context) :
 
     /// <inheritdoc/>
     [AzuraCastOperation("postAdminDoBackup")]
-    public async Task<AzuraCastTaskWithLog> RunAsync(AzuraCastAdminBackupRunCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastTaskWithLog> RunAsync(AzuraCastAdminBackupRunCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return RunCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastTaskWithLog> RunCoreAsync(AzuraCastAdminBackupRunCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAdminBackupRunCreateRequest, AzuraCastTaskWithLog> builder = new(AdminBackupsOperations.PostAdminDoBackup);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -42,10 +54,15 @@ internal sealed class AzuraCastAdminBackupsApi(AzuraCastClientContext context) :
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminBackupsViewLog")]
-    public async Task<AzuraCastLogContents> GetLogAsync(string logFile, long? position = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastLogContents> GetLogAsync(string logFile, long? position = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(logFile);
 
+        return GetLogCoreAsync(logFile, position, cancellationToken);
+    }
+
+    private async Task<AzuraCastLogContents> GetLogCoreAsync(string logFile, long? position, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastLogContents> builder = new(AdminBackupsOperations.AdminBackupsViewLog);
         builder.With(AzuraCastParameterNames.Path, logFile);
         builder.With(AzuraCastParameterNames.Position, position);
@@ -54,10 +71,15 @@ internal sealed class AzuraCastAdminBackupsApi(AzuraCastClientContext context) :
 
     /// <inheritdoc/>
     [AzuraCastOperation("downloadBackup")]
-    public async Task<AzuraCastDownload> DownloadAsync(string pathEncoded, CancellationToken cancellationToken = default)
+    public Task<AzuraCastDownload> DownloadAsync(string pathEncoded, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(pathEncoded);
 
+        return DownloadCoreAsync(pathEncoded, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> DownloadCoreAsync(string pathEncoded, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(AdminBackupsOperations.DownloadBackup);
         builder.With(AzuraCastParameterNames.Path, pathEncoded);
         return await context.SendDownloadAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -65,10 +87,15 @@ internal sealed class AzuraCastAdminBackupsApi(AzuraCastClientContext context) :
 
     /// <inheritdoc/>
     [AzuraCastOperation("deleteBackup")]
-    public async Task DeleteAsync(string pathEncoded, CancellationToken cancellationToken = default)
+    public Task DeleteAsync(string pathEncoded, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(pathEncoded);
 
+        return DeleteCoreAsync(pathEncoded, cancellationToken);
+    }
+
+    private async Task DeleteCoreAsync(string pathEncoded, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(AdminBackupsOperations.DeleteBackup);
         builder.With(AzuraCastParameterNames.Path, pathEncoded);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);

@@ -8,11 +8,11 @@
 
     # Default rules that do not fit these scripts
     ExcludeRules = @(
-        # The scripts report to the person who runs them in the console
+        # The rule cannot tell a report to the person who watches a run, which is allowed, from a result, which goes through return
         'PSAvoidUsingWriteHost'
         # A function is named for what it returns, even when that is a collection
         'PSUseSingularNouns'
-        # The scripts are non-interactive checks that run unattended, so -WhatIf and -Confirm serve nobody
+        # The rule looks at the verb and not at what a function does, so it reports each function that only creates an object
         'PSUseShouldProcessForStateChangingFunctions'
         # The files are UTF-8 without a byte order mark, which PowerShell 7 reads
         'PSUseBOMForUnicodeEncodedFile'
@@ -47,9 +47,9 @@
             CheckOpenParen = $true
             CheckOperator = $true
             CheckPipe = $true
-            CheckPipeForRedundantWhitespace = $false
+            CheckPipeForRedundantWhitespace = $true
             CheckSeparator = $true
-            CheckParameter = $false
+            CheckParameter = $true
             IgnoreAssignmentOperatorInsideHashTable = $true
         }
 
@@ -66,7 +66,28 @@
 
         PSUseCompatibleSyntax = @{
             Enable = $true
-            TargetVersions = @('7.4')
+            TargetVersions = @('7.6')
+        }
+
+        PSUseConsistentParameterSetName = @{
+            Enable = $true
+        }
+
+        PSUseSingleValueFromPipelineParameter = @{
+            Enable = $true
+        }
+
+        PSUseConsistentParametersKind = @{
+            Enable = $true
+            ParametersKind = 'ParamBlock'
+        }
+
+        PSAvoidUsingDoubleQuotesForConstantString = @{
+            Enable = $true
+        }
+
+        PSAvoidExclaimOperator = @{
+            Enable = $true
         }
     }
 }

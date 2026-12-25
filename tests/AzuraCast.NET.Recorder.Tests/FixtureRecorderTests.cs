@@ -370,14 +370,14 @@ public sealed class FixtureRecorderTests : IDisposable
 
         string file = Path.Join(_directory, "operations.json");
         await File.WriteAllTextAsync(file, """[ { "name": "slow", "method": "GET", "path": "/api/slow", "delaySeconds": 1 } ]""", TestContext.Current.CancellationToken);
-        RecorderTimerClock clock = new();
-        FixtureRecorder recorder = new(NullLogger<FixtureRecorder>.Instance) { Clock = clock };
+        FakeTimerClock mockClock = new();
+        FixtureRecorder recorder = new(NullLogger<FixtureRecorder>.Instance) { Clock = mockClock };
 
         Task<int> recording = recorder.RecordAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, file, _fixtures, TestContext.Current.CancellationToken);
-        TimeSpan delay = await clock.FirstTimer.WaitAsync(TimeSpan.FromMinutes(1), TimeProvider.System, TestContext.Current.CancellationToken);
-        clock.Advance(delay - TimeSpan.FromMilliseconds(1));
+        TimeSpan delay = await mockClock.FirstTimer.WaitAsync(TimeSpan.FromMinutes(1), TimeProvider.System, TestContext.Current.CancellationToken);
+        mockClock.Advance(delay - TimeSpan.FromMilliseconds(1));
         Assert.DoesNotContain(server.Seen, static request => string.Equals(request.Uri.AbsolutePath, "/api/slow", StringComparison.Ordinal));
-        clock.Advance(TimeSpan.FromMilliseconds(1));
+        mockClock.Advance(TimeSpan.FromMilliseconds(1));
         int failures = await recording;
 
         Assert.Equal(TimeSpan.FromSeconds(1), delay);
@@ -564,8 +564,8 @@ public sealed class FixtureRecorderTests : IDisposable
     [Fact]
     public async Task NoLogMessageCarriesAPasswordOfTheRunAsync()
     {
-        FakeLogger<FixtureRecorder> logger = new();
-        FixtureRecorder recorder = new(logger);
+        FakeLogger<FixtureRecorder> mockLogger = new();
+        FixtureRecorder recorder = new(mockLogger);
         using HttpLocalServer server = new(static request => request.Uri.AbsolutePath switch
         {
             "/api/stations" => HttpLocalResponse.Json(RecorderServers.Stations),
@@ -593,13 +593,13 @@ public sealed class FixtureRecorderTests : IDisposable
         using JsonDocument sent = JsonDocument.Parse(echoed);
         string userPassword = sent.RootElement.GetProperty("password").GetString()!;
         string streamerPassword = sent.RootElement.GetProperty("streamer").GetString()!;
-        string[] messages = [.. logger.Collector.GetSnapshot().Select(static record => record.Message + record.Exception)];
+        string[] messages = [.. mockLogger.Collector.GetSnapshot().Select(static record => record.Message + record.Exception)];
         Assert.NotEmpty(messages);
-        foreach (string message in messages)
+        Assert.All(messages, message =>
         {
             Assert.DoesNotContain(userPassword, message, StringComparison.Ordinal);
             Assert.DoesNotContain(streamerPassword, message, StringComparison.Ordinal);
-        }
+        });
     }
 
     private async Task<(string User, string Login, string Streamer)> RecordWithPasswordsAsync()

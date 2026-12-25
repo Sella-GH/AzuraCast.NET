@@ -20,11 +20,16 @@ internal static class OutputWriter
     /// <summary>
     /// Writes the files and returns how many were written and how many were deleted.
     /// </summary>
-    public static async Task<WriteSummary> WriteAsync(string libraryDirectory, IReadOnlyList<GeneratedFile> files, CancellationToken cancellationToken)
+    public static Task<WriteSummary> WriteAsync(string libraryDirectory, IReadOnlyList<GeneratedFile> files, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(libraryDirectory);
         ArgumentNullException.ThrowIfNull(files);
 
+        return WriteCoreAsync(libraryDirectory, files, cancellationToken);
+    }
+
+    private static async Task<WriteSummary> WriteCoreAsync(string libraryDirectory, IReadOnlyList<GeneratedFile> files, CancellationToken cancellationToken)
+    {
         // The deletion comes first, because Windows and macOS write a file whose name changes only in its case into the old one, which would then be deleted.
         IReadOnlyList<string> stale = await FindStaleAsync(libraryDirectory, files, cancellationToken);
         foreach (string full in stale)
@@ -49,11 +54,16 @@ internal static class OutputWriter
     /// Each line starts with <c language="text">missing</c>, <c language="text">differs</c> or <c language="text">left over</c> and holds the path relative to the directory.
     /// Nothing is written.
     /// </summary>
-    public static async Task<IReadOnlyList<string>> CompareAsync(string libraryDirectory, IReadOnlyList<GeneratedFile> files, CancellationToken cancellationToken)
+    public static Task<IReadOnlyList<string>> CompareAsync(string libraryDirectory, IReadOnlyList<GeneratedFile> files, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(libraryDirectory);
         ArgumentNullException.ThrowIfNull(files);
 
+        return CompareCoreAsync(libraryDirectory, files, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<string>> CompareCoreAsync(string libraryDirectory, IReadOnlyList<GeneratedFile> files, CancellationToken cancellationToken)
+    {
         List<string> problems = [];
         foreach (GeneratedFile file in files)
         {
@@ -104,13 +114,16 @@ internal static class OutputWriter
     /// <summary>
     /// Writes one file below a directory when its content differs.
     /// </summary>
-    public static async Task WriteSingleAsync(string directory, GeneratedFile file, CancellationToken cancellationToken)
+    public static Task WriteSingleAsync(string directory, GeneratedFile file, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentNullException.ThrowIfNull(file);
 
-        await WriteIfChangedAsync(FullPath(directory, file), file.Content, cancellationToken);
+        return WriteSingleCoreAsync(directory, file, cancellationToken);
     }
+
+    private static async Task WriteSingleCoreAsync(string directory, GeneratedFile file, CancellationToken cancellationToken)
+        => await WriteIfChangedAsync(FullPath(directory, file), file.Content, cancellationToken);
 
     /// <summary>
     /// Writes a file unless it already has the content and tells whether it wrote.

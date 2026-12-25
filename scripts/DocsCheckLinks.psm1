@@ -10,7 +10,7 @@ Import-Module (Join-Path $PSScriptRoot 'MarkdownProse.psm1')
 $script:Inline = [regex]::new('\]\(\s*(<[^>]*>|[^)\s]*)(?:\s+(?:"[^"]*"|''[^'']*''))?\s*\)', 'CultureInvariant')
 $script:Html = [regex]::new('<(?:a|img)\s[^>]*?(?<=\s)(?:href|src)\s*=\s*(?:"(?<Target>[^"]*)"|''(?<Target>[^'']*)'')', 'CultureInvariant, IgnoreCase')
 $script:Definition = [regex]::new("^ {0,3}$(Get-MarkdownDefinitionPattern)", 'CultureInvariant')
-$script:Placeholder = [regex]::new('^[A-Za-z][A-Za-z0-9_ -]*$', 'CultureInvariant')
+$script:Placeholder = [regex]::new('^[A-Za-z][A-Za-z0-9_ -]*\z', 'CultureInvariant')
 $script:Scheme = [regex]::new('^[A-Za-z][A-Za-z0-9+.-]*:', 'CultureInvariant')
 $script:EntryOptions = [System.IO.EnumerationOptions]@{ AttributesToSkip = 0 }
 
@@ -54,7 +54,9 @@ function Get-DocsCheckLink
 {
     <#
     .SYNOPSIS
-    The links of a parsed document outside the front matter and code blocks, as objects with Line and Target.
+    The links of a parsed document outside the front matter and code blocks.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Line and Target.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
@@ -119,7 +121,7 @@ function Join-DocsCheckPosixPath
         }
     }
 
-    $trailing = $joined.EndsWith('/', [System.StringComparison]::Ordinal)
+    $trailing = $joined -cmatch '/\z'
     if ($segments.Count -eq 0)
     {
         return $(if ($trailing) { './' } else { '.' })
@@ -132,10 +134,12 @@ function Resolve-DocsCheckTarget
 {
     <#
     .SYNOPSIS
-    Splits a raw link target of a document into Skip, or into File and Anchor.
+    Splits a raw link target of a document into its file and its anchor, or says that it is skipped.
     .DESCRIPTION
-    File is a root-relative path with forward slashes, or $null when the target leaves the repository.
     A target with a scheme, an empty target, a placeholder such as <link> and the heading of a DocFX tab (#tab/<id>) are skipped.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Skip, File, Anchor and Raw, the target text.
+    File is a root-relative path with forward slashes, or $null when the target leaves the repository.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -150,7 +154,7 @@ function Resolve-DocsCheckTarget
 
     $skipped = [pscustomobject]@{ Skip = $true; File = $null; Anchor = $null; Raw = $Target }
     $target = $Target.Trim()
-    if ($target.StartsWith('<', [System.StringComparison]::Ordinal) -and $target.EndsWith('>', [System.StringComparison]::Ordinal))
+    if ($target -cmatch '^<' -and $target -cmatch '>\z')
     {
         $target = $target.Substring(1, $target.Length - 2).Trim()
         if ($script:Placeholder.IsMatch($target))
@@ -158,14 +162,14 @@ function Resolve-DocsCheckTarget
             return $skipped
         }
     }
-    if ($target -ceq '' -or $script:Scheme.IsMatch($target) -or $target.StartsWith('#tab/', [System.StringComparison]::Ordinal))
+    if ($target -ceq '' -or $script:Scheme.IsMatch($target) -or $target -cmatch '^#tab/')
     {
         return $skipped
     }
 
     $filePart = $target
     $anchor = $null
-    $hash = $target.IndexOf('#')
+    $hash = $target.IndexOf('#', [System.StringComparison]::Ordinal)
     if ($hash -ge 0)
     {
         $filePart = $target.Substring(0, $hash)
@@ -175,7 +179,7 @@ function Resolve-DocsCheckTarget
             $anchor = [System.Uri]::UnescapeDataString($anchor)
         }
     }
-    $question = $filePart.IndexOf('?')
+    $question = $filePart.IndexOf('?', [System.StringComparison]::Ordinal)
     if ($question -ge 0)
     {
         $filePart = $filePart.Substring(0, $question)
@@ -185,17 +189,22 @@ function Resolve-DocsCheckTarget
         $filePart = [System.Uri]::UnescapeDataString($filePart)
     }
 
-    $separator = $DocumentPath.LastIndexOf('/')
+    $separator = $DocumentPath.LastIndexOf('/', [System.StringComparison]::Ordinal)
     $directory = if ($separator -lt 0) { '.' } else { $DocumentPath.Substring(0, $separator) }
-    $base = if ($filePart.StartsWith('/', [System.StringComparison]::Ordinal)) { '' } else { $directory }
+    $base = if ($filePart -cmatch '^/') { '' } else { $directory }
     $part = if ($filePart -ceq '') { $DocumentPath.Substring($separator + 1) } else { $filePart.TrimStart('/') }
     $joined = Join-DocsCheckPosixPath -Base $base -Path $part
-    if ($joined -ceq '..' -or $joined.StartsWith('../', [System.StringComparison]::Ordinal))
+    if ($joined -ceq '..' -or $joined -cmatch '^\.\./')
     {
         return [pscustomobject]@{ Skip = $false; File = $null; Anchor = $anchor; Raw = $target }
     }
 
-    return [pscustomobject]@{ Skip = $false; File = $(if ($joined -ceq '.') { '' } else { $joined }); Anchor = $anchor; Raw = $target }
+    return [pscustomobject]@{
+        Skip = $false
+        File = $(if ($joined -ceq '.') { '' } else { $joined })
+        Anchor = $anchor
+        Raw = $target
+    }
 }
 
 function Test-DocsCheckPathExact
@@ -261,27 +270,31 @@ function Get-DocsCheckLinkFinding
     The link findings of the documents: a target that leaves the repository, a missing target, a wrong letter case and an anchor that does not exist.
     .DESCRIPTION
     An anchor is checked only in a Markdown file, which is parsed when it is not among the documents.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document,
+        [pscustomobject[]]$Documents,
 
         [Parameter(Mandatory)]
         [string]$Root
     )
 
     $findings = [System.Collections.Generic.List[object]]::new()
-    $anchorCache = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new([System.StringComparer]::Ordinal)
-    foreach ($doc in $Document)
+    $anchorCache = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new(
+        [System.StringComparer]::Ordinal)
+    foreach ($doc in $Documents)
     {
         $anchorCache[$doc.Path] = $doc.Anchors
     }
-    $directoryCache = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new([System.StringComparer]::Ordinal)
+    $directoryCache = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new(
+        [System.StringComparer]::Ordinal)
 
-    foreach ($doc in $Document)
+    foreach ($doc in $Documents)
     {
         foreach ($link in Get-DocsCheckLink -Document $doc)
         {
@@ -292,24 +305,26 @@ function Get-DocsCheckLinkFinding
             }
             if ($null -eq $resolved.File)
             {
-                $findings.Add((New-DocsCheckFinding -Path $doc.Path -Line $link.Line -Rule 'links' -Message "link `"$($resolved.Raw)`" leaves the repository"))
+                $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber $link.Line -Rule 'links' -Message "link `"$($resolved.Raw)`" leaves the repository"))
                 continue
             }
             if (-not (Test-DocsCheckPathExact -Root $Root -RelativePath $resolved.File -Cache $directoryCache))
             {
-                $findings.Add((New-DocsCheckFinding -Path $doc.Path -Line $link.Line -Rule 'links' -Message "link target `"$($resolved.Raw)`" does not exist (the letter case counts)"))
+                $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber $link.Line -Rule 'links' -Message "link target `"$($resolved.Raw)`" does not exist (the letter case counts)"))
                 continue
             }
-            if ($resolved.Anchor -cne '' -and $null -ne $resolved.Anchor -and $resolved.File.EndsWith('.md', [System.StringComparison]::Ordinal) -and [System.IO.File]::Exists([System.IO.Path]::Combine($Root, $resolved.File)))
+            if ($resolved.Anchor -cne '' -and $null -ne $resolved.Anchor -and $resolved.File -cmatch '\.md\z' -and
+                [System.IO.File]::Exists([System.IO.Path]::Combine($Root, $resolved.File)))
             {
                 if (-not $anchorCache.ContainsKey($resolved.File))
                 {
                     $file = Read-DocsCheckFile -Root $Root -RelativePath $resolved.File
-                    $anchorCache[$resolved.File] = (ConvertTo-DocsCheckDocument -Path $resolved.File -Text $file.Text -ByteCount $file.ByteCount).Anchors
+                    $anchored = @{ Path = $resolved.File; Text = $file.Text; ByteCount = $file.ByteCount }
+                    $anchorCache[$resolved.File] = (ConvertTo-DocsCheckDocument @anchored).Anchors
                 }
                 if (-not $anchorCache[$resolved.File].Contains($resolved.Anchor.ToLowerInvariant()))
                 {
-                    $findings.Add((New-DocsCheckFinding -Path $doc.Path -Line $link.Line -Rule 'links' -Message "anchor `"#$($resolved.Anchor)`" not found in $($resolved.File)"))
+                    $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber $link.Line -Rule 'links' -Message "anchor `"#$($resolved.Anchor)`" not found in $($resolved.File)"))
                 }
             }
         }
@@ -318,4 +333,5 @@ function Get-DocsCheckLinkFinding
     return $findings.ToArray()
 }
 
-Export-ModuleMember -Function Get-DocsCheckLinkTarget, Get-DocsCheckLink, Resolve-DocsCheckTarget, Test-DocsCheckPathExact, Get-DocsCheckLinkFinding
+Export-ModuleMember -Function Get-DocsCheckLinkTarget, Get-DocsCheckLink, Resolve-DocsCheckTarget,
+Test-DocsCheckPathExact, Get-DocsCheckLinkFinding

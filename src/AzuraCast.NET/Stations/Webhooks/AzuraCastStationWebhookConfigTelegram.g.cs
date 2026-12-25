@@ -1,5 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -46,4 +48,14 @@ public sealed record class AzuraCastStationWebhookConfigTelegram
     /// The <c language="text">rate_limit</c> property of the AzuraCast API.
     /// </summary>
     public JsonElement? RateLimit { get; init; }
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"ChatId = {ChatId}");
+        builder.Append(CultureInfo.CurrentCulture, $", Text = {Text}");
+        builder.Append(CultureInfo.CurrentCulture, $", Api = {Api}");
+        builder.Append(CultureInfo.CurrentCulture, $", ParseMode = {ParseMode}");
+        builder.Append(CultureInfo.CurrentCulture, $", RateLimit = {RateLimit}");
+        return true;
+    }
 }

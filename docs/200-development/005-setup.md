@@ -4,7 +4,7 @@ type: guide
 summary: Install the .NET SDK that global.json selects and the runtime of the samples, choose an editor, and check that the solution restores.
 audience: [agent, human]
 covers: [global.json, NuGet.Config, AzuraCast.NET.slnx, .editorconfig, .githooks/**]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -12,13 +12,16 @@ status: current
 
 Follow this guide once on a new machine, before you build the solution.
 It leaves you with an SDK that matches the repository, a working restore, the Git hooks and an editor that applies the code style.
-To work in a container or in GitHub Codespaces instead, [open the dev container](015-dev-container.md), which holds all of these tools.
+To work in a container or in GitHub Codespaces instead, [open the dev container](015-dev-container.md), which holds all of these tools but Docker.
 
 ## Before you start
 
 - A Git client and a clone of the repository.
 - Network access to nuget.org: [NuGet.Config](../../NuGet.Config) names it as the only package source.
-- For the local check, the Git hooks and the documentation check: PowerShell 7.4 or newer (`pwsh`).
+- For the local check, the Git hooks and the documentation check: PowerShell 7.6 or newer (`pwsh`).
+- For the Git hooks: Bash 4.4 or newer as the first `bash` on the `PATH`, which macOS and GitHub Desktop on Windows need [one more step](../500-operations/050-hooks.md#what-a-computer-needs) for.
+- For the *Dockerfile check* of the local check, and on Windows and macOS also for its *Script tests on Linux*: [Docker](https://docs.docker.com/get-started/get-docker/).
+  Without it the step is [skipped](../500-operations/030-local-check.md#skipped-steps), and because this project allows no skip, the run writes no stamp and `-Push` does not push.
 - For the AOT check of the local check: the linker of native AOT, which is the C++ build tools of Visual Studio on Windows, `clang` and `zlib1g-dev` on Linux and Xcode on macOS ([CI](../500-operations/005-ci.md)).
 - For pull requests from the command line and the scripts that ask GitHub, such as the update of the OpenAPI snapshot: the [GitHub CLI](https://cli.github.com/) (`gh`), signed in.
 
@@ -91,8 +94,8 @@ Switch on the Git hooks of the repository, once per clone:
 git config core.hooksPath .githooks
 ```
 
-The pre-commit hook runs the conventions check on the staged lines and, when a Markdown file is staged, the documentation check ([the hook](../500-operations/010-text-checks.md#the-pre-commit-hook)).
-It needs `pwsh` in the version of [Before you start](#before-you-start).
+The [pre-commit hook](../500-operations/050-hooks.md#the-pre-commit-hook) checks what a commit stages, and the [commit-msg hook](../500-operations/050-hooks.md#the-commit-msg-hook) checks its message.
+Both need `pwsh` and `bash` in the versions of [Before you start](#before-you-start).
 
 ## Check the result
 

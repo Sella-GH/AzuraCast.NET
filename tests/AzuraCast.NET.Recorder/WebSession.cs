@@ -53,7 +53,7 @@ internal sealed partial class WebSession : IDisposable
             if (login.StatusCode is not HttpStatusCode.Redirect)
                 return Fail(handler, client);
 
-            // A wrong password is a redirect as well, and only the profile page tells the two apart
+            // A wrong password is a redirect as well, and only the profile page tells the two apart.
             using HttpResponseMessage page = await client.GetAsync(new Uri("/profile", UriKind.Relative), cancellationToken);
             if (page.StatusCode is not HttpStatusCode.OK)
                 return Fail(handler, client);

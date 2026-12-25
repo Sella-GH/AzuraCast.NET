@@ -4,7 +4,7 @@ type: rules
 summary: What the readmes, the issue forms, the code of conduct, the security policy and the credits of this repository hold, and the exceptions to the general rules.
 audience: [agent, human]
 covers: [.github/ISSUE_TEMPLATE/**, .github/PULL_REQUEST_TEMPLATE.md, README.md, src/AzuraCast.NET/README.md, SECURITY.md, CONTRIBUTORS.md, CODE_OF_CONDUCT.md, CHANGELOG.md]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 

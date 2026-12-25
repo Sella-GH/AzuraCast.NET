@@ -21,7 +21,9 @@ public static class FixtureStore
         JsonSerializerOptions options = new()
         {
             // The anonymised placeholders such as <api key> stay readable in the file.
+#pragma warning disable RS0030 // No browser reads the fixtures, so the characters that stay unescaped can harm no HTML page (2026-12-25).
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+#pragma warning restore RS0030
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             RespectNullableAnnotations = true,
             RespectRequiredConstructorParameters = true,
@@ -85,11 +87,16 @@ public static class FixtureStore
     /// <param name="fixture">The fixture to write.</param>
     /// <param name="cancellationToken">A token to cancel the write.</param>
     /// <returns>A task that completes when the file is written.</returns>
-    public static async Task WriteAsync(string file, RecordedFixture fixture, CancellationToken cancellationToken = default)
+    public static Task WriteAsync(string file, RecordedFixture fixture, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
         ArgumentNullException.ThrowIfNull(fixture);
 
+        return WriteCoreAsync(file, fixture, cancellationToken);
+    }
+
+    private static async Task WriteCoreAsync(string file, RecordedFixture fixture, CancellationToken cancellationToken)
+    {
         string json = JsonSerializer.Serialize(fixture, Context.RecordedFixture).ReplaceLineEndings("\r\n") + "\r\n";
         string? folder = Path.GetDirectoryName(Path.GetFullPath(file));
         if (folder is not null)

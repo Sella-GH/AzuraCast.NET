@@ -91,16 +91,16 @@ public sealed class RootOptionsRegistrationTests
     [Fact]
     public async Task AnInstanceWhoseDelegateIsRefusedStillFailsItsCallsAsAConnectionExceptionAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", static options => options.AttemptTimeout = TimeSpan.Zero, RootTestKit.Server(server));
+        services.AddAzuraCast("main", static options => options.AttemptTimeout = TimeSpan.Zero, RootTestKit.Server(mockServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
 
         AzuraCastConnectionException exception = await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken));
 
         Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
-        Assert.Empty(server.Seen);
+        Assert.Empty(mockServer.Seen);
     }
 
     [Fact]

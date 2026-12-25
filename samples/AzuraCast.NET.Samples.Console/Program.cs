@@ -17,6 +17,12 @@ internal sealed class Program
     public static async Task Main()
     {
         HostApplicationBuilder builder = Host.CreateApplicationBuilder();
+        ServiceProviderOptions validation = new()
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true
+        };
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(validation));
         builder.Configuration.AddUserSecrets<Program>(optional: true);
 
         builder.Services.AddAzuraCast(SampleService.InstanceName, builder.Configuration.GetSection("AzuraCast"));

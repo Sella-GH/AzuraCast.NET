@@ -128,8 +128,8 @@ internal static class LoggingTestKit
     public static HttpTestHost CreateHost(HttpMessageHandler primaryHandler, Action<HttpStandardResilienceOptions>? configureResilience = null, TimeSpan? bodyTimeout = null, TimeSpan? transferTimeout = null, bool logSensitiveData = false, LogLevel minimumLevel = LogLevel.Debug)
         => new(primaryHandler, configureResilience, bodyTimeout, timeProvider: null, transferTimeout, configureBuilders: null, logSensitiveData, minimumLevel);
 
-    public static HttpFakeHandler AnsweringList()
-        => HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json("[]"));
+    public static FakeHttpHandler AnsweringList()
+        => FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json("[]"));
 
     public static IReadOnlyList<FakeLogRecord> WithId(FakeLogCollector logs, int id)
     {
@@ -159,7 +159,7 @@ internal static class LoggingTestKit
     {
         ArgumentNullException.ThrowIfNull(host);
 
-        Uri address = new($"https://{Host}{LiveFeedHandler.FeedPath}{query}");
+        Uri address = new($"https://{Host}{FakeLiveFeedHandler.FeedPath}{query}");
         return await host.Sender.SendEventStreamAsync(HttpTestHost.CreateConnection(), address, connectTimeout ?? TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
 }

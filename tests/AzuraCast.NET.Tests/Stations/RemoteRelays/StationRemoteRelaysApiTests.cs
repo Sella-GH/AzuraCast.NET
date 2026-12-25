@@ -69,7 +69,7 @@ public sealed class StationRemoteRelaysApiTests
         AzuraCastStationRemote created = await recorded.Client.Station(1).RemoteRelays.CreateAsync(body, TestContext.Current.CancellationToken);
 
         RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, "/api/station/1/remotes");
-        Assert.Equal("{\"display_name\":\"rw88-relay\",\"type\":\"icecast\",\"url\":\"https://relay.example:9\",\"mount\":\"/rw88\",\"is_public\":false}", sent.Body);
+        Assert.Equal("""{"display_name":"rw88-relay","type":"icecast","url":"https://relay.example:9","mount":"/rw88","is_public":false}""", sent.Body);
         Assert.Equal(3, created.Id);
         Assert.Equal("rw88-relay", created.DisplayName);
     }
@@ -83,7 +83,7 @@ public sealed class StationRemoteRelaysApiTests
         await recorded.Client.Station(1).RemoteRelays.UpdateAsync(3, body, TestContext.Current.CancellationToken);
 
         RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, "/api/station/1/remote/3");
-        Assert.Equal("{\"display_name\":\"rw88-relay edited\"}", sent.Body);
+        Assert.Equal("""{"display_name":"rw88-relay edited"}""", sent.Body);
     }
 
     [Fact]

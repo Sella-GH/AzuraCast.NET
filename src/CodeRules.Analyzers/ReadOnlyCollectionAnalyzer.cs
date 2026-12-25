@@ -66,7 +66,7 @@ internal sealed class ReadOnlyCollectionAnalyzer : DiagnosticAnalyzer
         ISymbol symbol = context.Symbol;
         ITypeSymbol? exposed = symbol switch
         {
-            // The implementing part of a partial member repeats the type of the defining part, which is reported
+            // The implementing part of a partial member repeats the type of the defining part, which is reported.
             IMethodSymbol { PartialDefinitionPart: not null } or IPropertySymbol { PartialDefinitionPart: not null } => null,
             IMethodSymbol { MethodKind: MethodKind.Ordinary } method => method.ReturnType,
             IPropertySymbol property => property.Type,
@@ -91,8 +91,8 @@ internal sealed class ReadOnlyCollectionAnalyzer : DiagnosticAnalyzer
     }
 
     private static bool IsFilledBySerializer(INamedTypeSymbol type, ImmutableHashSet<ISymbol> registeredTypes)
-        => registeredTypes.Contains(type.OriginalDefinition) &&
-            !type.InstanceConstructors.SelectMany(static constructor => constructor.GetAttributes()).Any(static attribute => IsNamed(attribute.AttributeClass, JsonConstructorName));
+        => registeredTypes.Contains(type.OriginalDefinition)
+            && !type.InstanceConstructors.SelectMany(static constructor => constructor.GetAttributes()).Any(static attribute => IsNamed(attribute.AttributeClass, JsonConstructorName));
 
     /// <summary>
     /// Collects the types of the <c language="csharp">[JsonSerializable(typeof(T))]</c> attributes on the <c language="csharp">JsonSerializerContext</c> classes of the assembly.

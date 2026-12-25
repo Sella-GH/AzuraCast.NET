@@ -21,20 +21,20 @@ namespace AzuraCast.NET.Tests.Telemetry;
 [Collection(nameof(TelemetryListening))]
 public sealed class TelemetryAllocationTests : IDisposable
 {
-    private readonly HttpFakeHandler _server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, """{"online":true,"timestamp":1}""");
+    private readonly FakeHttpHandler _stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, """{"online":true,"timestamp":1}""");
     private readonly TelemetryHost _host;
     private readonly AzuraCastClientContext _context;
 
     public TelemetryAllocationTests()
     {
-        _host = new TelemetryHost(_server);
+        _host = new TelemetryHost(_stubServer);
         _context = Assert.IsType<AzuraCastApiClient>(_host.Client).Context;
     }
 
     public void Dispose()
     {
         _host.Dispose();
-        _server.Dispose();
+        _stubServer.Dispose();
     }
 
     [Fact]

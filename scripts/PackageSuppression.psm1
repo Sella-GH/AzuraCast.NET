@@ -47,7 +47,7 @@ function Get-PackageSuppressionProblem
         }
     }
     # The file holds an entry for each target framework
-    foreach ($entry in $forbidden | Sort-Object -Unique)
+    foreach ($entry in $forbidden | Sort-Object -Unique -CaseSensitive -Culture 'en-US')
     {
         "$(Split-Path -Leaf $Path) hides a break within $azuraCastVersion ($entry)"
     }
