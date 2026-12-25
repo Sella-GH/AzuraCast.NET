@@ -31,8 +31,8 @@ Describe 'Get-ContributorBoxProvisionArgument' {
     It 'passes the stage and the options to provision.sh of the folder' {
         $box = @{ Stage = 'user'; UserName = 'contrib'; Repository = 'https://example.test/r.git'; WebPort = 18080 }
         $argument = Get-ContributorBoxProvisionArgument -FolderPath '/mnt/c/repo/scripts/contributor-box' @box
-        # test-graph: allow-data - The path is an argument for the box, and the test does not read the file.
         $argument | Should-BeCollection @(
+            # test-graph: allow-data - The path is an argument for the box, and the test does not read the file.
             'bash', '/mnt/c/repo/scripts/contributor-box/provision.sh', '--wsl', '--stage', 'user', '--user', 'contrib',
             '--repository', 'https://example.test/r.git', '--web-port', '18080')
     }
@@ -162,7 +162,7 @@ Describe 'The provisioning scripts of the box' {
             }
 
             # pwd gives the folder in the form that bash takes on PATH, on Windows too
-            $start = 'cd "$1" && chmod +x ./* && HOME="$PWD" PATH="$PWD:$PATH" BOX_WEB_PORT=18080 exec bash "$2" 2>&1'
+            $start = 'cd "$1" && chmod +x ./* && HOME="$PWD" PATH="$PWD:$PATH" BOX_USER=contrib BOX_WEB_PORT=18080 exec bash "$2" 2>&1'
             $output = & $script:Bash -c $start box $folder.Replace('\', '/') $Path.Replace('\', '/')
             return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Text = $output -join "`n"; Folder = $folder }
         }

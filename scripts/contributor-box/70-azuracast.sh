@@ -1,15 +1,18 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Runs as the box user: installs the stable AzuraCast with docker.sh and waits until its API answers (the step "Install AzuraCast with Docker" of docs/200-development/055-record-fixtures.md).
 # Every question of docker.sh gets its default, because stdin is closed.
 set -euo pipefail
+shopt -s inherit_errexit
 . "$(dirname "$0")/box-common.sh"
 
 sudo mkdir -p /var/azuracast
-sudo chown "$(id -un):" /var/azuracast
+user=$(id -un)
+sudo chown "${user}:" /var/azuracast
 cd /var/azuracast
 
 # The container and not docker-compose.yml, which docker.sh writes before the pull: a run after a broken pull must install again
-if [ -z "$(docker ps -q --filter 'name=^azuracast$')" ]; then
+running=$(docker ps -q --filter 'name=^azuracast$')
+if [[ -z "${running}" ]]; then
     log "Installing AzuraCast, which pulls about 3 GB"
     curl -fsSL https://raw.githubusercontent.com/AzuraCast/AzuraCast/stable/docker.sh -o docker.sh
     chmod a+x docker.sh
