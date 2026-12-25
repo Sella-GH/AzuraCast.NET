@@ -86,7 +86,7 @@ public static class AzuraCastWebhookPayload
             {
                 while (true)
                 {
-                    int request = Convert.ToInt32(Math.Min(chunk.Length - 1L, maxBytes - body.Length)) + 1;
+                    int request = Convert.ToInt32(long.Min(chunk.Length - 1L, maxBytes - body.Length)) + 1;
                     int read = await utf8Json.ReadAsync(chunk.AsMemory(0, request), cancellationToken).ConfigureAwait(false);
                     if (read is 0)
                         break;
@@ -110,7 +110,7 @@ public static class AzuraCastWebhookPayload
 
     private static AzuraCastResponseFormatException CreateFormatException(ReadOnlySpan<byte> utf8Json, JsonException? inner)
     {
-        ReadOnlySpan<byte> head = utf8Json[..Math.Min(utf8Json.Length, ExcerptBytes)];
+        ReadOnlySpan<byte> head = utf8Json[..int.Min(utf8Json.Length, ExcerptBytes)];
         string text = Encoding.UTF8.GetString(head);
         string visible = (head.Length < utf8Json.Length) ? text.TrimEnd('\uFFFD') : text;
 

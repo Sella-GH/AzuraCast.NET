@@ -42,7 +42,7 @@ public sealed class AzuraCastUnixSecondsConverter : JsonConverter<DateTimeOffset
 
             try
             {
-                return Convert.ToInt64(Math.Truncate(reader.GetDouble()), CultureInfo.InvariantCulture);
+                return Convert.ToInt64(double.Truncate(reader.GetDouble()), CultureInfo.InvariantCulture);
             }
             catch (OverflowException exception)
             {

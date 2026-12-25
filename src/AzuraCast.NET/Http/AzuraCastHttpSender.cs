@@ -382,7 +382,7 @@ internal sealed class AzuraCastHttpSender
                 return await SendChunksAsync(connection, request, new AzuraCastUploadChunkReader(stream, chunkSize), cancellationToken).ConfigureAwait(false);
 
             // The send moves the position, so the size is taken before it.
-            request.UploadProgress?.ExpectSize(Math.Max(0, stream.Length - stream.Position));
+            request.UploadProgress?.ExpectSize(long.Max(0, stream.Length - stream.Position));
         }
 
         HttpRequestMessage message = BuildMessage(connection, request);

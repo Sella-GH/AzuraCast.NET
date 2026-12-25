@@ -117,7 +117,7 @@ internal sealed class AzuraCastLiveStream : IAsyncDisposable
 
         AzuraCastLiveMessage message = _items.Current.Data;
         if (message.Connect is { Ping: > 0 } connect)
-            _silenceLimit = TimeSpan.FromSeconds(Math.Min(connect.Ping.Value, MaxPingSeconds) * SilentPings);
+            _silenceLimit = TimeSpan.FromSeconds(int.Min(connect.Ping.Value, MaxPingSeconds) * SilentPings);
 
         _hasMessage = true;
         _silence.CancelAfter(Timeout.InfiniteTimeSpan);

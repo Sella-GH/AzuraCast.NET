@@ -61,8 +61,9 @@ public static class AzuraCastClient
         ServiceCollection services = [];
         _ = services.AddAzuraCastClientFactory();
 #pragma warning disable CA2000 // The provider lives as long as the process (2026-12-13).
+#pragma warning disable RS0030 // A caller without a container has no provider to take, so the client builds one of its own on purpose (2026-12-25).
         ServiceProvider provider = services.BuildServiceProvider();
-#pragma warning restore CA2000
+#pragma warning restore CA2000, RS0030
         return provider.GetRequiredService<IAzuraCastClientFactory>();
     }
 }
