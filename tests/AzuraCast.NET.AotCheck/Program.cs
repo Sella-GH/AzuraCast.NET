@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Metrics;
 using System.Globalization;
 using System.IO;
@@ -35,6 +36,7 @@ namespace AzuraCast.NET.AotCheck;
 /// <summary>
 /// A consumer of the library that is published with native AOT, so the publish reports every trimming and AOT warning of the code it reaches.
 /// </summary>
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "The check calls as much of the library as it can, so that the publish sees the warnings of that code, and a split would only move the same calls apart (2026-12-25).")]
 internal static class Program
 {
 #pragma warning disable S1075 // The address is a stub that no request leaves the process for (2026-12-13).
