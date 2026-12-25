@@ -21,6 +21,7 @@ namespace AzuraCast.Api.Errors;
 /// <remarks>
 /// The body is parsed only when its content type labels JSON, with a try-parse, so no body makes the mapper throw.
 /// The message names the method, the path, the status, the error type and the message of a JSON error body, never the host, the query, the API key, the value of the cookie, the extra data or the text of a body that is not JSON.
+/// The properties of the exception keep the server's text as it came, and <see cref="AzuraCastShownValues"/> holds that text without the secrets for <see cref="AzuraCastException.ToString"/>.
 /// </remarks>
 internal static class AzuraCastErrorMapper
 {
@@ -86,10 +87,11 @@ internal static class AzuraCastErrorMapper
         bool isJson = AzuraCastMediaType.IsJson(contentType);
         AzuraCastErrorBody? errorBody = (isJson) ? AzuraCastErrorBodyParser.Parse(body) : null;
 
+        string Redact(string text)
+            => AzuraCastRequestRedaction.Redact(text, requestUri, apiKey, cookieValue);
+
         string? excerpt = null;
-        string? shownMessage = (errorBody is null)
-            ? null
-            : AzuraCastRequestRedaction.Redact(errorBody.Message, requestUri, apiKey, cookieValue);
+        string? shownMessage = (errorBody is null) ? null : Redact(errorBody.Message);
 
         if (errorBody is null)
         {
@@ -99,15 +101,20 @@ internal static class AzuraCastErrorMapper
         }
 
         string? shownType = (errorBody?.Type is { } errorType)
-            ? AzuraCastText.CollapseWhitespace(AzuraCastRequestRedaction.Redact(errorType, requestUri, apiKey, cookieValue), AzuraCastText.MaxMessageLength)
+            ? AzuraCastText.CollapseWhitespace(Redact(errorType), AzuraCastText.MaxMessageLength)
             : null;
 
         logger.ErrorResponseReceived(method, requestPath, statusNumber, shownType);
 
         string message = CreateMessage(method, requestPath, statusCode, shownType, shownMessage);
+        AzuraCastErrorKind kind = Classify(statusCode, errorBody?.Type);
+        AzuraCastShownValues shown = (errorBody is null)
+            ? AzuraCastShownValues.ForContentType(contentType, requestUri, apiKey, cookieValue)
+            : AzuraCastShownValues.ForErrorBody(errorBody, kind, shownType, shownMessage, Redact);
+
         AzuraCastErrorDetails details = new()
         {
-            Kind = Classify(statusCode, errorBody?.Type),
+            Kind = kind,
             Message = message,
             Method = method,
             RequestPath = requestPath,
@@ -119,7 +126,8 @@ internal static class AzuraCastErrorMapper
             ContentType = (errorBody is null) ? contentType : null,
             ResponseExcerpt = excerpt,
             ServerMessage = errorBody?.Message,
-            RetryAfter = retryAfter
+            RetryAfter = retryAfter,
+            Shown = shown
         };
 
         return AzuraCastApiExceptionFactory.Create(details);

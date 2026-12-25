@@ -8,6 +8,9 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ### Changed
 
+- `ToString()` of an exception of the library also shows every property that has a value, the text of the server included, which is untrusted.
+  A log of yours that takes the whole exception now holds that text, so log `Message` where it must not.
+  A value stays on one line and is cut after 500 characters, and the API key, the host, the query and the cookie value of the request are removed from the server's text.
 - The text of a record leaves out passwords, keys and tokens.
 
 ## [0.24.3] - 2026-12-24

@@ -20,7 +20,7 @@ using Xunit;
 namespace AzuraCast.NET.Tests.Errors;
 
 /// <summary>
-/// No exception names the host, the query, the key or the extra data of an answer.
+/// No exception names the host, the query or the key, and no message holds the extra data of an answer.
 /// </summary>
 public sealed class ErrorsSecretTests
 {
@@ -30,7 +30,7 @@ public sealed class ErrorsSecretTests
     private static readonly Uri RequestUri = new($"https://{Host}:8443/api/station/1?api_key={ErrorsTestSupport.Key}&other=1");
 
     [Fact]
-    public void NoMappedExceptionNamesTheHostTheQueryTheKeyOrTheExtraData()
+    public void NoMappedExceptionNamesTheHostTheQueryOrTheKeyAndNoMessageTheExtraData()
         => Assert.All(Answers(), static answer => AssertClean(Map(answer)));
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class ErrorsSecretTests
     {
         string extra = $$"""{"marker":"{{Marker}}","class":"Error"}""";
         string error = $$"""{"code":500,"type":"Error","message":"Boom.","formatted_message":"Boom.","extra_data":{{extra}},"success":false}""";
-        string echo = $$"""{"code":404,"type":"NotFoundException","message":"No route for {{RequestUri}} on {{Host}}:8443 with {{RequestUri.Query}}.","formatted_message":"x","extra_data":{{extra}},"success":false}""";
+        string echo = $$"""{"code":404,"type":"NotFoundException","message":"No route for {{RequestUri}} on {{Host}}:8443 with {{RequestUri.Query}}.","formatted_message":"x","extra_data":{"marker":"{{Marker}}","url":"{{RequestUri}}"},"success":false}""";
         string validation = $$"""{"code":400,"type":"ValidationException","message":"Object(App\\Entity\\Station).name:\n    Bad. (code x)\n","formatted_message":"x","extra_data":{{extra}},"success":false}""";
         return
         [
@@ -109,9 +109,10 @@ public sealed class ErrorsSecretTests
         {
             Assert.DoesNotContain(Host, text, StringComparison.OrdinalIgnoreCase);
             ErrorsTestSupport.AssertNoKey(text);
-            Assert.DoesNotContain(Marker, text, StringComparison.Ordinal);
             Assert.DoesNotContain("8443", text, StringComparison.Ordinal);
         }
+
+        Assert.DoesNotContain(Marker, exception.Message, StringComparison.Ordinal);
 
         // The excerpt of a body that is no error JSON keeps the marker, because the library cannot tell the extra data there.
         string excerpt = exception.ResponseExcerpt ?? string.Empty;

@@ -52,6 +52,7 @@ The library sends an API key to an AzuraCast server and reads what the server an
 1. **An event at `Debug` and above takes only what names a call and its outcome,** whatever the switch says: methods and paths, operation IDs, status codes, counts and durations, the names of types, clients, instances, stations and channels, and the content type and the error type that the server sent.
    The one object beyond these is the `JsonException` of the event `DeserialisationFailed`, whose message names the problem and the place in the JSON and not the body ([log events](../400-reference/105-log-events.md#events)).
    The events are in [AzuraCastLog.cs](../../src/AzuraCast.NET/Logging/AzuraCastLog.cs).
+   No record takes an exception of the library's tree, because its `ToString()` holds text of the server ([the text of an exception](../400-reference/095-exceptions.md#the-text-of-an-exception)).
 2. **No record of the category `AzuraCast.Api` at `Debug` or above carries the host, and a path is logged whole.**
    This replaces the rule of the [security page](080-security.md#logs-and-messages) that an address is logged up to its origin, and it covers only the calls of the client.
    The host stays out because it names the installation of a user.
@@ -61,7 +62,7 @@ The library sends an API key to an AzuraCast server and reads what the server an
    The category `Polly`, which the telemetry of Polly writes for the same pipelines, is outside this promise.
    It attaches the exception of a failed attempt, whose message can name the host, such as `No such host is known. (<azuracast host>:443)`.
    A consumer whose log leaves the machine filters that category ([log events](../400-reference/105-log-events.md#levels)).
-5. **An excerpt of a body is allowed in a property of its own (`ResponseExcerpt`),** for an answer of the server and for the body of an incoming webhook, but never in an exception message or a log, because a consumer decides alone what to do with a property.
+5. **An excerpt of a body is allowed in a property of its own (`ResponseExcerpt`),** for an answer of the server and for the body of an incoming webhook, but never in an exception message or a log record of the library, because a consumer decides alone what to do with it.
 6. **The named clients of the library drop the logging handlers of `IHttpClientFactory`** ([AzuraCastHttpClientRegistration.cs](../../src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs)).
    On net10.0 the trace records of those handlers carry every request header unredacted, `X-API-Key` included (found on 2026-12-11).
    The `Trace` events of the library replace them.

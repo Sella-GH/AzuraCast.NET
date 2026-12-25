@@ -109,6 +109,10 @@ A value that a type cannot know is `null`, and `ExtraData` is then empty.
 
 The message has the form `GET /api/station/99999/queue answered 404 (NotFoundException): Station not found.`
 
+`ToString()` of an exception adds every property that has a value to that message, one line each.
+These lines hold text of the server, which is untrusted, such as the stack trace in `ExtraData`.
+The library removes the host, the query, the key and the cookie of your request from them, and the properties keep the text as the server sent it ([the text of an exception](../400-reference/095-exceptions.md#the-text-of-an-exception)).
+
 ### Know what the library has tried
 
 A call that fails for a reason that may pass is repeated, and you see an exception only when the last try failed or the time ran out:
@@ -148,9 +152,10 @@ So does the setter of an invalid option ([Connect to an AzuraCast installation](
 
 ### Keep the host out of your log
 
-Where the host must stay out of the log, log the message and not the whole exception.
-`Message` names the method and the path and never the host, the query or the key.
+Where the host or the text of the server must stay out of the log, log the message and not the whole exception.
+`Message` is the short form: it names the method, the path, the status and the server's message, and never the host, the query or the key.
 `ToString()` adds the inner exception, which is the framework's and can name the host and the port, such as the failed connection of a transport exception.
+It adds the properties too, which hold text of the server, and most log providers print it for an exception that you pass to them.
 
 ## Check the result
 

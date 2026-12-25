@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace AzuraCast.Api.Errors;
 
@@ -50,10 +51,18 @@ public class AzuraCastApiException : AzuraCastException
         ContentType = details.ContentType;
         ResponseExcerpt = details.ResponseExcerpt;
         RetryAfter = details.RetryAfter;
+        Shown = details.Shown;
     }
 
     /// <summary>
     /// Gets the wait the server asked for in its <c language="text">Retry-After</c> header, or <see langword="null"/> when it named none.
     /// </summary>
     public TimeSpan? RetryAfter { get; init; }
+
+    /// <summary>
+    /// Creates the text of the exception: the text of <see cref="AzuraCastException.ToString"/> followed by <see cref="RetryAfter"/>.
+    /// </summary>
+    /// <returns>The text, which holds text of the server and is therefore untrusted.</returns>
+    public override string ToString()
+        => AzuraCastExceptionText.Append(base.ToString(), (nameof(RetryAfter), RetryAfter?.ToString("c", CultureInfo.InvariantCulture)));
 }

@@ -126,7 +126,7 @@ internal sealed class AzuraCastHttpSender
         await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
         TResponse answer = await ReadBodyAsync(message, response, async token => await ReadJsonAsync(message, response, typeInfo, request.Description.OperationId, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         if (request.AnswerCookie is { } cookie && !cookie.TryRead(response.Headers))
-            throw AzuraCastExceptionWrapper.CreateMissingCookie(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, cookie.Name);
+            throw AzuraCastExceptionWrapper.CreateMissingCookie(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, cookie.Name, AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
 
         request.UploadProgress?.ReportSucceeded(Logger, message);
         return answer;
@@ -328,7 +328,8 @@ internal sealed class AzuraCastHttpSender
                     Method = message.Method,
                     RequestPath = requestPath,
                     StatusCode = response.StatusCode,
-                    ContentType = contentType
+                    ContentType = contentType,
+                    Shown = AzuraCastShownValues.ForContentType(contentType, address, connection.ApiKey)
                 };
             }
 
@@ -523,7 +524,7 @@ internal sealed class AzuraCastHttpSender
             if (readFailure is OperationCanceledException && timer.IsCancellationRequested)
                 LogTimeout(message.Method, GetUri(message), AzuraCastTimeoutNames.Body, in bodyTimeout);
 
-            exception = AzuraCastErrorMapper.Create(Logger, message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, [], AzuraCastRetryAfter.Read(response.Headers.RetryAfter, TimeProvider));
+            exception = AzuraCastErrorMapper.Create(Logger, message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, [], AzuraCastRetryAfter.Read(response.Headers.RetryAfter, TimeProvider), AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
         }
 
         throw exception;
@@ -548,7 +549,7 @@ internal sealed class AzuraCastHttpSender
         }
         catch (Exception exception) when (AzuraCastExceptionWrapper.IsUnreadableBody(exception))
         {
-            throw AzuraCastExceptionWrapper.CreateUnreadable(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, exception);
+            throw AzuraCastExceptionWrapper.CreateUnreadable(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, exception, AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
         }
     }
 
