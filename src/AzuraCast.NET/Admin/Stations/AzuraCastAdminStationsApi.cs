@@ -24,7 +24,14 @@ internal sealed class AzuraCastAdminStationsApi(AzuraCastClientContext context) 
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminGetStations", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStation>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminStationsListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStation>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminStationsListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStation>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastAdminStationsListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStation>> builder = new(AdminStationsOperations.AdminGetStationsPage);
         builder.With(AzuraCastParameterNames.SearchPhrase, query?.SearchPhrase);

@@ -23,7 +23,14 @@ internal sealed class AzuraCastAdminStorageLocationsApi(AzuraCastClientContext c
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStorageLocations", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStorageLocation>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminStorageLocationsListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStorageLocation>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminStorageLocationsListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStorageLocation>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastAdminStorageLocationsListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStorageLocation>> builder = new(AdminStorageLocationsOperations.GetStorageLocationsPage);
         builder.With(AzuraCastParameterNames.Type, query?.Type);

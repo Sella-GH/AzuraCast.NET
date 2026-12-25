@@ -22,7 +22,14 @@ internal sealed class AzuraCastAdminCustomFieldsApi(AzuraCastClientContext conte
 
     /// <inheritdoc/>
     [AzuraCastOperation("getCustomFields", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastCustomField>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastCustomField>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastCustomField>> ListPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastCustomField>> builder = new(AdminCustomFieldsOperations.GetCustomFieldsPage);
         builder.WithPage(page);

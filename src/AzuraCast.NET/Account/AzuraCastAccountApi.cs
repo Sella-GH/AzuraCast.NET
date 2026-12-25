@@ -100,7 +100,14 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("getMyApiKeys", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListApiKeysPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastApiKey>> builder = new(AccountOperations.GetMyApiKeysPage);
         builder.WithPage(page);
@@ -165,7 +172,14 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("getAccountListPasskeys", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastAccountPasskey>> ListPasskeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastAccountPasskey>> ListPasskeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPasskeysPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastAccountPasskey>> ListPasskeysPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastAccountPasskey>> builder = new(AccountOperations.GetAccountListPasskeysPage);
         builder.WithPage(page);
@@ -254,7 +268,14 @@ internal sealed class AzuraCastAccountApi(AzuraCastClientContext context) : IAzu
 
     /// <inheritdoc/>
     [AzuraCastOperation("getDashboardStations", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastNowPlayingWithLinks>> ListDashboardStationsPageAsync(AzuraCastPageRequest page, AzuraCastAccountListDashboardStationsQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastNowPlayingWithLinks>> ListDashboardStationsPageAsync(AzuraCastPageRequest page, AzuraCastAccountListDashboardStationsQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListDashboardStationsPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastNowPlayingWithLinks>> ListDashboardStationsPageCoreAsync(AzuraCastPageRequest page, AzuraCastAccountListDashboardStationsQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastNowPlayingWithLinks>> builder = new(RootOperations.GetDashboardStationsPage);
         builder.With(AzuraCastParameterNames.SearchPhrase, query?.SearchPhrase);

@@ -28,7 +28,14 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("getFiles", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationMedia>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationMedia>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationMedia>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationMediaListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationMedia>> builder = new(StationsMediaOperations.GetFilesPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
@@ -163,6 +170,7 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
     [AzuraCastOperation("getStationFileList", IsPage = true)]
     public Task<AzuraCastPage<AzuraCastFileList>> ListEntriesPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(query);
 
         return ListEntriesPageCoreAsync(page, query, cancellationToken);

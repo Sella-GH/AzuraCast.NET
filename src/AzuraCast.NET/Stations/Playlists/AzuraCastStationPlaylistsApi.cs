@@ -30,7 +30,14 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getPlaylists", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationPlaylist>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPlaylistsListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationPlaylist>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPlaylistsListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationPlaylist>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationPlaylistsListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationPlaylist>> builder = new(StationsPlaylistsOperations.GetPlaylistsPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
@@ -232,7 +239,14 @@ internal sealed class AzuraCastStationPlaylistsApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationPlaylistQueue", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationPlaylistQueue>> ListQueuePageAsync(long playlistId, AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationPlaylistQueue>> ListQueuePageAsync(long playlistId, AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListQueuePageCoreAsync(playlistId, page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationPlaylistQueue>> ListQueuePageCoreAsync(long playlistId, AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationPlaylistQueue>> builder = new(StationsPlaylistsOperations.GetStationPlaylistQueuePage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);

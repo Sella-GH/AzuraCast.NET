@@ -24,7 +24,14 @@ internal sealed class AzuraCastAdminRolesApi(AzuraCastClientContext context) : I
 
     /// <inheritdoc/>
     [AzuraCastOperation("getRoles", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastAdminRole>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminRolesListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastAdminRole>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminRolesListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastAdminRole>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastAdminRolesListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastAdminRole>> builder = new(AdminRolesOperations.GetRolesPage);
         builder.With(AzuraCastParameterNames.SearchPhrase, query?.SearchPhrase);

@@ -22,7 +22,14 @@ internal sealed class AzuraCastAdminBackupsApi(AzuraCastClientContext context) :
 
     /// <inheritdoc/>
     [AzuraCastOperation("getBackups", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastAdminBackup>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastAdminBackup>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastAdminBackup>> ListPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastAdminBackup>> builder = new(AdminBackupsOperations.GetBackupsPage);
         builder.WithPage(page);

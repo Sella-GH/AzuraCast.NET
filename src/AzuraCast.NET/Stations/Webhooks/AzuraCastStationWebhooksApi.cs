@@ -26,7 +26,14 @@ internal sealed class AzuraCastStationWebhooksApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getWebhooks", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationWebhook>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationWebhooksListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationWebhook>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationWebhooksListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationWebhook>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationWebhooksListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationWebhook>> builder = new(StationsWebhooksOperations.GetWebhooksPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);

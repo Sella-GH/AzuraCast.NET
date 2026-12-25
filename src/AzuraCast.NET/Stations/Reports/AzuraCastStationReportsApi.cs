@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,6 +36,7 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
     [AzuraCastOperation("getStationHistory", IsPage = true)]
     public Task<AzuraCastPage<AzuraCastDetailedSongHistory>> ListHistoryPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(page);
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
         return ListHistoryPageCoreAsync(page, query, cancellationToken);
@@ -85,7 +87,14 @@ internal sealed class AzuraCastStationReportsApi(AzuraCastClientContext context,
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationRequestsReport", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationReportSongRequest>> ListRequestsPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListRequestsQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationReportSongRequest>> ListRequestsPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListRequestsQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListRequestsPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationReportSongRequest>> ListRequestsPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationReportsListRequestsQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationReportSongRequest>> builder = new(StationsReportsOperations.GetStationRequestsReportPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);

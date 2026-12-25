@@ -19,6 +19,7 @@ namespace AzuraCast.NET.Tests.Contract;
 
 /// <summary>
 /// Every ID and every text argument that a client method refuses, an ID of zero or less and a path value that is empty or a dot segment among them, is refused for its parameter before the client asks the resolver for a connection.
+/// A page method refuses a <see langword="null"/> page at the call, before the caller awaits it.
 /// </summary>
 public sealed class PathArgumentTests
 {
@@ -106,6 +107,32 @@ public sealed class PathArgumentTests
         }
 
         return (refused, findings);
+    }
+
+    [Fact]
+    public void EveryPageMethodRefusesANullPageAtTheCall()
+    {
+        using RecordedAzuraCastClient recorded = new([]);
+        (MethodInfo Method, object Instance, ParameterInfo Page)[] pages = [.. Parameters(recorded.Client, typeof(AzuraCastPageRequest))];
+
+        string[] late = [.. pages.Where(static page => !RefusesNullAtTheCall(page.Method, page.Instance, page.Page)).Select(static page => $"{page.Method.DeclaringType?.Name}.{page.Method.Name}")];
+
+        Assert.NotEmpty(pages);
+        Assert.Empty(late);
+    }
+
+    /// <summary>
+    /// Tells whether a method refuses a <see langword="null"/> page at the call: <see cref="MethodBase.Invoke(object, object[])"/> then throws, while a refusal at the await arrives in the returned task.
+    /// </summary>
+    /// <param name="method">The page method.</param>
+    /// <param name="instance">The area that has the method.</param>
+    /// <param name="page">The parameter of the page.</param>
+    private static bool RefusesNullAtTheCall(MethodInfo method, object instance, ParameterInfo page)
+    {
+        object?[] arguments = [.. method.GetParameters().Select(static parameter => ValidArgument(parameter, Stream.Null))];
+        arguments[page.Position] = null;
+
+        return Record.Exception(() => method.Invoke(instance, arguments)) is TargetInvocationException { InnerException: ArgumentNullException refusal } && string.Equals(refusal.ParamName, page.Name, StringComparison.Ordinal);
     }
 
     private static ServiceProvider CreateProvider()

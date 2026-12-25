@@ -28,7 +28,14 @@ internal sealed class AzuraCastStationMountPointsApi(AzuraCastClientContext cont
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationMounts", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationMount>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMountPointsListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationMount>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMountPointsListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationMount>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationMountPointsListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationMount>> builder = new(StationsMountPointsOperations.GetStationMountsPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);

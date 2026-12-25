@@ -28,7 +28,14 @@ internal sealed class AzuraCastStationStreamersApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStreamers", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationStreamer>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationStreamersListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationStreamer>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationStreamersListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationStreamer>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationStreamersListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationStreamer>> builder = new(StationsStreamersOperations.GetStreamersPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
@@ -134,7 +141,14 @@ internal sealed class AzuraCastStationStreamersApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationAllBroadcasts", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListAllBroadcastsPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListAllBroadcastsPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListAllBroadcastsPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListAllBroadcastsPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationStreamerBroadcast>> builder = new(StationsStreamersOperations.GetStationAllBroadcastsPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
@@ -154,7 +168,14 @@ internal sealed class AzuraCastStationStreamersApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationStreamerBroadcasts", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListBroadcastsPageAsync(long streamerId, AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListBroadcastsPageAsync(long streamerId, AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListBroadcastsPageCoreAsync(streamerId, page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListBroadcastsPageCoreAsync(long streamerId, AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationStreamerBroadcast>> builder = new(StationsStreamersOperations.GetStationStreamerBroadcastsPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);

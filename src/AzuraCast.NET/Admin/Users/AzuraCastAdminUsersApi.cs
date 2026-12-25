@@ -24,7 +24,14 @@ internal sealed class AzuraCastAdminUsersApi(AzuraCastClientContext context) : I
 
     /// <inheritdoc/>
     [AzuraCastOperation("getUsers", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastAdminUserWithDetails>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminUsersListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastAdminUserWithDetails>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminUsersListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastAdminUserWithDetails>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastAdminUsersListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastAdminUserWithDetails>> builder = new(AdminUsersOperations.GetUsersPage);
         builder.With(AzuraCastParameterNames.SearchPhrase, query?.SearchPhrase);
@@ -94,7 +101,14 @@ internal sealed class AzuraCastAdminUsersApi(AzuraCastClientContext context) : I
 
     /// <inheritdoc/>
     [AzuraCastOperation("getLoginTokens", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastUserLoginTokenWithLinks>> ListLoginTokensPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastUserLoginTokenWithLinks>> ListLoginTokensPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListLoginTokensPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastUserLoginTokenWithLinks>> ListLoginTokensPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastUserLoginTokenWithLinks>> builder = new(AdminUsersOperations.GetLoginTokensPage);
         builder.WithPage(page);

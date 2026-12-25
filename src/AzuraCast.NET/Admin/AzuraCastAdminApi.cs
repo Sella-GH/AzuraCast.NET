@@ -55,7 +55,14 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminListApiKeys", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListApiKeysPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastApiKey>> builder = new(AdminOperations.AdminListApiKeysPage);
         builder.WithPage(page);
@@ -141,6 +148,7 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
     [AzuraCastOperation("getAuditlog", IsPage = true)]
     public Task<AzuraCastPage<AzuraCastAuditLog>> ListAuditLogPageAsync(AzuraCastPageRequest page, AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(page);
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
         return ListAuditLogPageCoreAsync(page, query, cancellationToken);
@@ -214,7 +222,14 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminGetRelays", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastRelay>> ListRelaysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastRelay>> ListRelaysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListRelaysPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastRelay>> ListRelaysPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastRelay>> builder = new(AdminOperations.AdminGetRelaysPage);
         builder.WithPage(page);

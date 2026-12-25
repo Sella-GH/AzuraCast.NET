@@ -27,7 +27,14 @@ internal sealed class AzuraCastStationRemoteRelaysApi(AzuraCastClientContext con
 
     /// <inheritdoc/>
     [AzuraCastOperation("getRelays", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationRemote>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationRemoteRelaysListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationRemote>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationRemoteRelaysListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationRemote>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationRemoteRelaysListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationRemote>> builder = new(StationsRemoteRelaysOperations.GetRelaysPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);

@@ -28,7 +28,14 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("getPodcasts", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastPodcast>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPodcastsListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastPodcast>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPodcastsListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastPodcast>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationPodcastsListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastPodcast>> builder = new(StationsPodcastsOperations.GetPodcastsPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
@@ -177,6 +184,7 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
     public Task<AzuraCastPage<AzuraCastPodcastEpisode>> ListEpisodesPageAsync(string podcastId, AzuraCastPageRequest page, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
+        ArgumentNullException.ThrowIfNull(page);
 
         return ListEpisodesPageCoreAsync(podcastId, page, query, cancellationToken);
     }

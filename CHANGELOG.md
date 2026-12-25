@@ -8,6 +8,8 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ### Changed
 
+- An asynchronous method throws the error of a `null` argument, a bad path value or a range without a start at the call, no longer at its `await`.
+  A numeric ID of zero or less still throws at the `await`.
 - `ToString()` of an exception of the library also shows every property that has a value, the text of the server included, which is untrusted.
   A log of yours that takes the whole exception now holds that text, so log `Message` where it must not.
   A value stays on one line and is cut after 500 characters, and the API key, the host, the query and the cookie value of the request are removed from the server's text.

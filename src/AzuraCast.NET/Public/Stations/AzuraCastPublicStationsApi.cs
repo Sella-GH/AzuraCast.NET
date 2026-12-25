@@ -87,6 +87,7 @@ internal sealed class AzuraCastPublicStationsApi(AzuraCastClientContext context)
     public Task<AzuraCastPage<AzuraCastStationRequest>> ListRequestableSongsPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListRequestableSongsQuery? query = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
+        ArgumentNullException.ThrowIfNull(page);
 
         return ListRequestableSongsPageCoreAsync(station, page, query, cancellationToken);
     }
@@ -144,6 +145,7 @@ internal sealed class AzuraCastPublicStationsApi(AzuraCastClientContext context)
     public Task<AzuraCastPage<AzuraCastStationOnDemand>> ListOnDemandPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListOnDemandQuery? query = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
+        ArgumentNullException.ThrowIfNull(page);
 
         return ListOnDemandPageCoreAsync(station, page, query, cancellationToken);
     }
@@ -199,6 +201,7 @@ internal sealed class AzuraCastPublicStationsApi(AzuraCastClientContext context)
     public Task<AzuraCastPage<AzuraCastPodcast>> ListPodcastsPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListPodcastsQuery? query = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(station);
+        ArgumentNullException.ThrowIfNull(page);
 
         return ListPodcastsPageCoreAsync(station, page, query, cancellationToken);
     }
@@ -255,6 +258,7 @@ internal sealed class AzuraCastPublicStationsApi(AzuraCastClientContext context)
     {
         ArgumentNullException.ThrowIfNull(station);
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
+        ArgumentNullException.ThrowIfNull(page);
 
         return ListPodcastEpisodesPageCoreAsync(station, podcastId, page, query, cancellationToken);
     }

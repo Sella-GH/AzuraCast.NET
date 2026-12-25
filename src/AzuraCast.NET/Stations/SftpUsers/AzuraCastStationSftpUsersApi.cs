@@ -24,7 +24,14 @@ internal sealed class AzuraCastStationSftpUsersApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("getSftpUsers", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastSftpUser>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastSftpUser>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastSftpUser>> ListPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastSftpUser>> builder = new(StationsSftpUsersOperations.GetSftpUsersPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);

@@ -24,7 +24,14 @@ internal sealed class AzuraCastStationHlsStreamsApi(AzuraCastClientContext conte
 
     /// <inheritdoc/>
     [AzuraCastOperation("getHlsStreams", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationHlsStream>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationHlsStream>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationHlsStream>> ListPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationHlsStream>> builder = new(StationsHlsStreamsOperations.GetHlsStreamsPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
