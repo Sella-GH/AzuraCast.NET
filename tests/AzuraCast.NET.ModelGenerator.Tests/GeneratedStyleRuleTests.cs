@@ -52,8 +52,8 @@ public sealed class GeneratedStyleRuleTests
     {
         string source = Generated.Source("AzuraCastGadget");
 
-        Assert.Contains("[SuppressMessage(\"Design\", \"CA1056:URI-like properties should not be strings\", Justification = ", source, StringComparison.Ordinal);
-        Assert.Contains("[SuppressMessage(\"Naming\", \"CA1720:Identifiers should not contain type names\", Justification = ", source, StringComparison.Ordinal);
+        Assert.Contains("""[SuppressMessage("Design", "CA1056:URI-like properties should not be strings", Justification = """, source, StringComparison.Ordinal);
+        Assert.Contains("""[SuppressMessage("Naming", "CA1720:Identifiers should not contain type names", Justification = """, source, StringComparison.Ordinal);
         Assert.Contains("using System.Diagnostics.CodeAnalysis;", source, StringComparison.Ordinal);
         Assert.DoesNotContain("#pragma warning disable CA1056", source, StringComparison.Ordinal);
     }
@@ -75,7 +75,7 @@ public sealed class GeneratedStyleRuleTests
         List<string> suppressions = [.. Generated.Source(typeName).Split("\r\n").Where(static line => line.Contains("[SuppressMessage(", StringComparison.Ordinal))];
 
         Assert.NotEmpty(suppressions);
-        Assert.All(suppressions, static line => Assert.EndsWith(" (2026-12-13).\")]", line, StringComparison.Ordinal));
+        Assert.All(suppressions, static line => Assert.EndsWith(""" (2026-12-13).")]""", line, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -83,8 +83,8 @@ public sealed class GeneratedStyleRuleTests
     {
         string source = Generated.Source("AzuraCastGadget");
 
-        Assert.Contains("The <see langword=\"class\"/> property of the AzuraCast API.", source, StringComparison.Ordinal);
-        Assert.Contains("The <c language=\"text\">count</c> property of the AzuraCast API.", source, StringComparison.Ordinal);
+        Assert.Contains("""The <see langword="class"/> property of the AzuraCast API.""", source, StringComparison.Ordinal);
+        Assert.Contains("""The <c language="text">count</c> property of the AzuraCast API.""", source, StringComparison.Ordinal);
         Assert.DoesNotContain("<c>", source, StringComparison.Ordinal);
     }
 

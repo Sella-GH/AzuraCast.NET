@@ -208,7 +208,7 @@ public sealed class OperationRuleTests
         Assert.Contains("public static AzuraCastTypedRequestDescription<AzuraCastNoContent, AzuraCastThing> GetStationThing { get; } = new\r\n    (\r\n", source, StringComparison.Ordinal);
         Assert.Contains("operationId: \"getStationThing\",\r\n        method: HttpMethod.Get,\r\n        pathTemplate: \"/station/{station_id}/things/{id}\",", source, StringComparison.Ordinal);
         Assert.Contains("scope: AzuraCastOperationScope.Station,\r\n        sendsApiKey: true,", source, StringComparison.Ordinal);
-        Assert.Contains("new(name: \"since\", location: AzuraCastParameterLocation.Query, isRequired: false, type: AzuraCastParameterType.DateTime)", source, StringComparison.Ordinal);
+        Assert.Contains("""new(name: "since", location: AzuraCastParameterLocation.Query, isRequired: false, type: AzuraCastParameterType.DateTime)""", source, StringComparison.Ordinal);
         Assert.DoesNotContain("HttpClient", source, StringComparison.Ordinal);
         Assert.DoesNotContain("typeof(", source, StringComparison.Ordinal);
     }
@@ -288,7 +288,7 @@ public sealed class OperationRuleTests
     [Fact]
     public void ACollectionAnswerIsRegisteredInTheContextUnderANameThatTheDescriptionUses()
     {
-        Assert.Contains("[JsonSerializable(typeof(IReadOnlyList<AzuraCastThing>), TypeInfoPropertyName = \"IReadOnlyListAzuraCastThing\")]", Generated.Context, StringComparison.Ordinal);
+        Assert.Contains("""[JsonSerializable(typeof(IReadOnlyList<AzuraCastThing>), TypeInfoPropertyName = "IReadOnlyListAzuraCastThing")]""", Generated.Context, StringComparison.Ordinal);
         Assert.Contains("AzuraCastJsonContext.Default.IReadOnlyListAzuraCastThing", Generated.Source("PublicOperations"), StringComparison.Ordinal);
         Assert.Contains("TypeInfoPropertyName = \"IReadOnlyDictionaryStringString\"", Generated.Context, StringComparison.Ordinal);
     }
@@ -485,8 +485,8 @@ public sealed class OperationRuleTests
         string source = Generated.Source("AzuraCastParameterNames");
 
         Assert.Contains("internal static class AzuraCastParameterNames", source, StringComparison.Ordinal);
-        Assert.Contains("internal const string StationId = \"station_id\";", source, StringComparison.Ordinal);
-        Assert.Contains("internal const string File = \"file\";", source, StringComparison.Ordinal);
+        Assert.Contains("""internal const string StationId = "station_id";""", source, StringComparison.Ordinal);
+        Assert.Contains("""internal const string File = "file";""", source, StringComparison.Ordinal);
         Assert.Equal(1, source.Split("internal const string Id = ", StringSplitOptions.None).Length - 1);
         Assert.True(source.IndexOf("string Day =", StringComparison.Ordinal) < source.IndexOf("string Flag =", StringComparison.Ordinal));
         Assert.True(source.IndexOf("string Flag =", StringComparison.Ordinal) < source.IndexOf("string StationId =", StringComparison.Ordinal));
@@ -558,7 +558,7 @@ public sealed class OperationRuleTests
             """);
 
         Assert.Equal(expected, harness.Operation("getA").ResponseTypeName);
-        Assert.Contains($"typeof({registered}), TypeInfoPropertyName = \"{property}\")", harness.Context, StringComparison.Ordinal);
+        Assert.Contains($"""typeof({registered}), TypeInfoPropertyName = "{property}")""", harness.Context, StringComparison.Ordinal);
         Assert.Contains($"responseTypeInfo: AzuraCastJsonContext.Default.{property}\r\n", harness.Source("StationsMediaOperations"), StringComparison.Ordinal);
     }
 

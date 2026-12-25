@@ -269,7 +269,7 @@ public static partial class ResponseAnonymiser
         foreach (string scheme in Schemes)
         {
             result = ReplaceLiteral(result, scheme + "://" + authority, "https://" + Host, OriginRule, counts);
-            result = ReplaceLiteral(result, scheme + @":\/\/" + authority, @"https:\/\/" + Host, OriginRule, counts);
+            result = ReplaceLiteral(result, scheme + """:\/\/""" + authority, """https:\/\/""" + Host, OriginRule, counts);
         }
 
         // A bare host name, as in a header or a message. An IP address is left to the address rules.
@@ -340,11 +340,11 @@ public static partial class ResponseAnonymiser
         string quoted = Quote(name);
         string ascii = EscapeBeyondAscii(quoted);
 
-        return new[] { name, quoted, ascii.Replace("/", @"\/", StringComparison.Ordinal), Quote(ascii) }.Distinct(StringComparer.Ordinal);
+        return new[] { name, quoted, ascii.Replace("/", """\/""", StringComparison.Ordinal), Quote(ascii) }.Distinct(StringComparer.Ordinal);
     }
 
     private static string Quote(string text)
-        => text.Replace(@"\", @"\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
+        => text.Replace("""\""", """\\""", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
 
     private static string EscapeBeyondAscii(string text)
     {
@@ -357,7 +357,7 @@ public static partial class ResponseAnonymiser
             }
             else
             {
-                escaped.Append(CultureInfo.InvariantCulture, $"\\u{Convert.ToInt32(character):x4}");
+                escaped.Append(CultureInfo.InvariantCulture, $"""\u{Convert.ToInt32(character):x4}""");
             }
         }
 

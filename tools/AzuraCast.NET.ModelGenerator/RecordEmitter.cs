@@ -188,8 +188,8 @@ internal static class RecordEmitter
             writer.Line("    => IsPropertySetCore(jsonPropertyName);");
             writer.Line();
             writer.Summary("Tells whether the property of the JSON name was set, for the contract of the JSON context.");
-            writer.Line("/// <param name=\"jsonPropertyName\">The name of the property in the JSON.</param>");
-            writer.Line("/// <returns><see langword=\"true\"/> when the property is written.</returns>");
+            writer.Line("""/// <param name="jsonPropertyName">The name of the property in the JSON.</param>""");
+            writer.Line("""/// <returns><see langword="true"/> when the property is written.</returns>""");
             writer.Line("private protected virtual bool IsPropertySetCore(string jsonPropertyName)");
         }
         else

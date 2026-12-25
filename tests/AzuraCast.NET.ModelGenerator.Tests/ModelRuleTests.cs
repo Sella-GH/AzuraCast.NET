@@ -250,7 +250,7 @@ public sealed class ModelRuleTests
         string source = harness.Source("AzuraCastThing");
 
         Assert.Contains("public string Value2fa", source, StringComparison.Ordinal);
-        Assert.Contains("[JsonPropertyName(\"2fa\")]", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonPropertyName("2fa")]""", source, StringComparison.Ordinal);
     }
 
     [Fact]

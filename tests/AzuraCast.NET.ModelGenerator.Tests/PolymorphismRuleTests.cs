@@ -55,9 +55,9 @@ public sealed class PolymorphismRuleTests
     {
         string source = Generated.Source("AzuraCastBase");
 
-        Assert.Contains("[JsonPolymorphic(TypeDiscriminatorPropertyName = \"type\", IgnoreUnrecognizedTypeDiscriminators = true)]", source, StringComparison.Ordinal);
-        Assert.Contains("[JsonDerivedType(typeof(AzuraCastBaseOne), \"one\")]", source, StringComparison.Ordinal);
-        Assert.Contains("[JsonDerivedType(typeof(AzuraCastBaseTwo), \"two\")]", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonPolymorphic(TypeDiscriminatorPropertyName = "type", IgnoreUnrecognizedTypeDiscriminators = true)]""", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastBaseOne), "one")]""", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastBaseTwo), "two")]""", source, StringComparison.Ordinal);
 
         // Concrete, so that an unknown type is read as the base.
         Assert.Contains("public record class AzuraCastBase", source, StringComparison.Ordinal);
@@ -116,7 +116,7 @@ public sealed class PolymorphismRuleTests
             """);
 
         Assert.Contains("public sealed record class AzuraCastBaseOne : AzuraCastBase", harness.Source("AzuraCastBaseOne"), StringComparison.Ordinal);
-        Assert.Contains("[JsonDerivedType(typeof(AzuraCastBaseOne), \"one\")]", harness.Source("AzuraCastBase"), StringComparison.Ordinal);
+        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastBaseOne), "one")]""", harness.Source("AzuraCastBase"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public sealed class PolymorphismRuleTests
                   dog: '#/components/schemas/Api_Dog'
             """);
 
-        Assert.Contains("[JsonDerivedType(typeof(AzuraCastDog), \"dog\")]", harness.Source("AzuraCastPet"), StringComparison.Ordinal);
+        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastDog), "dog")]""", harness.Source("AzuraCastPet"), StringComparison.Ordinal);
         Assert.Contains("public sealed record class AzuraCastDog : AzuraCastPet", harness.Source("AzuraCastDog"), StringComparison.Ordinal);
     }
 

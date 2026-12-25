@@ -72,7 +72,7 @@ public sealed class PagedOperationRuleTests
     {
         GeneratorHarness harness = GeneratorHarness.Run(Schemas, Paths("x-pagedAnswer: true"));
 
-        Assert.Contains("[JsonSerializable(typeof(AzuraCastPage<AzuraCastThing>), TypeInfoPropertyName = \"AzuraCastPageAzuraCastThing\")]", harness.Context, StringComparison.Ordinal);
+        Assert.Contains("""[JsonSerializable(typeof(AzuraCastPage<AzuraCastThing>), TypeInfoPropertyName = "AzuraCastPageAzuraCastThing")]""", harness.Context, StringComparison.Ordinal);
         string source = harness.Source("StationsMediaOperations");
         Assert.Contains("public static AzuraCastTypedRequestDescription<AzuraCastNoContent, AzuraCastPage<AzuraCastThing>> ListThingsPage { get; } = new", source, StringComparison.Ordinal);
         Assert.Contains("responseTypeInfo: AzuraCastJsonContext.Default.AzuraCastPageAzuraCastThing", source, StringComparison.Ordinal);

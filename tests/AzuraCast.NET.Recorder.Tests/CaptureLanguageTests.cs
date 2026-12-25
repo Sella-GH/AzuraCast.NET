@@ -19,7 +19,7 @@ public sealed class CaptureLanguageTests
     [InlineData("-1.id", "9")]
     [InlineData("-3.id", "3")]
     [InlineData("0.links.self#last", "3")]
-    [InlineData("0.links.self~playlist/(\\d+)", "3")]
+    [InlineData("""0.links.self~playlist/(\d+)""", "3")]
     [InlineData("[name=Morning show].id", "3")]
     [InlineData("[name=Evening mix].id", "7")]
     [InlineData("[id=9].name", "a.b")]

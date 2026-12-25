@@ -118,7 +118,7 @@ public sealed class UnionRuleTests
         string source = Generated.Source("AzuraCastStringOrInt64");
 
         Assert.Contains("public readonly union AzuraCastStringOrInt64(string, long);", source, StringComparison.Ordinal);
-        Assert.Contains("A value of the AzuraCast API that is <see cref=\"string\"/> or <see cref=\"long\"/>", source, StringComparison.Ordinal);
+        Assert.Contains("""A value of the AzuraCast API that is <see cref="string"/> or <see cref="long"/>""", source, StringComparison.Ordinal);
         Assert.Contains("AzuraCast sends and accepts this case.", source, StringComparison.Ordinal);
         Assert.Contains("Thing.required_value -> AzuraCastStringOrInt64", Generated.Result.Report.Render(), StringComparison.Ordinal);
     }
@@ -139,8 +139,8 @@ public sealed class UnionRuleTests
     {
         string source = Generated.Source("AzuraCastMemberOrInt64");
 
-        Assert.Contains("The case <see cref=\"AzuraCastMember\"/> is read from a JSON object.", source, StringComparison.Ordinal);
-        Assert.Contains("The case <see cref=\"long\"/> is read from a JSON number.", source, StringComparison.Ordinal);
+        Assert.Contains("""The case <see cref="AzuraCastMember"/> is read from a JSON object.""", source, StringComparison.Ordinal);
+        Assert.Contains("""The case <see cref="long"/> is read from a JSON number.""", source, StringComparison.Ordinal);
         Assert.Contains("AzuraCast sends this case in a response.", source, StringComparison.Ordinal);
         Assert.Contains("AzuraCast accepts this case in a request and never sends it.", source, StringComparison.Ordinal);
     }

@@ -73,8 +73,8 @@ public sealed class EnumRuleTests
     {
         string source = Generated.Source("AzuraCastKind");
 
-        Assert.Contains("[JsonStringEnumMemberName(\"with_wire\")]", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("[JsonStringEnumMemberName(\"Plain\")]", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonStringEnumMemberName("with_wire")]""", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("""[JsonStringEnumMemberName("Plain")]""", source, StringComparison.Ordinal);
         Assert.Contains("WithWire", source, StringComparison.Ordinal);
     }
 
