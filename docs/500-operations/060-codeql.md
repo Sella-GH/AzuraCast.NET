@@ -4,7 +4,7 @@ type: reference
 summary: The workflow and the local step that analyse the C# code and the workflows with CodeQL, the pinned packs, and the filter for results that are no findings.
 audience: [agent, human]
 covers: [.github/codeql/**, .github/workflows/codeql.yml, scripts/LocalCheckCodeQL.psm1, scripts/SarifFilter.psm1]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -24,7 +24,7 @@ The workflow `.github/workflows/codeql.yml` runs it on GitHub, and the part `cod
 | Results for C# | They pass through [the filter](#the-filter), and those of the workflows do not |
 
 - The workflow uploads the results that the filter keeps, and an alert appears under the *Security* tab.
-- The workflow does not start on a pull request, because its upload needs a write permission ([workflows](../000-handbook/010-working-rules.md#workflows)).
+- The workflow does not start on a pull request, because its upload needs a write permission ([workflows](../000-handbook/340-workflows.md#what-starts-a-workflow)).
 - GitHub switches a schedule off in a public repository after 60 days without activity, and *Enable workflow* on the page of the workflow switches it on again.
 
 ## The local step
@@ -73,7 +73,7 @@ pwsh scripts/Invoke-LocalCheck.ps1 -Part codeql
 | `#` at the start | A comment |
 
 The local step fails when a count does not hold, so a later result of the same rule in the same file does not pass unseen.
-The workflow leaves the counts out, because filter-sarif does not know them.
+The workflow filters with the same script and does not compare the counts, because a run that fails there would upload no result at all.
 
 1. **Correct a real finding in the code,** and never list it to get a green run.
    The same holds for a result that a change of the code removes without making the code worse.

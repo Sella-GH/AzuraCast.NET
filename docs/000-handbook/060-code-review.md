@@ -37,7 +37,7 @@ A green build proves nothing for the rules that no analyser enforces.
 8. **Secrets, identifiers and outside input.**
    Nothing that the [security rules](080-security.md) keep out of files appears in the diff, the commit messages or the text of the pull request, and a value from outside is checked before it is used.
 9. **Shared state.**
-   A change of a workflow, a release step, a tag, a secret or a permission follows the rules for [workflows](010-working-rules.md#workflows) and [releases](010-working-rules.md#releases), because its mistake reaches everyone at once.
+   A change of a workflow, a release step, a tag, a secret or a permission follows the rules for [releases](010-working-rules.md#releases) and those of the page *Workflows*, in a repository on GitHub, because its mistake reaches everyone at once.
 10. **Documentation.**
     The [documentation pass](030-documentation.md#after-every-change) was done, and documents that the change makes stale are corrected in the same pull request.
 11. **Attribution.**

@@ -10,7 +10,7 @@ Describe 'The parameters of Invoke-LocalCheck.ps1' {
     It 'are the documented ones' {
         $own = $Command.Parameters.Keys |
             Where-Object { $_ -notin [System.Management.Automation.PSCmdlet]::CommonParameters }
-        @($own | Sort-Object) | Should-BeCollection @('Base', 'Part', 'PostStatus', 'Push', 'Strict')
+        @($own | Sort-Object) | Should-BeCollection @('Base', 'Full', 'Part', 'PostStatus', 'Push', 'Strict')
     }
 
     It 'refuse -Push with -PostStatus' {

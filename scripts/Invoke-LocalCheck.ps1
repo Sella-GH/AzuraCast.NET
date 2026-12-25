@@ -8,17 +8,19 @@ Runs the checks of the repository in named parts: the general ones, and those th
 .DESCRIPTION
 Without -Part a run takes the parts that the change against origin/<Base> needs, and of the tests of the scripts only the folders that the change reaches.
 In a repository without a remote the change is that against the local branch <Base>, and on that branch itself every part runs that does not wait for its name.
+After an earlier run on the branch, also a failed one, it repeats only the parts and folders that did not pass or that the commits since then touch, and it lists what it keeps.
 The secret scan, the checks of the documents and of the conventions and the look for files that the run left behind belong to no part and always run.
 Every step runs, also after a failure, and the table at the end shows each one as PASS, FAIL or SKIP.
 A passed run on a clean working tree writes a stamp for the commit, and -Push then pushes the branch.
 Exit code 0 when no step failed, and 1 when one did or when -Push or -PostStatus could not do its work.
 It checks the repository that it lies in, and refuses to start from a folder of another one.
-docs/500-operations/030-local-check.md describes the parts, the steps, the stamp and the project module.
+docs/500-operations/030-local-check.md describes the parts, the steps, the stamp and the project module, and docs/500-operations/100-repeat-of-the-local-check.md what a run keeps.
 
 .PARAMETER Part
 Runs these parts, as a list without spaces such as -Part docs,shell, because pwsh -File passes the list as one string.
 The name auto stands for the parts that the change needs, and all for every part that does not wait for its name.
 A part brings the parts that it needs.
+A named part always runs, whatever an earlier run said about it.
 
 .PARAMETER Base
 The branch that the pull request targets, main by default.
@@ -26,6 +28,9 @@ For a layer of stacked pull requests it is the branch below, so that the change 
 
 .PARAMETER Strict
 A skipped step fails the run.
+
+.PARAMETER Full
+Keeps no result of an earlier run, so everything runs that -Part chooses.
 
 .PARAMETER Push
 After a passed run that wrote a stamp, pushes the checked commit to the current branch on origin and sets its upstream.
@@ -40,6 +45,9 @@ A repository without a remote is refused.
 
 .EXAMPLE
 pwsh scripts/Invoke-LocalCheck.ps1 -Push
+
+.EXAMPLE
+pwsh scripts/Invoke-LocalCheck.ps1 -Full
 
 .EXAMPLE
 pwsh scripts/Invoke-LocalCheck.ps1 -Part all -Strict
@@ -58,6 +66,9 @@ param(
 
     [Parameter(ParameterSetName = 'Run')]
     [switch]$Strict,
+
+    [Parameter(ParameterSetName = 'Run')]
+    [switch]$Full,
 
     [Parameter(ParameterSetName = 'Run')]
     [switch]$Push,
@@ -90,6 +101,7 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckDefinition.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckLocation.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckParts.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckPush.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckRepeat.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckRun.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckStamp.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckStatus.psm1')
@@ -121,10 +133,18 @@ if ($Push)
     }
 }
 $request = Resolve-LocalCheckRequest -Definition $definition -Root $root -Head $before.Head -Base $Base -Part $Part
-Write-Host "Parts: $($request.Part.Count -gt 0 ? $request.Part -join ', ' : 'none') ($($request.Source))"
-if ($request.Pester.Count -gt 0 -and 'tests/scripts' -notin $request.Pester)
+$repeatRequest = @{ Definition = $definition; Root = $root; Base = $Base; Request = $request; StateBefore = $before }
+$repeat = Get-LocalCheckRepeat @repeatRequest -Strict:$Strict -Full:$Full
+Write-Host "Parts: $($repeat.Part.Count -gt 0 ? $repeat.Part -join ', ' : 'none') ($($request.Source))"
+Format-LocalCheckRepeat -Repeat $repeat | Write-Host
+if ($repeat.Pester.Count -gt 0 -and 'tests/scripts' -notin $repeat.Pester)
 {
-    Write-Host "Pester folders: $($request.Pester -join ', ')"
+    Write-Host "Pester folders: $($repeat.Pester -join ', ')"
+}
+if ('linux' -in $repeat.Part -and $null -ne $repeat.Linux -and
+    ($repeat.Linux -join ',') -cne ($repeat.Pester -join ','))
+{
+    Write-Host "Pester folders on Linux: $($repeat.Linux.Count -gt 0 ? $repeat.Linux -join ', ' : 'none')"
 }
 
 $contextRequest = @{
@@ -133,9 +153,11 @@ $contextRequest = @{
     Base = $Base
     Part = $request.Part
     PesterFolder = $request.Pester
+    Repeat = $repeat
 }
 $context = New-LocalCheckContext @contextRequest
 Remove-LocalCheckStamp -Root $root -Commit $before.Head
+Clear-LocalCheckRepeat -Context $context -StateBefore $before -Repeat $repeat
 $ended = $false
 try
 {
@@ -158,6 +180,9 @@ finally
     }
 }
 
+# Before the table, so that the results of a failed run are saved too
+Save-LocalCheckRepeat -Context $context -StateBefore $before -Repeat $repeat -Row $rows
+$rows = @($repeat.KeptRow) + $rows
 $rows | Format-Table -Property Step, Status, Seconds, Detail -AutoSize -Wrap | Out-String | Write-Host
 $failed = @(Get-LocalCheckFailure -Row $rows -Strict:$Strict)
 if ($failed.Count -gt 0)

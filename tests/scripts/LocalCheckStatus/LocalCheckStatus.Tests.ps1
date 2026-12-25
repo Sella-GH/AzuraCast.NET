@@ -89,6 +89,15 @@ Describe 'ConvertFrom-GitHubRemoteUrl' {
     }
 }
 
+Describe 'Get-OriginRepository' {
+    It 'reads the name from origin and is empty without one' {
+        $repository = New-Repository 'origin'
+        Get-OriginRepository -Root $repository | Should-BeString ''
+        git -C $repository remote add origin https://github.com/owner/name.git
+        Get-OriginRepository -Root $repository | Should-BeString 'owner/name'
+    }
+}
+
 Describe 'Get-OpenPullRequest' {
     It 'asks for the branch of the repository itself and reads the answer' {
         Mock -ModuleName LocalCheckStatus Invoke-Gh {
@@ -123,11 +132,15 @@ Describe 'Format-StatusDescription' {
             base = 'main'
             passedAt = [System.DateTimeOffset]::new(2026, 1, 2, 5, 4, 0, [timespan]::FromHours(2))
             skipped = @()
+            kept = @()
             parts = @('docs', 'build')
         }
         Format-StatusDescription -Stamp $stamp | Should-BeString 'Passed at 2026-01-02 03:04Z against main. Parts: docs, build'
         $stamp.skipped = @('Smoke test')
         Format-StatusDescription -Stamp $stamp | Should-BeString 'Passed at 2026-01-02 03:04Z against main. Skipped: Smoke test. Parts: docs, build'
+        $stamp.skipped = @()
+        $stamp.kept = @(foreach ($folder in '', 'tests/scripts/A') { [pscustomobject]@{ part = 'docs'; folder = $folder; commit = 'a' } })
+        Format-StatusDescription -Stamp $stamp | Should-BeString 'Passed at 2026-01-02 03:04Z against main. Kept from earlier runs: docs. Parts: docs, build'
     }
 
     It 'cuts a long text to the 140 characters that GitHub allows' {
@@ -135,6 +148,7 @@ Describe 'Format-StatusDescription' {
             base = 'main'
             passedAt = [System.DateTimeOffset]::new(2026, 1, 2, 5, 4, 0, [timespan]::FromHours(2))
             skipped = @('Smoke test')
+            kept = @()
             parts = @(1..60 | ForEach-Object { "part$_" })
         }
         $text = Format-StatusDescription -Stamp $stamp

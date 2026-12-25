@@ -12,30 +12,30 @@ root="$(cd "${hook_folder}/.." && pwd)"
 top="$(git rev-parse --show-toplevel)"
 
 if ! command -v pwsh > /dev/null 2>&1; then
-    printf 'commit-msg: pwsh (PowerShell 7.6 or later) is not installed, so the check cannot run. Install it and commit again.\n' >&2
-    exit 1
+  printf 'commit-msg: pwsh (PowerShell 7.6 or later) is not installed, so the check cannot run. Install it and commit again.\n' >&2
+  exit 1
 fi
 
 # A merge, cherry-pick or revert in progress commits what was checked elsewhere, so only its message counts
 options=(-MessageFile "${message_file}" -Path "${top}")
 for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do
-    marker_file="$(git rev-parse --path-format=absolute --git-path "${marker}")"
-    if [[ -e "${marker_file}" ]]; then
-        options+=(-MessageOnly)
-        break
-    fi
+  marker_file="$(git rev-parse --path-format=absolute --git-path "${marker}")"
+  if [[ -e "${marker_file}" ]]; then
+    options+=(-MessageOnly)
+    break
+  fi
 done
 
 status=0
 pwsh -NoProfile -NonInteractive -File "${root}/scripts/Test-CommitMessage.ps1" "${options[@]}" >&2 || status=$?
 if ((status == 1)); then
-    printf 'commit-msg: the commit is refused. Its message is still in %s.\n' "${message_file}" >&2
-    exit 1
+  printf 'commit-msg: the commit is refused. Its message is still in %s.\n' "${message_file}" >&2
+  exit 1
 elif ((status != 0)); then
-    printf 'commit-msg: the check failed with exit code %s.\n' "${status}" >&2
-    exit "${status}"
+  printf 'commit-msg: the check failed with exit code %s.\n' "${status}" >&2
+  exit "${status}"
 fi
 
 if [[ -f "${root}/.githooks/commit-msg-project" ]]; then
-    bash "${root}/.githooks/commit-msg-project" "${message_file}"
+  bash "${root}/.githooks/commit-msg-project" "${message_file}"
 fi

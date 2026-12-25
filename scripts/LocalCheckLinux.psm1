@@ -35,6 +35,41 @@ function Test-LinuxHost
     return $IsLinux
 }
 
+function Read-FailedTestFile
+{
+    <#
+    .SYNOPSIS
+    The test files that failed by the output of scripts/Invoke-ScriptTest.ps1 in a log, or $null when its lines do not name as many as its total counts.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Log
+    )
+
+    $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    $failed = -1
+    foreach ($line in Get-Content -LiteralPath $Log)
+    {
+        if ($line -cmatch '^==> (tests/scripts/.+\.Tests\.ps1) failed: ')
+        {
+            $null = $names.Add($Matches[1])
+        }
+        elseif ($line -cmatch ' ([0-9]+) of ([0-9]+) test files passed\.\z')
+        {
+            $failed = [int]$Matches[2] - [int]$Matches[1]
+        }
+    }
+    # A test can print such a line itself, and the numbers then differ
+    if ($names.Count -eq 0 -or $names.Count -ne $failed)
+    {
+        return $null
+    }
+
+    return [string[]]@($names)
+}
+
 function Invoke-LocalCheckLinuxStep
 {
     <#
@@ -46,7 +81,7 @@ function Invoke-LocalCheckLinuxStep
     Without a folder there is nothing to test, and on Linux the Pester steps of the run were on Linux already, so the step passes.
     Without docker or an answer of its daemon it throws a NotSupportedException, and without a network for the image a WebException.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Status and Detail.
+    System.Management.Automation.PSCustomObject with Status, Detail and FailedFile, the test files that failed, or $null when the log does not say which.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -58,7 +93,7 @@ function Invoke-LocalCheckLinuxStep
         [string]$Log
     )
 
-    $folders = @($Context.Pester.Ran)
+    $folders = @($Context.Pester.Linux)
     if ($folders.Count -eq 0)
     {
         return New-StepResult -Status PASS -Detail 'no test'
@@ -126,7 +161,8 @@ function Invoke-LocalCheckLinuxStep
         return New-StepResult -Status SKIP -Detail "in the container: $download"
     }
 
-    return New-StepResult -Status FAIL -Detail "exit code $code in the container"
+    return New-StepResult -Status FAIL -Detail "exit code $code in the container" -FailedFile (
+        Read-FailedTestFile -Log $Log)
 }
 
 Export-ModuleMember -Function Invoke-LocalCheckLinuxStep

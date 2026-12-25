@@ -32,7 +32,7 @@ The [documentation index](../README.md) lists every page, so it shows which lang
 | Commit, open a pull request or merge | [Commits and pull requests](040-commits-and-prs.md) and the [gate](010-working-rules.md#the-gate-and-the-push) |
 | Write or move code | [Code layout](070-code-layout.md) and every page of the language or engine in the [documentation index](../README.md) |
 | Handle a secret, a host name, outside input or a vulnerability | [Security](080-security.md) |
-| Write or change a workflow | [Workflows](010-working-rules.md#workflows), and the page *GitHub Actions* in a repository on GitHub |
+| Write or change a workflow | The pages *Workflows* and *GitHub Actions*, in a repository on GitHub |
 | Work on a Windows machine | [Working on Windows](200-windows-tooling.md) |
 | Open or sort an issue | The page *Issues and labels* |
 | Change a readme, a contributor guide, a security policy or an issue form | The page *Community files*, in a public repository |

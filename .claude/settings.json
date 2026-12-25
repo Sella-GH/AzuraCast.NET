@@ -7,7 +7,7 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/refuse-check-bypass.sh\"",
-            "timeout": 10
+            "timeout": 30
           }
         ]
       }

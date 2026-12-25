@@ -23,7 +23,14 @@ Describe 'New-LocalCheckDefinition' {
         $definition.Part.Name |
             Should-BeCollection @('docs', 'workflows', 'powershell', 'shell', 'dockerfiles', 'pester', 'hooks', 'linux')
         $definition.Trigger.Count | Should-Be 0
+        $definition.Publish | Should-BeCollection @()
         $definition.GitleaksConfiguration | Should-BeString ''
+    }
+
+    It 'keeps the workflows that publish' {
+        (New-TestDefinition @{ Publish = 'release.yml', 'docker.yaml' }).Publish |
+            Should-BeCollection @('release.yml', 'docker.yaml')
+        (New-TestDefinition @{ Publish = 'release.yml' }).Publish | Should-BeCollection @('release.yml')
     }
 
     It 'keeps the reason why a step may be skipped, and gives the others none' {
@@ -108,10 +115,14 @@ Describe 'New-LocalCheckDefinition' {
         }
         @{
             Case = 'two steps with one log'
-            Change = @{ Step = @(@{ Name = 'A b'; Action = { } }, @{ Name = 'a-B'; Action = { } }) }
-            Message = '*names two steps*'
+            Change = @{ Step = @(@{ Name = 'C++ build'; Action = { } }, @{ Name = 'C# build'; Action = { } }) }
+            Message = "*gives a second step the log c-build.log, 'C# build'*"
         }
-        @{ Case = 'the name of a general step'; Change = @{ Step = @(@{ Name = 'Pester'; Action = { } }) }; Message = '*names two steps*' }
+        @{
+            Case = 'the name of a general step'
+            Change = @{ Step = @(@{ Name = 'Pester'; Action = { } }) }
+            Message = "*gives a second step the log pester.log, 'Pester'*"
+        }
         @{
             Case = 'a step without a script block'
             Change = @{ Step = @(@{ Name = 'A'; Action = 'dotnet build' }) }
@@ -123,6 +134,9 @@ Describe 'New-LocalCheckDefinition' {
             Message = '*needs the reason as the text of MaySkip in the step A*'
         }
         @{ Case = 'triggers that are a list'; Change = @{ Trigger = @('push') }; Message = '*in Trigger*' }
+        @{ Case = 'a path in Publish'; Change = @{ Publish = '.github/workflows/release.yml' }; Message = '*in Publish*' }
+        @{ Case = 'another file in Publish'; Change = @{ Publish = 'release' }; Message = '*in Publish*' }
+        @{ Case = 'a number in Publish'; Change = @{ Publish = 1 }; Message = '*in Publish*' }
         @{ Case = 'the mark of another general step'; Change = @{ MaySkip = @{ 'Pester' = 'x' } }; Message = "*names the step 'Pester' in MaySkip*only 'Script tests on Linux'*" }
         @{ Case = 'the mark of a step of the project in MaySkip'; Change = @{ MaySkip = @{ 'Build' = 'x' } }; Message = "*names the step 'Build' in MaySkip*" }
         @{ Case = 'a mark that is a text'; Change = @{ MaySkip = 'Script tests on Linux' }; Message = '*needs a hashtable from the name of a general step*' }

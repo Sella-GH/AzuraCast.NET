@@ -12,7 +12,7 @@ $script:TestChoice = @('None', 'Graph', 'All')
 # The one general step that a project may allow to be skipped or leave out. Who changes a Dockerfile needs Docker anyway, and the others can run on every machine.
 $script:SkippableStep = 'Script tests on Linux'
 $script:Key = @{
-    Project = @('Name', 'Part', 'Path', 'Step', 'Trigger', 'GitleaksConfiguration', 'MaySkip', 'LeaveOut')
+    Project = @('Name', 'Part', 'Path', 'Step', 'Trigger', 'Publish', 'GitleaksConfiguration', 'MaySkip', 'LeaveOut')
     Part = @('Name', 'Needs', 'OnRequest')
     Path = @('Pattern', 'Exclude', 'Part', 'Test')
     Step = @('Name', 'Part', 'Action', 'MaySkip')
@@ -35,11 +35,16 @@ $script:GeneralPath = @(
     @{ Pattern = '.gitattributes', '.gitignore'; Part = 'all'; Test = 'All' }
     @{ Pattern = '*.ps1', '*.psm1', '*.psd1'; Part = 'powershell' }
     @{ Pattern = '*.sh', '.githooks/*'; Part = 'shell' }
+    @{ Pattern = 'scripts/Test-Shell.ps1', 'scripts/ShellScriptRule.psm1'; Part = 'shell' }
     @{ Pattern = 'Dockerfile', '*/Dockerfile', '*.Dockerfile', '.dockerignore', '*.dockerignore'; Part = 'dockerfiles' }
     @{ Pattern = 'scripts/*', 'tests/scripts/*', 'PSScriptAnalyzerSettings.psd1'; Test = 'Graph' }
     @{ Pattern = '.githooks/*', '.claude/hooks/*', 'tests/githooks/*'; Part = 'hooks' }
     @{ Pattern = 'scripts/tool-pins*.json'; Part = 'workflows', 'powershell', 'shell'; Test = 'All' }
-    @{ Pattern = '.github/workflows/*', '.github/actions/*', '.github/actionlint.*'; Part = 'workflows' }
+    @{
+        Pattern = @(
+            '.github/workflows/*', '.github/actions/*', '.github/actionlint.*', '.github/dependabot.yml', '.github/zizmor.yml')
+        Part = 'workflows'
+    }
     @{ Pattern = '.github/*' }
     @{ Pattern = 'docs/*', '*.md', '.gitleaks.toml', '.gitleaksignore', '.vscode/*', '.devcontainer/*', '.claude/*', '.agents/*' }
 )
@@ -244,7 +249,7 @@ function ConvertTo-DefinitionStep
         $log = ($item.Name -replace '[^A-Za-z0-9]+', '-').ToLowerInvariant() + '.log'
         if (-not $logs.Add($log))
         {
-            Stop-LocalCheckDefinition "names two steps '$($item.Name)'."
+            Stop-LocalCheckDefinition "gives a second step the log $log, '$($item.Name)'. Only the letters and digits of a name count there."
         }
         $owner = @(Get-DefinitionValue -Entry $item -Name 'Part')
         if ($owner.Count -gt 1 -or @($owner | Where-Object { $_ -notin $KnownPart.Name }).Count -gt 0)
@@ -327,7 +332,7 @@ function New-LocalCheckDefinition
     The parts, path rules and steps of the project come after the general ones.
     A value that the local check cannot use throws an InvalidDataException that names it.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Name, Part, Path, Step, Trigger and GitleaksConfiguration, which is empty when the project names no file.
+    System.Management.Automation.PSCustomObject with Name, Part, Path, Step, Trigger, Publish and GitleaksConfiguration, which is empty when the project names no file.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -347,6 +352,11 @@ function New-LocalCheckDefinition
     {
         Stop-LocalCheckDefinition 'needs a hashtable from the file name of a workflow to its events in Trigger.'
     }
+    $publish = @(Get-DefinitionValue -Entry $InputObject -Name 'Publish')
+    if (@($publish | Where-Object { $_ -isnot [string] -or $_ -cnotmatch '^[^/\\]+\.ya?ml\z' }).Count -gt 0)
+    {
+        Stop-LocalCheckDefinition 'needs the file names of the workflows that publish or deploy in Publish, such as release.yml.'
+    }
 
     $part = @(ConvertTo-DefinitionPart -Entries @(Get-DefinitionValue -Entry $InputObject -Name 'Part'))
     $maySkip = if ($InputObject.Contains('MaySkip')) { $InputObject.MaySkip } else { @{} }
@@ -361,6 +371,7 @@ function New-LocalCheckDefinition
             ConvertTo-DefinitionPath -Entries @(Get-DefinitionValue -Entry $InputObject -Name 'Path') -KnownPart $part)
         Step = [pscustomobject[]]@(ConvertTo-DefinitionStep -Entries $steps -KnownPart $part)
         Trigger = $trigger
+        Publish = [string[]]$publish
         GitleaksConfiguration = "$(Get-DefinitionValue -Entry $InputObject -Name 'GitleaksConfiguration')"
     }
 }
@@ -373,7 +384,7 @@ function Get-LocalCheckDefinition
     .DESCRIPTION
     A repository without the module throws, because a run without the steps of the project would pass and prove little.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Name, Part, Path, Step, Trigger and GitleaksConfiguration, as New-LocalCheckDefinition returns it.
+    System.Management.Automation.PSCustomObject with Name, Part, Path, Step, Trigger, Publish and GitleaksConfiguration, as New-LocalCheckDefinition returns it.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]

@@ -54,6 +54,7 @@ Describe 'Get-ToolPin' {
         @{ Tool = 'pester' }
         @{ Tool = 'psscriptanalyzer' }
         @{ Tool = 'shellcheck' }
+        @{ Tool = 'shfmt' }
     ) {
         (Get-ToolPin -Name $Tool).version | Should-MatchString '^\d+\.\d+\.\d+$'
         (Get-ToolPin -Name $Tool).repository | Should-MatchString '^[^/]+/[^/]+$'
@@ -69,6 +70,7 @@ Describe 'Get-ToolPin' {
         @{ Tool = 'actionlint' }
         @{ Tool = 'gitleaks' }
         @{ Tool = 'shellcheck' }
+        @{ Tool = 'shfmt' }
     ) {
         $archives = (Get-ToolPin -Name $Tool).archives.PSObject.Properties
         @($archives.Name | Sort-Object) |
@@ -92,7 +94,7 @@ Describe 'The pins of a project' {
         $names |
             Should-BeCollection @(
                 'actionlint', 'gitleaks', 'mine', 'oldest-powershell', 'pester', 'psscriptanalyzer',
-                'script-test-image', 'shellcheck'
+                'script-test-image', 'shellcheck', 'shfmt', 'zizmor'
             )
         (Get-ToolPin -Name 'mine').image | Should-BeString 'example/mine'
         (Get-ToolPinLocation -Name 'MINE').Name | Should-BeString 'mine' -CaseSensitive
@@ -210,7 +212,7 @@ Describe 'Install-PinnedTool without the tool on PATH' {
 
     BeforeEach {
         $env:LOCAL_CHECK_ROOT = Join-Path $TestDrive "root-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
-        Mock -ModuleName LocalCheckTools Get-Command { $null } -ParameterFilter { $Name -eq 'gitleaks' -or $Name -eq 'shellcheck' }
+        Mock -ModuleName LocalCheckTools Get-Command { $null } -ParameterFilter { $Name -in 'gitleaks', 'shellcheck', 'shfmt' }
     }
 
     It 'takes <Executable> of <Tool> on <Platform>' -ForEach @(
@@ -218,6 +220,8 @@ Describe 'Install-PinnedTool without the tool on PATH' {
         @{ Tool = 'gitleaks'; Platform = 'linux-x64'; Executable = 'gitleaks' }
         @{ Tool = 'shellcheck'; Platform = 'win-arm64'; Executable = 'shellcheck.exe' }
         @{ Tool = 'shellcheck'; Platform = 'osx-arm64'; Executable = 'shellcheck-v{0}/shellcheck' }
+        @{ Tool = 'shfmt'; Platform = 'win-arm64'; Executable = 'shfmt.exe' }
+        @{ Tool = 'shfmt'; Platform = 'linux-arm64'; Executable = 'shfmt' }
     ) {
         $target = $Platform
         Mock -ModuleName LocalCheckTools Get-ToolPlatform { $target }

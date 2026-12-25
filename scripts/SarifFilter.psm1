@@ -36,7 +36,7 @@ function Read-SarifFilter
     Reads the entries of the SARIF filter, in the syntax of advanced-security/filter-sarif, with the count of results that an entry may carry.
     .DESCRIPTION
     A line is [+|-]<file glob>[:<rule glob>], optionally followed by a space and =<count>, and blank lines and lines that start with # are left out.
-    The step "Read the SARIF filter" of codeql.yml removes the comments and the counts in the same way before filter-sarif reads the lines.
+    The step "Filter the SARIF results" of codeql.yml reads the file with this function too.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Line, Text, Include, File and Rule, the matchers of the two globs, and Count, or $null without one.
     #>

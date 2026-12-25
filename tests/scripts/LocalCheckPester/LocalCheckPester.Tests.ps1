@@ -20,6 +20,20 @@ Describe 'Get-LocalCheckDocsTestPath' {
     }
 }
 
+Describe 'Get-LocalCheckTestFolderName' {
+    It 'names the folders with a test file, and none when a test lies beside them' {
+        $repository = New-Repository 'names' @{
+            'tests/scripts/B/Deep/b.Tests.ps1' = 'x'
+            'tests/scripts/A/a.Tests.ps1' = 'x'
+            'tests/scripts/Data/list.txt' = 'x'
+        }
+        Get-LocalCheckTestFolderName -Root $repository | Should-BeCollection @('tests/scripts/A', 'tests/scripts/B')
+        Set-RepositoryFile $repository 'tests/scripts/own.Tests.ps1' 'x'
+        Get-LocalCheckTestFolderName -Root $repository | Should-BeCollection -Count 0
+        Get-LocalCheckTestFolderName -Root (New-Repository 'plain') | Should-BeCollection -Count 0
+    }
+}
+
 Describe 'Get-LocalCheckFolderPart' {
     It 'gives <Case> the parts <Expected>' -ForEach @(
         @{ Case = 'no folder'; Folder = @(); Expected = @() }
@@ -98,6 +112,14 @@ Describe 'Get-LocalCheckPesterPlan' {
         $plan.Pester | Should-BeCollection $Pester
         $plan.Exclude | Should-BeCollection $Exclude
         $plan.Ran | Should-BeCollection $Ran
+        $plan.Linux | Should-BeCollection $Ran
+    }
+
+    It 'gives the step on Linux folders of its own, also none' {
+        $plan = { param($Folder) Get-LocalCheckPesterPlan -Root $Repository -Part 'pester' -Folders 'tests/scripts/GitCommand' -LinuxFolders $Folder }
+        (& $plan @('tests/scripts/PathGlob')).Linux | Should-BeCollection @('tests/scripts/PathGlob')
+        (& $plan @()).Linux | Should-BeCollection -Count 0
+        (& $plan @()).Ran | Should-BeCollection @('tests/scripts/GitCommand')
     }
 }
 
@@ -310,6 +332,7 @@ Describe 'Invoke-LocalCheckPester' {
     It 'fails the step for a file with a failed test' {
         $Step.Status | Should-BeString 'FAIL'
         $Step.Detail | Should-BeString '1 of 3 test files failed'
+        $Step.FailedFile | Should-BeCollection @('tests/scripts/Bad/bad.Tests.ps1')
     }
 
     It 'writes a line for each file and the output of the failed one under its name' {
@@ -351,6 +374,7 @@ Describe 'Invoke-LocalCheckPester' {
         $result = Invoke-LocalCheckPester (New-TestContext -Root $Run) (New-LogFile) @('tests/scripts')
         $result.Status | Should-BeString 'FAIL'
         $result.Detail | Should-BeString '1 of 4 test files left a result'
+        $result.FailedFile | Should-BeNull
     }
 
     It 'fails for folders without a test file' {

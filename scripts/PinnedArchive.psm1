@@ -1,4 +1,4 @@
-# The verified download of a pinned archive and the unpacking into a folder, such as the tool cache that the checkouts on a machine share, also in runs that install at the same time.
+# The verified download of a pinned archive or program and the unpacking or copy into a folder, such as the tool cache that the checkouts on a machine share, also in runs that install at the same time.
 # docs/500-operations/030-local-check.md describes the local check that uses it.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -62,7 +62,10 @@ function Expand-PinnedArchive
 {
     <#
     .SYNOPSIS
-    Unpacks a zip completely, and of a tar.gz only the member, or everything with -WholeArchive.
+    Unpacks a zip completely, and of a tar.gz only the member, or everything with -WholeArchive, and copies any other download.
+    .DESCRIPTION
+    A download that is neither a zip nor a tar.gz is the program itself.
+    It is copied into Destination under the name of Member, and gets the executable bit where the system has one.
     #>
     [CmdletBinding()]
     param(
@@ -83,6 +86,19 @@ function Expand-PinnedArchive
     if ($Path -cmatch '\.zip\z')
     {
         Expand-Archive -LiteralPath $Path -DestinationPath $Destination -Force
+        return
+    }
+    if ($Path -cnotmatch '\.tar\.gz\z')
+    {
+        $program = Join-Path $Destination $Member
+        $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $program)
+        Copy-Item -LiteralPath $Path -Destination $program
+        if (-not $IsWindows)
+        {
+            $full = (Resolve-Path -LiteralPath $program).ProviderPath
+            $execute = [System.IO.UnixFileMode]'UserExecute, GroupExecute, OtherExecute'
+            [System.IO.File]::SetUnixFileMode($full, [System.IO.File]::GetUnixFileMode($full) -bor $execute)
+        }
         return
     }
 
@@ -136,6 +152,7 @@ function Install-PinnedFolder
     The path of a file in a folder of a pinned download, downloading, checking the SHA-256 and unpacking the archive when the folder lacks that file.
     .DESCRIPTION
     A zip is unpacked completely, and from a tar.gz only the member Executable is taken, or the whole archive with -WholeArchive.
+    A download that is neither is copied into the folder as Executable.
     The archive is unpacked into a folder of its own beside Destination, which it becomes when the unpacking is complete, so a failed run leaves no half-filled folder.
     When another run has filled Destination in the meantime, its copy is used.
     Executable is the file that a complete folder holds, such as the program of a tool or the manifest of a module.

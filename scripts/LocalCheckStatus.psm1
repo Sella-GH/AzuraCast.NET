@@ -37,6 +37,24 @@ function ConvertFrom-GitHubRemoteUrl
     return $match.Success ? "$($match.Groups['owner'].Value)/$($match.Groups['name'].Value)" : ''
 }
 
+function Get-OriginRepository
+{
+    <#
+    .SYNOPSIS
+    The owner/name of the repository behind the remote origin, or an empty text without one on GitHub.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Root
+    )
+
+    $addresses = @(Invoke-Git -Path $Root -ArgumentList @('remote', 'get-url', 'origin') -OnFailure Null)
+
+    return ConvertFrom-GitHubRemoteUrl -Url "$($addresses | Select-Object -First 1)"
+}
+
 function Get-OpenPullRequest
 {
     <#
@@ -95,7 +113,7 @@ function Format-StatusDescription
 {
     <#
     .SYNOPSIS
-    The description of the commit status: when the check passed, the branch that it compared with, the steps that it skipped and the parts that ran, cut to the 140 characters that GitHub allows.
+    The description of the commit status: when the check passed, the branch that it compared with, the steps that it skipped, the parts with a result of an earlier run and all parts, cut to the 140 characters that GitHub allows.
     #>
     [OutputType([string])]
     [CmdletBinding()]
@@ -107,8 +125,10 @@ function Format-StatusDescription
     $passedAt = ([System.DateTimeOffset]$Stamp.passedAt).ToUniversalTime().ToString(
         "yyyy-MM-dd HH:mm'Z'", [cultureinfo]::InvariantCulture)
     $skipped = @($Stamp.skipped).Count -gt 0 ? ". Skipped: $(@($Stamp.skipped) -join ', ')" : ''
+    $keptPart = @(foreach ($entry in $Stamp.kept) { $entry.part }) | Select-Object -Unique
+    $kept = @($keptPart).Count -gt 0 ? ". Kept from earlier runs: $(@($keptPart) -join ', ')" : ''
     $parts = @($Stamp.parts).Count -gt 0 ? ". Parts: $(@($Stamp.parts) -join ', ')" : ''
-    $description = "Passed at $passedAt against $($Stamp.base)$skipped$parts"
+    $description = "Passed at $passedAt against $($Stamp.base)$skipped$kept$parts"
     if ($description.Length -gt $script:DescriptionLength)
     {
         return "$($description.Substring(0, $script:DescriptionLength - 3))..."
@@ -207,7 +227,7 @@ function Invoke-LocalCheckPostStatus
     {
         return Write-LocalCheckRefusal 'No status posted: HEAD is detached. Check out the branch of the pull request.'
     }
-    $repository = ConvertFrom-GitHubRemoteUrl -Url "$(@(Invoke-Git -Path $Root -ArgumentList @('remote', 'get-url', 'origin') -OnFailure Null) | Select-Object -First 1)"
+    $repository = Get-OriginRepository -Root $Root
     if (-not $repository)
     {
         return Write-LocalCheckRefusal 'No status posted: the remote origin is no repository on GitHub.'
@@ -270,5 +290,5 @@ function Invoke-LocalCheckPostStatus
     return 0
 }
 
-Export-ModuleMember -Function ConvertFrom-GitHubRemoteUrl, Get-OpenPullRequest, Format-StatusDescription,
-Get-PullRequestTextProblem, Invoke-LocalCheckPostStatus
+Export-ModuleMember -Function ConvertFrom-GitHubRemoteUrl, Get-OriginRepository, Get-OpenPullRequest,
+Format-StatusDescription, Get-PullRequestTextProblem, Invoke-LocalCheckPostStatus

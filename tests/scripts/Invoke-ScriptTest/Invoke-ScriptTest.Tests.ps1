@@ -66,8 +66,8 @@ Describe 'Invoke-ScriptTest.ps1' {
         $run.Line | Should-BeCollection @('2 tests passed, 0 failed and 1 skipped. 2 of 2 test files passed.')
         Should-Invoke Install-PinnedModule -Times 1 -Exactly -ParameterFilter { $Name -eq 'Pester' }
         Should-Invoke Install-PinnedModule -Times 1 -Exactly -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-        Should-Invoke Install-PinnedTool -Times 3 -Exactly
-        foreach ($tool in 'actionlint', 'gitleaks', 'shellcheck')
+        Should-Invoke Install-PinnedTool -Times 5 -Exactly
+        foreach ($tool in 'actionlint', 'gitleaks', 'shellcheck', 'shfmt', 'zizmor')
         {
             Should-Invoke Install-PinnedTool -Times 1 -Exactly -ParameterFilter { $Name -eq $tool }
         }

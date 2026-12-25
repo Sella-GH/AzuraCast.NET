@@ -4,6 +4,7 @@
 name: Backports
 
 on:
+  # zizmor: ignore[dangerous-triggers] the job starts only for a comment of the owner, a member or a collaborator, and runs no code of the pull request
   issue_comment:
     types: [created]
 
@@ -32,11 +33,11 @@ jobs:
         run: |
           line="${COMMENT%%$'\n'*}"
           line="${line%$'\r'}"
-          if [[ ! "$line" =~ ^/backport\ to\ (release/[0-9A-Za-z][0-9A-Za-z._-]*)[[:space:]]*$ ]]; then
-            echo "::error::The comment names no release branch. Write /backport to release/<version> on its first line."
+          if [[ ! "${line}" =~ ^/backport\ to\ (release/[0-9A-Za-z][0-9A-Za-z._-]*)[[:space:]]*$ ]]; then
+            printf '::error::The comment names no release branch. Write /backport to release/<version> on its first line.\n' >&2
             exit 1
           fi
-          echo "branch=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          printf 'branch=%s\n' "${BASH_REMATCH[1]}" >> "${GITHUB_OUTPUT}"
 
       - name: Checkout
         # workflow-form: allow-credentials - the next step pushes with the credentials of the checkout

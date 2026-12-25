@@ -135,6 +135,8 @@ Describe 'Get-LocalCheckPathNeed' {
         @{ Path = 'scripts/checks.json'; Part = @(); Test = @('Graph') }
         @{ Path = 'PSScriptAnalyzerSettings.psd1'; Part = @('powershell'); Test = @('Graph') }
         @{ Path = 'scripts/box/lib.sh'; Part = @('shell'); Test = @('Graph') }
+        @{ Path = 'scripts/Test-Shell.ps1'; Part = @('powershell', 'shell'); Test = @('Graph') }
+        @{ Path = 'scripts/ShellScriptRule.psm1'; Part = @('powershell', 'shell'); Test = @('Graph') }
         @{ Path = '.githooks/pre-commit'; Part = @('shell', 'hooks'); Test = @() }
         @{ Path = 'tests/githooks/test.sh'; Part = @('shell', 'hooks'); Test = @() }
         @{ Path = 'scripts/tool-pins.json'; Part = @('workflows', 'powershell', 'shell'); Test = @('All', 'Graph') }

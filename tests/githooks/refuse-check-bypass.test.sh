@@ -18,12 +18,12 @@ trap 'rm -f -- "${results}"' EXIT
 #   The command
 #######################################
 call() {
-    local text="$1"
-    text="${text//\\/\\\\}"
-    text="${text//\"/\\\"}"
-    text="${text//$'\n'/\\n}"
-    text="${text//$'\t'/\\t}"
-    printf '{"session_id":"x","tool_name":"Bash","tool_input":{"command":"%s","description":"git commit --no-verify"}}' "${text}"
+  local text="$1"
+  text="${text//\\/\\\\}"
+  text="${text//\"/\\\"}"
+  text="${text//$'\n'/\\n}"
+  text="${text//$'\t'/\\t}"
+  printf '{"session_id":"x","tool_name":"Bash","tool_input":{"command":"%s","description":"git commit --no-verify"}}' "${text}"
 }
 
 #######################################
@@ -36,11 +36,11 @@ call() {
 #   The command
 #######################################
 answer() {
-    judge "$1" "$2" >> "${results}" &
-    count=$((count + 1))
-    if ((count >= 8)); then
-        wait -n
-    fi
+  judge "$1" "$2" >> "${results}" &
+  count=$((count + 1))
+  if ((count >= 8)); then
+    wait -n
+  fi
 }
 
 #######################################
@@ -54,20 +54,20 @@ answer() {
 #   The FAIL to standard output, which the caller collects in a file
 #######################################
 judge() {
-    local output status=0 actual=pass
-    output="$(call "$2" | bash "${hook}" 2>&1)" || status=$?
-    case "${output}" in
-        '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"'*'"}}') actual=deny ;;
-        '') ;;
-        *) actual="the output ${output}" ;;
-    esac
-    if ((status != 0)) || [[ "${actual}" != "$1" ]]; then
-        printf 'FAIL: %s (%s, exit code %s, expected %s)\n' "$2" "${actual}" "${status}" "$1"
-    fi
+  local output status=0 actual=pass
+  output="$(call "$2" | bash "${hook}" 2>&1)" || status=$?
+  case "${output}" in
+    '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"'*'"}}') actual=deny ;;
+    '') ;;
+    *) actual="the output ${output}" ;;
+  esac
+  if ((status != 0)) || [[ "${actual}" != "$1" ]]; then
+    printf 'FAIL: %s (%s, exit code %s, expected %s)\n' "$2" "${actual}" "${status}" "$1"
+  fi
 }
 
 while IFS= read -r command; do
-    answer deny "${command}"
+  answer deny "${command}"
 done << 'EOF'
 git commit --no-verify
 git commit -m "a text" --no-verify
@@ -123,7 +123,7 @@ time -p git commit -n
 EOF
 
 while IFS= read -r command; do
-    answer pass "${command}"
+  answer pass "${command}"
 done << 'EOF'
 git commit -m "a text"
 git commit -m "never use --no-verify"
@@ -170,8 +170,8 @@ answer pass $'git commit -m @\'\nIt\'s a text\ngit commit --no-verify\n\'@'
 output="$(printf '{"tool_input":{"file_path":"a","content":"git commit --no-verify"}}' | bash "${hook}" 2>&1)"
 status=$?
 if ((status != 0)) || [[ -n "${output}" ]]; then
-    printf 'FAIL: a call without a command gets an answer (%s, exit code %s)\n' "${output}" "${status}" >&2
-    failures=$((failures + 1))
+  printf 'FAIL: a call without a command gets an answer (%s, exit code %s)\n' "${output}" "${status}" >&2
+  failures=$((failures + 1))
 fi
 
 # A long command is judged in time, because an agent runs it unchecked when the hook takes longer than its limit.
@@ -181,21 +181,21 @@ long="$(printf 'echo "a line of a long script"\n%.0s' {1..3000})"
 document="$(printf 'A line of a long text, which a here-document writes.\n%.0s' {1..5000})"
 wait
 for command in "${long}"$'\ngit commit --no-verify' $'cat > a.md <<\'EOF\'\n'"${document}"$'\nEOF\ngit commit --no-verify'; do
-    used="$({ time judge deny "${command}" >> "${results}"; } 2>&1)"
-    read -r user system <<< "${used}"
-    # In milliseconds, because the decimal sign depends on the language
-    milliseconds=$((10#${user//[!0-9]/} + 10#${system//[!0-9]/}))
-    if ((milliseconds > 3000)); then
-        printf 'FAIL: a command of %s characters takes %s ms of processor time, and 3000 is the most\n' "${#command}" "${milliseconds}" >&2
-        failures=$((failures + 1))
-    fi
+  used="$({ time judge deny "${command}" >> "${results}"; } 2>&1)"
+  read -r user system <<< "${used}"
+  # In milliseconds, because the decimal sign depends on the language
+  milliseconds=$((10#${user//[!0-9]/} + 10#${system//[!0-9]/}))
+  if ((milliseconds > 3000)); then
+    printf 'FAIL: a command of %s characters takes %s ms of processor time, and 3000 is the most\n' "${#command}" "${milliseconds}" >&2
+    failures=$((failures + 1))
+  fi
 done
 
 cat "${results}" >&2
 wrong="$(grep -c '^FAIL' "${results}")"
 failures=$((failures + wrong))
 if ((failures > 0)); then
-    printf '%s failure(s).\n' "${failures}" >&2
-    exit 1
+  printf '%s failure(s).\n' "${failures}" >&2
+  exit 1
 fi
 printf 'ok: refuse-check-bypass\n'

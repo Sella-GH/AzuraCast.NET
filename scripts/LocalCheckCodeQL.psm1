@@ -8,7 +8,7 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckStorage.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckTools.psm1')
 Import-Module (Join-Path $PSScriptRoot 'SarifFilter.psm1')
 
-# The workflow reads the same file in its step "Read the SARIF filter".
+# The workflow reads the same file in its step "Filter the SARIF results".
 $script:SarifFilterPath = '.github/codeql/sarif-filter.txt'
 $script:CodeQLConfigPath = '.github/codeql/codeql-config.yml'
 
