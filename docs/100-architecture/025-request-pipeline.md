@@ -41,6 +41,8 @@ A method of a list that sorts by one field alone calls `WithSortOrder`, which se
 - Every path segment, query key and query value is escaped with `Uri.EscapeDataString`, and a path value that is empty or a dot segment is refused ([AzuraCastPathArgument.cs](../../src/AzuraCast.NET/Http/AzuraCastPathArgument.cs)).
 - A whole number in the path is an ID, so `With` refuses one of zero or less with an `ArgumentOutOfRangeException` whose `ParamName` is the argument of the area method, which `[CallerArgumentExpression]` fills in, and no area method checks an ID itself.
   The connection is resolved only after the builder holds every value, so an ID of zero or less wins over a resolver that fails; a number in the query is sent as it is.
+  Its exception comes at the `await` and not at the call, because one check in the builder covers every method.
+  This departs from the rule for [an argument check](../000-handbook/250-csharp-async.md#waiting-for-a-task).
 - A point in time is written as UTC in the ISO 8601 round-trip form with a trailing `Z` (`2026-12-21T10:00:00.0000000Z`), so the server reads the same instant whatever the caller's offset.
 - A date without a time is written as `yyyy-MM-dd`.
 - An enum is written as the API spells it, by the JSON context, so its `[JsonStringEnumMemberName]` is the one place that holds the text ([enums](055-serialisation.md#enums)).
