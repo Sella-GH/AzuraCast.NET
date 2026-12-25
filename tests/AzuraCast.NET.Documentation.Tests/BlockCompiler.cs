@@ -38,12 +38,12 @@ internal static class BlockCompiler
 
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         string blockSource = string.Create(CultureInfo.InvariantCulture, $"#line {block.Line} \"{block.Path}\"\n{block.Text}");
-        SyntaxTree usings = Parse(GeneratedTrees.ImplicitUsingsSource, GeneratedTrees.ImplicitUsingsPath, cancellationToken);
-        SyntaxTree placeholders = Parse(GeneratedTrees.PlaceholdersSource, GeneratedTrees.PlaceholdersPath, cancellationToken);
-        SyntaxTree code = Parse(blockSource, block.Path, cancellationToken);
+        SyntaxTree usings = Parse(GeneratedTrees.ImplicitUsingsSource, GeneratedTrees.ImplicitUsingsPath, in cancellationToken);
+        SyntaxTree placeholders = Parse(GeneratedTrees.PlaceholdersSource, GeneratedTrees.PlaceholdersPath, in cancellationToken);
+        SyntaxTree code = Parse(blockSource, block.Path, in cancellationToken);
 
-        CSharpCompilation compilation = CreateCompilation(usings, placeholders, code, cancellationToken);
-        ImmutableArray<Diagnostic> diagnostics = Diagnose(compilation, cancellationToken);
+        CSharpCompilation compilation = CreateCompilation(usings, placeholders, code, in cancellationToken);
+        ImmutableArray<Diagnostic> diagnostics = Diagnose(compilation, in cancellationToken);
         bool blockHasError = diagnostics.Any(diagnostic => diagnostic.Severity is DiagnosticSeverity.Error && diagnostic.Location.SourceTree == code);
 
         return [.. diagnostics
