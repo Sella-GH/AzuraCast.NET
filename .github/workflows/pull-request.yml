@@ -67,6 +67,8 @@ jobs:
         if: steps.choice.outputs.part != ''
         shell: pwsh
         env:
+          # gh asks about each changed pin of an action (docs/500-operations/120-pins-of-the-actions.md). This token only reads
+          GH_TOKEN: ${{ github.token }}
           PART: ${{ steps.choice.outputs.part }}
         run: ./scripts/Invoke-LocalCheck.ps1 -Base $env:GITHUB_BASE_REF -Part $env:PART -Strict
 
@@ -92,8 +94,8 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           for result in ${RESULTS}; do
-            if [ "${result}" != success ]; then
-              echo "::error::A job of the local check ended with the result ${result}."
+            if [[ "${result}" != success ]]; then
+              printf '::error::A job of the local check ended with the result %s.\n' "${result}" >&2
               exit 1
             fi
           done

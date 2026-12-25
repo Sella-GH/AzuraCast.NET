@@ -9,9 +9,14 @@ on:
 permissions:
   contents: read
 
+# Nobody signs or checks a cache, and a changed one would end in the published site
+cache-mode: none
+
+# A newer run holds everything of an older one that still waits
 concurrency:
   group: pages
   cancel-in-progress: false
+  queue: single
 
 jobs:
   build:
@@ -49,8 +54,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
-      pages: write
-      id-token: write # the deployment's OIDC token
+      pages: write # the deployment to GitHub Pages
+      id-token: write # the identity that GitHub Pages checks
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

@@ -57,6 +57,8 @@ jobs:
       - name: Run the local check
         shell: pwsh
         env:
+          # gh asks about each changed pin of an action (docs/500-operations/120-pins-of-the-actions.md). This token only reads
+          GH_TOKEN: ${{ github.token }}
           PART: ${{ matrix.part }}
         run: ./scripts/Invoke-LocalCheck.ps1 -Part $env:PART -Strict
 

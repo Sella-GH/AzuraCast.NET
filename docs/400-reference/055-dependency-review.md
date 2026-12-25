@@ -69,6 +69,7 @@ The workarounds that comments name; the commands that find the rest are in the [
 |---|---|---|
 | The pin of `System.Security.Cryptography.Pkcs` | [CodeRules.Analyzers.Tests.csproj](../../tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj) | See [the packages of the RUL analysers](045-dependencies.md#packages-of-the-rul-analysers) |
 | PSScriptAnalyzer in a child process with one processor, repeated after a crash or a hang | [Test-PowerShell.ps1](../../scripts/Test-PowerShell.ps1) | A PSScriptAnalyzer release after 1.25 whose rules no longer fail or hang on parallel tasks |
-| actionlint without ShellCheck for a workflow with a long `run` script | [LocalCheckSteps.psm1](../../scripts/LocalCheckSteps.psm1) | An actionlint release that fixes [actionlint#763](https://github.com/rhysd/actionlint/issues/763) |
+| actionlint without ShellCheck for a workflow with a long `run` script | [LocalCheckActionlint.psm1](../../scripts/LocalCheckActionlint.psm1) | An actionlint release that fixes [actionlint#763](https://github.com/rhysd/actionlint/issues/763) |
+| The copy of the workflows without the keys that actionlint takes for mistakes, such as `queue` and `cache-mode` | [LocalCheckActionlint.psm1](../../scripts/LocalCheckActionlint.psm1) | An actionlint release that knows a key, which a test reports |
 | `GenerateDocumentationFile`, without which the compiler reports no unnecessary `using` | [Shared.Build.props](../../Shared.Build.props) | [dotnet/roslyn#41640](https://github.com/dotnet/roslyn/issues/41640) is fixed |
 | The patches of the AzuraCast document | [openapi/patches.yml](../../openapi/patches.yml) | They fix defects of the AzuraCast document, not of a dependency; a newer `Microsoft.OpenApi` can still make one obsolete or break one |

@@ -22,7 +22,7 @@ A reason in [.gitleaksignore](../../.gitleaksignore) is for example that the key
 
 ## The shell script check
 
-The step [ShellCheck](030-local-check.md#the-general-steps) runs over every `*.sh` file and every file of [.githooks/](../../.githooks/), which here are the scripts of [scripts/contributor-box/](../../scripts/contributor-box/), the two Git hooks, the hook of the coding agent and the tests of both in [tests/githooks/](../../tests/githooks/).
+The steps [ShellCheck and Shell form](030-local-check.md#the-general-steps) run over every `*.sh` file and every file of [.githooks/](../../.githooks/), which here are the scripts of [scripts/contributor-box/](../../scripts/contributor-box/), the two Git hooks, the hook of the coding agent and the tests of both in [tests/githooks/](../../tests/githooks/).
 How such a script is written, and how a finding is fixed or switched off, is in [shell scripts](../000-handbook/330-shell.md).
 
 | Subject | Fact |

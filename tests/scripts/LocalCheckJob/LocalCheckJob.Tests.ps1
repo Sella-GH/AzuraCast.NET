@@ -95,6 +95,11 @@ Describe 'The jobs of pull-request.yml' {
     It 'only read the repository and get no secret' {
         [regex]::Matches($Workflow, '(?m)^ *permissions:') | Should-BeCollection -Count 1
         $Workflow | Should-MatchString '(?m)^permissions:\n  contents: read\n\n' -CaseSensitive
-        $Workflow | Should-NotMatchString 'secrets\.|secrets\[|github\.token'
+        $Workflow | Should-NotMatchString 'secrets\.|secrets\['
+    }
+
+    It 'give the token of the run, which only reads, to the step of the local check alone' {
+        [regex]::Matches($Workflow, 'github\.token') | Should-BeCollection -Count 1
+        $Workflow | Should-MatchString '(?m)^      - name: Run the local check\n(?: .*\n)*? {10}GH_TOKEN: \$\{\{ github\.token \}\}\n' -CaseSensitive
     }
 }

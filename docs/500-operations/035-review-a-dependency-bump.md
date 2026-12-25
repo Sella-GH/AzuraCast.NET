@@ -42,7 +42,7 @@ The facts it relies on (what is covered, where versions are pinned, what the rep
 
 ## Move a pin of a tool
 
-The pins of CodeQL and oasdiff are in [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and those of actionlint, gitleaks, ShellCheck, PSScriptAnalyzer and Pester in [scripts/tool-pins.json](../../scripts/tool-pins.json), and [the pinned tools](030-local-check.md#the-pinned-tools) describes both files.
+The pins of CodeQL and oasdiff are in [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and those of actionlint, gitleaks, ShellCheck, shfmt, zizmor, PSScriptAnalyzer and Pester in [scripts/tool-pins.json](../../scripts/tool-pins.json), and [the pinned tools](030-local-check.md#the-pinned-tools) describes both files.
 A pin of the second file moves only with `-General`, which its maintainer uses.
 
 [scripts/Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) reads the releases with `gh api` and writes the pins; never copy a hash by hand.
@@ -191,7 +191,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
    - For a bump of [global.json](../../global.json), run the local check on the new SDK and read the [major move](../000-handbook/155-dotnet-major-move-of-the-library.md) when the major changes.
    - For a bump of a tool pin, run the step that uses it (`-Part codeql` for CodeQL, `-Part package` for CycloneDX and the package validation, `-Part site` for DocFX).
      For oasdiff and clio make a snapshot dry run with `-Ref` and an older release tag, because the run stops before both while the snapshot is current.
-   - For a bump of an action, actionlint checks the workflows in the local check; the pull request runs only its own two workflows, so name the other workflows with the action, whose run was not made.
+   - For a bump of an action, the local check reads the workflows and asks GitHub whether [the new pin](120-pins-of-the-actions.md) is the named version and has no known vulnerability; the pull request runs only its own two workflows, so name the other workflows with the action, whose run was not made.
    - Compare the library package of the base branch and the branch (`artifacts/package/release/`): the dependency list in the `.nuspec` and the size of the `.nupkg`.
 
    **Expect:** no new warning, and only differences that the release explains.

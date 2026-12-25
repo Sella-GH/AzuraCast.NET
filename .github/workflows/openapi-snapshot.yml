@@ -17,10 +17,12 @@ on:
 permissions:
   contents: read
 
-# A run that has started ends, because it can be about to push
+# A run that has started ends, because it can be about to push.
+# Every run has its turn, because a start by hand can name another version than the daily run
 concurrency:
   group: openapi-snapshot
   cancel-in-progress: false
+  queue: max
 
 jobs:
   update:

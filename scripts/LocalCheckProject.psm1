@@ -191,6 +191,8 @@ function Get-LocalCheckProject
             'pull-request.yml' = 'pull_request'
             'pull-request-text.yml' = 'pull_request'
         }
+        # They may use no cache, which nobody signs or checks
+        Publish = 'release.yml', 'site.yml'
     }
 }
 

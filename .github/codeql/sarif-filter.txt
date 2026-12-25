@@ -1,6 +1,6 @@
 # The filter of the C# CodeQL results, which the step "Filter the SARIF results" of codeql.yml and the part codeql of the local check apply.
 # A line is [+|-]<file glob>[:<rule glob>], the syntax of advanced-security/filter-sarif: - removes, + keeps, and the last line that matches a result decides, and a result that no line matches stays.
-# An entry for a false positive ends with =<count>, the number of results that it removes. The local check fails when the number differs, so a new result of the rule in the file shows, and the workflow removes the count before filter-sarif reads the line.
+# An entry for a false positive ends with =<count>, the number of results that it removes. The local check fails when the number differs, so a new result of the rule in the file shows, and the workflow does not compare the numbers, because a failed run would upload no result.
 # A line that starts with # is a comment, and every entry has one that gives its reason and its date, and docs/500-operations/085-run-codeql-locally.md says when an entry may be added.
 
 # Build output is not reviewed, but the version file of the library build is our own code (2026-12-19).
