@@ -8,7 +8,7 @@ shopt -s inherit_errexit
 : "${BOX_USER:?}"
 
 log "Writing /etc/wsl.conf"
-cat > /etc/wsl.conf <<CONF
+cat > /etc/wsl.conf << CONF
 [boot]
 systemd=true
 

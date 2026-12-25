@@ -9,9 +9,9 @@ export DEBIAN_FRONTEND=noninteractive
 : "${BOX_USER:?}" "${BOX_WEB_PORT:?}"
 
 if ! systemctl is-active --quiet azn-web-forward.service; then
-    # A statement of its own, because a failed ss inside a condition reads like a free port
-    listeners=$(ss -ltnH "sport = :${BOX_WEB_PORT}") || die "ss could not list the ports of the WSL network"
-    [[ -z "${listeners}" ]] || die "Port ${BOX_WEB_PORT} is taken in the WSL network. Choose another web port."
+  # A statement of its own, because a failed ss inside a condition reads like a free port
+  listeners=$(ss -ltnH "sport = :${BOX_WEB_PORT}") || die "ss could not list the ports of the WSL network"
+  [[ -z "${listeners}" ]] || die "Port ${BOX_WEB_PORT} is taken in the WSL network. Choose another web port."
 fi
 
 log "Installing the network tools"
@@ -22,7 +22,7 @@ mkdir -p /etc/netns/azn /etc/azn
 printf 'AZN_WEB_PORT=%s\n' "${BOX_WEB_PORT}" > /etc/azn/box.env
 
 # The subnet, the interface names and the NAT rule are claimed at every start, because the network is shared with the other boxes.
-cat > /usr/local/sbin/azn-netns <<'SCRIPT'
+cat > /usr/local/sbin/azn-netns << 'SCRIPT'
 #!/usr/bin/env bash
 set -euo pipefail
 shopt -s inherit_errexit
@@ -92,7 +92,7 @@ esac
 SCRIPT
 chmod +x /usr/local/sbin/azn-netns
 
-cat > /usr/local/sbin/azn-forward <<'SCRIPT'
+cat > /usr/local/sbin/azn-forward << 'SCRIPT'
 #!/usr/bin/env bash
 set -euo pipefail
 shopt -s inherit_errexit
@@ -102,7 +102,7 @@ exec /usr/bin/socat "TCP-LISTEN:${AZN_WEB_PORT},bind=127.0.0.1,fork,reuseaddr" "
 SCRIPT
 chmod +x /usr/local/sbin/azn-forward
 
-cat > /etc/systemd/system/azn-netns.service <<'UNIT'
+cat > /etc/systemd/system/azn-netns.service << 'UNIT'
 [Unit]
 Description=Network namespace azn of the contributor box
 Before=docker.service
@@ -117,7 +117,7 @@ ExecStop=/usr/local/sbin/azn-netns down
 WantedBy=multi-user.target
 UNIT
 
-cat > /etc/systemd/system/azn-web-forward.service <<'UNIT'
+cat > /etc/systemd/system/azn-web-forward.service << 'UNIT'
 [Unit]
 Description=Forward of the AzuraCast web port of the namespace azn
 Requires=azn-netns.service
@@ -134,7 +134,7 @@ WantedBy=multi-user.target
 UNIT
 
 # For scripted calls, such as wsl.exe -d <name> -- azn '<command>'
-cat > /usr/local/bin/azn <<HELPER
+cat > /usr/local/bin/azn << HELPER
 #!/usr/bin/env bash
 set -euo pipefail
 shopt -s inherit_errexit
@@ -143,7 +143,7 @@ HELPER
 chmod +x /usr/local/bin/azn
 
 # Interactive login shells of the box user land in the namespace, root stays outside for repairs
-cat > /etc/profile.d/azn-netns.sh <<'PROFILE'
+cat > /etc/profile.d/azn-netns.sh << 'PROFILE'
 case $- in
     *i*)
         if [ -z "${AZN_NETNS:-}" ] && [ "$(id -u)" != 0 ] && [ -e /run/netns/azn ]; then
