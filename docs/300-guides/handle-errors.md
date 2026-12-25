@@ -111,7 +111,7 @@ The message has the form `GET /api/station/99999/queue answered 404 (NotFoundExc
 
 `ToString()` of an exception adds every property that has a value to that message, one line each.
 These lines hold text of the server, which is untrusted, such as the stack trace in `ExtraData`.
-The library removes the host, the query, the key and the cookie of your request from them, and the properties keep the text as the server sent it ([the text of an exception](../400-reference/095-exceptions.md#the-text-of-an-exception)).
+The library removes the host, the query, the key and the cookie of your request from them, and the properties keep the text as the server sent it ([the text of an exception](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/400-reference/095-exceptions.md#the-text-of-an-exception)).
 
 ### Know what the library has tried
 
