@@ -38,6 +38,10 @@ Choose one way:
 Give the container a clone of its own, because a restore writes the paths of its machine into `artifacts/`, and a build on the other side then does not find its packages.
 A Git worktree does not work as that clone, because its Git folder lies outside the folder that the container sees.
 
+On Windows, keep the clone for the Dev Container CLI inside a WSL distribution, such as in `~/src`, and run the CLI there, with the WSL integration of Docker Desktop switched on for that distribution.
+The CLI mounts the folder of the clone, and a container reads and writes a folder of a Windows drive much more slowly: `git status` in a clone of this repository took more than a second there and less than a tenth of a second in the file system of Linux (2026-12-25).
+The command of Visual Studio Code above needs no such step, because it keeps the clone in a volume of Docker ([disk performance](https://code.visualstudio.com/remote/advancedcontainers/improve-performance)).
+
 ### Sign in to GitHub
 
 Sign in once if you want to use `gh`, for example to open a pull request; in a codespace it already uses the token of the codespace:
