@@ -21,7 +21,9 @@ public static class FixtureStore
         JsonSerializerOptions options = new()
         {
             // The anonymised placeholders such as <api key> stay readable in the file.
+#pragma warning disable RS0030 // No browser reads the fixtures, so the characters that stay unescaped can harm no HTML page (2026-12-25).
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+#pragma warning restore RS0030
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             RespectNullableAnnotations = true,
             RespectRequiredConstructorParameters = true,

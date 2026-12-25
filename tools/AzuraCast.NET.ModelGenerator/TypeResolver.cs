@@ -106,12 +106,12 @@ internal sealed class TypeResolver
         => Resolve(schema, context, position, allowUnion: true);
 
     /// <summary>
-    /// Refuses <see cref="DateTime"/> as the type of a schema, because a point in time of the models is a <see cref="DateTimeOffset"/>, which keeps its offset.
+    /// Refuses <c language="text">DateTime</c> as the type of a schema, because a point in time of the models is a <see cref="DateTimeOffset"/>, which keeps its offset.
     /// </summary>
     /// <param name="type">The type that a schema resolved to.</param>
     /// <param name="context">Where the schema was resolved.</param>
     /// <returns>The same type.</returns>
-    /// <exception cref="InvalidOperationException">The type is <see cref="DateTime"/>.</exception>
+    /// <exception cref="InvalidOperationException">The type is <c language="text">DateTime</c>.</exception>
     internal static ResolvedType RefuseDateTime(ResolvedType type, TypeContext context)
     {
         ArgumentNullException.ThrowIfNull(type);
