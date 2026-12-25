@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Shared by the provisioning scripts of the contributor box: messages, the wait for Docker Engine and the way to run a command as the box user.
 # A caller of as_user exports BOX_USER and BOX_NAMESPACE (yes when Docker and the shells of the user run in the namespace azn).
-set -euo pipefail
-shopt -s inherit_errexit
 
 #######################################
 # Prints a step of the provisioning.

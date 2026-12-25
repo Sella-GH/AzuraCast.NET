@@ -35,7 +35,8 @@ pins="$(dirname "$0")/../tool-pins.json"
 # The name of the archive and the tag hold {0} in place of the version
 version=$(jq -er '."oldest-powershell".version' "${pins}")
 tag=$(jq -er --arg version "${version}" '."oldest-powershell".tag | sub("\\{0\\}"; $version)' "${pins}")
-name=$(jq -er --arg platform "${platform}" --arg version "${version}" '."oldest-powershell".archives[$platform].name | sub("\\{0\\}"; $version)' "${pins}")
+name=$(jq -er --arg platform "${platform}" --arg version "${version}" \
+    '."oldest-powershell".archives[$platform].name | sub("\\{0\\}"; $version)' "${pins}")
 checksum=$(jq -er --arg platform "${platform}" '."oldest-powershell".archives[$platform].sha256' "${pins}")
 archive=$(mktemp)
 trap 'rm -f -- "${archive}"' EXIT

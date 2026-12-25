@@ -26,7 +26,8 @@ fi
 : "${INIT_ADMIN_EMAIL:?}" "${INIT_ADMIN_PASSWORD:?}" "${INIT_ADMIN_API_KEY:?}"
 
 log "Loading the test data"
-if ! output=$(docker exec --env INIT_ADMIN_EMAIL="${INIT_ADMIN_EMAIL}" --env INIT_ADMIN_PASSWORD="${INIT_ADMIN_PASSWORD}" --env INIT_ADMIN_API_KEY="${INIT_ADMIN_API_KEY}" \
+if ! output=$(docker exec --env INIT_ADMIN_EMAIL="${INIT_ADMIN_EMAIL}" \
+    --env INIT_ADMIN_PASSWORD="${INIT_ADMIN_PASSWORD}" --env INIT_ADMIN_API_KEY="${INIT_ADMIN_API_KEY}" \
     azuracast azuracast_cli azuracast:setup --load-fixtures < /dev/null 2>&1); then
     printf '%s\n' "${output}" | tail -20 >&2
     die "The load of the test data failed"
@@ -58,7 +59,9 @@ log "Restarting the stations"
 docker exec azuracast azuracast_cli azuracast:radio:restart < /dev/null > /dev/null
 running=no
 for _ in $(seq 1 24); do
-    if curl -fsS -A AzuraCast.NET -H "X-API-Key: ${INIT_ADMIN_API_KEY}" http://127.0.0.1/api/station/1/status 2> /dev/null | jq -e '.backendRunning and .frontendRunning' > /dev/null; then
+    if curl -fsS -A AzuraCast.NET -H "X-API-Key: ${INIT_ADMIN_API_KEY}" \
+        http://127.0.0.1/api/station/1/status 2> /dev/null \
+        | jq -e '.backendRunning and .frontendRunning' > /dev/null; then
         running=yes
         break
     fi
