@@ -7,7 +7,7 @@
     <EnablePackageValidation>True</EnablePackageValidation>
     <EnableStrictModeForCompatibleFrameworksInPackage>True</EnableStrictModeForCompatibleFrameworksInPackage>
     <!-- Every pack also compares the public API with this release and fails on a break, a renamed parameter included. A wanted break goes into CompatibilitySuppressions.xml, and each release raises the version: docs/500-operations/025-releases.md. The rule for attributes stays off, because it fails on new members and misses a type that becomes nullable (2026-12-24). -->
-    <PackageValidationBaselineVersion>0.24.3</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>0.24.3.1</PackageValidationBaselineVersion>
     <ApiCompatEnableRuleCannotChangeParameterName>True</ApiCompatEnableRuleCannotChangeParameterName>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
