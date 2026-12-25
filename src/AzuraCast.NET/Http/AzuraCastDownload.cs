@@ -16,6 +16,7 @@ namespace AzuraCast.Api.Http;
 /// <remarks>
 /// The result owns the HTTP response, so the stream stays readable until the result is disposed.
 /// Dispose it when the stream has been read.
+/// Its properties do not change, so several threads can read them, but the stream has one position, so only one thread at a time reads or disposes the download.
 /// While <c language="text">Debug</c> logging is on, the library counts the bytes that the caller reads from <see cref="Stream"/> for its log event, and the stream is a read-only view of the response stream that behaves the same.
 /// </remarks>
 public sealed class AzuraCastDownload : IAsyncDisposable, IDisposable

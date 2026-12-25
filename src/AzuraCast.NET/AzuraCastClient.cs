@@ -12,6 +12,7 @@ namespace AzuraCast.Api;
 /// The pipeline and its service provider are built on the first call, log nothing and are never disposed, because they live as long as the process.
 /// A client takes the defaults of <see cref="AzuraCastSharedClientOptions"/>, or the options passed to the overload that makes it, whose <see cref="AzuraCastSharedClientOptions.LogSensitiveData"/> has no effect here because nothing is logged.
 /// A host with a service collection uses <see cref="AzuraCastServiceCollectionExtensions"/> instead, which logs through the host and shares its pipeline with nothing else.
+/// Every method can be called from several threads at once, and each client that it returns can be used by several threads at once.
 /// </remarks>
 /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
 public static class AzuraCastClient
