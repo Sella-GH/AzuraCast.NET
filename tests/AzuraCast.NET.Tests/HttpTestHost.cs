@@ -105,9 +105,9 @@ internal sealed class HttpTestHost : IDisposable
     /// Gives an answer whose headers arrive and whose JSON body never does.
     /// </summary>
     /// <param name="body">The body, for a test that waits for its first read, or <see langword="null"/> for a new one.</param>
-    public static HttpResponseMessage CreateStalledAnswer(HttpSlowStream? body = null)
+    public static HttpResponseMessage CreateStalledAnswer(FakeHttpSlowStream? body = null)
     {
-        HttpResponseMessage response = new(HttpStatusCode.OK) { Content = new StreamContent(body ?? new HttpSlowStream(Timeout.InfiniteTimeSpan, [])) };
+        HttpResponseMessage response = new(HttpStatusCode.OK) { Content = new StreamContent(body ?? new FakeHttpSlowStream(Timeout.InfiniteTimeSpan, [])) };
         response.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(MediaTypeNames.Application.Json);
         return response;
     }

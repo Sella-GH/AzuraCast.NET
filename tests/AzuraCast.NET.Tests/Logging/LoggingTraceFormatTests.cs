@@ -184,8 +184,8 @@ public sealed class LoggingTraceFormatTests
     [Fact]
     public async Task ABodyOfUnknownLengthIsDescribedAsSuchAsync()
     {
-        await using HttpForwardOnlyStream stream = new(new MemoryStream([1, 2, 3]));
-        using StreamContent content = new(stream);
+        await using FakeHttpForwardOnlyStream stubStream = new(new MemoryStream([1, 2, 3]));
+        using StreamContent content = new(stubStream);
         content.Headers.ContentType = new MediaTypeHeaderValue(RecordedKit.AudioType);
 
         Assert.Equal("audio/mpeg, length unknown", AzuraCastTraceFormat.DescribeBody(content));
@@ -208,16 +208,16 @@ public sealed class LoggingTraceFormatTests
     [Fact]
     public async Task AStreamAMultipartAndAnUploadAreNeverReadAsync()
     {
-        LoggingCountingStream counted = new([1, 2, 3, 4]);
-        using StreamContent stream = new(counted);
-        using AzuraCastUploadContent upload = new(counted, RecordedKit.AudioType);
+        FakeLoggingCountingStream mockCounted = new([1, 2, 3, 4]);
+        using StreamContent stream = new(mockCounted);
+        using AzuraCastUploadContent upload = new(mockCounted, RecordedKit.AudioType);
         using MultipartFormDataContent form = new() { { upload, "file", "a.mp3" } };
 
         string streamBody = await AzuraCastTraceFormat.RequestBodyAsync(stream, logSensitiveData: true, TestContext.Current.CancellationToken);
         string uploadBody = await AzuraCastTraceFormat.RequestBodyAsync(upload, logSensitiveData: true, TestContext.Current.CancellationToken);
         string formBody = await AzuraCastTraceFormat.RequestBodyAsync(form, logSensitiveData: true, TestContext.Current.CancellationToken);
 
-        Assert.Equal(0, counted.Reads);
+        Assert.Equal(0, mockCounted.Reads);
         Assert.StartsWith("audio/mpeg, 4 bytes", uploadBody, StringComparison.Ordinal);
         Assert.StartsWith("multipart/form-data; boundary=", formBody, StringComparison.Ordinal);
         Assert.EndsWith(" bytes", formBody, StringComparison.Ordinal);

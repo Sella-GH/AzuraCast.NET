@@ -88,8 +88,8 @@ public sealed class HttpDownloadRedirectTests
     [Fact]
     public async Task ARedirectToAnotherOriginIsLoggedWithoutItsLocationAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => Moved("https://cdn.example/secret-name.png"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => Moved("https://cdn.example/secret-name.png"));
+        using HttpTestHost host = new(stubServer);
 
         await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
 
@@ -104,84 +104,84 @@ public sealed class HttpDownloadRedirectTests
     [Fact]
     public async Task ASameOriginHopIsFollowedWithoutTheKeyAndTheNextHopToAnotherOriginIsNotAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request =>
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request =>
         {
             string target = (IsAt(request, RedirectedPath)) ? "https://cdn.example/b.png" : RedirectedPath;
 
             return Moved(target);
         });
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(mockServer);
 
         AzuraCastApiException exception = await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
 
         Assert.Equal(HttpStatusCode.Found, exception.StatusCode);
-        Assert.Equal(2, server.Seen.Count);
-        Assert.Equal(HttpTestHost.Key, server.Seen[0].Header(RecordedAzuraCastClient.KeyHeader));
-        Assert.Null(server.Seen[1].Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Equal(2, mockServer.Seen.Count);
+        Assert.Equal(HttpTestHost.Key, mockServer.Seen[0].Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Null(mockServer.Seen[1].Header(RecordedAzuraCastClient.KeyHeader));
     }
 
     [Fact]
     public async Task ExactlyTheLimitOfRedirectsIsFollowedWithoutTheKeyAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request =>
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request =>
         {
             int hop = (request.Uri.AbsolutePath.StartsWith("/hop", StringComparison.Ordinal))
                 ? int.Parse(request.Uri.AbsolutePath.AsSpan(4), CultureInfo.InvariantCulture)
                 : 0;
 
             return (hop == AzuraCastRedirectFollower.MaxRedirects)
-                ? HttpFakeHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Image.Png, "PNG")
+                ? FakeHttpHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Image.Png, "PNG")
                 : Moved(string.Create(CultureInfo.InvariantCulture, $"/hop{hop + 1}"));
         });
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(mockServer);
 
         await using AzuraCastDownload download = await DownloadAsync(host, TestContext.Current.CancellationToken);
 
-        Assert.Equal(AzuraCastRedirectFollower.MaxRedirects + 1, server.Seen.Count);
-        Assert.Equal(HttpTestHost.Key, server.Seen[0].Header(RecordedAzuraCastClient.KeyHeader));
-        Assert.All(server.Seen.Skip(1), static request => Assert.Null(request.Header(RecordedAzuraCastClient.KeyHeader)));
+        Assert.Equal(AzuraCastRedirectFollower.MaxRedirects + 1, mockServer.Seen.Count);
+        Assert.Equal(HttpTestHost.Key, mockServer.Seen[0].Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.All(mockServer.Seen.Skip(1), static request => Assert.Null(request.Header(RecordedAzuraCastClient.KeyHeader)));
         Assert.Equal("PNG", await StreamText.ReadAsync(download.Stream));
     }
 
     [Fact]
     public async Task AnInsecureConnectionKeepsTheHopWithoutTheKeyAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (IsAt(request, RedirectedPath))
-            ? HttpFakeHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Image.Png, "PNG")
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => (IsAt(request, RedirectedPath))
+            ? FakeHttpHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Image.Png, "PNG")
             : Moved(RedirectedPath));
 
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(mockServer);
         AzuraCastConnection connection = new(new Uri($"http://{ResponseAnonymiser.Host}/"), HttpTestHost.Key, allowInsecureHttp: true);
 
         await using AzuraCastDownload download = await DownloadAsync(host, connection, TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, server.Seen.Count);
-        Assert.Equal(HttpTestHost.Key, server.Seen[0].Header(RecordedAzuraCastClient.KeyHeader));
-        Assert.Equal("http", server.Seen[1].Uri.Scheme);
-        Assert.Null(server.Seen[1].Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Equal(2, mockServer.Seen.Count);
+        Assert.Equal(HttpTestHost.Key, mockServer.Seen[0].Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Equal("http", mockServer.Seen[1].Uri.Scheme);
+        Assert.Null(mockServer.Seen[1].Header(RecordedAzuraCastClient.KeyHeader));
     }
 
     [Fact]
     public async Task AnInternationalHostIsFollowedToItsPunycodeFormAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (IsAt(request, RedirectedPath))
-            ? HttpFakeHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Image.Png, "PNG")
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => (IsAt(request, RedirectedPath))
+            ? FakeHttpHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Image.Png, "PNG")
             : Moved("https://xn--bcher-kva.example/static/a.png"));
 
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(mockServer);
         AzuraCastConnection connection = HttpTestHost.CreateConnection(host: "b\u00fccher.example", apiKey: HttpTestHost.Key);
 
         await using AzuraCastDownload download = await DownloadAsync(host, connection, TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, server.Seen.Count);
-        Assert.Null(server.Seen[1].Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Equal(2, mockServer.Seen.Count);
+        Assert.Null(mockServer.Seen[1].Header(RecordedAzuraCastClient.KeyHeader));
     }
 
     [Fact]
     public async Task ARequestThatIsNeitherGetNorHeadIsNotRedirectedAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => Moved(RedirectedPath));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => Moved(RedirectedPath));
+        using HttpTestHost host = new(mockServer);
         AzuraCastTypedRequestDescription<AzuraCastNoContent, AzuraCastBinaryContent> description = HttpTestDescriptions.Describe<AzuraCastBinaryContent>("export", HttpMethod.Post, "/export", AzuraCastResponseKind.Binary);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> request = new(description);
 
@@ -189,47 +189,47 @@ public sealed class HttpDownloadRedirectTests
 
         Assert.Equal(HttpStatusCode.Found, exception.StatusCode);
         Assert.Equal(HttpMethod.Post, exception.Method);
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 
     [Fact]
     public async Task AHeadRequestFollowsARedirectAsAHeadRequestAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (IsAt(request, RedirectedPath))
-            ? HttpFakeHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Image.Png, "PNG")
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => (IsAt(request, RedirectedPath))
+            ? FakeHttpHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Image.Png, "PNG")
             : Moved(RedirectedPath));
 
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(mockServer);
         AzuraCastTypedRequestDescription<AzuraCastNoContent, AzuraCastBinaryContent> description = HttpTestDescriptions.Describe<AzuraCastBinaryContent>("probe", HttpMethod.Head, "/probe", AzuraCastResponseKind.Binary);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> request = new(description);
 
         await using AzuraCastDownload download = await host.Sender.SendDownloadAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, server.Seen.Count);
-        Assert.All(server.Seen, static request => Assert.Equal(HttpMethod.Head, request.Method));
+        Assert.Equal(2, mockServer.Seen.Count);
+        Assert.All(mockServer.Seen, static request => Assert.Equal(HttpMethod.Head, request.Method));
     }
 
     [Fact]
     public async Task AnErrorAfterAHopNamesTheRequestTheCallerMadeAndRedactsItsQueryAsync()
     {
-        using HttpDisposeTrackingContent first = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(request => (IsAt(request, RedirectedPath))
-            ? HttpFakeHandler.Respond(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, """{"code":404,"type":"NotFoundException","message":"No file at ?file=secret.mp3 here.","formatted_message":"No file at ?file=secret.mp3 here.","extra_data":[],"success":false}""")
-            : Moved(RedirectedPath, first));
+        using FakeHttpDisposeTrackingContent mockFirst = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(request => (IsAt(request, RedirectedPath))
+            ? FakeHttpHandler.Respond(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, """{"code":404,"type":"NotFoundException","message":"No file at ?file=secret.mp3 here.","formatted_message":"No file at ?file=secret.mp3 here.","extra_data":[],"success":false}""")
+            : Moved(RedirectedPath, mockFirst));
 
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
 
         AssertNamesTheCallersRequest(exception);
         Assert.DoesNotContain("secret.mp3", exception.Message, StringComparison.Ordinal);
-        Assert.True(first.IsDisposed);
+        Assert.True(mockFirst.IsDisposed);
     }
 
     [Fact]
     public async Task AStalledErrorBodyAfterAHopNamesTheRequestTheCallerMadeAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request =>
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static request =>
         {
             if (!IsAt(request, RedirectedPath))
                 return Moved(RedirectedPath);
@@ -238,7 +238,7 @@ public sealed class HttpDownloadRedirectTests
             response.StatusCode = HttpStatusCode.NotFound;
             return response;
         });
-        using HttpTestHost host = new(server, bodyTimeout: TimeSpan.FromMilliseconds(150));
+        using HttpTestHost host = new(stubServer, bodyTimeout: TimeSpan.FromMilliseconds(150));
 
         AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
 
@@ -248,93 +248,93 @@ public sealed class HttpDownloadRedirectTests
     [Fact]
     public async Task ATransportFailureOnAHopNamesTheRequestTheCallerMadeAndDisposesTheAnswerBeforeAsync()
     {
-        using HttpDisposeTrackingContent first = new();
-        using HttpFakeHandler server = new((request, _) => Task.FromResult((IsAt(request, RedirectedPath))
+        using FakeHttpDisposeTrackingContent mockFirst = new();
+        using FakeHttpHandler stubServer = new((request, _) => Task.FromResult((IsAt(request, RedirectedPath))
             ? throw new IOException("The connection was reset.")
-            : Moved(RedirectedPath, first)));
+            : Moved(RedirectedPath, mockFirst)));
 
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
 
         AssertNamesTheCallersRequest(exception);
-        Assert.True(first.IsDisposed);
+        Assert.True(mockFirst.IsDisposed);
     }
 
     [Fact]
     public async Task TheCallersCancellationOnAHopPassesThroughAndDisposesTheAnswerBeforeAsync()
     {
         using CancellationTokenSource cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        using HttpDisposeTrackingContent first = new();
-        using HttpFakeHandler server = new(async (request, cancellationToken) =>
+        using FakeHttpDisposeTrackingContent mockFirst = new();
+        using FakeHttpHandler stubServer = new(async (request, cancellationToken) =>
         {
             if (!IsAt(request, RedirectedPath))
-                return Moved(RedirectedPath, first);
+                return Moved(RedirectedPath, mockFirst);
 
             await cancellation.CancelAsync();
             await Task.Delay(Timeout.Infinite, cancellationToken);
             throw new InvalidOperationException("The cancelled wait cannot end.");
         });
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(stubServer);
 
         Exception? exception = await Record.ExceptionAsync(async () => await DownloadAsync(host, HttpTestHost.CreateConnection(apiKey: HttpTestHost.Key), cancellation.Token));
 
         Assert.IsAssignableFrom<OperationCanceledException>(exception);
-        Assert.True(first.IsDisposed);
+        Assert.True(mockFirst.IsDisposed);
     }
 
     [Fact]
     public async Task EveryAnswerOfTheChainButTheLastIsDisposedWhenTheDownloadReturnsAsync()
     {
-        using HttpDisposeTrackingContent first = new();
-        using HttpDisposeTrackingContent second = new();
-        using HttpDisposeTrackingContent last = new([1, 2, 3]);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(request =>
+        using FakeHttpDisposeTrackingContent mockFirst = new();
+        using FakeHttpDisposeTrackingContent mockSecond = new();
+        using FakeHttpDisposeTrackingContent mockLast = new([1, 2, 3]);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(request =>
         {
             if (IsAt(request, "/last"))
             {
-                HttpResponseMessage response = new(HttpStatusCode.OK) { Content = last };
+                HttpResponseMessage response = new(HttpStatusCode.OK) { Content = mockLast };
                 response.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(MediaTypeNames.Image.Png);
                 return response;
             }
 
-            return (IsAt(request, RedirectedPath)) ? Moved("/last", second) : Moved(RedirectedPath, first);
+            return (IsAt(request, RedirectedPath)) ? Moved("/last", mockSecond) : Moved(RedirectedPath, mockFirst);
         });
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(stubServer);
 
         await using (await DownloadAsync(host, TestContext.Current.CancellationToken))
         {
-            Assert.True(first.IsDisposed);
-            Assert.True(second.IsDisposed);
-            Assert.False(last.IsDisposed);
+            Assert.True(mockFirst.IsDisposed);
+            Assert.True(mockSecond.IsDisposed);
+            Assert.False(mockLast.IsDisposed);
         }
 
-        Assert.True(last.IsDisposed);
+        Assert.True(mockLast.IsDisposed);
     }
 
     [Fact]
     public async Task TheWholeChainSharesOneTransferTimeoutAsync()
     {
-        FakeTimeProvider clock = new(DateTimeOffset.UnixEpoch);
-        using HttpDisposeTrackingContent first = new();
-        using HttpFakeHandler server = new(async (request, cancellationToken) =>
+        FakeTimeProvider stubClock = new(DateTimeOffset.UnixEpoch);
+        using FakeHttpDisposeTrackingContent mockFirst = new();
+        using FakeHttpHandler mockServer = new(async (request, cancellationToken) =>
         {
-            clock.Advance(TimeSpan.FromSeconds(40));
+            stubClock.Advance(TimeSpan.FromSeconds(40));
             if (!IsAt(request, RedirectedPath))
-                return Moved(RedirectedPath, first);
+                return Moved(RedirectedPath, mockFirst);
 
             await Task.Delay(Timeout.Infinite, cancellationToken);
             throw new InvalidOperationException("The cancelled wait cannot end.");
         });
-        using HttpTestHost host = new(server, timeProvider: clock, transferTimeout: TimeSpan.FromSeconds(60));
+        using HttpTestHost host = new(mockServer, timeProvider: stubClock, transferTimeout: TimeSpan.FromSeconds(60));
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
 
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
         Assert.Contains("timed out", exception.Message, StringComparison.Ordinal);
         AssertNamesTheCallersRequest(exception);
-        Assert.Equal(2, server.Seen.Count);
-        Assert.True(first.IsDisposed);
+        Assert.Equal(2, mockServer.Seen.Count);
+        Assert.True(mockFirst.IsDisposed);
     }
 
     private static void AssertNamesTheCallersRequest(AzuraCastException exception)
@@ -344,7 +344,7 @@ public sealed class HttpDownloadRedirectTests
     }
 
     private static HttpResponseMessage Moved(string location, HttpContent? content = null)
-        => HttpFakeHandler.Redirect(new Uri(location, UriKind.RelativeOrAbsolute), content);
+        => FakeHttpHandler.Redirect(new Uri(location, UriKind.RelativeOrAbsolute), content);
 
     private static bool IsAt(HttpSeenRequest request, string path)
         => string.Equals(request.Uri.AbsolutePath, path, StringComparison.Ordinal);

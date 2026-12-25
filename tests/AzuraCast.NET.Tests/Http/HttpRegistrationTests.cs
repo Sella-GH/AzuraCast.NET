@@ -89,9 +89,9 @@ public sealed class HttpRegistrationTests
     [Fact]
     public async Task AClientOrTypedClientOfTheHostNamedAzuraCastStaysUnchangedAsync()
     {
-        using HttpFakeHandler consumer = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Plain, "ok");
+        using FakeHttpHandler mockConsumer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Plain, "ok");
         ServiceCollection services = [];
-        services.AddHttpClient("AzuraCast", static client => client.Timeout = TimeSpan.FromSeconds(7)).ConfigurePrimaryHttpMessageHandler(() => consumer);
+        services.AddHttpClient("AzuraCast", static client => client.Timeout = TimeSpan.FromSeconds(7)).ConfigurePrimaryHttpMessageHandler(() => mockConsumer);
         services.AddHttpClient<HttpConsumerTypedClient>("AzuraCast");
         services.AddAzuraCastHttpClient(AzuraCastHttpClientNames.Shared);
         services.AddAzuraCastHttpClient(AzuraCastHttpClientNames.ForInstance("AzuraCast"), new Uri(RootTestKit.Address));
@@ -106,7 +106,7 @@ public sealed class HttpRegistrationTests
         Assert.Equal(TimeSpan.FromSeconds(7), typed.Client.Timeout);
         Assert.Empty(named.DefaultRequestHeaders.UserAgent);
         Assert.Null(named.BaseAddress);
-        HttpSeenRequest request = Assert.Single(consumer.Seen);
+        HttpSeenRequest request = Assert.Single(mockConsumer.Seen);
         Assert.Null(request.Header("User-Agent"));
         Assert.Null(request.Header(RecordedAzuraCastClient.KeyHeader));
         Assert.NotEqual("AzuraCast", AzuraCastHttpClientNames.Shared, StringComparer.Ordinal);

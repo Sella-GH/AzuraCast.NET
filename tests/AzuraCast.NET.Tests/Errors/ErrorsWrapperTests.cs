@@ -30,8 +30,8 @@ public sealed class ErrorsWrapperTests
     public async Task AnHttpRequestExceptionBecomesATransportExceptionAsync()
     {
         HttpRequestException cause = new("The connection was refused.");
-        using HttpFakeHandler handler = new((_, _) => throw cause);
-        using HttpClient client = new(handler, disposeHandler: false);
+        using FakeHttpHandler stubHandler = new((_, _) => throw cause);
+        using HttpClient client = new(stubHandler, disposeHandler: false);
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await SendThroughAsync(client, TestContext.Current.CancellationToken));
 
@@ -45,8 +45,8 @@ public sealed class ErrorsWrapperTests
     [Fact]
     public async Task ATimeoutThatIsNotTheCallersBecomesATransportExceptionAsync()
     {
-        using HttpFakeHandler handler = new(static (_, _) => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.", new TimeoutException()));
-        using HttpClient client = new(handler, disposeHandler: false);
+        using FakeHttpHandler stubHandler = new(static (_, _) => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.", new TimeoutException()));
+        using HttpClient client = new(stubHandler, disposeHandler: false);
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await SendThroughAsync(client, TestContext.Current.CancellationToken));
 

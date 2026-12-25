@@ -143,9 +143,9 @@ public sealed class WebhookPayloadTests
     public async Task ABodyOneByteOverTheLimitFailsAsync()
     {
         byte[] body = ReadBody("test-button.json");
-        await using WebhookCountingStream stream = new(body);
+        await using FakeWebhookCountingStream mockStream = new(body);
 
-        AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, body.Length - 1, TestContext.Current.CancellationToken));
+        AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, body.Length - 1, TestContext.Current.CancellationToken));
 
         Assert.Null(exception.InnerException);
         Assert.Null(exception.ResponseExcerpt);
@@ -155,31 +155,31 @@ public sealed class WebhookPayloadTests
     public async Task AStreamThatNeverEndsIsReadOnlyOneByteOverTheLimitAsync()
     {
         const int Limit = 200_000;
-        await using WebhookCountingStream stream = new();
+        await using FakeWebhookCountingStream mockStream = new();
 
-        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, Limit, TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, Limit, TestContext.Current.CancellationToken));
 
-        Assert.Equal(Limit + 1, stream.BytesRead);
+        Assert.Equal(Limit + 1, mockStream.BytesRead);
     }
 
     [Fact]
     public async Task AStreamThatNeverEndsIsReadUpToTheDefaultLimitAsync()
     {
-        await using WebhookCountingStream stream = new();
+        await using FakeWebhookCountingStream mockStream = new();
 
-        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, cancellationToken: TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Equal(AzuraCastWebhookPayload.DefaultMaxBytes + 1, stream.BytesRead);
+        Assert.Equal(AzuraCastWebhookPayload.DefaultMaxBytes + 1, mockStream.BytesRead);
     }
 
     [Fact]
     public async Task ASeekableStreamLongerThanTheLimitFailsWithoutReadingAsync()
     {
-        await using WebhookCountingStream stream = new(length: 1001);
+        await using FakeWebhookCountingStream mockStream = new(length: 1001);
 
-        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, 1000, TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, 1000, TestContext.Current.CancellationToken));
 
-        Assert.Equal(0, stream.BytesRead);
+        Assert.Equal(0, mockStream.BytesRead);
     }
 
     [Theory]

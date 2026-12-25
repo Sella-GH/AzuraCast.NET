@@ -31,11 +31,11 @@ public sealed class LoggingKeyAndRedirectEventTests
     public async Task ARequestThatSendsTheKeyLogsTheDecisionForEachAttemptAsync()
     {
         int calls = 0;
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => (Interlocked.Increment(ref calls) is > 1)
-            ? HttpFakeHandler.Json("[]")
-            : HttpFakeHandler.CreateUnavailable());
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref calls) is > 1)
+            ? FakeHttpHandler.Json("[]")
+            : FakeHttpHandler.CreateUnavailable());
 
-        using HttpTestHost host = LoggingTestKit.CreateHost(server);
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer);
 
         await LoggingTestKit.ListFilesAsync(host);
 
@@ -54,20 +54,20 @@ public sealed class LoggingKeyAndRedirectEventTests
     [Fact]
     public async Task TheEventStreamLogsThatTheRequestSendsNoKeyAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, "data: first\n\n");
-        using HttpTestHost host = LoggingTestKit.CreateHost(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, "data: first\n\n");
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer);
 
         await using AzuraCastDownload stream = await LoggingTestKit.OpenEventStreamAsync(host);
 
         FakeLogRecord decision = Assert.Single(LoggingTestKit.WithId(host.Logs, 2300));
-        Assert.Equal($"GET {LiveFeedHandler.FeedPath} goes {RequestSendsNone}", decision.Message);
+        Assert.Equal($"GET {FakeLiveFeedHandler.FeedPath} goes {RequestSendsNone}", decision.Message);
     }
 
     [Fact]
     public async Task EachFollowedRedirectLogsItsHopAndTheDecisionWithoutAKeyAsync()
     {
-        using HttpFakeHandler server = RedirectingTwice();
-        using HttpTestHost host = LoggingTestKit.CreateHost(server);
+        using FakeHttpHandler stubServer = RedirectingTwice();
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -87,8 +87,8 @@ public sealed class LoggingKeyAndRedirectEventTests
     [Fact]
     public async Task TheTargetOfAHopIsTheMaskedPathAndQueryWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = RedirectingTwice();
-        using HttpTestHost host = LoggingTestKit.CreateHost(server, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = RedirectingTwice();
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, minimumLevel: LogLevel.Trace);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -105,8 +105,8 @@ public sealed class LoggingKeyAndRedirectEventTests
     [Fact]
     public async Task TheTargetOfAHopIsTheAbsoluteUrlWhileTheSwitchIsOnAsync()
     {
-        using HttpFakeHandler server = RedirectingTwice();
-        using HttpTestHost host = LoggingTestKit.CreateHost(server, logSensitiveData: true, minimumLevel: LogLevel.Trace);
+        using FakeHttpHandler stubServer = RedirectingTwice();
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Trace);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -120,11 +120,11 @@ public sealed class LoggingKeyAndRedirectEventTests
     [Fact]
     public async Task TheTargetOfAHopHidesTheKeyInItsPathWhileTheSwitchIsOffAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (string.Equals(request.Uri.AbsolutePath, KeyTarget, StringComparison.Ordinal))
-            ? HttpFakeHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText)
-            : HttpFakeHandler.Redirect(new Uri($"https://{LoggingTestKit.Host}{KeyTarget}")));
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static request => (string.Equals(request.Uri.AbsolutePath, KeyTarget, StringComparison.Ordinal))
+            ? FakeHttpHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText)
+            : FakeHttpHandler.Redirect(new Uri($"https://{LoggingTestKit.Host}{KeyTarget}")));
 
-        using HttpTestHost host = LoggingTestKit.CreateHost(server, minimumLevel: LogLevel.Trace);
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, minimumLevel: LogLevel.Trace);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -135,8 +135,8 @@ public sealed class LoggingKeyAndRedirectEventTests
     [Fact]
     public async Task ARedirectToAnotherOriginLogsTheWarningAndNoHopAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Redirect(new Uri("https://cdn.example/a.mp3")));
-        using HttpTestHost host = LoggingTestKit.CreateHost(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Redirect(new Uri("https://cdn.example/a.mp3")));
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer);
 
         await Assert.ThrowsAnyAsync<AzuraCastApiException>(host.DownloadAsync);
 
@@ -148,8 +148,8 @@ public sealed class LoggingKeyAndRedirectEventTests
     [Fact]
     public async Task NoRecordAtDebugOrAboveCarriesTheKeyTheHostOrTheQueryOfAHopAsync()
     {
-        using HttpFakeHandler server = RedirectingTwice();
-        using HttpTestHost host = LoggingTestKit.CreateHost(server, logSensitiveData: true);
+        using FakeHttpHandler stubServer = RedirectingTwice();
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, logSensitiveData: true);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
@@ -163,24 +163,24 @@ public sealed class LoggingKeyAndRedirectEventTests
     [Fact]
     public async Task AtInformationTheKeyAndRedirectEventsAreNotLoggedAsync()
     {
-        using HttpFakeHandler server = RedirectingTwice();
-        using HttpTestHost host = LoggingTestKit.CreateHost(server, logSensitiveData: true, minimumLevel: LogLevel.Information);
+        using FakeHttpHandler stubServer = RedirectingTwice();
+        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Information);
 
         await using AzuraCastDownload download = await host.DownloadAsync();
 
         Assert.Empty(LoggingTestKit.OfLibrary(host.Logs));
     }
 
-    private static HttpFakeHandler RedirectingTwice()
-        => HttpFakeHandler.Answering(static request =>
+    private static FakeHttpHandler RedirectingTwice()
+        => FakeHttpHandler.Answering(static request =>
         {
             if (string.Equals(request.Uri.AbsolutePath, SecondTarget, StringComparison.Ordinal))
-                return HttpFakeHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
+                return FakeHttpHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
 
             Uri location = (string.Equals(request.Uri.AbsolutePath, HttpTestHost.DownloadPath, StringComparison.Ordinal))
                 ? new Uri($"https://{LoggingTestKit.Host}{FirstTarget}")
                 : new Uri($"https://{LoggingTestKit.Host}{SecondTarget}");
 
-            return HttpFakeHandler.Redirect(location);
+            return FakeHttpHandler.Redirect(location);
         });
 }

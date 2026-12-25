@@ -23,64 +23,64 @@ public sealed class HttpExpectedAnswerTests
     [Fact]
     public async Task AJsonSendRefusesADescriptionThatAnswersWithTextAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json("{}"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json("{}"));
+        using HttpTestHost host = new(mockServer);
         AzuraCastRequestBuilder<AzuraCastNoContent, string> request = new(HttpTestDescriptions.Describe<string>(OperationId, HttpMethod.Get, "/status", AzuraCastResponseKind.Text));
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await host.Sender.SendAsync(Connection, request, TestContext.Current.CancellationToken));
 
-        AssertRefused(exception, server, "Text", "Json");
+        AssertRefused(exception, mockServer, "Text", "Json");
     }
 
     [Fact]
     public async Task AStatusSendRefusesADescriptionThatAnswersWithJsonAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json("{}"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json("{}"));
+        using HttpTestHost host = new(mockServer);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> request = new(HttpTestDescriptions.Describe(OperationId, HttpMethod.Get, "/status", AzuraCastResponseKind.Json, AzuraCastJsonContext.Default.AzuraCastStatus));
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await host.Sender.SendStatusAsync(Connection, request, TestContext.Current.CancellationToken));
 
-        AssertRefused(exception, server, "Json", "Status");
+        AssertRefused(exception, mockServer, "Json", "Status");
     }
 
     [Fact]
     public async Task ATextSendRefusesADescriptionThatAnswersWithADownloadAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json("{}"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json("{}"));
+        using HttpTestHost host = new(mockServer);
         AzuraCastRequestBuilder<AzuraCastNoContent, string> request = new(HttpTestDescriptions.Describe<string>(OperationId, HttpMethod.Get, "/status", AzuraCastResponseKind.Binary));
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await host.Sender.SendTextAsync(Connection, request, TestContext.Current.CancellationToken));
 
-        AssertRefused(exception, server, "Binary", "Text");
+        AssertRefused(exception, mockServer, "Binary", "Text");
     }
 
     [Fact]
     public async Task ANoContentSendRefusesADescriptionThatAnswersWithTextAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json("{}"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json("{}"));
+        using HttpTestHost host = new(mockServer);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastNoContent> request = new(HttpTestDescriptions.Describe<AzuraCastNoContent>(OperationId, HttpMethod.Get, "/status", AzuraCastResponseKind.Text));
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await host.Sender.SendNoContentAsync(Connection, request, TestContext.Current.CancellationToken));
 
-        AssertRefused(exception, server, "Text", "None");
+        AssertRefused(exception, mockServer, "Text", "None");
     }
 
     [Fact]
     public async Task ADownloadSendRefusesADescriptionThatAnswersWithNothingAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json("{}"));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json("{}"));
+        using HttpTestHost host = new(mockServer);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> request = new(HttpTestDescriptions.Describe<AzuraCastBinaryContent>(OperationId, HttpMethod.Get, "/status", AzuraCastResponseKind.None));
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await host.Sender.SendDownloadAsync(Connection, request, TestContext.Current.CancellationToken));
 
-        AssertRefused(exception, server, "None", "Binary");
+        AssertRefused(exception, mockServer, "None", "Binary");
     }
 
-    private static void AssertRefused(ArgumentException exception, HttpFakeHandler server, string answered, string expected)
+    private static void AssertRefused(ArgumentException exception, FakeHttpHandler server, string answered, string expected)
     {
         Assert.Equal("request", exception.ParamName);
         Assert.Contains($"{OperationId} answers {answered}, not {expected}.", exception.Message, StringComparison.Ordinal);

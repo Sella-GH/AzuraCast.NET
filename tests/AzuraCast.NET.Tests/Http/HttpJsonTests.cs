@@ -28,8 +28,8 @@ public sealed class HttpJsonTests
     [Fact]
     public async Task AJsonAnswerIsReadAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, HttpTestHost.StatusAnswer);
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, HttpTestHost.StatusAnswer);
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastSystemStatus status = await host.GetStatusAsync();
 
@@ -40,12 +40,12 @@ public sealed class HttpJsonTests
     [Fact]
     public async Task TheUserAgentIsFixedAndNeverCurlAndTheAnswerIsAskedAsJsonAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, HttpTestHost.StatusAnswer);
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, HttpTestHost.StatusAnswer);
+        using HttpTestHost host = new(mockServer);
 
         await host.GetStatusAsync();
 
-        HttpSeenRequest request = Assert.Single(server.Seen);
+        HttpSeenRequest request = Assert.Single(mockServer.Seen);
         Assert.StartsWith("AzuraCast.NET/", request.Header("User-Agent"), StringComparison.Ordinal);
         Assert.DoesNotContain("curl", request.Header("User-Agent"), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(MediaTypeNames.Application.Json, request.Header("Accept"));
@@ -54,8 +54,8 @@ public sealed class HttpJsonTests
     [Fact]
     public async Task AnAnswerWithAnUnknownCharsetIsAFormatFailureAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, "application/json; charset=utf8mb4", HttpTestHost.StatusAnswer);
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, "application/json; charset=utf8mb4", HttpTestHost.StatusAnswer);
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(host.GetStatusAsync);
 
@@ -66,8 +66,8 @@ public sealed class HttpJsonTests
     [Fact]
     public async Task AStatusThatSaysItFailedIsAnErrorAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, """{"success":false,"message":"The directory does not exist.","formatted_message":"The directory does not exist."}""");
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, """{"success":false,"message":"The directory does not exist.","formatted_message":"The directory does not exist."}""");
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastApiException exception = await Assert.ThrowsAsync<AzuraCastApiException>(async () => await PostUploadAsync(host));
 
@@ -78,8 +78,8 @@ public sealed class HttpJsonTests
     [Fact]
     public async Task AStatusThatSaysItSucceededIsReturnedAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, RecordedKit.StatusBody);
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, RecordedKit.StatusBody);
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastStatus status = await PostUploadAsync(host);
 
@@ -92,21 +92,21 @@ public sealed class HttpJsonTests
     [InlineData(HttpStatusCode.NoContent)]
     public async Task AnAnswerWithoutABodyIsASuccessWithoutAValueAsync(HttpStatusCode status)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => new HttpResponseMessage(status));
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(_ => new HttpResponseMessage(status));
+        using HttpTestHost host = new(mockServer);
         AzuraCastTypedRequestDescription<AzuraCastNoContent, AzuraCastNoContent> description = HttpTestDescriptions.Describe<AzuraCastNoContent>("flow", HttpMethod.Post, "/flow", AzuraCastResponseKind.None);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastNoContent> request = new(description);
 
         await host.Sender.SendNoContentAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken);
 
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 
     [Fact]
     public async Task ATextAnswerIsReadAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Csv, "a,b\n1,2\n");
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Csv, "a,b\n1,2\n");
+        using HttpTestHost host = new(stubServer);
         AzuraCastRequestBuilder<AzuraCastNoContent, string> request = new(StationsReportsOperations.GetStationSoundExchangeReport);
         request.With("station_id", 1);
 
@@ -120,11 +120,11 @@ public sealed class HttpJsonTests
     [InlineData(HttpStatusCode.NoContent, null, null)]
     public async Task ABodyThatIsNotJsonIsAFormatExceptionAsync(HttpStatusCode status, string? contentType, string? body)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => (body is null)
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (body is null)
             ? new HttpResponseMessage(status)
-            : HttpFakeHandler.Respond(status, contentType ?? MediaTypeNames.Text.Plain, body));
+            : FakeHttpHandler.Respond(status, contentType ?? MediaTypeNames.Text.Plain, body));
 
-        using HttpTestHost host = new(server);
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(host.GetStatusAsync);
 
@@ -136,8 +136,8 @@ public sealed class HttpJsonTests
     public async Task AStatusAnswerThatIsNotJsonIsNotReadInFullAsync()
     {
         byte[] head = Encoding.ASCII.GetBytes(new string('a', AzuraCastBodyReader.MaxBytes));
-        using HttpFakeHandler server = HttpFakeHandler.Answering(_ => HttpStallingTailStream.CreateAnswer(HttpStatusCode.OK, MediaTypeNames.Text.Html, head));
-        using HttpTestHost host = new(server, bodyTimeout: TimeSpan.FromSeconds(30));
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => FakeHttpStallingTailStream.CreateAnswer(HttpStatusCode.OK, MediaTypeNames.Text.Html, head));
+        using HttpTestHost host = new(stubServer, bodyTimeout: TimeSpan.FromSeconds(30));
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await PostUploadAsync(host));
 
@@ -151,8 +151,8 @@ public sealed class HttpJsonTests
     [InlineData("{")]
     public async Task JsonThatDoesNotFitTheModelIsAFormatExceptionAsync(string body)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, body);
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, body);
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(host.GetStatusAsync);
 
@@ -162,8 +162,8 @@ public sealed class HttpJsonTests
     [Fact]
     public async Task AnErrorThatIsNotJsonKeepsItsStatusAndExcerptAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.BadGateway, MediaTypeNames.Text.Html, "<html>bad gateway</html>");
-        using HttpTestHost host = new(server, static options => options.Retry.MaxRetryAttempts = 1);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.BadGateway, MediaTypeNames.Text.Html, "<html>bad gateway</html>");
+        using HttpTestHost host = new(stubServer, static options => options.Retry.MaxRetryAttempts = 1);
 
         AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(host.GetStatusAsync);
 

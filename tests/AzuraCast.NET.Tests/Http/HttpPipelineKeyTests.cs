@@ -56,11 +56,11 @@ public sealed class HttpPipelineKeyTests
     [Fact]
     public async Task AnOpenCircuitStaysWithItsOriginAndOtherConnectionsToItShareItAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static request => (request.IsAtHost("bad.example"))
-            ? HttpFakeHandler.CreateUnavailable()
-            : HttpFakeHandler.Json(RootTestKit.Directories));
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => (request.IsAtHost("bad.example"))
+            ? FakeHttpHandler.CreateUnavailable()
+            : FakeHttpHandler.Json(RootTestKit.Directories));
 
-        using HttpTestHost host = new(server, HttpTestHost.BreakQuickly);
+        using HttpTestHost host = new(mockServer, HttpTestHost.BreakQuickly);
         AzuraCastConnection bad = HttpTestHost.CreateConnection("bad.example");
 
         for (int attempt = 0; attempt is < 6; attempt++)
@@ -68,22 +68,22 @@ public sealed class HttpPipelineKeyTests
             await Record.ExceptionAsync(async () => await host.SendDirectoriesAsync(bad, attempt + 1));
         }
 
-        int reached = server.Seen.Count(static request => request.IsAtHost("bad.example"));
+        int reached = mockServer.Seen.Count(static request => request.IsAtHost("bad.example"));
         AzuraCastConnection again = HttpTestHost.CreateConnection("bad.example", "FAKE-KEY-0002");
         AzuraCastTransportException open = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await host.SendDirectoriesAsync(again, 7));
         await host.SendDirectoriesAsync(HttpTestHost.CreateConnection("good.example"), 8);
 
         Assert.IsType<BrokenCircuitException>(open.InnerException);
-        Assert.Equal(reached, server.Seen.Count(static request => request.IsAtHost("bad.example")));
-        Assert.Single(server.Seen, static request => request.IsAtHost("good.example"));
+        Assert.Equal(reached, mockServer.Seen.Count(static request => request.IsAtHost("bad.example")));
+        Assert.Single(mockServer.Seen, static request => request.IsAtHost("good.example"));
     }
 
     [Fact]
     public async Task NoLogRecordOfAnyCategoryHoldsTheHostAsync()
     {
         const string HostName = "log-secret-host.example";
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.CreateUnavailable());
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.CreateUnavailable());
+        using HttpTestHost host = new(stubServer);
         AzuraCastConnection connection = HttpTestHost.CreateConnection(HostName);
 
         await Record.ExceptionAsync(async () => await host.SendDirectoriesAsync(connection, 1));

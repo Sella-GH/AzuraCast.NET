@@ -22,27 +22,27 @@ public sealed class HttpTransferTests
     [Fact]
     public async Task ALargeRetryAfterOfADownloadIsCappedAsync()
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.CreateRetryLater(TimeSpan.FromHours(1)));
-        using HttpTestHost host = new(server, bodyTimeout: TimeSpan.FromDays(1), timeProvider: clock);
+        FakeHttpTimerClock stubClock = new();
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.CreateRetryLater(TimeSpan.FromHours(1)));
+        using HttpTestHost host = new(mockServer, bodyTimeout: TimeSpan.FromDays(1), timeProvider: stubClock);
 
         Task<Exception?> failure = Record.ExceptionAsync(host.DownloadAsync).AsTask();
         TimeSpan longestWait = TimeSpan.FromSeconds(30);
         for (int retry = 0; retry is < 3; retry++)
         {
-            await clock.WaitForTimerAsync(longestWait);
-            clock.Advance(longestWait);
+            await stubClock.WaitForTimerAsync(longestWait);
+            stubClock.Advance(longestWait);
         }
 
         Assert.IsType<AzuraCastServerException>(await failure);
-        Assert.Equal(4, server.Seen.Count);
+        Assert.Equal(4, mockServer.Seen.Count);
     }
 
     [Fact]
     public async Task ADownloadThatNeverGetsItsHeadersEndsAsATransportExceptionAfterTheTotalTimeoutAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.NeverAnswering();
-        using HttpTestHost host = new(server, transferTimeout: TimeSpan.FromMilliseconds(300));
+        using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
+        using HttpTestHost host = new(stubServer, transferTimeout: TimeSpan.FromMilliseconds(300));
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(host.DownloadAsync);
 
@@ -53,15 +53,15 @@ public sealed class HttpTransferTests
     [Fact]
     public async Task AnUploadThatTheServerRejectsWithAServerErrorIsNotSentAgainAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.CreateUnavailable());
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.CreateUnavailable());
+        using HttpTestHost host = new(mockServer);
         await using MemoryStream source = new([1, 2, 3]);
-        await using HttpForwardOnlyStream file = new(source);
+        await using FakeHttpForwardOnlyStream stubFile = new(source);
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> request = new(StationsMediaOperations.PostUploadFile);
-        request.With("station_id", 1).WithFile("file", file, "a.mp3");
+        request.With("station_id", 1).WithFile("file", stubFile, "a.mp3");
 
         await Assert.ThrowsAsync<AzuraCastServerException>(async () => await host.Sender.SendStatusAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken));
 
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 }

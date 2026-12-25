@@ -79,8 +79,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true, 128 * 1024, 2)]
     public async Task TheChunkSizeOfOneCallWinsOverTheHostWhereItIsSetAsync(bool byResolver, int? own, int requests)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
-        await using ServiceProvider provider = CreateProvider(static options => options.UploadChunkSize = 64 * 1024, server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        await using ServiceProvider provider = CreateProvider(static options => options.UploadChunkSize = 64 * 1024, mockServer);
         AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromSeconds(20) };
         if (own is { } size)
             options.UploadChunkSize = size;
@@ -91,7 +91,7 @@ public sealed class RootSharedOptionsTests
         await using MemoryStream file = new(new byte[150 * 1024]);
         await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(requests, server.Seen.Count);
+        Assert.Equal(requests, mockServer.Seen.Count);
     }
 
     [Theory]
@@ -124,12 +124,12 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheBodyTimeoutOfTheHostEndsAStalledBodyAfterTheSetTimeAsync(bool byResolver)
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        await using ServiceProvider provider = CreateClockedProvider(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), server, clock);
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        await using ServiceProvider provider = CreateClockedProvider(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), stubServer, mockClock);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options: null);
 
-        await RootTestKit.AssertStalledBodyRunsOutAsync(client, clock, TimeSpan.FromSeconds(5));
+        await RootTestKit.AssertStalledBodyRunsOutAsync(client, mockClock, TimeSpan.FromSeconds(5));
     }
 
     [Theory]
@@ -137,13 +137,13 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheBodyTimeoutOfOneCallEndsAStalledBodyAfterTheSetTimeAsync(bool byResolver)
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        await using ServiceProvider provider = CreateClockedProvider(configure: null, server, clock);
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        await using ServiceProvider provider = CreateClockedProvider(configure: null, stubServer, mockClock);
         AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromSeconds(5) };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
-        await RootTestKit.AssertStalledBodyRunsOutAsync(client, clock, TimeSpan.FromSeconds(5));
+        await RootTestKit.AssertStalledBodyRunsOutAsync(client, mockClock, TimeSpan.FromSeconds(5));
     }
 
     [Theory]
@@ -151,8 +151,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheTransferTimeoutOfTheHostEndsADownloadAsync(bool byResolver)
     {
-        using HttpFakeHandler server = HttpFakeHandler.NeverAnswering();
-        await using ServiceProvider provider = CreateProvider(static options => options.TransferTimeout = TimeSpan.FromSeconds(1), server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
+        await using ServiceProvider provider = CreateProvider(static options => options.TransferTimeout = TimeSpan.FromSeconds(1), stubServer);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options: null);
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDownloadAsync(client, TestContext.Current.CancellationToken));
@@ -165,8 +165,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheTransferTimeoutOfOneCallEndsADownloadAsync(bool byResolver)
     {
-        using HttpFakeHandler server = HttpFakeHandler.NeverAnswering();
-        await using ServiceProvider provider = CreateProvider(configure: null, server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
+        await using ServiceProvider provider = CreateProvider(configure: null, stubServer);
         AzuraCastSharedClientOptions options = new() { TransferTimeout = TimeSpan.FromSeconds(1) };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
@@ -180,8 +180,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheTransferTimeoutOfTheHostEndsAnUploadAsync(bool byResolver)
     {
-        using HttpFakeHandler server = HttpFakeHandler.NeverAnswering();
-        await using ServiceProvider provider = CreateProvider(static options => options.TransferTimeout = TimeSpan.FromSeconds(1), server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
+        await using ServiceProvider provider = CreateProvider(static options => options.TransferTimeout = TimeSpan.FromSeconds(1), stubServer);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options: null);
 
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.UploadAsync(client, TestContext.Current.CancellationToken));
@@ -194,8 +194,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheTransferTimeoutOfOneCallEndsAnUploadAsync(bool byResolver)
     {
-        using HttpFakeHandler server = HttpFakeHandler.NeverAnswering();
-        await using ServiceProvider provider = CreateProvider(configure: null, server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
+        await using ServiceProvider provider = CreateProvider(configure: null, stubServer);
         AzuraCastSharedClientOptions options = new() { TransferTimeout = TimeSpan.FromSeconds(1) };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
@@ -207,14 +207,14 @@ public sealed class RootSharedOptionsTests
     [Fact]
     public async Task ATransferTimeoutLongerThanThePipelineDefaultIsNotCutAtThirtyMinutesAsync()
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.NeverAnswering();
-        await using ServiceProvider provider = CreateClockedProvider(static options => options.TransferTimeout = TimeSpan.FromHours(2), server, clock);
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
+        await using ServiceProvider provider = CreateClockedProvider(static options => options.TransferTimeout = TimeSpan.FromHours(2), stubServer, mockClock);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver: false, options: null);
 
         Task<Exception?> failure = Record.ExceptionAsync(async () => await RootTestKit.UploadAsync(client, TestContext.Current.CancellationToken)).AsTask();
-        await clock.WaitForTimerAsync(TimeSpan.FromHours(2));
-        await HttpTestHost.AssertRunsOutAsync(failure, clock, TimeSpan.FromHours(2));
+        await mockClock.WaitForTimerAsync(TimeSpan.FromHours(2));
+        await HttpTestHost.AssertRunsOutAsync(failure, mockClock, TimeSpan.FromHours(2));
 
         Assert.IsType<AzuraCastTransportException>(await failure);
     }
@@ -224,8 +224,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheSwitchOfTheHostDecidesWhatTheTraceRecordsCarryAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = CreateProvider(static options => options.LogSensitiveData = true, server, level: LogLevel.Trace);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = CreateProvider(static options => options.LogSensitiveData = true, stubServer, level: LogLevel.Trace);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options: null);
 
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
@@ -239,8 +239,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheSwitchOfOneCallDecidesWhatTheTraceRecordsCarryAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = CreateProvider(configure: null, server, level: LogLevel.Trace);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = CreateProvider(configure: null, stubServer, level: LogLevel.Trace);
         AzuraCastSharedClientOptions options = new() { LogSensitiveData = true };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
@@ -253,8 +253,8 @@ public sealed class RootSharedOptionsTests
     [Fact]
     public async Task ADelegateWhoseSetterRefusesAValueFailsAtStartWithTheExceptionOfTheSetterAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = CreateProvider(static options => options.BodyTimeout = TimeSpan.Zero, server);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = CreateProvider(static options => options.BodyTimeout = TimeSpan.Zero, stubServer);
 
         ArgumentOutOfRangeException exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await RootTestKit.ValidateOnStartAsync(provider));
 
@@ -265,7 +265,7 @@ public sealed class RootSharedOptionsTests
     public void AFactoryOfTheConsumerIsRefusedAndANullDelegateIsRefused()
     {
         ServiceCollection foreign = [];
-        foreign.AddSingleton<IAzuraCastClientFactory>(new RootUnsupportedFactory());
+        foreign.AddSingleton<IAzuraCastClientFactory>(new FakeRootUnsupportedFactory());
         ServiceCollection own = [];
 
         Assert.Throws<InvalidOperationException>(() => foreign.AddAzuraCastClientFactory(static options => options.LogSensitiveData = true));
@@ -278,13 +278,13 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheHostBodyTimeoutStillAppliesWhenTheOptionsOfOneCallSetOnlyTheTransferTimeoutAsync(bool byResolver)
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        await using ServiceProvider provider = CreateClockedProvider(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), server, clock);
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        await using ServiceProvider provider = CreateClockedProvider(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), stubServer, mockClock);
         AzuraCastSharedClientOptions options = new() { TransferTimeout = TimeSpan.FromMinutes(10) };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
-        await RootTestKit.AssertStalledBodyRunsOutAsync(client, clock, TimeSpan.FromSeconds(5));
+        await RootTestKit.AssertStalledBodyRunsOutAsync(client, mockClock, TimeSpan.FromSeconds(5));
     }
 
     [Theory]
@@ -292,13 +292,13 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheBodyTimeoutOfOneCallWinsOverTheHostWhereItIsSetAsync(bool byResolver)
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        await using ServiceProvider provider = CreateClockedProvider(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), server, clock);
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        await using ServiceProvider provider = CreateClockedProvider(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), stubServer, mockClock);
         AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromSeconds(20) };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
-        await RootTestKit.AssertStalledBodyRunsOutAsync(client, clock, TimeSpan.FromSeconds(20));
+        await RootTestKit.AssertStalledBodyRunsOutAsync(client, mockClock, TimeSpan.FromSeconds(20));
     }
 
     [Theory]
@@ -306,13 +306,13 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheOptionsOfOneCallThatSetNothingTakeEveryValueOfTheHostAsync(bool byResolver)
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        await using ServiceProvider provider = CreateClockedProvider(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), server, clock);
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        await using ServiceProvider provider = CreateClockedProvider(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), stubServer, mockClock);
         AzuraCastSharedClientOptions options = new();
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
-        await RootTestKit.AssertStalledBodyRunsOutAsync(client, clock, TimeSpan.FromSeconds(5));
+        await RootTestKit.AssertStalledBodyRunsOutAsync(client, mockClock, TimeSpan.FromSeconds(5));
     }
 
     [Theory]
@@ -320,8 +320,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheHostTransferTimeoutStillAppliesWhenTheOptionsOfOneCallSetOnlyTheBodyTimeoutAsync(bool byResolver)
     {
-        using HttpFakeHandler server = HttpFakeHandler.NeverAnswering();
-        await using ServiceProvider provider = CreateProvider(static options => options.TransferTimeout = TimeSpan.FromSeconds(1), server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
+        await using ServiceProvider provider = CreateProvider(static options => options.TransferTimeout = TimeSpan.FromSeconds(1), stubServer);
         AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromMinutes(10) };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
@@ -335,8 +335,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task ASwitchOfOneCallThatIsSetToFalseWinsOverTheSwitchOfTheHostAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = CreateProvider(static options => options.LogSensitiveData = true, server, level: LogLevel.Trace);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = CreateProvider(static options => options.LogSensitiveData = true, stubServer, level: LogLevel.Trace);
         AzuraCastSharedClientOptions options = new() { LogSensitiveData = false };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
@@ -352,8 +352,8 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task TheOptionsOfOneCallThatSetOnlyATimeoutLeaveTheSwitchOfTheHostAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = CreateProvider(static options => options.LogSensitiveData = true, server, level: LogLevel.Trace);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = CreateProvider(static options => options.LogSensitiveData = true, stubServer, level: LogLevel.Trace);
         AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromSeconds(20) };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
@@ -368,21 +368,21 @@ public sealed class RootSharedOptionsTests
     [InlineData(true)]
     public async Task AChangeOfTheOptionsAfterCreateDoesNotReachTheClientAsync(bool byResolver)
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        await using ServiceProvider provider = CreateClockedProvider(configure: null, server, clock);
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        await using ServiceProvider provider = CreateClockedProvider(configure: null, stubServer, mockClock);
         AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromSeconds(5) };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
         options.BodyTimeout = TimeSpan.FromMinutes(10);
-        await RootTestKit.AssertStalledBodyRunsOutAsync(client, clock, TimeSpan.FromSeconds(5));
+        await RootTestKit.AssertStalledBodyRunsOutAsync(client, mockClock, TimeSpan.FromSeconds(5));
     }
 
     [Fact]
     public async Task AClientWithoutOptionsKeepsTheValuesOfTheHostBesideAClientWithOptionsAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = CreateProvider(configure: null, server, level: LogLevel.Trace);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = CreateProvider(configure: null, stubServer, level: LogLevel.Trace);
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
         AzuraCastSharedClientOptions options = new() { LogSensitiveData = true };
         IAzuraCastClient withOptions = RootTestKit.MakeShared(factory, byResolver: false, options);
@@ -400,8 +400,8 @@ public sealed class RootSharedOptionsTests
     [Fact]
     public async Task NullOptionsAreRefusedByBothOverloadsAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = CreateProvider(configure: null, server);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = CreateProvider(configure: null, stubServer);
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
         AzuraCastConnection connection = HttpTestHost.CreateConnection();
         AzuraCastFixedConnectionResolver resolver = new(connection);
@@ -412,13 +412,13 @@ public sealed class RootSharedOptionsTests
         Assert.Throws<ArgumentNullException>(() => factory.Create(NullArgument.Of<IAzuraCastConnectionResolver>(), new AzuraCastSharedClientOptions()));
     }
 
-    private static ServiceProvider CreateProvider(Action<AzuraCastSharedClientOptions>? configure, HttpFakeHandler server, LogLevel level = LogLevel.Information)
+    private static ServiceProvider CreateProvider(Action<AzuraCastSharedClientOptions>? configure, FakeHttpHandler server, LogLevel level = LogLevel.Information)
         => Build(configure, server, clock: null, level);
 
-    private static ServiceProvider CreateClockedProvider(Action<AzuraCastSharedClientOptions>? configure, HttpFakeHandler server, TimeProvider clock)
+    private static ServiceProvider CreateClockedProvider(Action<AzuraCastSharedClientOptions>? configure, FakeHttpHandler server, TimeProvider clock)
         => Build(configure, server, clock, LogLevel.Information);
 
-    private static ServiceProvider Build(Action<AzuraCastSharedClientOptions>? configure, HttpFakeHandler server, TimeProvider? clock, LogLevel level)
+    private static ServiceProvider Build(Action<AzuraCastSharedClientOptions>? configure, FakeHttpHandler server, TimeProvider? clock, LogLevel level)
     {
         ServiceCollection services = RootTestKit.CreateServices(level);
         if (configure is null)

@@ -18,7 +18,7 @@ using Xunit;
 namespace AzuraCast.NET.Tests;
 
 /// <summary>
-/// A client of the public factory on a fake clock, whose server is a <see cref="LiveFeedHandler"/>, for the tests of the live now-playing stream.
+/// A client of the public factory on a fake clock, whose server is a <see cref="FakeLiveFeedHandler"/>, for the tests of the live now-playing stream.
 /// </summary>
 internal sealed partial class LiveFeedHost : IDisposable
 {
@@ -33,8 +33,8 @@ internal sealed partial class LiveFeedHost : IDisposable
     {
         ArgumentNullException.ThrowIfNull(fixtures);
 
-        Clock = new HttpTimerClock();
-        Handler = new LiveFeedHandler(fixtures);
+        Clock = new FakeHttpTimerClock();
+        Handler = new FakeLiveFeedHandler(fixtures);
         ServiceCollection services = RootTestKit.CreateServices(minimumLevel);
         services.AddSingleton<TimeProvider>(Clock);
         if (logSensitiveData)
@@ -65,8 +65,8 @@ internal sealed partial class LiveFeedHost : IDisposable
         Logs = _provider.GetFakeLogCollector();
     }
 
-    public HttpTimerClock Clock { get; }
-    public LiveFeedHandler Handler { get; }
+    public FakeHttpTimerClock Clock { get; }
+    public FakeLiveFeedHandler Handler { get; }
     public IAzuraCastClient Client { get; }
     public FakeLogCollector Logs { get; }
 

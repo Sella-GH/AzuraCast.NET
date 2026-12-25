@@ -22,7 +22,7 @@ namespace AzuraCast.NET.Tests.Logging;
 public sealed class LoggingLiveEventTests
 {
     private const string Disconnect = """{"disconnect":{"code":3001,"reason":"SECRET-SHUTDOWN-REASON"}}""";
-    private const string FeedPath = LiveFeedHandler.FeedPath;
+    private const string FeedPath = FakeLiveFeedHandler.FeedPath;
 
     [Fact]
     public async Task TheStreamLogsItsConnectionItsPingAndEveryPublicationAtDebugAsync()

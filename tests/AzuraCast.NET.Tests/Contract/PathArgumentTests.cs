@@ -29,9 +29,9 @@ public sealed class PathArgumentTests
     [Fact]
     public async Task EveryIdOfAClientMethodRefusesZeroAndANegativeValueBeforeTheResolverAsync()
     {
-        CallCountingResolver resolver = new();
+        FakeCallCountingResolver mockResolver = new();
         await using ServiceProvider provider = CreateProvider();
-        IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(resolver);
+        IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(mockResolver);
         await using MemoryStream content = new();
         List<string> findings = [];
         int checkedIds = 0;
@@ -40,10 +40,10 @@ public sealed class PathArgumentTests
             checkedIds++;
             foreach (long bad in BadIds)
             {
-                int calls = resolver.Calls;
+                int calls = mockResolver.Calls;
                 Exception? thrown = await CallAsync(method, instance, id, bad, content);
-                if (thrown is not ArgumentOutOfRangeException exception || !string.Equals(exception.ParamName, id.Name, StringComparison.Ordinal) || resolver.Calls != calls)
-                    findings.Add(Describe(method, id, bad, thrown, resolver.Calls - calls));
+                if (thrown is not ArgumentOutOfRangeException exception || !string.Equals(exception.ParamName, id.Name, StringComparison.Ordinal) || mockResolver.Calls != calls)
+                    findings.Add(Describe(method, id, bad, thrown, mockResolver.Calls - calls));
             }
         }
 
@@ -57,9 +57,9 @@ public sealed class PathArgumentTests
     [Fact]
     public async Task EveryTextArgumentThatAClientMethodRefusesIsRefusedBeforeTheResolverAsync()
     {
-        CallCountingResolver resolver = new();
+        FakeCallCountingResolver mockResolver = new();
         await using ServiceProvider provider = CreateProvider();
-        IAzuraCastClient failing = provider.GetRequiredService<IAzuraCastClientFactory>().Create(resolver);
+        IAzuraCastClient failing = provider.GetRequiredService<IAzuraCastClientFactory>().Create(mockResolver);
         using RecordedAzuraCastClient recorded = new([]);
         await using MemoryStream content = new();
         List<string> findings = [];
@@ -81,10 +81,10 @@ public sealed class PathArgumentTests
                 }
 
                 refused++;
-                int calls = resolver.Calls;
+                int calls = mockResolver.Calls;
                 Exception? thrown = await CallAsync(twinMethod, twin, text, bad, content);
-                if (thrown is not ArgumentException exception || !string.Equals(exception.ParamName, text.Name, StringComparison.Ordinal) || resolver.Calls != calls)
-                    findings.Add(Describe(method, text, bad, thrown, resolver.Calls - calls));
+                if (thrown is not ArgumentException exception || !string.Equals(exception.ParamName, text.Name, StringComparison.Ordinal) || mockResolver.Calls != calls)
+                    findings.Add(Describe(method, text, bad, thrown, mockResolver.Calls - calls));
             }
         }
 

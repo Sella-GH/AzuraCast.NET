@@ -29,12 +29,12 @@ public sealed class HttpKeyHandlerTests
     public async Task TheKeyIsAddedWhenTheOriginIsTheConnectionsAsync()
     {
         FakeLogCollector logs = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
         using HttpRequestMessage request = CreateKeyedRequest(Connection);
 
-        await SendAsync(request, server, logs);
+        await SendAsync(request, mockServer, logs);
 
-        Assert.Equal(HttpTestHost.Key, Assert.Single(server.Seen).Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Equal(HttpTestHost.Key, Assert.Single(mockServer.Seen).Header(RecordedAzuraCastClient.KeyHeader));
         AssertDecision(logs, "with the API key");
     }
 
@@ -50,13 +50,13 @@ public sealed class HttpKeyHandlerTests
     public async Task AnotherSchemeHostOrPortGetsNoKeyAndTheWithholdingIsLoggedAsync(Uri url)
     {
         FakeLogCollector logs = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
         using HttpRequestMessage request = CreateKeyedRequest(Connection);
         request.RequestUri = url;
 
-        await SendAsync(request, server, logs);
+        await SendAsync(request, mockServer, logs);
 
-        Assert.Null(Assert.Single(server.Seen).Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Null(Assert.Single(mockServer.Seen).Header(RecordedAzuraCastClient.KeyHeader));
         FakeLogRecord record = Assert.Single(logs.GetSnapshot());
         Assert.Equal(1003, record.Id.Id);
         Assert.Equal(LogLevel.Warning, record.Level);
@@ -70,13 +70,13 @@ public sealed class HttpKeyHandlerTests
     public async Task AnInternationalHostAndItsPunycodeFormAreTheSameOriginAsync()
     {
         FakeLogCollector logs = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
         using HttpRequestMessage request = CreateKeyedRequest(HttpTestHost.CreateConnection(host: "b\u00fccher.example", apiKey: HttpTestHost.Key));
         request.RequestUri = new Uri("https://xn--bcher-kva.example/api/station/1/files/directories");
 
-        await SendAsync(request, server, logs);
+        await SendAsync(request, mockServer, logs);
 
-        Assert.Equal(HttpTestHost.Key, Assert.Single(server.Seen).Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Equal(HttpTestHost.Key, Assert.Single(mockServer.Seen).Header(RecordedAzuraCastClient.KeyHeader));
         AssertDecision(logs, "with the API key");
     }
 
@@ -84,12 +84,12 @@ public sealed class HttpKeyHandlerTests
     public async Task AConnectionWithoutAKeySendsNoKeyHeaderAsync()
     {
         FakeLogCollector logs = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
         using HttpRequestMessage request = CreateKeyedRequest(HttpTestHost.CreateConnection(apiKey: null));
 
-        await SendAsync(request, server, logs);
+        await SendAsync(request, mockServer, logs);
 
-        Assert.Null(Assert.Single(server.Seen).Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Null(Assert.Single(mockServer.Seen).Header(RecordedAzuraCastClient.KeyHeader));
         AssertDecision(logs, "without the API key, because the connection has none");
     }
 
@@ -97,13 +97,13 @@ public sealed class HttpKeyHandlerTests
     public async Task AnAnonymousOperationSendsNoKeyEvenWithAKeyAsync()
     {
         FakeLogCollector logs = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> builder = new(PublicOperations.GetStatus);
         using HttpRequestMessage request = builder.Build(Connection);
 
-        await SendAsync(request, server, logs);
+        await SendAsync(request, mockServer, logs);
 
-        Assert.Null(Assert.Single(server.Seen).Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Null(Assert.Single(mockServer.Seen).Header(RecordedAzuraCastClient.KeyHeader));
         AssertDecision(logs, "without the API key, because the request sends none");
     }
 
@@ -111,26 +111,26 @@ public sealed class HttpKeyHandlerTests
     public async Task AKeyHeaderThatAnotherHandlerSetIsRemovedWhenTheKeyIsWithheldAsync()
     {
         FakeLogCollector logs = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
         using HttpRequestMessage request = CreateKeyedRequest(Connection);
         request.RequestUri = new Uri("https://other.example/api/x");
         request.Headers.Add(RecordedAzuraCastClient.KeyHeader, "FAKE-KEY-SET-ELSEWHERE");
 
-        await SendAsync(request, server, logs);
+        await SendAsync(request, mockServer, logs);
 
-        Assert.Null(Assert.Single(server.Seen).Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Null(Assert.Single(mockServer.Seen).Header(RecordedAzuraCastClient.KeyHeader));
     }
 
     [Fact]
     public async Task ARequestWithoutAConnectionFailsBeforeItIsSentAsync()
     {
         FakeLogCollector logs = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
         using HttpRequestMessage request = new(HttpMethod.Get, $"https://{ResponseAnonymiser.Host}/api/status");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await SendAsync(request, server, logs));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await SendAsync(request, mockServer, logs));
 
-        Assert.Empty(server.Seen);
+        Assert.Empty(mockServer.Seen);
     }
 
     private static void AssertDecision(FakeLogCollector logs, string decision)
@@ -147,7 +147,7 @@ public sealed class HttpKeyHandlerTests
         return builder.With("station_id", 1).Build(connection);
     }
 
-    private static async Task SendAsync(HttpRequestMessage request, HttpFakeHandler server, FakeLogCollector logs)
+    private static async Task SendAsync(HttpRequestMessage request, FakeHttpHandler server, FakeLogCollector logs)
     {
         using FakeLoggerProvider provider = new(logs);
         using ILoggerFactory factory = new LoggerFactory([provider]);

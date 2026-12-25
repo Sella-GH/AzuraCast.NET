@@ -64,7 +64,7 @@ public sealed class PublicNowPlayingWatchTests
         IReadOnlyList<RecordedRequest> sent = recorded.Handler.ReceivedRequests();
         Assert.Equal("/api/nowplaying/1", sent[0].Uri?.PathAndQuery);
         Assert.Equal("GET", sent[1].Method.Method);
-        Assert.Equal($"{LiveFeedHandler.FeedPath}?{AzuraCastNowPlayingWatcher.ConnectKey}={LiveFeedFrames.ConnectQuery}", sent[1].Uri?.PathAndQuery);
+        Assert.Equal($"{FakeLiveFeedHandler.FeedPath}?{AzuraCastNowPlayingWatcher.ConnectKey}={LiveFeedFrames.ConnectQuery}", sent[1].Uri?.PathAndQuery);
         Assert.Equal(MediaTypeNames.Text.EventStream, Assert.Single(sent[1].Headers["Accept"]));
         Assert.All(sent, static request => Assert.False(CallAssert.SentKey(request)));
     }
@@ -129,9 +129,9 @@ public sealed class PublicNowPlayingWatchTests
     public async Task CancellingWhileTheFeedIsSilentThrowsOperationCanceledExceptionAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        await using LiveFeedStream stream = new();
-        stream.Send(LiveFeedFrames.Publication);
-        host.Handler.Enqueue(stream);
+        await using FakeLiveFeedStream stubStream = new();
+        stubStream.Send(LiveFeedFrames.Publication);
+        host.Handler.Enqueue(stubStream);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = host.NowPlaying.WatchAsync([1], stop.Token).GetAsyncEnumerator(stop.Token);
         Assert.True(await updates.MoveNextAsync());
@@ -378,7 +378,7 @@ public sealed class PublicNowPlayingWatchTests
         Assert.Equal(code, exception.DisconnectCode);
         Assert.Equal("shutdown", exception.DisconnectReason);
         Assert.Equal(HttpMethod.Get, exception.Method);
-        Assert.Equal(LiveFeedHandler.FeedPath, exception.RequestPath);
+        Assert.Equal(FakeLiveFeedHandler.FeedPath, exception.RequestPath);
         Assert.Contains(string.Create(CultureInfo.InvariantCulture, $"with the code {code} (shutdown)"), exception.Message, StringComparison.Ordinal);
         Assert.Contains("not to reconnect", exception.Message, StringComparison.Ordinal);
         _ = Assert.Single(host.Handler.Requests);
@@ -583,8 +583,8 @@ public sealed class PublicNowPlayingWatchTests
     public async Task AFeedThatSendsNothingAfterItsHeadersEndsAfterTheConnectTimeoutAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        await using LiveFeedStream idle = new();
-        host.Handler.Enqueue(idle);
+        await using FakeLiveFeedStream stubIdle = new();
+        host.Handler.Enqueue(stubIdle);
         AzuraCastNowPlayingWatchOptions options = new() { ConnectTimeout = TimeSpan.FromSeconds(5), MaxReconnectAttempts = 0 };
 
         Task<Exception?> failure = Record.ExceptionAsync(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1)).AsTask();
@@ -600,9 +600,9 @@ public sealed class PublicNowPlayingWatchTests
     public async Task ASilenceOfMoreThanThreePingIntervalsDropsTheConnectionAndAPingKeepsItAliveAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        await using LiveFeedStream silent = new();
-        silent.Send(LiveFeedFrames.Frames[0]);
-        host.Handler.Enqueue(silent);
+        await using FakeLiveFeedStream stubSilent = new();
+        stubSilent.Send(LiveFeedFrames.Frames[0]);
+        host.Handler.Enqueue(stubSilent);
         host.Handler.EnqueueEnding(LiveFeedFrames.Frames[2]);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = host.NowPlaying.WatchAsync([1], stop.Token).GetAsyncEnumerator(stop.Token);
@@ -612,7 +612,7 @@ public sealed class PublicNowPlayingWatchTests
         TimeSpan silence = TimeSpan.FromSeconds(75);
         await host.Clock.WaitForTimerAsync(silence);
         host.Clock.Advance(TimeSpan.FromSeconds(74));
-        silent.Send(LiveFeedFrames.Frames[3]);
+        stubSilent.Send(LiveFeedFrames.Frames[3]);
         await host.Clock.WaitForTimerAsync(silence);
         host.Clock.Advance(TimeSpan.FromSeconds(74));
         await HttpTestHost.AssertStillRunsAsync(next);
@@ -629,16 +629,16 @@ public sealed class PublicNowPlayingWatchTests
     public async Task APingIntervalBeyondAnHourCountsAsAnHourAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        await using LiveFeedStream feed = new();
-        feed.Send(LiveFeedFrames.Frames[0].Replace("\"ping\":25", "\"ping\":2000000000", StringComparison.Ordinal));
-        host.Handler.Enqueue(feed);
+        await using FakeLiveFeedStream stubFeed = new();
+        stubFeed.Send(LiveFeedFrames.Frames[0].Replace("\"ping\":25", "\"ping\":2000000000", StringComparison.Ordinal));
+        host.Handler.Enqueue(stubFeed);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = host.NowPlaying.WatchAsync([1], stop.Token).GetAsyncEnumerator(stop.Token);
         Assert.True(await updates.MoveNextAsync());
 
         Task<bool> next = updates.MoveNextAsync().AsTask();
         await host.Clock.WaitForTimerAsync(TimeSpan.FromHours(3));
-        feed.Send(LiveFeedFrames.Frames[2]);
+        stubFeed.Send(LiveFeedFrames.Frames[2]);
 
         Assert.True(await next);
     }
@@ -659,15 +659,15 @@ public sealed class PublicNowPlayingWatchTests
     public async Task AConsumerThatIsSlowToTakeTheNextUpdateDoesNotMakeTheFeedLookSilentAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        await using LiveFeedStream feed = new();
-        feed.Send(LiveFeedFrames.Frames[0]);
-        host.Handler.Enqueue(feed);
+        await using FakeLiveFeedStream stubFeed = new();
+        stubFeed.Send(LiveFeedFrames.Frames[0]);
+        host.Handler.Enqueue(stubFeed);
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = host.NowPlaying.WatchAsync([1], stop.Token).GetAsyncEnumerator(stop.Token);
         Assert.True(await updates.MoveNextAsync());
 
         host.Clock.Advance(TimeSpan.FromMinutes(10));
-        feed.Send(LiveFeedFrames.Frames[2]);
+        stubFeed.Send(LiveFeedFrames.Frames[2]);
         Task<bool> next = updates.MoveNextAsync().AsTask();
 
         Assert.True(await next.WaitAsync(TimeSpan.FromMinutes(1), TimeProvider.System, TestContext.Current.CancellationToken));
@@ -719,11 +719,11 @@ public sealed class PublicNowPlayingWatchTests
     [Fact]
     public async Task AShorterTransferTimeoutDoesNotLimitTheTimeTheFeedTakesToAnswerAsync()
     {
-        using LiveFeedHandler handler = new([LiveFeedFrames.NowPlaying(1, "1")]);
-        HttpTimerClock clock = new();
-        handler.EnqueueEndingAfter(clock, TimeSpan.FromSeconds(6), LiveFeedFrames.Frames[0]);
+        using FakeLiveFeedHandler stubHandler = new([LiveFeedFrames.NowPlaying(1, "1")]);
+        FakeHttpTimerClock stubClock = new();
+        stubHandler.EnqueueEndingAfter(stubClock, TimeSpan.FromSeconds(6), LiveFeedFrames.Frames[0]);
         ServiceCollection services = RootTestKit.CreateServices();
-        services.AddSingleton<TimeProvider>(clock);
+        services.AddSingleton<TimeProvider>(stubClock);
         services.AddAzuraCast
         (
             "main",
@@ -732,15 +732,15 @@ public sealed class PublicNowPlayingWatchTests
                 RootTestKit.SetValid(options);
                 options.TransferTimeout = TimeSpan.FromSeconds(5);
             },
-            RootTestKit.Server(handler)
+            RootTestKit.Server(stubHandler)
         );
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
         AzuraCastNowPlayingWatchOptions options = new() { ConnectTimeout = TimeSpan.FromSeconds(30) };
 
         Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(client.Public.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1);
-        await clock.WaitForTimerAsync(TimeSpan.FromSeconds(6));
-        clock.Advance(TimeSpan.FromSeconds(6));
+        await stubClock.WaitForTimerAsync(TimeSpan.FromSeconds(6));
+        stubClock.Advance(TimeSpan.FromSeconds(6));
 
         _ = Assert.Single(await taken);
     }
@@ -789,7 +789,7 @@ public sealed class PublicNowPlayingWatchTests
     {
         GZipStream damaged = new(new MemoryStream("This text is not compressed."u8.ToArray()), CompressionMode.Decompress);
         HttpResponseMessage response = new(HttpStatusCode.OK) { Content = new StreamContent(damaged) };
-        response.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(LiveFeedHandler.EventStream);
+        response.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(FakeLiveFeedHandler.EventStream);
         return response;
     }
 #pragma warning restore CA2000

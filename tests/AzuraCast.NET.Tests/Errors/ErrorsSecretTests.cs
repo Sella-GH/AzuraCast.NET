@@ -66,8 +66,8 @@ public sealed class ErrorsSecretTests
     [InlineData(HttpStatusCode.OK, MediaTypeNames.Text.Html, $"<html>Echo {HttpTestHost.Key} end</html>")]
     public async Task AnEchoOfTheKeyOfTheConnectionReachesNeitherTheMessageNorTheExcerptAsync(HttpStatusCode status, string contentType, string body)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(status, contentType, body);
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(status, contentType, body);
+        using HttpTestHost host = new(stubServer);
 
         AzuraCastException exception = await Assert.ThrowsAnyAsync<AzuraCastException>(host.GetStatusAsync);
 
@@ -77,8 +77,8 @@ public sealed class ErrorsSecretTests
     [Fact]
     public async Task AFailedStatusThatEchoesTheKeyOfTheConnectionLosesItAsync()
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, $$"""{"code":200,"message":"Echo {{HttpTestHost.Key}} end","formatted_message":"x","success":false}""");
-        using HttpTestHost host = new(server);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, $$"""{"code":200,"message":"Echo {{HttpTestHost.Key}} end","formatted_message":"x","success":false}""");
+        using HttpTestHost host = new(stubServer);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> request = new(HttpTestDescriptions.Describe("getEcho", HttpMethod.Get, "/status", AzuraCastResponseKind.Status, AzuraCastJsonContext.Default.AzuraCastStatus));
 
         AzuraCastException exception = await Assert.ThrowsAnyAsync<AzuraCastException>(async () => await host.Sender.SendStatusAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken));

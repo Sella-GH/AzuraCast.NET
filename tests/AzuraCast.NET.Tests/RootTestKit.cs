@@ -79,14 +79,14 @@ internal static class RootTestKit
     /// <summary>
     /// Creates a fake server that answers every request with a list of directories without a row.
     /// </summary>
-    public static HttpFakeHandler CreateDirectoriesServer()
-        => HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(Directories));
+    public static FakeHttpHandler CreateDirectoriesServer()
+        => FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(Directories));
 
     /// <summary>
     /// Creates a fake server whose answer to each request the mode of that moment decides.
     /// </summary>
     /// <param name="mode">Reads the mode: <see cref="Fast"/>, <see cref="Hang"/> or <see cref="Stall"/>.</param>
-    public static HttpFakeHandler CreateSwitchServer(Func<int> mode)
+    public static FakeHttpHandler CreateSwitchServer(Func<int> mode)
         => new(async (_, cancellationToken) =>
         {
             switch (mode())
@@ -99,7 +99,7 @@ internal static class RootTestKit
                     return HttpTestHost.CreateStalledAnswer();
 
                 default:
-                    return HttpFakeHandler.Json(Directories);
+                    return FakeHttpHandler.Json(Directories);
             }
         });
 
@@ -183,7 +183,7 @@ internal static class RootTestKit
     /// <param name="client">The client.</param>
     /// <param name="clock">The clock of the client.</param>
     /// <param name="bodyTimeout">The expected body timeout.</param>
-    public static async Task AssertStalledBodyRunsOutAsync(IAzuraCastClient client, HttpTimerClock clock, TimeSpan bodyTimeout)
+    public static async Task AssertStalledBodyRunsOutAsync(IAzuraCastClient client, FakeHttpTimerClock clock, TimeSpan bodyTimeout)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(clock);

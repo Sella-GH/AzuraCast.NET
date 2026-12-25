@@ -56,13 +56,13 @@ public sealed class HttpUploadMediaTypeTests
     {
         ArgumentNullException.ThrowIfNull(upload);
         Assert.NotEmpty(method);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(HttpChunkedUploadTestKit.ImportAnswer));
-        await using ServiceProvider provider = CreateProvider(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(HttpChunkedUploadTestKit.ImportAnswer));
+        await using ServiceProvider provider = CreateProvider(mockServer);
         await using MemoryStream file = new([1, 2, 3]);
 
         await upload(CreateClient(provider), file, MediaType, TestContext.Current.CancellationToken);
 
-        HttpSeenRequest request = Assert.Single(server.Seen);
+        HttpSeenRequest request = Assert.Single(mockServer.Seen);
         Assert.Contains($"Content-Type: {MediaType}", Encoding.Latin1.GetString(request.Body), StringComparison.Ordinal);
     }
 
@@ -72,8 +72,8 @@ public sealed class HttpUploadMediaTypeTests
     {
         ArgumentNullException.ThrowIfNull(upload);
         Assert.NotEmpty(method);
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(HttpChunkedUploadTestKit.ImportAnswer));
-        await using ServiceProvider provider = CreateProvider(server);
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(HttpChunkedUploadTestKit.ImportAnswer));
+        await using ServiceProvider provider = CreateProvider(mockServer);
         IAzuraCastClient client = CreateClient(provider);
         await using MemoryStream file = new([1, 2, 3]);
 
@@ -84,7 +84,7 @@ public sealed class HttpUploadMediaTypeTests
             Assert.Equal("mediaType", exception.ParamName);
         }
 
-        Assert.Empty(server.Seen);
+        Assert.Empty(mockServer.Seen);
         Assert.True(file.CanRead);
     }
 
@@ -114,7 +114,7 @@ public sealed class HttpUploadMediaTypeTests
             .Where(static type => type == typeof(IAzuraCastStation) || (type.IsInterface && type.Name.StartsWith("IAzuraCast", StringComparison.Ordinal) && type.Name.EndsWith("Api", StringComparison.Ordinal)))
             .SelectMany(static type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-    private static ServiceProvider CreateProvider(HttpFakeHandler server)
+    private static ServiceProvider CreateProvider(FakeHttpHandler server)
     {
         ServiceCollection services = [];
         services.AddAzuraCastClientFactory(RootTestKit.Server(server));
