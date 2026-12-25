@@ -99,7 +99,7 @@ internal sealed class PropertyBuilder
             AddDependency = name => dependencies.Add(name)
         };
 
-        ResolvedType type = _resolver.Resolve(property.Schema, context, topLevel: true, isItem: false);
+        ResolvedType type = _resolver.Resolve(property.Schema, context, SchemaPosition.Property);
         string? converter = type.Converter ?? ObjectConverterFor(property.WireName, type.Name) ?? LenientConverterFor(property, type.Name, forRequest);
         string description = DescriptionOf(property, forRequest);
         // A response property is nullable only when the document allows null. A request property that is not required stays nullable, because it may be left out or sent as null to clear a value.

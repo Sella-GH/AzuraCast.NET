@@ -57,7 +57,7 @@ internal sealed class TypeResolver
         _registry = registry;
         _enums = enums;
         _records = records;
-        _unions = new UnionBuilder(registry, (member, caseContext) => Resolve(member, caseContext, topLevel: false, isItem: true, allowUnion: false));
+        _unions = new UnionBuilder(registry, (member, caseContext) => Resolve(member, caseContext, SchemaPosition.Element, allowUnion: false));
     }
 
     /// <summary>
@@ -93,7 +93,7 @@ internal sealed class TypeResolver
                 return new ResolvedType() { Name = $"{MapPrefix}{ResolveRootElement(schema.AdditionalProperties, context)}>", IsNullable = objectType.HasFlag(JsonSchemaType.Null) };
         }
 
-        return Resolve(schema, context, topLevel: false, isItem: false, allowUnion: false);
+        return Resolve(schema, context, SchemaPosition.Body, allowUnion: false);
     }
 
     /// <summary>
@@ -101,10 +101,9 @@ internal sealed class TypeResolver
     /// </summary>
     /// <param name="schema">The schema.</param>
     /// <param name="context">Where the schema is resolved.</param>
-    /// <param name="topLevel">Whether the schema is the type of a property.</param>
-    /// <param name="isItem">Whether the schema is the item of a list or the value of a dictionary.</param>
-    public ResolvedType Resolve(IOpenApiSchema schema, TypeContext context, bool topLevel, bool isItem)
-        => Resolve(schema, context, topLevel, isItem, allowUnion: true);
+    /// <param name="position">Where the schema stands in the model.</param>
+    public ResolvedType Resolve(IOpenApiSchema schema, TypeContext context, SchemaPosition position)
+        => Resolve(schema, context, position, allowUnion: true);
 
     /// <summary>
     /// Refuses <see cref="DateTime"/> as the type of a schema, because a point in time of the models is a <see cref="DateTimeOffset"/>, which keeps its offset.
@@ -136,17 +135,17 @@ internal sealed class TypeResolver
             throw new InvalidOperationException($"The body of {context.OwnerKey} holds an inline object or enum, which has no property to take its name from. Add a component schema for it with a patch.");
     }
 
-    private ResolvedType Resolve(IOpenApiSchema schema, TypeContext context, bool topLevel, bool isItem, bool allowUnion)
-        => RefuseDateTime(ResolveUnchecked(schema, context, topLevel, isItem, allowUnion), context);
+    private ResolvedType Resolve(IOpenApiSchema schema, TypeContext context, SchemaPosition position, bool allowUnion)
+        => RefuseDateTime(ResolveUnchecked(schema, context, position, allowUnion), context);
 
-    private ResolvedType ResolveUnchecked(IOpenApiSchema schema, TypeContext context, bool topLevel, bool isItem, bool allowUnion)
+    private ResolvedType ResolveUnchecked(IOpenApiSchema schema, TypeContext context, SchemaPosition position, bool allowUnion)
     {
         bool nullable = false;
         IOpenApiSchema current = schema;
         while (true)
         {
             if (current is OpenApiSchemaReference reference)
-                return ResolveReference(ModelRegistry.IdOf(reference), nullable, context, topLevel, isItem, allowUnion);
+                return ResolveReference(ModelRegistry.IdOf(reference), nullable, context, position, allowUnion);
 
             IList<IOpenApiSchema>? members = CompositionMembers(current);
             if (members is null)
@@ -177,7 +176,7 @@ internal sealed class TypeResolver
             current = real[0];
         }
 
-        return ResolveLeaf(current, nullable, context, topLevel, isItem, allowUnion);
+        return ResolveLeaf(current, nullable, context, position, allowUnion);
     }
 
     private ResolvedType ResolveSeveralMembers(IReadOnlyList<IOpenApiSchema> members, bool nullable, TypeContext context, bool allowUnion)
@@ -193,7 +192,7 @@ internal sealed class TypeResolver
     private static bool IsComposite(IOpenApiSchema schema)
         => schema.AllOf is { Count: > 1 } && schema.Properties is not { Count: > 0 } && schema.AllOf.All(static member => member is OpenApiSchemaReference);
 
-    private ResolvedType ResolveLeaf(IOpenApiSchema current, bool nullable, TypeContext context, bool topLevel, bool isItem, bool allowUnion)
+    private ResolvedType ResolveLeaf(IOpenApiSchema current, bool nullable, TypeContext context, SchemaPosition position, bool allowUnion)
     {
         JsonSchemaType type = current.Type.GetValueOrDefault();
         if (type.HasFlag(JsonSchemaType.Null))
@@ -213,7 +212,7 @@ internal sealed class TypeResolver
 
         if (type.HasFlag(JsonSchemaType.Integer))
         {
-            if (!isItem && IsUnixSeconds(current, context))
+            if (position is not SchemaPosition.Element && IsUnixSeconds(current, context))
             {
                 _registry.Report.Add("Unix-second integers read as DateTimeOffset", $"{context.OwnerKey}.{context.PropertyName}");
                 return new ResolvedType() { Name = DateTimeOffsetName, IsNullable = nullable, Converter = UnixSecondsConverterName };
@@ -232,17 +231,24 @@ internal sealed class TypeResolver
         {
             ResolvedType item = (current.Items is null)
                 ? new ResolvedType() { Name = JsonElementName, IsNullable = false }
-                : Resolve(current.Items, context, topLevel: false, isItem: true, allowUnion);
+                : Resolve(current.Items, context, SchemaPosition.Element, allowUnion);
 
             return new ResolvedType() { Name = $"{ListPrefix}{ElementName(item)}>", IsNullable = nullable };
         }
 
-        return type switch
-        {
-            _ when type.HasFlag(JsonSchemaType.Object) => ResolveObject(current, context, nullable, topLevel, isItem),
-            _ when current.Properties is { Count: > 0 } || current.Items is not null || current.AdditionalProperties is not null => throw new InvalidOperationException($"The schema of {PlaceOf(context)} has properties, items or additionalProperties but no type. Add the type with a patch."),
-            _ => new ResolvedType() { Name = JsonElementName, IsNullable = true }
-        };
+        return (type.HasFlag(JsonSchemaType.Object))
+            ? ResolveObject(current, context, nullable, position)
+            : ResolveUntyped(current, context);
+    }
+
+    /// <summary>
+    /// The type of a schema that names no type: any value, unless the schema has a shape, for which a patch has to add the type.
+    /// </summary>
+    private static ResolvedType ResolveUntyped(IOpenApiSchema current, TypeContext context)
+    {
+        return (current.Properties is { Count: > 0 } || current.Items is not null || current.AdditionalProperties is not null)
+            ? throw new InvalidOperationException($"The schema of {PlaceOf(context)} has properties, items or additionalProperties but no type. Add the type with a patch.")
+            : new ResolvedType() { Name = JsonElementName, IsNullable = true };
     }
 
     /// <summary>
@@ -267,29 +273,29 @@ internal sealed class TypeResolver
             : item.Name;
     }
 
-    private ResolvedType ResolveObject(IOpenApiSchema schema, TypeContext context, bool nullable, bool topLevel, bool isItem)
+    private ResolvedType ResolveObject(IOpenApiSchema schema, TypeContext context, bool nullable, SchemaPosition position)
     {
         if (schema.Properties is { Count: > 0 })
         {
             EnsureInProperty(context);
-            ObjectNode node = _records.InlineObjectNode(schema, context, isItem);
+            ObjectNode node = _records.InlineObjectNode(schema, context, position is SchemaPosition.Element);
             context.AddDependency(node.TypeName);
             return new ResolvedType() { Name = node.TypeName, IsNullable = nullable };
         }
 
         string valueType = (schema.AdditionalProperties is null)
             ? JsonElementName
-            : ElementName(Resolve(schema.AdditionalProperties, context, topLevel: false, isItem: true, allowUnion: false));
+            : ElementName(Resolve(schema.AdditionalProperties, context, SchemaPosition.Element, allowUnion: false));
 
         string dictionary = $"{MapPrefix}{valueType}>";
-        if (!topLevel)
+        if (position is not SchemaPosition.Property)
             return new ResolvedType() { Name = dictionary, IsNullable = nullable };
 
         _registry.AddContextType(dictionary);
         return new ResolvedType() { Name = dictionary, IsNullable = nullable, Converter = $"{PhpEmptyArrayDictionaryConverterName}<{valueType}>" };
     }
 
-    private ResolvedType ResolveReference(string id, bool nullable, TypeContext context, bool topLevel, bool isItem, bool allowUnion)
+    private ResolvedType ResolveReference(string id, bool nullable, TypeContext context, SchemaPosition position, bool allowUnion)
     {
         ModelRegistry.EnsureNotWebInterface(id);
         _registry.MarkTouched(id);
@@ -316,7 +322,7 @@ internal sealed class TypeResolver
         if (context.Aliases.Contains(id, StringComparer.Ordinal))
             throw new InvalidOperationException($"The schema {id} refers to itself through lists, maps or compositions without a record in between, which no C# type can express. Correct it with a patch.");
 
-        ResolvedType resolved = Resolve(target, context with { Aliases = [.. context.Aliases, id] }, topLevel, isItem, allowUnion);
+        ResolvedType resolved = Resolve(target, context with { Aliases = [.. context.Aliases, id] }, position, allowUnion);
         return resolved with { IsNullable = resolved.IsNullable || nullable };
     }
 
