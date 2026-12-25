@@ -13,6 +13,11 @@ The version of the package is the version of the AzuraCast release that it cover
   A value stays on one line and is cut after 500 characters, and the API key, the host, the query and the cookie value of the request are removed from the server's text.
 - The text of a record leaves out passwords, keys and tokens.
 
+### Fixed
+
+- `MaxResponseContentBufferSize` of the HTTP client now limits the text and JSON answers that the library reads, and a longer one throws an `AzuraCastTransportException`.
+  Downloads and the live feed have no limit, and nothing changes for a client without a limit of its own.
+
 ## [0.24.3] - 2026-12-24
 
 ### Added

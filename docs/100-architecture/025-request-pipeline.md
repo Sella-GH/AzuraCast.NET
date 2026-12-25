@@ -113,6 +113,17 @@ The sender reads `BodyTimeout`, `TransferTimeout` and `UploadChunkSize` again fo
 A timeout that expires becomes an [`AzuraCastTransportException`](../../src/AzuraCast.NET/Errors/AzuraCastTransportException.cs), except while the body of an error answer is read, which leaves the exception of its status.
 The caller's own cancellation never becomes one.
 
+### The limit of an answer
+
+The sender asks for the headers only (`HttpCompletionOption.ResponseHeadersRead`), so `HttpClient` does not apply its `MaxResponseContentBufferSize` to a body.
+The sender applies it instead: when the client has a limit below the default of `int.MaxValue`, it buffers the body with `LoadIntoBufferAsync` and that limit, within the body timeout, before anything reads it.
+This covers text, JSON and status answers, the answers of uploads and error answers, and it counts the bytes after decompression.
+A longer body of a success answer ends as an `AzuraCastTransportException` whose inner `HttpRequestException` has `HttpRequestError.ConfigurationLimitExceeded`, and a longer error answer keeps the exception of its status without a server message.
+A download and the event stream of the live feed go to the caller and have no limit.
+Without a limit nothing is buffered for it, so a JSON answer is read from the stream without a second copy of it.
+
+The sender buffers, and does not count a stream, because `ReadFromJsonAsync` and `ReadAsStringAsync` then keep their handling of the charset.
+
 ### Redirects for downloads
 
 The primary handler follows no redirect, because a redirect would send a request the library has not checked.

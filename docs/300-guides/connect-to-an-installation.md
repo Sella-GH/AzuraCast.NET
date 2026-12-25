@@ -142,6 +142,10 @@ The handler of the API key runs after yours, so your handler never sees the key.
 Add handlers and do not replace the primary handler, because the library turns off automatic redirects and cookies there.
 Set a proxy on the existing one in the delegate, such as with `http.UseSocketsHttpHandler((handler, _) => handler.Proxy = proxy)`.
 
+To limit the size of the answers that the library reads, set `MaxResponseContentBufferSize` there, such as with `http.ConfigureHttpClient(client => client.MaxResponseContentBufferSize = 16 * 1024 * 1024)`.
+It counts the decompressed bytes of a text or JSON answer, and a longer one ends the call with an [`AzuraCastTransportException`](xref:AzuraCast.Api.Errors.AzuraCastTransportException).
+Downloads and the live feed hand you the stream and have no limit.
+
 ### Connect at run time
 
 Connect at run time when you keep servers and keys where you already keep them, such as in a database.

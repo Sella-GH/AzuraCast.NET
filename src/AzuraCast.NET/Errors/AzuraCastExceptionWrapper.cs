@@ -77,7 +77,10 @@ internal static class AzuraCastExceptionWrapper
             _ => "the connection failed"
         };
         string requestPath = AzuraCastRequestPath.Get(requestUri);
-        string message = $"{AzuraCastRequestPath.Describe(method, requestPath)} got no answer, because {reason}.";
+        string message = (inner is HttpRequestException { HttpRequestError: HttpRequestError.ConfigurationLimitExceeded })
+            ? $"{AzuraCastRequestPath.Describe(method, requestPath)} got an answer that passes a limit of the HTTP client, such as MaxResponseContentBufferSize."
+            : $"{AzuraCastRequestPath.Describe(method, requestPath)} got no answer, because {reason}.";
+
         return new AzuraCastTransportException(message, inner)
         {
             Method = method,

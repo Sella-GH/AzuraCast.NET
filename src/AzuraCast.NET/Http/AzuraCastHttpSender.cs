@@ -30,6 +30,7 @@ namespace AzuraCast.Api.Http;
 /// The caller's cancellation passes through unwrapped, and every other failure of the network, the resilience pipeline, the body read or the JSON reader becomes an exception of the tree.
 /// The pipeline's timeouts end with the headers, so the sender bounds the read of a body with its own timeout, except for a download, which the caller reads.
 /// That timeout is one total budget for the whole read of a body, measured on the clock of the sender, not a limit for each chunk.
+/// A send ends with the headers too, so <see cref="System.Net.Http.HttpClient"/> does not apply its <see cref="System.Net.Http.HttpClient.MaxResponseContentBufferSize"/>, and the sender applies it to the bodies that it reads. A download and an event stream go to the caller and have no limit.
 /// A download has one more budget, the transfer timeout, which covers its headers together with those of every redirect it follows.
 /// An upload that goes in chunks, or whose length is unknown, has one such budget too, which covers the reading of the caller's stream and every request.
 /// </remarks>
@@ -480,6 +481,7 @@ internal sealed class AzuraCastHttpSender
     {
         HttpClient client = _httpClientFactory.CreateClient(clientName);
         message.Options.Set(AzuraCastRequestOptions.LogSensitiveData, _logSensitiveData());
+        message.Options.Set(AzuraCastRequestOptions.MaxResponseContentBufferSize, client.MaxResponseContentBufferSize);
         long started = (Logger.IsEnabled(LogLevel.Debug)) ? TimeProvider.GetTimestamp() : 0;
 
         try
@@ -516,7 +518,7 @@ internal sealed class AzuraCastHttpSender
         AzuraCastApiException exception;
         try
         {
-            await TraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
+            await BufferAndTraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
             exception = await AzuraCastErrorMapper.CreateAsync(response, Logger, TimeProvider, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception readFailure) when (AzuraCastExceptionWrapper.IsTransportFailure(readFailure, in cancellationToken) || AzuraCastExceptionWrapper.IsUnreadableBody(readFailure))
@@ -537,7 +539,7 @@ internal sealed class AzuraCastHttpSender
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timer.Token);
         try
         {
-            await TraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
+            await BufferAndTraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
             return await read(timeout.Token).ConfigureAwait(false);
         }
         catch (Exception exception) when (AzuraCastExceptionWrapper.IsTransportFailure(exception, in cancellationToken))
@@ -563,34 +565,37 @@ internal sealed class AzuraCastHttpSender
     }
 
     /// <summary>
-    /// Writes the <c language="text">Trace</c> record of an answer body before anything reads it.
+    /// Buffers an answer body where the limit of the client or the <c language="text">Trace</c> record needs it, and writes that record, before anything reads the body.
     /// </summary>
     /// <param name="message">The request that the answer belongs to.</param>
-    /// <param name="response">The answer, whose body is buffered while the switch is on.</param>
+    /// <param name="response">The answer.</param>
     /// <param name="cancellationToken">The token that stops the read, which carries the body timeout.</param>
+    /// <exception cref="System.Net.Http.HttpRequestException">The body is longer than the limit of the client, with <see cref="System.Net.Http.HttpRequestError.ConfigurationLimitExceeded"/>.</exception>
     /// <remarks>
-    /// While the switch for the raw data is off the record describes the body by the headers as they arrived, and nothing is buffered or read.
-    /// While it is on, the body is buffered first, so the record and the reads that follow (the JSON reader, the excerpt of a failure, the error mapper) use the same bytes.
-    /// The caller passes the token of its body timeout, so the read of the body for the record is part of that one budget.
-    /// A failed read throws the failure of the connection itself, not the <see cref="System.Net.Http.HttpRequestException"/> that the buffering wraps it in, so the exception that the caller sees does not depend on the level or the switch.
+    /// The body is buffered when the client has a limit below the default, and while <c language="text">Trace</c> is on with the switch for the raw data, so the record and the reads that follow (the JSON reader, the excerpt of a failure, the error mapper) use the same bytes.
+    /// Otherwise nothing is buffered, so the JSON reader takes the answer from the stream.
+    /// The limit does not depend on the level of the log, so a call ends the same way at every level.
+    /// The caller passes the token of its body timeout, so the read is part of that one budget.
+    /// A failed read throws the failure of the connection itself, not the <see cref="System.Net.Http.HttpRequestException"/> that the buffering wraps it in, so the exception that the caller sees does not depend on the buffering.
     /// </remarks>
-    private async Task TraceBodyAsync(HttpRequestMessage message, HttpResponseMessage response, CancellationToken cancellationToken)
+    private async Task BufferAndTraceBodyAsync(HttpRequestMessage message, HttpResponseMessage response, CancellationToken cancellationToken)
     {
-        if (!Logger.IsEnabled(LogLevel.Trace))
-            return;
-
         bool logSensitiveData = AzuraCastRequestOptions.IsSensitiveDataLogged(message);
-        if (logSensitiveData)
+        long limit = AzuraCastRequestOptions.GetMaxResponseContentBufferSize(message);
+        if (limit is < int.MaxValue || (logSensitiveData && Logger.IsEnabled(LogLevel.Trace)))
         {
             try
             {
-                await response.Content.LoadIntoBufferAsync(cancellationToken).ConfigureAwait(false);
+                await response.Content.LoadIntoBufferAsync(limit, cancellationToken).ConfigureAwait(false);
             }
             catch (HttpRequestException exception) when (exception.InnerException is IOException or ObjectDisposedException)
             {
                 ExceptionDispatchInfo.Throw(exception.InnerException);
             }
         }
+
+        if (!Logger.IsEnabled(LogLevel.Trace))
+            return;
 
         string body = await AzuraCastTraceFormat.ResponseBodyAsync(response.Content, logSensitiveData, cancellationToken).ConfigureAwait(false);
         Logger.ResponseBodyReceived(AzuraCastStatusCodes.ToNumber(response.StatusCode), message.Method, AzuraCastTraceFormat.Url(GetUri(message), logSensitiveData, AzuraCastRequestOptions.GetHiddenApiKey(message), AzuraCastRequestOptions.GetHiddenCookieValue(message)), body);

@@ -56,7 +56,7 @@ A JSON request content has no length before it is read, so with the switch off i
 The body of an answer is written only for the JSON, status, text and error answers of the clients, never for a download or the event stream as a whole.
 The event stream is logged frame by frame instead: the event 3500 writes each frame of the now-playing feed as its raw text with the switch on, and as its length with the switch off, and its URL is masked like every other ([the live feed](../300-guides/watch-now-playing.md)).
 A body whose content type names a charset that the framework does not know is written as UTF-8.
-Logging never changes the outcome of a call: the buffering of an answer body, which only `Trace` with the switch on does, rethrows a failed read as the same exception that the read would throw without it, so the caller sees the same exception at every level and for every setting of the switch.
+Logging never changes the outcome of a call: the buffering of an answer body, which `Trace` with the switch on does, and a client with a limit at every level, rethrows a failed read as the same exception that the read would throw without it, so the caller sees the same exception at every level and for every setting of the switch.
 
 ## Events
 
