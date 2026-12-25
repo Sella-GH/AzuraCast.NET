@@ -57,7 +57,10 @@ Describe 'The path rules of this repository' {
         @{ Path = 'tests/AzuraCast.NET.Tests/Client.cs'; Part = @('debug', 'build') }
         @{ Path = 'openapi/azuracast.json'; Part = @('debug', 'build') }
         @{ Path = 'tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj'; Part = @('debug', 'build', 'package') }
-        @{ Path = 'samples/AzuraCast.NET.Samples.Console/AzuraCast.NET.Samples.Console.csproj'; Part = @('debug', 'build', 'package', 'aot') }
+        @{
+            Path = 'samples/AzuraCast.NET.Samples.Console/AzuraCast.NET.Samples.Console.csproj'
+            Part = @('debug', 'build', 'package', 'aot')
+        }
         @{ Path = 'Directory.Build.props'; Part = @('debug', 'build', 'package', 'aot', 'site') }
         @{ Path = 'global.json'; Part = @('debug', 'build', 'package', 'aot', 'site') }
         @{ Path = 'AzuraCast.NET.slnx'; Part = @('debug', 'build', 'package', 'aot') }
