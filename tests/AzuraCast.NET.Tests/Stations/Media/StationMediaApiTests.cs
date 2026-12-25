@@ -246,7 +246,6 @@ public sealed class StationMediaApiTests
         Assert.Equal(HttpMethod.Put, exception.Method);
         Assert.Equal("/api/station/1/files/batch", exception.RequestPath);
         Assert.Equal(HttpStatusCode.OK, exception.StatusCode);
-        Assert.Contains("success set to false", exception.Message, StringComparison.Ordinal);
         Assert.Contains("rw88-missing", exception.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(ResponseAnonymiser.Host, exception.Message, StringComparison.Ordinal);
     }

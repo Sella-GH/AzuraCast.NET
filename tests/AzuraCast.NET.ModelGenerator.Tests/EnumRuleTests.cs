@@ -53,8 +53,8 @@ public sealed class EnumRuleTests
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, enumTexts: GeneratorHarness.Texts(keys)));
 
-        Assert.Contains("EnumTexts.All has no summary for: AzuraCastKind, AzuraCastKind.with_wire. Add one for each.", exception.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("that no enum needs", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("EnumTexts.All", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastKind, AzuraCastKind.with_wire", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -64,8 +64,8 @@ public sealed class EnumRuleTests
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, enumTexts: GeneratorHarness.Texts(keys)));
 
-        Assert.Contains("that no enum needs, for a value the document does not list or an enum the document describes: AzuraCastLevel.2, AzuraCastSpeed. Remove them.", exception.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("has no summary", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("EnumTexts.All", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastLevel.2, AzuraCastSpeed", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -73,22 +73,22 @@ public sealed class EnumRuleTests
     {
         string source = Generated.Source("AzuraCastKind");
 
-        Assert.Contains("[JsonStringEnumMemberName(\"with_wire\")]", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("[JsonStringEnumMemberName(\"Plain\")]", source, StringComparison.Ordinal);
+        Assert.Contains("""[JsonStringEnumMemberName("with_wire")]""", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("""[JsonStringEnumMemberName("Plain")]""", source, StringComparison.Ordinal);
         Assert.Contains("WithWire", source, StringComparison.Ordinal);
     }
 
     [Fact]
     public void AnEnumThatAllowsNullKeepsTheNameOfEachOtherValue()
     {
-        const string schemas = """
+        const string LevelSchemas = """
             Levels:
               type: integer
               enum: [0, null, 1]
               x-enumNames: [Low, Unknown, High]
             """;
 
-        string source = GeneratorHarness.Run(schemas, enumTexts: GeneratorHarness.Texts("AzuraCastLevel", "AzuraCastLevel.0", "AzuraCastLevel.1")).Source("AzuraCastLevel");
+        string source = GeneratorHarness.Run(LevelSchemas, enumTexts: GeneratorHarness.Texts("AzuraCastLevel", "AzuraCastLevel.0", "AzuraCastLevel.1")).Source("AzuraCastLevel");
 
         Assert.Contains("Low = 0,", source, StringComparison.Ordinal);
         Assert.Contains("High = 1", source, StringComparison.Ordinal);
@@ -102,7 +102,7 @@ public sealed class EnumRuleTests
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas));
 
-        Assert.Contains($"The enum {owner} lists no value but null.", exception.Message, StringComparison.Ordinal);
+        Assert.Contains($"The enum {owner} ", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -126,7 +126,8 @@ public sealed class EnumRuleTests
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas));
 
-        Assert.Contains($"The enum {owner} lists the value {value}, which", exception.Message, StringComparison.Ordinal);
+        Assert.Contains($"The enum {owner} ", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(value, exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -4,7 +4,7 @@ type: rules
 summary: What gates main and what the local check runs here, how workflows start, where package versions stand, what framework first searches, and how to deal with the AzuraCast project.
 audience: [agent, human]
 covers: [scripts/LocalCheckProject.psm1, scripts/Update-OpenApiSnapshot.ps1, scripts/OpenApiPullRequest.psm1, src/AzuraCast.NET/AzuraCast.NET.csproj, .github/workflows/pull-request.yml, .github/workflows/pull-request-text.yml, .github/workflows/ci.yml, .github/workflows/codeql.yml]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -18,17 +18,15 @@ These rules complete the [working rules](010-working-rules.md) with what holds o
    In a stack every layer passes them, so each one lands as one squash commit that was checked.
 2. **The local check is the CI of this repository.**
    GitHub runs the same parts again on the pull request, so a failure that you find on your machine saves a round there.
-   It scans the history for secrets, checks the documents and the conventions, and runs the parts that the change needs ([the parts](../500-operations/065-local-check-parts.md)).
-   The parts check the workflows, the PowerShell scripts and their tests, the shell scripts, the Git hook, the builds with warnings as errors, the .NET tests, the package, the AOT check and the API site.
+   It runs [the general steps](../500-operations/030-local-check.md#the-general-steps) and [the steps of this repository](../500-operations/005-ci.md#the-steps-of-this-repository), by [the parts](../500-operations/065-local-check-parts.md) that the change needs.
    The [runbook](../500-operations/055-run-the-local-check.md) says how to run it.
 
 ## Workflows
 
-1. **The table `Trigger` in [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) lists every automatic trigger.**
-   Every workflow may start on `workflow_dispatch` and `workflow_call`, and on another event only when the table gives it that event ([the workflows](../500-operations/015-workflows-and-dependabot.md#workflows)).
-   The local check fails on any other trigger.
-2. **These workflows run on `ubuntu-latest`:** [ci.yml](../../.github/workflows/ci.yml), [pull-request.yml](../../.github/workflows/pull-request.yml) and [codeql.yml](../../.github/workflows/codeql.yml).
-   They build, test and publish with Native AOT or analyse the code for longer than the small runner allows.
+1. **The table `Trigger` in [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1), which is keyed by file name, is the one place that the [rule for workflows](010-working-rules.md#workflows) asks for.**
+   What starts each one is listed with [the workflows](../500-operations/015-workflows-and-dependabot.md#workflows).
+2. **These workflows run on `ubuntu-latest`:** [ci.yml](../../.github/workflows/ci.yml), [pull-request.yml](../../.github/workflows/pull-request.yml), [codeql.yml](../../.github/workflows/codeql.yml) and the job `build` of [site.yml](../../.github/workflows/site.yml).
+   They build, test, publish with Native AOT, analyse the code or build the site, which takes the small runner longer than its limit or close to it.
 
 ## The branch of the snapshot
 

@@ -26,6 +26,11 @@ internal sealed record class PropertyNode
     public required bool IsNullable { get; init; }
 
     /// <summary>
+    /// Whether the property holds a password, a key or a token, which the text of the record leaves out.
+    /// </summary>
+    public required bool IsSecret { get; init; }
+
+    /// <summary>
     /// Whether the property is a C# <see langword="required"/> member.
     /// </summary>
     public required bool IsRequiredMember { get; init; }

@@ -23,8 +23,8 @@ public sealed class LoggingConnectionEventTests
     [Fact]
     public async Task AResolvedConnectionIsLoggedWithTheScopeAndTheStationIdAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = StartShared(server);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = StartShared(stubServer);
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(HttpTestHost.CreateConnection(apiKey: RootTestKit.Key));
 
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
@@ -39,8 +39,8 @@ public sealed class LoggingConnectionEventTests
     [Fact]
     public async Task AStationNamedByItsShortNameIsLoggedByItAndNoStationAsNoneAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
-        await using ServiceProvider provider = StartShared(server);
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = StartShared(stubServer);
         AzuraCastApiClient client = Assert.IsType<AzuraCastApiClient>(provider.GetRequiredService<IAzuraCastClientFactory>().Create(HttpTestHost.CreateConnection(apiKey: RootTestKit.Key)));
 
         _ = await client.Context.ResolveAsync(AzuraCastOperationScope.Station, "my_radio", TestContext.Current.CancellationToken);
@@ -55,9 +55,9 @@ public sealed class LoggingConnectionEventTests
     [Fact]
     public async Task AFailedResolveIsNotLoggedAsResolvedAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Debug);
-        services.AddAzuraCast("main", static options => options.ApiKey = RootTestKit.Key, RootTestKit.Server(server));
+        services.AddAzuraCast("main", static options => options.ApiKey = RootTestKit.Key, RootTestKit.Server(stubServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create("main");
 
@@ -69,7 +69,7 @@ public sealed class LoggingConnectionEventTests
     [Fact]
     public async Task ReloadedOptionsAreLoggedOnTheNextCallAndNotOnTheFirstBuildAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         Dictionary<string, string?> values = new(StringComparer.Ordinal)
         {
             ["AzuraCast:BaseAddress"] = RootTestKit.Address,
@@ -77,7 +77,7 @@ public sealed class LoggingConnectionEventTests
         };
         IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Debug);
-        services.AddAzuraCast("main", configuration.GetSection("AzuraCast"), RootTestKit.Server(server));
+        services.AddAzuraCast("main", configuration.GetSection("AzuraCast"), RootTestKit.Server(stubServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create("main");
         FakeLogCollector logs = provider.GetFakeLogCollector();
@@ -97,7 +97,7 @@ public sealed class LoggingConnectionEventTests
         Assert.Equal("The options of the instance main changed, so the next call uses them", record.Message);
     }
 
-    private static ServiceProvider StartShared(HttpFakeHandler server)
+    private static ServiceProvider StartShared(FakeHttpHandler server)
     {
         ServiceCollection services = RootTestKit.CreateServices(LogLevel.Debug);
         services.AddAzuraCastClientFactory(RootTestKit.Server(server));

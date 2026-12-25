@@ -3,7 +3,7 @@ title: Review of the library
 type: rules
 summary: What a review of this repository checks besides the general baseline - the AzuraCast API, the public API, Native AOT, serialisation and the reference site - and who asks for the automatic review.
 audience: [agent, human]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -21,7 +21,7 @@ These points complete the baseline of the [code review](060-code-review.md#basel
    The pull request lists every change of the public API under *Call-outs*, so the reviewer holds it against the [compatibility rules](135-library-api.md#compatibility).
 3. **Registered types and no reflection.**
    A type that is read or written as JSON is registered in the matching context, and nothing new uses reflection ([JSON](120-csharp-json-aot-and-analysers.md#json-and-serialisation), [Native AOT](120-csharp-json-aot-and-analysers.md#native-aot-and-trimming)).
-   A type that is not registered compiles and fails on its first use, so the reviewer looks for it.
+   A response type that is not registered fails the build, but a request record read with `GetTypeInfo<T>()` compiles and fails on its first use, so the reviewer looks for it ([JSON](125-json-and-build-rules.md#json-and-serialisation)).
 4. **An effect on Native AOT or trimming is a call-out** of the pull request, because a consumer notices it only when they publish.
 5. **The XML documentation reads well on the generated site** ([Build the API reference site](../200-development/045-api-reference-site.md)), because the build reports only that a text is missing.
 6. **Attribution to an AI tool in the diff.**
@@ -31,5 +31,4 @@ These points complete the baseline of the [code review](060-code-review.md#basel
 
 Codex (`chatgpt-codex-connector[bot]`) reviews a pull request of the maintainer by itself when it opens.
 For any other pull request that a person or an agent opened, the maintainer asks for the first review with the comment `@codex review`, so a contributor does not have to.
-A coding agent that opens a pull request waits for the review of its head commit and answers it, before it calls the task done.
 The [review loop](060-code-review.md#the-automatic-review-loop) holds the rest.

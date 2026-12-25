@@ -18,6 +18,19 @@
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
     <!-- Keeps the commit hash out of the informational version, so the version does not change with every commit -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- A published folder holds no XML documentation, neither of the project nor of its references: https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#publishdocumentationfiles -->
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <!-- Reports an SDK with a known vulnerability (NETSDK1238), one out of support (NETSDK1239) and one whose feature band gets no more releases (NETSDK1240): https://learn.microsoft.com/dotnet/core/tools/sdk-errors/netsdk1238 -->
+    <CheckSdkVulnerabilities>true</CheckSdkVulnerabilities>
+  </PropertyGroup>
+
+  <!-- A project whose name ends in .Tests is a test project. The name decides, because the SDK reads the output type before Directory.Build.targets. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <IsTestProject>true</IsTestProject>
+    <!-- xunit v3 runs a test project as a program -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
   </PropertyGroup>
 
   <!-- The analysers -->

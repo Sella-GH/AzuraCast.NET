@@ -28,7 +28,14 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("getFiles", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationMedia>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationMedia>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationMedia>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationMediaListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationMedia>> builder = new(StationsMediaOperations.GetFilesPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
@@ -51,10 +58,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("addFile")]
-    public async Task<AzuraCastStationMedia> CreateAsync(AzuraCastStationMediaCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationMedia> CreateAsync(AzuraCastStationMediaCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationMedia> CreateCoreAsync(AzuraCastStationMediaCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationMediaCreateRequest, AzuraCastStationMedia> builder = new(StationsMediaOperations.AddFile);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -63,10 +75,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("editFile")]
-    public async Task UpdateAsync(long mediaId, AzuraCastStationMediaUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task UpdateAsync(long mediaId, AzuraCastStationMediaUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateCoreAsync(mediaId, request, cancellationToken);
+    }
+
+    private async Task UpdateCoreAsync(long mediaId, AzuraCastStationMediaUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationMediaUpdateRequest, AzuraCastStatus> builder = new(StationsMediaOperations.EditFile);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.Id, mediaId);
@@ -96,10 +113,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("getPlayFileSongId")]
-    public async Task<AzuraCastDownload> DownloadByUniqueIdAsync(string mediaUniqueId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastDownload> DownloadByUniqueIdAsync(string mediaUniqueId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(mediaUniqueId);
 
+        return DownloadByUniqueIdCoreAsync(mediaUniqueId, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> DownloadByUniqueIdCoreAsync(string mediaUniqueId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(StationsMediaOperations.GetPlayFileSongId);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.SongId, mediaUniqueId);
@@ -108,10 +130,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationFileDownload")]
-    public async Task<AzuraCastDownload> DownloadByPathAsync(string path, CancellationToken cancellationToken = default)
+    public Task<AzuraCastDownload> DownloadByPathAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
+        return DownloadByPathCoreAsync(path, cancellationToken);
+    }
+
+    private async Task<AzuraCastDownload> DownloadByPathCoreAsync(string path, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(StationsMediaOperations.GetStationFileDownload);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.File, path);
@@ -120,10 +147,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationFileList")]
-    public async Task<IReadOnlyList<AzuraCastFileList>> ListEntriesAsync(AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AzuraCastFileList>> ListEntriesAsync(AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
 
+        return ListEntriesCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<AzuraCastFileList>> ListEntriesCoreAsync(AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastFileList>> builder = new(StationsMediaOperations.GetStationFileList);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.CurrentDirectory, query.CurrentDirectory);
@@ -136,10 +168,16 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationFileList", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastFileList>> ListEntriesPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastFileList>> ListEntriesPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(query);
 
+        return ListEntriesPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastFileList>> ListEntriesPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastFileList>> builder = new(StationsMediaOperations.GetStationFileListPage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.CurrentDirectory, query.CurrentDirectory);
@@ -163,10 +201,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationFilesMkdir")]
-    public async Task CreateDirectoryAsync(AzuraCastStationFileDirectoryCreateRequest request, CancellationToken cancellationToken = default)
+    public Task CreateDirectoryAsync(AzuraCastStationFileDirectoryCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateDirectoryCoreAsync(request, cancellationToken);
+    }
+
+    private async Task CreateDirectoryCoreAsync(AzuraCastStationFileDirectoryCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationFileDirectoryCreateRequest, AzuraCastStatus> builder = new(StationsMediaOperations.PostStationFilesMkdir);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -175,10 +218,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationFilesRename")]
-    public async Task RenameAsync(AzuraCastStationFileUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task RenameAsync(AzuraCastStationFileUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return RenameCoreAsync(request, cancellationToken);
+    }
+
+    private async Task RenameCoreAsync(AzuraCastStationFileUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationFileUpdateRequest, AzuraCastStatus> builder = new(StationsMediaOperations.PostStationFilesRename);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -187,10 +235,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("putStationFileBatchAction")]
-    public async Task<AzuraCastMediaBatchResult> RunBatchAsync(AzuraCastStationFileBatchUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastMediaBatchResult> RunBatchAsync(AzuraCastStationFileBatchUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return RunBatchCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastMediaBatchResult> RunBatchCoreAsync(AzuraCastStationFileBatchUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationFileBatchUpdateRequest, AzuraCastMediaBatchResult> builder = new(StationsMediaOperations.PutStationFileBatchAction);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithBody(request);
@@ -199,11 +252,16 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postUploadFile")]
-    public async Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadCoreAsync(content, fileName, currentDirectory, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadCoreAsync(Stream content, string fileName, string? currentDirectory, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsMediaOperations.PostUploadFile);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);
@@ -213,12 +271,17 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postMediaArt")]
-    public async Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(mediaUniqueId);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadArtCoreAsync(mediaUniqueId, content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadArtCoreAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsMediaOperations.PostMediaArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.MediaId, mediaUniqueId);
@@ -228,10 +291,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("deleteMediaArt")]
-    public async Task DeleteArtAsync(string mediaUniqueId, CancellationToken cancellationToken = default)
+    public Task DeleteArtAsync(string mediaUniqueId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(mediaUniqueId);
 
+        return DeleteArtCoreAsync(mediaUniqueId, cancellationToken);
+    }
+
+    private async Task DeleteArtCoreAsync(string mediaUniqueId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(StationsMediaOperations.DeleteMediaArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.MediaId, mediaUniqueId);
@@ -240,10 +308,15 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("getStationMediaWaveform")]
-    public async Task<AzuraCastStationWaveform> GetWaveformAsync(string mediaUniqueId, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationWaveform> GetWaveformAsync(string mediaUniqueId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(mediaUniqueId);
 
+        return GetWaveformCoreAsync(mediaUniqueId, cancellationToken);
+    }
+
+    private async Task<AzuraCastStationWaveform> GetWaveformCoreAsync(string mediaUniqueId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationWaveform> builder = new(StationsMediaOperations.GetStationMediaWaveform);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.MediaId, mediaUniqueId);
@@ -252,11 +325,16 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationMediaWaveform")]
-    public async Task CreateWaveformAsync(string mediaUniqueId, AzuraCastStationWaveformCreateRequest request, CancellationToken cancellationToken = default)
+    public Task CreateWaveformAsync(string mediaUniqueId, AzuraCastStationWaveformCreateRequest request, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(mediaUniqueId);
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateWaveformCoreAsync(mediaUniqueId, request, cancellationToken);
+    }
+
+    private async Task CreateWaveformCoreAsync(string mediaUniqueId, AzuraCastStationWaveformCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastStationWaveformCreateRequest, AzuraCastStatus> builder = new(StationsMediaOperations.PostStationMediaWaveform);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.MediaId, mediaUniqueId);
@@ -275,11 +353,16 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationBulkMediaPreview")]
-    public async Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return PreviewBulkImportCoreAsync(content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportCoreAsync(Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStationBulkMediaPreview> builder = new(StationsMediaOperations.PostStationBulkMediaPreview);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);
@@ -288,11 +371,16 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationBulkMediaUpload")]
-    public async Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return ImportBulkCoreAsync(content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task<AzuraCastStationBulkMediaImport> ImportBulkCoreAsync(Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStationBulkMediaImport> builder = new(StationsMediaOperations.PostStationBulkMediaUpload);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);

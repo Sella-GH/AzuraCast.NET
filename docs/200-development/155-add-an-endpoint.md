@@ -75,6 +75,7 @@ public async Task DeleteAsync(long queueItemId, CancellationToken cancellationTo
 
 - The method never resolves a connection: the send method of the context does so with the scope of the description after the builder holds every value, so the argument checks run first ([clients](../100-architecture/015-clients.md#how-an-area-method-is-built)).
   A public or administration method that takes a station reference calls `ArgumentNullException.ThrowIfNull` first, and a text path argument goes through [`AzuraCastPathArgument.ThrowIfInvalid`](../../src/AzuraCast.NET/Http/AzuraCastPathArgument.cs).
+  A method that checks an argument is not `async`: it checks and then returns the task of a private method with `Core` before `Async` in its name, directly below it ([waiting for a task](../000-handbook/250-csharp-async.md#waiting-for-a-task)).
 - The two type arguments of [AzuraCastRequestBuilder](../../src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs) are the body and the response type of the description ([`AzuraCastNoContent`](../../src/AzuraCast.NET/Operations/AzuraCastNoContent.cs) for none).
 - `With` fills each path and query parameter, naming it with a constant of [`AzuraCastParameterNames`](../../src/AzuraCast.NET/Operations/AzuraCastParameterNames.g.cs), `WithBody` a JSON request record, `WithFile` and `WithText` the parts of a multipart body.
 - The send method of the context follows the response kind of the description: `SendAsync` for JSON, `SendCheckedAsync` for a batch answer with its own `success`, `SendStatusAsync` for the status body that most writes answer, `SendTextAsync`, `SendNoContentAsync` and `SendDownloadAsync` ([AzuraCastClientContext.cs](../../src/AzuraCast.NET/AzuraCastClientContext.cs)).
@@ -90,7 +91,7 @@ Every list that the server pages gets the page method, also one that rarely fill
 The caller writes the loop over the pages, as [the guide](../300-guides/call-the-api.md#read-a-large-list-page-by-page) shows: add no method that requests page after page, because it hides many requests, and rows can come twice or be missed while the list changes.
 
 - Mark the operation in [openapi/patches.yml](../../openapi/patches.yml) with `x-pagedAnswer: true` and references to the parameters `PerPage` and `PageNumber`, with the evidence of the paging in the description, as [the generator guide](135-model-generator.md#fix-a-document-defect-with-a-patch) says, then run the generator again.
-- Give the page method the mark `[AzuraCastOperation("<operationId>", IsPage = true)]`, take the description whose name ends in `Page`, and pass the request to `WithPage`, as `ListPageAsync` in [AzuraCastStationQueueApi.cs](../../src/AzuraCast.NET/Stations/Queue/AzuraCastStationQueueApi.cs) does.
+- Give the page method the mark `[AzuraCastOperation("<operationId>", IsPage = true)]`, check the page with `ArgumentNullException.ThrowIfNull` before the asynchronous part, take the description whose name ends in `Page`, and pass the request to `WithPage`, as `ListPageAsync` in [AzuraCastStationQueueApi.cs](../../src/AzuraCast.NET/Stations/Queue/AzuraCastStationQueueApi.cs) does.
 - Record a fixture of a page with `per_page` and `page` in its path, without a key for a public operation.
 
 ### Add the query of a list

@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Checks the lines that a change adds or modifies against the handbook rules that the compiler and the other checks cannot see.
@@ -7,11 +8,11 @@ Checks the lines that a change adds or modifies against the handbook rules that 
 .DESCRIPTION
 Reports, one line per finding as path:line: rule-id: message:
 a comment that records a plan step (plan-rationale),
-a semicolon in the text that a person reads, that is the message of an exception, of a [LoggerMessage] and of a diagnostic of the analysers, the messages of PowerShell scripts and hooks, and the [Unreleased] section of CHANGELOG.md (user-text-semicolon),
+a semicolon in the text that a person reads, that is the message of an exception, of a [LoggerMessage] and of a diagnostic of the analysers, the messages of PowerShell scripts and hooks, and the unreleased section of CHANGELOG.md (user-text-semicolon),
 a semicolon in a comment or in the Justification of a [SuppressMessage] (comment-semicolon),
 a rule that .editorconfig turns off without a reason (editorconfig-reason),
 and an em dash or an en dash in a text file that is not Markdown, except in the Russian, Ukrainian and Chinese message files (dash).
-The optional rules of scripts/checks.json add: no <remarks> (xml-remarks), no <param> that only restates its name (xml-param-restates), Title Case for the labels of English interface text (title-case) and a link at the first mention of a file in Markdown (link-first-mention).
+The optional rules of scripts/checks.json add: no <remarks> (xml-remarks), no <param> that only restates its name (xml-param-restates), sentence case for the labels of English interface text (sentence-case) and a link at the first mention of a file in Markdown (link-first-mention).
 Skips build output.
 Only changed lines are reported, though a rule may read the whole file for its context.
 A comment "conventions-check: allow <rule-id> - <reason>" on the line or the line above silences one rule for that line, and a waiver without a reason is a finding (waiver-reason).
@@ -42,7 +43,7 @@ pwsh scripts/Test-Conventions.ps1 -File src/Example.Library/Foo.cs,CHANGELOG.md
 .EXAMPLE
 pwsh scripts/Test-Conventions.ps1 -All
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Path = (Get-Location).Path,
 
@@ -65,6 +66,7 @@ try
 }
 catch
 {
+    # Whatever failed, the check could not run, which has an exit code of its own
     [Console]::Error.WriteLine("Convention check failed: $($_.Exception.Message)")
     exit 2
 }

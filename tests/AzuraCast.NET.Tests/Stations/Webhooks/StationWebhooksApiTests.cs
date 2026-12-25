@@ -89,7 +89,7 @@ public sealed class StationWebhooksApiTests
             "/api/station/2/webhook/9",
             200,
             MediaTypeNames.Application.Json,
-            "{\"station_id\":2,\"name\":\"Future\",\"type\":\"future_service\",\"is_enabled\":true,\"triggers\":[\"song_changed\"],\"config\":{\"key\":\"value\"},\"metadata\":null,\"id\":9}"
+            """{"station_id":2,"name":"Future","type":"future_service","is_enabled":true,"triggers":["song_changed"],"config":{"key":"value"},"metadata":null,"id":9}"""
         );
         using RecordedAzuraCastClient recorded = new([fixture]);
 

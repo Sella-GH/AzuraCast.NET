@@ -3,7 +3,7 @@ using System;
 namespace AzuraCast.Api.Errors;
 
 /// <summary>
-/// The call got no complete answer: the connection failed, a timeout elapsed, the resilience pipeline refused the request, as an open circuit breaker does, or a stream of the call broke.
+/// The call got no complete answer: the connection failed, a timeout elapsed, the resilience pipeline refused the request, as an open circuit breaker does, a stream of the call broke, or the answer passes a limit of the HTTP client, such as <see cref="System.Net.Http.HttpClient.MaxResponseContentBufferSize"/>.
 /// </summary>
 /// <remarks>
 /// The inner exception is the cause.

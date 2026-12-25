@@ -23,17 +23,19 @@ function Get-DocsCheckProseFinding
     The limit is 8192 bytes for AGENTS.md and 25600 bytes for any other file, and the generated part of docs/README.md does not count, because nobody can split it.
     A character is a code point.
     The line limit leaves out fenced and indented code, tables and the covers line of the front matter, which is a list of paths and no sentence.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document
+        [pscustomobject[]]$Documents
     )
 
     $findings = [System.Collections.Generic.List[object]]::new()
-    foreach ($doc in $Document)
+    foreach ($doc in $Documents)
     {
         if (Test-DocsCheckRecord -Document $doc)
         {
@@ -47,31 +49,38 @@ function Get-DocsCheckProseFinding
         }
         if ($bytes -gt $limit)
         {
-            $findings.Add((New-DocsCheckFinding -Path $doc.Path -Line 1 -Rule 'size' -Message "$bytes bytes exceed the limit of $limit"))
+            $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber 1 -Rule 'size' -Message "$bytes bytes exceed the limit of $limit"))
         }
 
         $table = $null
         for ($i = 0; $i -lt $doc.Lines.Length; $i++)
         {
             $text = $doc.Lines[$i]
-            $isPathList = $i -lt $doc.FrontMatterEnd -and $text.StartsWith('covers:', [System.StringComparison]::Ordinal)
+            $isPathList = $i -lt $doc.FrontMatterEnd -and $text -cmatch '^covers:'
             if ($text.Length -gt $script:MaximumLine -and -not $isPathList -and $doc.Kind[$i] -cne 'fence' -and
-                -not $text.TrimStart().StartsWith('|', [System.StringComparison]::Ordinal))
+                $text.TrimStart() -cnotmatch '^\|')
             {
                 $length = Measure-DocsCheckCharacter -Text $text
                 # Only a long line needs the rows of the tables, and most documents have none
                 if ($length -gt $script:MaximumLine -and $null -eq $table)
                 {
-                    $table = Get-DocsCheckTableRow -Line $doc.Lines -Kind $doc.Kind
+                    $table = [System.Collections.Generic.HashSet[int]]::new(
+                        [int[]]@(Get-DocsCheckTableRow -Lines $doc.Lines -Kinds $doc.Kind))
                 }
                 if ($length -gt $script:MaximumLine -and -not $table.Contains($i))
                 {
-                    $findings.Add((New-DocsCheckFinding -Path $doc.Path -Line ($i + 1) -Rule 'line-length' -Message "line has $length characters, the limit is $script:MaximumLine"))
+                    $finding = @{
+                        Path = $doc.Path
+                        LineNumber = $i + 1
+                        Rule = 'line-length'
+                        Message = "line has $length characters, the limit is $script:MaximumLine"
+                    }
+                    $findings.Add((New-DocsCheckFinding @finding))
                 }
             }
             if ($text.IndexOfAny($script:Dash) -ge 0)
             {
-                $findings.Add((New-DocsCheckFinding -Path $doc.Path -Line ($i + 1) -Rule 'dash' -Message 'contains an em dash or an en dash'))
+                $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber ($i + 1) -Rule 'dash' -Message 'contains an em dash or an en dash'))
             }
         }
     }

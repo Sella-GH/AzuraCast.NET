@@ -63,16 +63,18 @@ function Get-DocsCheckSentenceFinding
     <#
     .SYNOPSIS
     The sentences findings: a line of prose with more than one sentence, a waiver without a reason and a waiver that is not needed.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document
+        [pscustomobject[]]$Documents
     )
 
-    foreach ($doc in $Document)
+    foreach ($doc in $Documents)
     {
         $sentences = Get-DocsCheckSentenceRead -Document $doc
         if ($null -eq $sentences)
@@ -85,18 +87,18 @@ function Get-DocsCheckSentenceFinding
         {
             if ($read.Prose[$i])
             {
-                New-DocsCheckFinding -Path $doc.Path -Line ($i + 1) -Rule 'sentences' -Message "the line holds $($sentences.Count[$i]) sentences, put each on its own line"
+                New-DocsCheckFinding -Path $doc.Path -LineNumber ($i + 1) -Rule 'sentences' -Message "the line holds $($sentences.Count[$i]) sentences, put each on its own line"
             }
         }
         foreach ($index in $read.Unreasoned)
         {
-            New-DocsCheckFinding -Path $doc.Path -Line ($index + 1) -Rule 'sentences' -Message "the waiver names no reason and waives nothing, write $script:WaiverForm"
+            New-DocsCheckFinding -Path $doc.Path -LineNumber ($index + 1) -Rule 'sentences' -Message "the waiver names no reason and waives nothing, write $script:WaiverForm"
         }
         foreach ($waiver in $read.Waivers)
         {
             if (-not $waiver.IsProse -or (Split-DocsCheckSentence -Line $doc.Lines[$waiver.Line]).Parts.Count -lt 2)
             {
-                New-DocsCheckFinding -Path $doc.Path -Line ($waiver.Comment + 1) -Rule 'sentences' -Message 'the waiver is not needed, the line below it holds no second sentence, remove the comment'
+                New-DocsCheckFinding -Path $doc.Path -LineNumber ($waiver.Comment + 1) -Rule 'sentences' -Message 'the waiver is not needed, the line below it holds no second sentence, remove the comment'
             }
         }
     }
@@ -106,10 +108,12 @@ function Repair-DocsCheckSentence
 {
     <#
     .SYNOPSIS
-    Rewrites the reported lines of the files and returns the numbers Lines and Files that changed.
+    Rewrites the reported lines of the files and returns how much changed.
     .DESCRIPTION
     Line endings, a byte order mark and every other byte stay, and a new line takes the ending of the line that it comes from.
     A file with a line to rewrite that is not valid UTF-8 throws, because it could not be written back unchanged.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Lines and Files, the numbers of those that changed.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -119,13 +123,13 @@ function Repair-DocsCheckSentence
 
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [string[]]$Path
+        [string[]]$Paths
     )
 
     $strict = [System.Text.UTF8Encoding]::new($false, $true)
     $lines = 0
     $files = 0
-    foreach ($relative in $Path)
+    foreach ($relative in $Paths)
     {
         $file = Read-DocsCheckFile -Root $Root -RelativePath $relative
         $doc = ConvertTo-DocsCheckDocument -Path $relative -Text $file.Text -ByteCount $file.ByteCount
@@ -135,7 +139,7 @@ function Repair-DocsCheckSentence
             continue
         }
 
-        $mark = if ($file.Text.StartsWith([string][char]0xFEFF, [System.StringComparison]::Ordinal)) { 1 } else { 0 }
+        $mark = if ($file.Text -cmatch '^\uFEFF') { 1 } else { 0 }
         # The lines at the even positions and their endings between them
         $pieces = $script:LineEnd.Split($file.Text.Substring($mark))
         $fallback = if ($pieces.Length -gt 1) { $pieces[1] } else { "`n" }
@@ -162,9 +166,11 @@ function Repair-DocsCheckSentence
         }
         catch [System.Text.DecoderFallbackException]
         {
-            throw "$relative is not valid UTF-8"
+            throw [System.IO.InvalidDataException]::new(
+                "$relative is not valid UTF-8: $($_.Exception.Message)", $_.Exception)
         }
-        [System.IO.File]::WriteAllBytes($full, $strict.GetBytes($file.Text.Substring(0, $mark) + [string]::Concat($pieces)))
+        [System.IO.File]::WriteAllBytes($full,
+            $strict.GetBytes($file.Text.Substring(0, $mark) + [string]::Concat($pieces)))
         $lines += $changed
         $files++
     }

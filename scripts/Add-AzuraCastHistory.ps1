@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Adds the history that the seed list cannot create to a local AzuraCast: a DJ that streams, listeners that stay connected and the tasks that build the reports.
@@ -13,6 +14,7 @@ It then waits until the web server serves the HLS playlist, starts listeners wit
 The default of 90 minutes gives the history about 1800 songs, and with the DJ sessions before them (about 8 minutes) the run takes about 100 minutes, and the listeners stay for 30 more minutes.
 The base URL and the API key come from the environment variables AzuraCast__BaseUrl and AzuraCast__ApiKey, like the recorder, and no output holds them.
 The script streams a tone without titles, and the webhook capture sends the title that it needs itself.
+With -WhatIf it names the container and changes nothing.
 
 .PARAMETER Container
 The name of the Docker container of AzuraCast.
@@ -26,7 +28,7 @@ How long the listeners stay connected after the run, so that the recorder finds 
 .EXAMPLE
 pwsh scripts/Add-AzuraCastHistory.ps1 -Minutes 15
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
 param(
     [string]$Container = 'azuracast',
 
@@ -51,5 +53,11 @@ if (-not $baseUrl -or -not $apiKey)
     exit 2
 }
 
-Send-AzuraCastSeedWebhook -BaseUrl $baseUrl -ApiKey $apiKey -Container $Container
-Invoke-AzuraCastHistory -BaseUrl $baseUrl -ApiKey $apiKey -Container $Container -Minutes $Minutes -KeepMinutes $KeepMinutes
+if (-not $PSCmdlet.ShouldProcess("AzuraCast in the container $Container", 'Replace the DJ broadcasts and add listeners'))
+{
+    return
+}
+
+$target = @{ BaseUrl = $baseUrl; ApiKey = $apiKey; Container = $Container }
+Send-AzuraCastSeedWebhook @target
+Invoke-AzuraCastHistory @target -Minutes $Minutes -KeepMinutes $KeepMinutes

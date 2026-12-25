@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text;
 
 using AzuraCast.Api.Errors;
@@ -53,10 +54,7 @@ public sealed class ErrorsTextTests
         string result = AzuraCastText.CollapseWhitespace(text, maxLength);
 
         Assert.Equal(expected, result);
-        foreach (Rune rune in result.EnumerateRunes())
-        {
-            Assert.NotEqual(Rune.ReplacementChar, rune);
-        }
+        Assert.All(result.EnumerateRunes(), static rune => Assert.NotEqual(Rune.ReplacementChar, rune));
     }
 
     [Fact]
@@ -64,12 +62,12 @@ public sealed class ErrorsTextTests
     {
         string text = string.Join(' ', new string('x', 7), new string('y', 7), new string('z', 7));
 
-        for (int maxLength = 1; maxLength <= text.Length; maxLength++)
+        Assert.All(Enumerable.Range(1, text.Length), maxLength =>
         {
             string result = AzuraCastText.CollapseWhitespace(text, maxLength);
 
             Assert.True(result.Length <= maxLength + 3, result);
             Assert.Equal(result.Trim(), result);
-        }
+        });
     }
 }

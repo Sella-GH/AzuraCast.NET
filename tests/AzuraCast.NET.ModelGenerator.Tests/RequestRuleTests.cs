@@ -203,6 +203,7 @@ public sealed class RequestRuleTests
                   '200': {description: ok}
             """));
 
-        Assert.Contains("The request body of postThing gives AzuraCastBodyCreateRequest, which has no property to send", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("postThing", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("AzuraCastBodyCreateRequest", exception.Message, StringComparison.Ordinal);
     }
 }

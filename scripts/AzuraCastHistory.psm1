@@ -59,7 +59,8 @@ function Wait-AzuraCastHlsPlaylist
     $deadline = [System.TimeProvider]::System.GetUtcNow().AddSeconds($TimeoutSeconds)
     while ($true)
     {
-        $result = Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', $Url)
+        $probe = @('exec', $Container, 'curl', '-s', '-o', '/dev/null', '-w', '%{http_code}', $Url)
+        $result = Invoke-Process -FilePath 'docker' -ArgumentList $probe
         if ($result.Output.Trim() -eq '200')
         {
             return
@@ -100,7 +101,8 @@ function Wait-AzuraCastListener
     $deadline = [System.TimeProvider]::System.GetUtcNow().AddSeconds($TimeoutSeconds)
     while ($true)
     {
-        $listeners = @(Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/station/$StationId/listeners")
+        $server = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey }
+        $listeners = @(Invoke-AzuraCastApi @server -Method Get -Path "api/station/$StationId/listeners")
         if (@($listeners | Where-Object { $_.mount_name -like $MountPattern }).Count -gt 0)
         {
             return
@@ -138,17 +140,20 @@ function Clear-AzuraCastDjBroadcast
         [string]$Username
     )
 
-    $streamer = @(Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/station/$StationId/streamers") | Where-Object { $_.streamer_username -eq $Username }
+    $server = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey }
+    $streamers = @(Invoke-AzuraCastApi @server -Method Get -Path "api/station/$StationId/streamers")
+    $streamer = $streamers | Where-Object { $_.streamer_username -eq $Username }
     if (-not $streamer)
     {
         return
     }
 
-    foreach ($broadcast in @(Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/station/$StationId/streamer/$($streamer.id)/broadcasts"))
+    $account = "api/station/$StationId/streamer/$($streamer.id)"
+    foreach ($broadcast in @(Invoke-AzuraCastApi @server -Method Get -Path "$account/broadcasts"))
     {
         if ($PSCmdlet.ShouldProcess("broadcast $($broadcast.id) of $Username", 'Delete'))
         {
-            Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Delete -Path "api/station/$StationId/streamer/$($streamer.id)/broadcast/$($broadcast.id)" | Out-Null
+            $null = Invoke-AzuraCastApi @server -Method Delete -Path "$account/broadcast/$($broadcast.id)"
         }
     }
 }
@@ -221,8 +226,10 @@ function Set-AzuraCastStreamRecording
         [bool]$Enabled
     )
 
-    Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Put -Path "api/station/$StationId/profile/edit" -Body @{ backend_config = @{ record_streams = $Enabled } } | Out-Null
-    Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Post -Path "api/station/$StationId/restart" | Out-Null
+    $server = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey }
+    $setting = @{ backend_config = @{ record_streams = $Enabled } }
+    $null = Invoke-AzuraCastApi @server -Method Put -Path "api/station/$StationId/profile/edit" -Payload $setting
+    $null = Invoke-AzuraCastApi @server -Method Post -Path "api/station/$StationId/restart"
 }
 
 function Wait-AzuraCastDjPort
@@ -247,7 +254,8 @@ function Wait-AzuraCastDjPort
     while ($true)
     {
         # Any answer of the port will do, and 404 is the usual one
-        $result = Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'curl', '-s', '-o', '/dev/null', '-m', '5', "http://127.0.0.1:$Port/")
+        $probe = @('exec', $Container, 'curl', '-s', '-o', '/dev/null', '-m', '5', "http://127.0.0.1:$Port/")
+        $result = Invoke-Process -FilePath 'docker' -ArgumentList $probe
         if ($result.ExitCode -eq 0)
         {
             return
@@ -294,12 +302,15 @@ function Wait-AzuraCastDjRecording
         [int]$TimeoutSeconds = 90
     )
 
-    $streamer = @(Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/station/$StationId/streamers") | Where-Object { $_.streamer_username -eq $Username }
+    $server = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey }
+    $streamers = @(Invoke-AzuraCastApi @server -Method Get -Path "api/station/$StationId/streamers")
+    $streamer = $streamers | Where-Object { $_.streamer_username -eq $Username }
     $deadline = [System.TimeProvider]::System.GetUtcNow().AddSeconds($TimeoutSeconds)
     while ($true)
     {
         Invoke-AzuraCastTask -Container $Container -Task 'azuracast:sync:run'
-        $broadcasts = @(Invoke-AzuraCastApi -BaseUrl $BaseUrl -ApiKey $ApiKey -Method Get -Path "api/station/$StationId/streamer/$($streamer.id)/broadcasts")
+        $path = "api/station/$StationId/streamer/$($streamer.id)/broadcasts"
+        $broadcasts = @(Invoke-AzuraCastApi @server -Method Get -Path $path)
         $recorded = @($broadcasts | Where-Object { $null -ne $_.recording })
         if ($broadcasts.Count -eq $Count -and $recorded.Count -eq $Count)
         {
@@ -367,9 +378,10 @@ function Invoke-AzuraCastDjBroadcast
             Start-Sleep -Seconds $PauseSeconds
             $command = Get-AzuraCastDjCommand -Credential $dj -Seconds $seconds
             # The time-out of curl is the normal end of a session, so its exit code says nothing
-            Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'sh', '-c', $command) | Out-Null
+            $null = Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'sh', '-c', $command)
             $sessions++
-            Wait-AzuraCastDjRecording -BaseUrl $BaseUrl -ApiKey $ApiKey -Container $Container -StationId $StationId -Username $dj.UserName -Count $sessions
+            $recording = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey; Container = $Container; StationId = $StationId }
+            Wait-AzuraCastDjRecording @recording -Username $dj.UserName -Count $sessions
         }
     }
     finally
@@ -420,10 +432,12 @@ function Invoke-AzuraCastHistory
     $streamUrl = 'http://127.0.0.1:8000/radio.mp3'
     $hlsUrl = "http://127.0.0.1/hls/$StationShortName/aac_lofi.m3u8"
 
-    Invoke-AzuraCastDjBroadcast -BaseUrl $BaseUrl -ApiKey $ApiKey -Container $Container -StationId $StationId -SessionSeconds $DjSessionSeconds -PauseSeconds $PauseSeconds
+    $station = @{ BaseUrl = $BaseUrl; ApiKey = $ApiKey; Container = $Container; StationId = $StationId }
+    Invoke-AzuraCastDjBroadcast @station -SessionSeconds $DjSessionSeconds -PauseSeconds $PauseSeconds
 
     # A web server that started before the station wrote its configuration serves no HLS files and writes no HLS log, so the listeners would not count
-    Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'nginx', '-s', 'reload') | Assert-AzuraCastExitCode -Step 'reload the web server'
+    Invoke-Process -FilePath 'docker' -ArgumentList @('exec', $Container, 'nginx', '-s', 'reload') |
+        Assert-AzuraCastExitCode -Activity 'reload the web server'
 
     Wait-AzuraCastHlsPlaylist -Container $Container -Url $hlsUrl
 
@@ -432,16 +446,20 @@ function Invoke-AzuraCastHistory
     {
         $agent = $script:BrowserAgents[$index]
         $command = Get-AzuraCastListenerCommand -Url $streamUrl -UserAgent $agent -Seconds $listenerSeconds
-        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', '--detach', $Container, 'sh', '-c', $command) | Assert-AzuraCastExitCode -Step 'start a listener'
+        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', '--detach', $Container, 'sh', '-c', $command) |
+            Assert-AzuraCastExitCode -Activity 'start a listener'
 
         # A listener that leaves after a while gives the reports a finished visit, which a listener that stays does not, and the lengths differ so that the report by listening time has several rows
         $visitLength = $VisitSeconds[$index % $VisitSeconds.Count]
         $short = Get-AzuraCastListenerCommand -Url $streamUrl -UserAgent "$agent Visit" -Seconds $visitLength
-        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', '--detach', $Container, 'sh', '-c', $short) | Assert-AzuraCastExitCode -Step 'start a visit of a listener'
+        Invoke-Process -FilePath 'docker' -ArgumentList @('exec', '--detach', $Container, 'sh', '-c', $short) |
+            Assert-AzuraCastExitCode -Activity 'start a visit of a listener'
     }
 
-    $hlsCommand = Get-AzuraCastHlsListenerCommand -Url $hlsUrl -UserAgent $script:BrowserAgents[1] -Seconds $listenerSeconds
-    Invoke-Process -FilePath 'docker' -ArgumentList @('exec', '--detach', $Container, 'sh', '-c', $hlsCommand) | Assert-AzuraCastExitCode -Step 'start the HLS listener'
+    $agent = $script:BrowserAgents[1]
+    $hlsCommand = Get-AzuraCastHlsListenerCommand -Url $hlsUrl -UserAgent $agent -Seconds $listenerSeconds
+    Invoke-Process -FilePath 'docker' -ArgumentList @('exec', '--detach', $Container, 'sh', '-c', $hlsCommand) |
+        Assert-AzuraCastExitCode -Activity 'start the HLS listener'
 
     $remaining = [timespan]::FromMinutes($Minutes) - ([System.TimeProvider]::System.GetUtcNow() - $started)
     if ($remaining -gt [timespan]::Zero)
@@ -455,4 +473,6 @@ function Invoke-AzuraCastHistory
     Invoke-AzuraCastTask -Container $Container -Task 'azuracast:sync:task', 'run_analytics'
 }
 
-Export-ModuleMember -Function Get-AzuraCastHlsListenerCommand, Wait-AzuraCastHlsPlaylist, Wait-AzuraCastListener, Clear-AzuraCastDjBroadcast, Get-AzuraCastStreamRecording, Set-AzuraCastStreamRecording, Wait-AzuraCastDjPort, Wait-AzuraCastDjRecording, Invoke-AzuraCastDjBroadcast, Invoke-AzuraCastHistory
+Export-ModuleMember -Function Get-AzuraCastHlsListenerCommand, Wait-AzuraCastHlsPlaylist, Wait-AzuraCastListener,
+Clear-AzuraCastDjBroadcast, Get-AzuraCastStreamRecording, Set-AzuraCastStreamRecording, Wait-AzuraCastDjPort,
+Wait-AzuraCastDjRecording, Invoke-AzuraCastDjBroadcast, Invoke-AzuraCastHistory

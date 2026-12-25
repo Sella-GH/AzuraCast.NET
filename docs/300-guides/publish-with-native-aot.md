@@ -4,7 +4,7 @@ type: guide
 summary: Publish an application that uses the library with native AOT or trimming, know that the library needs no extra setting, and serialise its models with its options or a JSON context of your own.
 audience: [agent, human]
 covers: [src/AzuraCast.NET/AzuraCast.NET.csproj, src/AzuraCast.NET/Serialization/**, tests/AzuraCast.NET.AotCheck/**, Directory.Build.props]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -96,7 +96,7 @@ A clean publish shows no warning IL2xxx or IL3xxx, and `IsAotCompatible` in your
 ## Check the result
 
 Run the published program and make a call.
-The repository proves the same for the library: [tests/AzuraCast.NET.AotCheck/](https://github.com/Sella-GH/AzuraCast.NET/blob/main/tests/AzuraCast.NET.AotCheck/) publishes a consumer with native AOT for both frameworks and fails on any IL2xxx or IL3xxx warning.
+The repository proves the same for the library: [tests/AzuraCast.NET.AotCheck/](https://github.com/Sella-GH/AzuraCast.NET/blob/main/tests/AzuraCast.NET.AotCheck/) publishes a consumer with native AOT for both frameworks and fails on any IL2xxx or IL3xxx warning from any member of the library.
 It reads, writes JSON, uploads, downloads and watches now playing through the client, registers an instance from configuration and reads the models and the unions ([the check](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/500-operations/005-ci.md#the-aot-check)).
 
 ## Related

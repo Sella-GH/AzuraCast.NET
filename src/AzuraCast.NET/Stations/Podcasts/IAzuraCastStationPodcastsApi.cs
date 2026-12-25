@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -152,6 +153,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
+    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
     Task UploadArtAsync(string podcastId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -303,6 +305,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
+    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
     Task UploadEpisodeArtAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -346,6 +349,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
+    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
     Task UploadEpisodeMediaAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>

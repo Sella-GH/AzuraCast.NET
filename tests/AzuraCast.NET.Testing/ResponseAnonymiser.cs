@@ -236,7 +236,7 @@ public static partial class ResponseAnonymiser
     [GeneratedRegex(AuditCredentialPattern + @"(?!<password>)(?:[^""\\]|\\\\(?:\\.|[^""\\])|\\[^""\\])+(?=\\"")", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
     private static partial Regex AuditPasswordPattern { get; }
 
-    // A text can hold the JSON of a value, such as a whole object that the audit log names, whose quotation marks are escaped once and whose escapes are escaped twice
+    // A text can hold the JSON of a value, such as a whole object that the audit log names, whose quotation marks are escaped once and whose escapes are escaped twice.
     [GeneratedRegex(@"(?<prefix>\\""" + CredentialNamePattern + @"\\""\s*:\s*\\"")(?:[^""\\]|\\\\(?:\\.|[^""\\])|\\[^""\\])+(?=\\"")", RegexOptions.None, matchTimeoutMilliseconds: DocumentationRanges.TimeoutMilliseconds)]
     private static partial Regex NestedPasswordPattern { get; }
 
@@ -269,7 +269,7 @@ public static partial class ResponseAnonymiser
         foreach (string scheme in Schemes)
         {
             result = ReplaceLiteral(result, scheme + "://" + authority, "https://" + Host, OriginRule, counts);
-            result = ReplaceLiteral(result, scheme + @":\/\/" + authority, @"https:\/\/" + Host, OriginRule, counts);
+            result = ReplaceLiteral(result, scheme + """:\/\/""" + authority, """https:\/\/""" + Host, OriginRule, counts);
         }
 
         // A bare host name, as in a header or a message. An IP address is left to the address rules.
@@ -340,11 +340,11 @@ public static partial class ResponseAnonymiser
         string quoted = Quote(name);
         string ascii = EscapeBeyondAscii(quoted);
 
-        return new[] { name, quoted, ascii.Replace("/", @"\/", StringComparison.Ordinal), Quote(ascii) }.Distinct(StringComparer.Ordinal);
+        return new[] { name, quoted, ascii.Replace("/", """\/""", StringComparison.Ordinal), Quote(ascii) }.Distinct(StringComparer.Ordinal);
     }
 
     private static string Quote(string text)
-        => text.Replace(@"\", @"\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
+        => text.Replace("""\""", """\\""", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
 
     private static string EscapeBeyondAscii(string text)
     {
@@ -357,7 +357,7 @@ public static partial class ResponseAnonymiser
             }
             else
             {
-                escaped.Append(CultureInfo.InvariantCulture, $"\\u{Convert.ToInt32(character):x4}");
+                escaped.Append(CultureInfo.InvariantCulture, $"""\u{Convert.ToInt32(character):x4}""");
             }
         }
 

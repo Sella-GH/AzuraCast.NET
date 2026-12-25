@@ -72,7 +72,7 @@ internal static class CanonicalIds
             {
                 KeyContext => """(?<=")REAL(?="\s*:)""",
                 LineContext => "(?<=\n|^)REAL(?=,)",
-                _ when context is [PatternPrefix, ..] => $"(?<={context[1..]})REAL(?![\\w.])",
+                _ when context is [PatternPrefix, ..] => $"""(?<={context[1..]})REAL(?![\w.])""",
                 _ => $$"""(?<=/{{name}}/|"{{name}}"\s*:\s*"?|\b{{name}}=\\*"?)REAL(?![\w.])"""
             });
         }

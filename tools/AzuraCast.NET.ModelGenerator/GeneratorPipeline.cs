@@ -33,6 +33,7 @@ internal static class GeneratorPipeline
         List<OperationNode> operations = CollectUsage(document, builder, planner, describer, report);
         EnsureRedirectsExist(operations, redirectsToBinary);
         builder.BuildLeftovers();
+        EnsureSecretsDecided(builder.UndecidedSecrets);
         EnsureEnumTexts(builder.Enums.Values, enumTexts);
         planner.Assign();
         foreach (string defect in describer.Defects)
@@ -67,7 +68,7 @@ internal static class GeneratorPipeline
                     foreach ((string code, IOpenApiResponse response) in operation.Responses)
                     {
                         IOpenApiSchema? schema = MediaTypes.JsonSchemaOf(response.Content);
-                        // No description types the body of an error, so an inline one needs no name
+                        // No description types the body of an error, so an inline one needs no name.
                         if (schema is not null && (code[0] is '2' || schema is OpenApiSchemaReference))
                             planner.AddUsage(folder, builder.ResolveResponseRoot(schema, operationId).Dependencies);
                     }
@@ -107,6 +108,17 @@ internal static class GeneratorPipeline
     }
 
     /// <summary>
+    /// Stops the generator while a property that looks like a secret has no decision, so that a new one is never written without it.
+    /// </summary>
+    private static void EnsureSecretsDecided(IReadOnlySet<string> undecided)
+    {
+        if (undecided.Count is 0)
+            return;
+
+        throw new InvalidOperationException($"These properties look like a secret and have no decision, each named as schema and property: {string.Join(", ", undecided)}. Add each to SecretProperties.Secrets, so that the text of a record leaves it out, or to SecretProperties.Others with the reason why it holds no secret.");
+    }
+
+    /// <summary>
     /// Stops the generator unless the texts hold a summary for every member and for every enum without a description in the document, and nothing else.
     /// </summary>
     private static void EnsureEnumTexts(IEnumerable<EnumNode> enums, IReadOnlyDictionary<string, string> enumTexts)
@@ -142,7 +154,7 @@ internal static class GeneratorPipeline
         if (duplicates.Length is 0)
             return;
 
-        throw new InvalidOperationException("Two operations of one area give the same member name: " + string.Join(", ", duplicates));
+        throw new InvalidOperationException($"Two operations of one area give the same member name: {string.Join(", ", duplicates)}.");
     }
 
     private static List<GeneratedFile> EmitFiles(ModelBuilder builder, IReadOnlyList<OperationNode> operations, IReadOnlyDictionary<string, string> enumTexts)

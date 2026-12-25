@@ -4,7 +4,7 @@ type: guide
 summary: Give the local AzuraCast the data that the committed fixtures show with the seed list and the history script, and reset the server when a run left a state that a recording must not see.
 audience: [agent, human]
 covers: [tests/AzuraCast.NET.Recorder/seed.json, tests/AzuraCast.NET.Recorder/bodies/seed-*.json, tests/AzuraCast.NET.Recorder/bodies/uploads/seed/**, scripts/Add-AzuraCastHistory.ps1, scripts/AzuraCastHistory.psm1, scripts/AzuraCastWebhooks.psm1, scripts/AzuraCastStation.psm1]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -63,6 +63,8 @@ It needs the container of AzuraCast (`-Container`, `azuracast` by default) and t
 ```bash
 pwsh scripts/Add-AzuraCastHistory.ps1
 ```
+
+With `-WhatIf` it names the container and changes nothing.
 
 It does the following:
 

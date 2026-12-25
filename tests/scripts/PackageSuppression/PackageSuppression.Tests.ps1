@@ -5,8 +5,12 @@ BeforeAll {
     Import-ScriptModule 'PackageSuppression'
 
     # The problems of a suppression file with one entry for each pair of an ID and a target
-    function script:Get-Problem([object[]]$Entry, [string]$Version = '1.2.3.1', [string]$Baseline = '1.2.3')
+    function script:Get-Problem
     {
+        [CmdletBinding()]
+        [OutputType([object[]])]
+        param([object[]]$Entry, [string]$Version = '1.2.3.1', [string]$Baseline = '1.2.3')
+
         $suppression = foreach ($pair in $Entry)
         {
             $target = $pair[1] ? "<Target>$($pair[1])</Target>" : ''
@@ -25,15 +29,16 @@ BeforeAll {
 
 Describe 'Get-PackageSuppressionProblem' {
     It 'finds nothing without a suppression file' {
-        Get-PackageSuppressionProblem -Path (Join-Path $TestDrive 'missing.xml') -Version '1.2.3' -Baseline '1.2.3' | Should -BeNullOrEmpty
+        $path = Join-Path $TestDrive 'missing.xml'
+        Get-PackageSuppressionProblem -Path $path -Version '1.2.3' -Baseline '1.2.3' | Should-BeCollection @()
     }
 
     It 'finds nothing in a file without an entry' {
-        Get-Problem @() | Should -BeNullOrEmpty
+        Get-Problem @() | Should-BeCollection @()
     }
 
     It 'allows a new member of an interface within one AzuraCast version' {
-        Get-Problem @(, @('CP0006', $script:Added)) | Should -BeNullOrEmpty
+        Get-Problem @(, @('CP0006', $script:Added)) | Should-BeCollection @()
     }
 
     It 'names a removed member once for both frameworks, from <Baseline> to <Version>' -ForEach @(
@@ -42,15 +47,18 @@ Describe 'Get-PackageSuppressionProblem' {
         @{ Version = '1.2.3.2'; Baseline = '1.2.3.1' }
     ) {
         $problem = Get-Problem @(@('CP0002', $script:Removed), @('CP0002', $script:Removed)) $Version $Baseline
-        $problem | Should -Be @("CompatibilitySuppressions.xml hides a break within 1.2.3 (CP0002 $script:Removed)")
+        $expected = "CompatibilitySuppressions.xml hides a break within 1.2.3 (CP0002 $script:Removed)"
+        $problem | Should-BeCollection @($expected)
     }
 
     It 'names a new member of the connection resolver, which applications implement' {
-        Get-Problem @(@('CP0006', $script:Resolver), @('CP0006', $script:Added)) | Should -Be @("CompatibilitySuppressions.xml hides a break within 1.2.3 (CP0006 $script:Resolver)")
+        $expected = "CompatibilitySuppressions.xml hides a break within 1.2.3 (CP0006 $script:Resolver)"
+        Get-Problem @(@('CP0006', $script:Resolver), @('CP0006', $script:Added)) | Should-BeCollection @($expected)
     }
 
     It 'names an entry without a target, which hides its error everywhere' {
-        Get-Problem @(, @('CP0006', '')) | Should -Be @('CompatibilitySuppressions.xml hides a break within 1.2.3 (CP0006)')
+        $expected = 'CompatibilitySuppressions.xml hides a break within 1.2.3 (CP0006)'
+        Get-Problem @(, @('CP0006', '')) | Should-BeCollection @($expected)
     }
 
     It 'allows every break for a new AzuraCast version, from <Baseline> to <Version>' -ForEach @(
@@ -58,6 +66,7 @@ Describe 'Get-PackageSuppressionProblem' {
         @{ Version = '1.2.4'; Baseline = '1.2.3.1' }
         @{ Version = '1.3.0'; Baseline = '1.2.3' }
     ) {
-        Get-Problem @(@('CP0002', $script:Removed), @('CP0006', $script:Resolver)) $Version $Baseline | Should -BeNullOrEmpty
+        $entries = @(@('CP0002', $script:Removed), @('CP0006', $script:Resolver))
+        Get-Problem $entries $Version $Baseline | Should-BeCollection @()
     }
 }

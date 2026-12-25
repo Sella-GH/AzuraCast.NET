@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -20,6 +21,7 @@ namespace AzuraCast.Api.Errors;
 /// <remarks>
 /// The body is parsed only when its content type labels JSON, with a try-parse, so no body makes the mapper throw.
 /// The message names the method, the path, the status, the error type and the message of a JSON error body, never the host, the query, the API key, the value of the cookie, the extra data or the text of a body that is not JSON.
+/// The properties of the exception keep the server's text as it came, and <see cref="AzuraCastShownValues"/> holds that text without the secrets for <see cref="AzuraCastException.ToString"/>.
 /// </remarks>
 internal static class AzuraCastErrorMapper
 {
@@ -34,7 +36,7 @@ internal static class AzuraCastErrorMapper
     /// <exception cref="System.ArgumentException">The answer has no request message or the request has no URI.</exception>
     /// <exception cref="System.Net.Http.HttpRequestException">The connection failed while the body was read, and a read that fails after the headers throws an <see cref="System.IO.IOException"/> such as <see cref="System.Net.Http.HttpIOException"/>.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled while the body was read.</exception>
-    public static async Task<AzuraCastApiException> CreateAsync(HttpResponseMessage response, ILogger logger, TimeProvider timeProvider, CancellationToken cancellationToken)
+    public static Task<AzuraCastApiException> CreateAsync(HttpResponseMessage response, ILogger logger, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(response);
         ArgumentNullException.ThrowIfNull(logger);
@@ -43,6 +45,11 @@ internal static class AzuraCastErrorMapper
         HttpRequestMessage request = response.RequestMessage ?? throw new ArgumentException("The response has no request message.", nameof(response));
         Uri requestUri = request.RequestUri ?? throw new ArgumentException("The request of the response has no URI.", nameof(response));
 
+        return CreateCoreAsync(response, logger, timeProvider, request, requestUri, cancellationToken);
+    }
+
+    private static async Task<AzuraCastApiException> CreateCoreAsync(HttpResponseMessage response, ILogger logger, TimeProvider timeProvider, HttpRequestMessage request, Uri requestUri, CancellationToken cancellationToken)
+    {
         byte[] buffer = ArrayPool<byte>.Shared.Rent(AzuraCastBodyReader.MaxBytes);
         try
         {
@@ -80,10 +87,11 @@ internal static class AzuraCastErrorMapper
         bool isJson = AzuraCastMediaType.IsJson(contentType);
         AzuraCastErrorBody? errorBody = (isJson) ? AzuraCastErrorBodyParser.Parse(body) : null;
 
+        string Redact(string text)
+            => AzuraCastRequestRedaction.Redact(text, requestUri, apiKey, cookieValue);
+
         string? excerpt = null;
-        string? shownMessage = (errorBody is null)
-            ? null
-            : AzuraCastRequestRedaction.Redact(errorBody.Message, requestUri, apiKey, cookieValue);
+        string? shownMessage = (errorBody is null) ? null : Redact(errorBody.Message);
 
         if (errorBody is null)
         {
@@ -93,15 +101,20 @@ internal static class AzuraCastErrorMapper
         }
 
         string? shownType = (errorBody?.Type is { } errorType)
-            ? AzuraCastText.CollapseWhitespace(AzuraCastRequestRedaction.Redact(errorType, requestUri, apiKey, cookieValue), AzuraCastText.MaxMessageLength)
+            ? AzuraCastText.CollapseWhitespace(Redact(errorType), AzuraCastText.MaxMessageLength)
             : null;
 
         logger.ErrorResponseReceived(method, requestPath, statusNumber, shownType);
 
         string message = CreateMessage(method, requestPath, statusCode, shownType, shownMessage);
+        AzuraCastErrorKind kind = Classify(statusCode, errorBody?.Type);
+        AzuraCastShownValues shown = (errorBody is null)
+            ? AzuraCastShownValues.ForContentType(contentType, requestUri, apiKey, cookieValue)
+            : AzuraCastShownValues.ForErrorBody(errorBody, kind, shownType, shownMessage, Redact);
+
         AzuraCastErrorDetails details = new()
         {
-            Kind = Classify(statusCode, errorBody?.Type),
+            Kind = kind,
             Message = message,
             Method = method,
             RequestPath = requestPath,
@@ -113,7 +126,8 @@ internal static class AzuraCastErrorMapper
             ContentType = (errorBody is null) ? contentType : null,
             ResponseExcerpt = excerpt,
             ServerMessage = errorBody?.Message,
-            RetryAfter = retryAfter
+            RetryAfter = retryAfter,
+            Shown = shown
         };
 
         return AzuraCastApiExceptionFactory.Create(details);
@@ -134,6 +148,7 @@ internal static class AzuraCastErrorMapper
             _ => ClassifyStatus(statusCode)
         };
 
+    [SuppressMessage("Style", "IDE0072:Add missing cases", Justification = "HttpStatusCode is a long list of the framework, of which only these members choose a kind and no new one needs a decision here (2026-12-25).")]
     private static AzuraCastErrorKind ClassifyStatus(HttpStatusCode statusCode)
         => statusCode switch
         {

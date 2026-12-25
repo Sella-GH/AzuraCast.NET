@@ -53,7 +53,7 @@ public static partial class DocumentationRanges
     /// <param name="domain">The domain without a user name or a scheme, such as example.com.</param>
     /// <returns><see langword="true"/> for example.com, example.org and example.net.</returns>
     public static bool IsDocumentationDomain(ReadOnlySpan<char> domain)
-        => domain.Equals("example.com", StringComparison.OrdinalIgnoreCase) ||
-            domain.Equals("example.org", StringComparison.OrdinalIgnoreCase) ||
-            domain.Equals("example.net", StringComparison.OrdinalIgnoreCase);
+        => domain.Equals("example.com", StringComparison.OrdinalIgnoreCase)
+            || domain.Equals("example.org", StringComparison.OrdinalIgnoreCase)
+            || domain.Equals("example.net", StringComparison.OrdinalIgnoreCase);
 }

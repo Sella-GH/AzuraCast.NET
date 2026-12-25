@@ -21,7 +21,7 @@ public sealed class AzuraCastLenientStringConverter : JsonConverter<string>
         {
             JsonTokenType.String => reader.GetString(),
             JsonTokenType.Number => JsonElement.ParseValue(ref reader).GetRawText(),
-            _ => throw new JsonException($"A {reader.TokenType} cannot be read as a text.")
+            JsonTokenType.None or JsonTokenType.StartObject or JsonTokenType.EndObject or JsonTokenType.StartArray or JsonTokenType.EndArray or JsonTokenType.PropertyName or JsonTokenType.Comment or JsonTokenType.True or JsonTokenType.False or JsonTokenType.Null or _ => throw new JsonException($"A {reader.TokenType} cannot be read as a text.")
         };
     }
 

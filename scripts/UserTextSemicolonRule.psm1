@@ -20,6 +20,9 @@ $script:ClassName = [regex]::new('\bclass\s+(?!where\b)(?<name>\w+)')
 $script:Initializer = [regex]::new(':\s*(?:base|this)\s*\(')
 $script:LoggerMessageStart = [regex]::new('\[LoggerMessage\s*\(')
 $script:DescriptorStart = [regex]::new('\bDiagnosticDescriptor\s+\w+\s*=\s*new\s*(?:DiagnosticDescriptor)?\s*\(')
+# A heading of the changelog, and the word that marks the version that is not released yet: [Unreleased], Unreleased or 1.2.0 (Unreleased)
+$script:Heading = [regex]::new('^(?<level>#{1,6})\s')
+$script:Unreleased = [regex]::new('\bunreleased\b', 'IgnoreCase, CultureInvariant')
 $script:ConstantDeclaration = [regex]::new('\bconst\s+string\s+(?<name>\w+)\s*=\s*(?<value>(?:\$@|@\$?|\$*)")')
 
 function Add-TokenFinding
@@ -47,14 +50,14 @@ function Add-TokenFinding
         [string]$What
     )
 
-    $semicolon = Get-SemicolonOffset -Token $Token
+    $semicolon = @(Get-SemicolonOffset -Token $Token)
     if ($semicolon.Count -eq 0)
     {
         return
     }
 
     $line = Get-LineNumber -LineStart $LineStart -Offset ($Offset + $semicolon[0])
-    $Found.Add((New-ConventionFinding -Line $line -Rule 'user-text-semicolon' -Message "A semicolon in ${What}: write two sentences, or use a comma or a colon."))
+    $Found.Add((New-ConventionFinding -LineNumber $line -Rule 'user-text-semicolon' -Message "A semicolon in ${What}: write two sentences, or use a comma or a colon."))
 }
 
 function Get-StringBetween
@@ -129,7 +132,8 @@ function Get-ExceptionCallOpen
         [string]$Code
     )
 
-    foreach ($match in @($script:ExceptionStart.Matches($Code)) + @($script:TargetTyped.Matches($Code)) + @($script:PrimaryBase.Matches($Code)))
+    foreach ($match in @($script:ExceptionStart.Matches($Code)) + @($script:TargetTyped.Matches($Code)) +
+        @($script:PrimaryBase.Matches($Code)))
     {
         $match.Index + $match.Length
     }
@@ -138,7 +142,7 @@ function Get-ExceptionCallOpen
     foreach ($match in $script:Initializer.Matches($Code))
     {
         $owner = $classes | Where-Object { $_.Index -lt $match.Index } | Select-Object -Last 1
-        if ($owner -and $owner.Groups['name'].Value.EndsWith('Exception', [System.StringComparison]::Ordinal))
+        if ($owner -and $owner.Groups['name'].Value -cmatch 'Exception\z')
         {
             $match.Index + $match.Length
         }
@@ -157,15 +161,15 @@ function Find-CSharpUserTextFinding
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [switch]$Analyzer
     )
 
-    $text = $Line -join "`n"
+    $text = $Lines -join "`n"
     $view = Get-CodeView -Text $text
     $code = $view.Text
-    $lineStart = Get-LineStart -Line $Line
+    [int[]]$lineStart = @(Get-LineStart -Lines $Lines)
     $found = [System.Collections.Generic.List[object]]::new()
 
     # Every string of the call is read, because the message can follow other arguments. A string of two calls, as of a nested exception, counts once
@@ -196,7 +200,8 @@ function Find-CSharpUserTextFinding
 
     if ($Analyzer)
     {
-        $constant = @{}
+        # C# tells names apart by their capital letters
+        $constant = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::Ordinal)
         foreach ($match in $script:ConstantDeclaration.Matches($code))
         {
             $constant[$match.Groups['name'].Value] = $match.Groups['value'].Index
@@ -220,7 +225,14 @@ function Find-CSharpUserTextFinding
                     {
                         continue
                     }
-                    Add-TokenFinding -Found $found -LineStart $lineStart -Token $view.Strings[$offset] -Offset $offset -What 'a diagnostic text of an analyser'
+                    $diagnostic = @{
+                        Found = $found
+                        LineStart = $lineStart
+                        Token = $view.Strings[$offset]
+                        Offset = $offset
+                        What = 'a diagnostic text of an analyser'
+                    }
+                    Add-TokenFinding @diagnostic
                 }
             }
         }
@@ -233,7 +245,9 @@ function Find-ChangelogUserTextFinding
 {
     <#
     .SYNOPSIS
-    The semicolons in the [Unreleased] section of CHANGELOG.md, outside its code blocks.
+    The semicolons in the unreleased section of CHANGELOG.md, outside its code blocks.
+    .DESCRIPTION
+    The section starts with a heading of any level that holds the word Unreleased, and ends with the next heading of the same or a higher level.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -241,33 +255,39 @@ function Find-ChangelogUserTextFinding
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line
+        [string[]]$Lines
     )
 
-    if ($Line.Count -eq 0)
+    if ($Lines.Count -eq 0)
     {
         return @()
     }
 
     $found = [System.Collections.Generic.List[object]]::new()
-    $kind = (Get-DocsCheckLineKind -Line $Line).Kind
-    $inSection = $false
-    for ($n = 0; $n -lt $Line.Count; $n++)
+    $kind = (Get-DocsCheckLineKind -Lines $Lines).Kind
+    # The level of the heading that opened the unreleased section, or 0 outside of it
+    $section = 0
+    for ($n = 0; $n -lt $Lines.Count; $n++)
     {
         # A code block holds code, and a line such as "## " in it is no heading
         if ($kind[$n] -ceq 'fence')
         {
             continue
         }
-        if ($Line[$n] -match '^##\s')
+        $heading = $script:Heading.Match($Lines[$n])
+        if ($heading.Success)
         {
-            $inSection = $Line[$n] -match '^##\s+\[Unreleased\]'
-            continue
+            $level = $heading.Groups['level'].Length
+            if ($section -eq 0 -or $level -le $section)
+            {
+                $section = if ($script:Unreleased.IsMatch($Lines[$n])) { $level } else { 0 }
+                continue
+            }
         }
         # A semicolon in a code span or an entity is no punctuation of the text
-        if ($inSection -and (Clear-CommentException -Comment (Hide-MarkdownCode -Line $Line[$n])).Contains(';'))
+        if ($section -gt 0 -and (Clear-CommentException -Comment (Hide-MarkdownCode -Line $Lines[$n])).Contains(';'))
         {
-            $found.Add((New-ConventionFinding -Line ($n + 1) -Rule 'user-text-semicolon' -Message 'A semicolon in the unreleased changelog: write two sentences, or use a comma or a colon.'))
+            $found.Add((New-ConventionFinding -LineNumber ($n + 1) -Rule 'user-text-semicolon' -Message 'A semicolon in the unreleased changelog: write two sentences, or use a comma or a colon.'))
         }
     }
 
@@ -281,6 +301,8 @@ function Find-UserTextSemicolonFinding
     The semicolons in the user-facing text of one file, chosen by its path: C# files, the messages of the scripts and the CHANGELOG.md of the root.
     .DESCRIPTION
     Diagnostics is the matcher of New-PathGlobMatcher for the analyser sources, in which the strings of a DiagnosticDescriptor count.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, which is 0.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -288,7 +310,7 @@ function Find-UserTextSemicolonFinding
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [Parameter(Mandatory)]
         [string]$RelativePath,
@@ -299,14 +321,15 @@ function Find-UserTextSemicolonFinding
 
     if ($RelativePath -eq 'CHANGELOG.md')
     {
-        return Find-ChangelogUserTextFinding -Line $Line
+        return Find-ChangelogUserTextFinding -Lines $Lines
     }
-    if ($RelativePath.EndsWith('.cs', [System.StringComparison]::Ordinal))
+    if ($RelativePath -cmatch '\.cs\z')
     {
-        return Find-CSharpUserTextFinding -Line $Line -Analyzer:(Test-PathGlob -Matcher $Diagnostics -Path $RelativePath)
+        $analyzer = Test-PathGlob -Matcher $Diagnostics -Path $RelativePath
+        return Find-CSharpUserTextFinding -Lines $Lines -Analyzer:$analyzer
     }
 
-    return Find-ScriptUserTextFinding -Line $Line -RelativePath $RelativePath
+    return Find-ScriptUserTextFinding -Lines $Lines -RelativePath $RelativePath
 }
 
 Export-ModuleMember -Function Find-UserTextSemicolonFinding

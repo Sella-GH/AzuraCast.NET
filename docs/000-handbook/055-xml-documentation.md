@@ -4,7 +4,7 @@ type: rules
 summary: The texts copied from the API document, examples, remarks and links to the guides, and the one form with standard texts in which every client method is documented.
 audience: [agent, human]
 covers: [tests/AzuraCast.NET.Tests/Contract/DocumentationContractTests.cs, tools/AzuraCast.NET.ModelGenerator/PropertyBuilder.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/Stations/Podcasts/IAzuraCastStationPodcastsApi.cs, Shared.Build.props]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -20,7 +20,6 @@ The library writes its documentation file (`GenerateDocumentationFile` in [Share
 2. **A text copied from the AzuraCast OpenAPI document into generated documentation keeps its spelling,** and only a typo in it is patched, because a changed text would differ again after the next update.
 3. **A property whose API document gives a sample value carries an `<example>` with that value,** for example `<example>500</example>`, because the site shows it next to the property.
    The generator replaces the real host name of a URL or an e-mail address in it with `example.com` ([what stays](../200-development/135-model-generator.md#how-a-model-is-written)), and it drops the examples of lists and objects on purpose ([PropertyBuilder.cs](../../tools/AzuraCast.NET.ModelGenerator/PropertyBuilder.cs)), so such a property carries none.
-   The value may hold a semicolon, because the API gives it.
 
 ## Properties and types
 
@@ -117,7 +116,7 @@ The same thing then reads the same on every method.
 7. **A call that AzuraCast puts behind the check of a station feature adds `Errors.AzuraCastStationUnsupportedException`,** because the server refuses it while the feature is off, worded by the feature (`The station has streamers disabled.`).
    These are, for example, the calls for streamers, mount points, HLS streams, SFTP users, media, playlists, song requests and on-demand media.
    Remote relays, webhooks and podcasts have none, because AzuraCast always reports them as supported.
-8. **A `cref` is relative to `AzuraCast.Api`** (`Errors.AzuraCastException`, `Http.AzuraCastDownload`), and a type of the framework is qualified with `System.`, so no `using` directive exists only for a `cref`.
+8. **A `cref` is relative to `AzuraCast.Api`** (`Errors.AzuraCastException`, `Http.AzuraCastDownload`), so the name is qualified as the [rules for XML documentation](110-csharp-coding.md#xml-documentation) ask.
 
 ## The permission
 

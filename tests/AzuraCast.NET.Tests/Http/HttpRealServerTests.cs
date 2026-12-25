@@ -92,14 +92,9 @@ public sealed class HttpRealServerTests
         using HttpTestHost host = new();
         AzuraCastConnection connection = new(server.CreateAddress("127.0.0.1"), apiKey: null, allowInsecureHttp: true);
 
-        for (int index = 0; index is < 30; index++)
-        {
-            AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> request = new(PublicStationsOperations.GetSchedule);
-            request.With("station_id", index + 1).With("now", new DateTimeOffset(2026, 12, 11, 10, index, 0, TimeSpan.Zero));
-            IReadOnlyList<AzuraCastStationScheduleEntry> entries = await host.Sender.SendAsync(connection, request, TestContext.Current.CancellationToken);
-            Assert.Empty(entries);
-        }
+        List<IReadOnlyList<AzuraCastStationScheduleEntry>> answers = await GetSchedulesAsync(host, connection, 30);
 
+        Assert.All(answers, Assert.Empty);
         Assert.Equal(30, server.Seen.Count);
         Assert.Equal(1, server.Connections);
         string[] categories = [.. host.Logs.GetSnapshot().Select(static record => record.Category ?? string.Empty).Distinct(StringComparer.Ordinal)];
@@ -116,6 +111,28 @@ public sealed class HttpRealServerTests
         AzuraCastConnection connection = new(server.CreateAddress("127.0.0.1"), Key, allowInsecureHttp: true);
 
         string[] names = ["first", "second", "third", "fourth", "fifth"];
+        await RegisterAsync(host, connection, names);
+
+        string?[] received = [.. server.Seen.Select(static request => ReadName(request.Body))];
+        Assert.Equal(names, received);
+        Assert.Equal(1, server.Connections);
+    }
+
+    private static async Task<List<IReadOnlyList<AzuraCastStationScheduleEntry>>> GetSchedulesAsync(HttpTestHost host, AzuraCastConnection connection, int count)
+    {
+        List<IReadOnlyList<AzuraCastStationScheduleEntry>> answers = [];
+        for (int index = 0; index < count; index++)
+        {
+            AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> request = new(PublicStationsOperations.GetSchedule);
+            request.With("station_id", index + 1).With("now", new DateTimeOffset(2026, 12, 11, 10, index, 0, TimeSpan.Zero));
+            answers.Add(await host.Sender.SendAsync(connection, request, TestContext.Current.CancellationToken));
+        }
+
+        return answers;
+    }
+
+    private static async Task RegisterAsync(HttpTestHost host, AzuraCastConnection connection, IEnumerable<string> names)
+    {
         foreach (string name in names)
         {
             AzuraCastRequestBuilder<AzuraCastAccountWebAuthnRegistrationUpdateRequest, AzuraCastStatus> request = new(AccountOperations.PutAccountWebAuthnRegister);
@@ -124,10 +141,6 @@ public sealed class HttpRealServerTests
             request.WithBody(body);
             await host.Sender.SendStatusAsync(connection, request, TestContext.Current.CancellationToken);
         }
-
-        string?[] received = [.. server.Seen.Select(static request => ReadName(request.Body))];
-        Assert.Equal(names, received);
-        Assert.Equal(1, server.Connections);
     }
 
     private static string? ReadName(byte[] json)

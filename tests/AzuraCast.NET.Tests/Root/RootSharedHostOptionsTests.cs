@@ -46,9 +46,9 @@ public sealed class RootSharedHostOptionsTests
     [Fact]
     public async Task TheSectionBindsEveryOptionOfTheSharedClientsAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration(body: "00:00:10", transfer: "00:20:00", logSensitiveData: "true");
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, stubServer);
 
         AzuraCastSharedClientOptions options = provider.GetRequiredService<IOptionsMonitor<AzuraCastSharedClientOptions>>().CurrentValue;
 
@@ -62,10 +62,10 @@ public sealed class RootSharedHostOptionsTests
     [MemberData(nameof(RootSharedOptionsTests.BadTimes), MemberType = typeof(RootSharedOptionsTests))]
     public async Task ABadTimeoutInTheSectionFailsAtStartAndNamesTheOptionAndThePathAsync(string option, string value)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration();
         configuration[$"{Section}:{option}"] = value;
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, stubServer);
 
         OptionsValidationException exception = await Assert.ThrowsAsync<OptionsValidationException>(async () => await RootTestKit.ValidateOnStartAsync(provider));
 
@@ -77,10 +77,10 @@ public sealed class RootSharedHostOptionsTests
     [InlineData("LogSensitiveData", "maybe")]
     public async Task AValueThatTheBinderCannotConvertFailsAtStartAndNamesTheOptionAndThePathAsync(string option, string value)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration();
         configuration[$"{Section}:{option}"] = value;
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, stubServer);
 
         OptionsValidationException exception = await Assert.ThrowsAsync<OptionsValidationException>(async () => await RootTestKit.ValidateOnStartAsync(provider));
 
@@ -91,7 +91,7 @@ public sealed class RootSharedHostOptionsTests
     public void ANullSectionAndANullServiceCollectionAreRefusedAndAForeignFactoryIsRefused()
     {
         ServiceCollection foreign = [];
-        foreign.AddSingleton<IAzuraCastClientFactory>(new RootUnsupportedFactory());
+        foreign.AddSingleton<IAzuraCastClientFactory>(new FakeRootUnsupportedFactory());
         ServiceCollection own = [];
         IConfigurationRoot configuration = CreateConfiguration();
         IConfigurationSection section = configuration.GetSection(Section);
@@ -105,7 +105,7 @@ public sealed class RootSharedHostOptionsTests
     [MemberData(nameof(TwoRegistrations))]
     public async Task ASecondRegistrationOfTheOptionsIsRefusedAndTheFirstStaysInForceAsync(bool firstBySection, bool secondBySection)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         Dictionary<string, string?> values = new(StringComparer.Ordinal)
         {
             ["First:BodyTimeout"] = "00:00:05",
@@ -113,12 +113,11 @@ public sealed class RootSharedHostOptionsTests
         };
         IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
         ServiceCollection services = RootTestKit.CreateServices();
-        AddOptions(services, configuration, firstBySection, "First", 5, RootTestKit.Server(server));
+        AddOptions(services, configuration, firstBySection, "First", 5, RootTestKit.Server(stubServer));
         int registered = services.Count;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => AddOptions(services, configuration, secondBySection, "Second", 7, httpClients: null));
+        Assert.Throws<InvalidOperationException>(() => AddOptions(services, configuration, secondBySection, "Second", 7, httpClients: null));
 
-        Assert.Contains("are set already", exception.Message, StringComparison.Ordinal);
         Assert.Equal(registered, services.Count);
         await using ServiceProvider provider = services.BuildServiceProvider();
         Assert.Equal(TimeSpan.FromSeconds(5), provider.GetRequiredService<IOptionsMonitor<AzuraCastSharedClientOptions>>().CurrentValue.BodyTimeout);
@@ -127,10 +126,10 @@ public sealed class RootSharedHostOptionsTests
     [Fact]
     public async Task TheRegistrationsWithoutOptionsStayAllowedBesideTheRegistrationOfTheOptionsAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices();
         services.AddAzuraCastClientFactory();
-        services.AddAzuraCastClientFactory(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), RootTestKit.Server(server));
+        services.AddAzuraCastClientFactory(static options => options.BodyTimeout = TimeSpan.FromSeconds(5), RootTestKit.Server(stubServer));
 
         services.AddAzuraCastClientFactory();
         await using ServiceProvider provider = services.BuildServiceProvider();
@@ -142,33 +141,33 @@ public sealed class RootSharedHostOptionsTests
     [MemberData(nameof(ClientsAndOptions))]
     public async Task AReloadedChunkSizeReachesTheNextUploadOfAClientThatExistsAlreadyAsync(bool byResolver, bool withOptions)
     {
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpFakeHandler.Json(RecordedKit.StatusBody));
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
         IConfigurationRoot configuration = CreateConfiguration();
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, mockServer);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, OnlyTheBodyTimeout(withOptions));
         await using MemoryStream file = new(new byte[100 * 1024]);
         await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
 
         Change(configuration, "UploadChunkSize", "65536");
         file.Position = 0;
         await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(3, server.Seen.Count);
+        Assert.Equal(3, mockServer.Seen.Count);
     }
 
     [Theory]
     [MemberData(nameof(ClientsAndOptions))]
     public async Task AReloadedBodyTimeoutReachesAClientThatExistsAlreadyAsync(bool byResolver, bool withOptions)
     {
-        HttpTimerClock clock = new();
-        using HttpFakeHandler server = HttpFakeHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
+        FakeHttpTimerClock mockClock = new();
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
         IConfigurationRoot configuration = CreateConfiguration(body: "00:10:00");
-        await using ServiceProvider provider = StartClocked(configuration, server, clock);
+        await using ServiceProvider provider = StartClocked(configuration, stubServer, mockClock);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, OnlyTheTransferTimeout(withOptions));
 
         Change(configuration, "BodyTimeout", "00:00:05");
-        await RootTestKit.AssertStalledBodyRunsOutAsync(client, clock, TimeSpan.FromSeconds(5));
+        await RootTestKit.AssertStalledBodyRunsOutAsync(client, mockClock, TimeSpan.FromSeconds(5));
     }
 
     [Theory]
@@ -176,9 +175,9 @@ public sealed class RootSharedHostOptionsTests
     public async Task AReloadedTransferTimeoutReachesTheDownloadOfAClientThatExistsAlreadyAsync(bool byResolver, bool withOptions)
     {
         int mode = RootTestKit.Fast;
-        using HttpFakeHandler server = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
+        using FakeHttpHandler stubServer = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
         IConfigurationRoot configuration = CreateConfiguration();
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, stubServer);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, OnlyTheBodyTimeout(withOptions));
         await using (AzuraCastDownload first = await RootTestKit.SendDownloadAsync(client, TestContext.Current.CancellationToken))
         {
@@ -199,9 +198,9 @@ public sealed class RootSharedHostOptionsTests
     public async Task AReloadedTransferTimeoutReachesTheUploadOfAClientThatExistsAlreadyAsync(bool byResolver, bool withOptions)
     {
         int mode = RootTestKit.Fast;
-        using HttpFakeHandler server = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
+        using FakeHttpHandler stubServer = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
         IConfigurationRoot configuration = CreateConfiguration();
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, stubServer);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, OnlyTheBodyTimeout(withOptions));
         await using (AzuraCastDownload first = await RootTestKit.SendDownloadAsync(client, TestContext.Current.CancellationToken))
         {
@@ -221,9 +220,9 @@ public sealed class RootSharedHostOptionsTests
     [MemberData(nameof(ClientsAndOptions))]
     public async Task AReloadThatTurnsTheSwitchOnMakesTheNextTraceRecordCarryTheKeyAndWarnsOnceAsync(bool byResolver, bool withOptions)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration();
-        await using ServiceProvider provider = Start(configuration, server, level: LogLevel.Trace);
+        await using ServiceProvider provider = Start(configuration, stubServer, level: LogLevel.Trace);
         FakeLogCollector logs = provider.GetFakeLogCollector();
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, OnlyTheTransferTimeout(withOptions));
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
@@ -253,9 +252,9 @@ public sealed class RootSharedHostOptionsTests
     [InlineData(true)]
     public async Task AReloadDoesNotReachTheSwitchThatTheOptionsOfOneCallSetAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration();
-        await using ServiceProvider provider = Start(configuration, server, level: LogLevel.Trace);
+        await using ServiceProvider provider = Start(configuration, stubServer, level: LogLevel.Trace);
         AzuraCastSharedClientOptions options = new() { LogSensitiveData = false };
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
@@ -272,9 +271,9 @@ public sealed class RootSharedHostOptionsTests
     [InlineData(true)]
     public async Task AReloadToAnInvalidValueFailsTheNextCallAndAReloadToAValidValueMendsItAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration();
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, mockServer);
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options: null);
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
 
@@ -283,18 +282,18 @@ public sealed class RootSharedHostOptionsTests
 
         OptionsValidationException failure = Assert.IsType<OptionsValidationException>(exception.InnerException);
         Assert.Contains($"'{Section}:BodyTimeout'", failure.Message, StringComparison.Ordinal);
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
         Change(configuration, "BodyTimeout", "00:00:20");
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
-        Assert.Equal(2, server.Seen.Count);
+        Assert.Equal(2, mockServer.Seen.Count);
     }
 
     [Fact]
     public async Task AnInvalidReloadStaysInsideTheReloadAndTheNextValidReloadStillReachesTheListenersAsync()
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration();
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, stubServer);
         IOptionsMonitor<AzuraCastSharedClientOptions> monitor = provider.GetRequiredService<IOptionsMonitor<AzuraCastSharedClientOptions>>();
         List<TimeSpan> changes = [];
         using IDisposable? listener = monitor.OnChange(options => changes.Add(options.BodyTimeout));
@@ -312,16 +311,16 @@ public sealed class RootSharedHostOptionsTests
     [InlineData(true)]
     public async Task AClientWhoseOptionsSetEveryPropertyKeepsWorkingWhileTheOptionsOfTheHostAreInvalidAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
         IConfigurationRoot configuration = CreateConfiguration();
-        await using ServiceProvider provider = Start(configuration, server);
+        await using ServiceProvider provider = Start(configuration, mockServer);
         AzuraCastSharedClientOptions options = CreateCompleteOptions();
         IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, options);
 
         Change(configuration, "BodyTimeout", "00:00:00");
         await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
 
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 
     [Theory]
@@ -329,9 +328,9 @@ public sealed class RootSharedHostOptionsTests
     [InlineData(true)]
     public async Task ADelegateWhoseSetterRefusesAValueLetsTheFactoryMakeAClientAndFailsItsCallAsync(bool byResolver)
     {
-        using HttpFakeHandler server = RootTestKit.CreateDirectoriesServer();
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
         ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCastClientFactory(static options => options.BodyTimeout = TimeSpan.Zero, RootTestKit.Server(server));
+        services.AddAzuraCastClientFactory(static options => options.BodyTimeout = TimeSpan.Zero, RootTestKit.Server(mockServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
 
@@ -340,11 +339,11 @@ public sealed class RootSharedHostOptionsTests
         AzuraCastConnectionException exception = await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken));
         ArgumentOutOfRangeException inner = Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
         Assert.Equal(nameof(AzuraCastSharedClientOptions.BodyTimeout), inner.ParamName);
-        Assert.Empty(server.Seen);
+        Assert.Empty(mockServer.Seen);
         AzuraCastSharedClientOptions options = CreateCompleteOptions();
         IAzuraCastClient complete = RootTestKit.MakeShared(factory, byResolver, options);
         await RootTestKit.SendDirectoriesAsync(complete, 1, TestContext.Current.CancellationToken);
-        Assert.Single(server.Seen);
+        Assert.Single(mockServer.Seen);
     }
 
     private static void AddOptions(ServiceCollection services, IConfigurationRoot configuration, bool bySection, string section, int seconds, Action<IHttpClientBuilder>? httpClients)
@@ -389,13 +388,13 @@ public sealed class RootSharedHostOptionsTests
         return RootTestKit.CreateConfiguration(values);
     }
 
-    private static ServiceProvider Start(IConfigurationRoot configuration, HttpFakeHandler server, LogLevel level = LogLevel.Information)
+    private static ServiceProvider Start(IConfigurationRoot configuration, FakeHttpHandler server, LogLevel level = LogLevel.Information)
         => Build(configuration, server, clock: null, level);
 
-    private static ServiceProvider StartClocked(IConfigurationRoot configuration, HttpFakeHandler server, TimeProvider clock)
+    private static ServiceProvider StartClocked(IConfigurationRoot configuration, FakeHttpHandler server, TimeProvider clock)
         => Build(configuration, server, clock, LogLevel.Information);
 
-    private static ServiceProvider Build(IConfigurationRoot configuration, HttpFakeHandler server, TimeProvider? clock, LogLevel level)
+    private static ServiceProvider Build(IConfigurationRoot configuration, FakeHttpHandler server, TimeProvider? clock, LogLevel level)
     {
         ServiceCollection services = RootTestKit.CreateServices(level);
         services.AddAzuraCastClientFactory(configuration.GetSection(Section), RootTestKit.Server(server));

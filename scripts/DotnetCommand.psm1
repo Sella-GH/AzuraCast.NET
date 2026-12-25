@@ -26,11 +26,13 @@ function Get-MSBuildProperty
         [string]$Configuration
     )
 
-    $arguments = @('msbuild', $Project, "-getProperty:$Name")
-    if ($Configuration)
-    {
-        $arguments += "-p:Configuration=$Configuration"
-    }
+    $arguments = @(
+        'msbuild', $Project, "-getProperty:$Name"
+        if ($Configuration)
+        {
+            "-p:Configuration=$Configuration"
+        }
+    )
     $result = Invoke-Process -FilePath 'dotnet' -ArgumentList $arguments
     if ($result.ExitCode -ne 0)
     {

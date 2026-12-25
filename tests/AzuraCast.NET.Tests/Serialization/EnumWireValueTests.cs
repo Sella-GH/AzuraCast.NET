@@ -32,7 +32,7 @@ public sealed class EnumWireValueTests
         bool writesNumbers = (enumType.GetCustomAttribute<JsonConverterAttribute>()?.ConverterType is { IsGenericType: true } converter) && (converter.GetGenericTypeDefinition() == typeof(JsonNumberEnumConverter<>));
         HashSet<string> written = [with(StringComparer.Ordinal)];
 
-        foreach (FieldInfo member in enumType.GetFields(BindingFlags.Public | BindingFlags.Static))
+        Assert.All(enumType.GetFields(BindingFlags.Public | BindingFlags.Static), member =>
         {
             object value = member.GetValue(null)!;
             string expected = (writesNumbers)
@@ -44,6 +44,6 @@ public sealed class EnumWireValueTests
             Assert.Equal(expected, json);
             Assert.True(written.Add(json), $"{enumType.Name}.{member.Name} writes {json}, which another member writes too.");
             Assert.Equal(value, JsonSerializer.Deserialize(json, typeInfo));
-        }
+        });
     }
 }

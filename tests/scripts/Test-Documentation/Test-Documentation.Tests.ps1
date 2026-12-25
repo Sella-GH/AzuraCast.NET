@@ -13,41 +13,41 @@ Describe 'Test-Documentation.ps1' {
 
     It 'exits with 0 and prints the OK line for a clean repository' {
         $run = Invoke-ChildScript $script:DocsScript @('-Root', $script:Clean)
-        $run.ExitCode | Should -Be 0
-        ($run.Line -join "`n") | Should -Match '(?m)^docs-check: OK, 2 files checked$'
+        $run.ExitCode | Should-Be 0
+        ($run.Line -join "`n") | Should-MatchString '(?m)^docs-check: OK, 2 files checked$'
     }
 
     It 'exits with 1 and prints the finding line, then the number of findings' {
         $run = Invoke-ChildScript $script:DocsScript @('-Root', $script:Dirty)
-        $run.ExitCode | Should -Be 1
-        ($run.Line -join "`n") | Should -Match '(?m)^NOTES\.md:3: \[dash\] .*\ndocs-check: 1 finding\(s\)$'
+        $run.ExitCode | Should-Be 1
+        ($run.Line -join "`n") | Should-MatchString '(?m)^NOTES\.md:3: \[dash\] .*\ndocs-check: 1 finding\(s\)$'
     }
 
     It 'checks the current location without -Root' {
-        (Invoke-ChildScript $script:DocsScript -WorkingDirectory $script:Clean).ExitCode | Should -Be 0
+        (Invoke-ChildScript $script:DocsScript -WorkingDirectory $script:Clean).ExitCode | Should-Be 0
     }
 
     It 'fixes the sentences with exit code 0' {
         $root = New-DocsRepository @{ 'NOTES.md' = "# T`n`nOne. Two.`n" }
         $run = Invoke-ChildScript $script:DocsScript @('-Root', $root, '-FixSentences')
-        $run.ExitCode | Should -Be 0
-        $run.Line | Should -Be 'docs-check: 1 line(s) rewritten in 1 file(s)'
+        $run.ExitCode | Should-Be 0
+        $run.Line | Should-BeString 'docs-check: 1 line(s) rewritten in 1 file(s)'
     }
 
     It 'exits with 2 when the index cannot be written' {
         $root = New-DocsRepository @{ 'NOTES.md' = "# T`n" }
         $run = Invoke-ChildScript $script:DocsScript @('-Root', $root, '-WriteIndex')
-        $run.ExitCode | Should -Be 2
-        ($run.Line -join "`n") | Should -Match 'docs-check: the check failed: docs/README\.md does not exist or is excluded'
+        $run.ExitCode | Should-Be 2
+        ($run.Line -join "`n") | Should-MatchString 'docs-check: the check failed: docs/README\.md does not exist or is excluded'
     }
 
     It 'exits with 2 for an unknown argument' {
         $run = Invoke-ChildScript $script:DocsScript @('-Bogus')
-        $run.ExitCode | Should -Be 2
-        $run.Line[0] | Should -Be 'docs-check: unknown argument "-Bogus"'
+        $run.ExitCode | Should-Be 2
+        $run.Line[0] | Should-BeString 'docs-check: unknown argument "-Bogus"'
     }
 
     It 'exits with 2 for a root that is not a directory' {
-        (Invoke-ChildScript $script:DocsScript @('-Root', (Join-Path $script:Clean 'nope'))).ExitCode | Should -Be 2
+        (Invoke-ChildScript $script:DocsScript @('-Root', (Join-Path $script:Clean 'nope'))).ExitCode | Should-Be 2
     }
 }

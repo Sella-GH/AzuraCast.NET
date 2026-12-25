@@ -9,7 +9,9 @@ Import-Module (Join-Path $PSScriptRoot 'CSharpCodeView.psm1')
 $script:SuppressionReason = [regex]::new('\bJustification\s*=\s*(?=(?:\$@|@\$?|\$*)")')
 $script:Joined = [regex]::new('\G\s*\+\s*')
 # What a semicolon may be in a comment: the entity of a character, the code of a code element or a backtick span, and the value of an example, which is copied from the API
-$script:Exception = [regex]::new('&(?:[A-Za-z]\w*|#\d+|#[xX][0-9A-Fa-f]+);|<c(?:\s[^>]*)?>[\s\S]*?</c>|<code(?:\s[^>]*)?>[\s\S]*?</code>|<example>[\s\S]*?</example>|`[^`\r\n]*`', 'IgnoreCase')
+$script:Exception = [regex]::new(
+    '&(?:[A-Za-z]\w*|#\d+|#[xX][0-9A-Fa-f]+);|<c(?:\s[^>]*)?>[\s\S]*?</c>|<code(?:\s[^>]*)?>[\s\S]*?</code>|<example>[\s\S]*?</example>|`[^`\r\n]*`',
+    'IgnoreCase')
 
 function Get-CommentView
 {
@@ -25,7 +27,7 @@ function Get-CommentView
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [Parameter(Mandatory)]
         [string]$RelativePath
@@ -37,7 +39,7 @@ function Get-CommentView
         return $null
     }
 
-    $text = $Line -join "`n"
+    $text = $Lines -join "`n"
     if ($extension -eq '.cs')
     {
         $view = Get-CodeView -Text $text
@@ -45,11 +47,11 @@ function Get-CommentView
     }
 
     # A #Requires or a #! line is code for PowerShell and the shell, not a comment
-    $comment = Get-CommentText -Line $Line -Extension $extension
-    $kept = [string[]]::new($Line.Count)
-    for ($n = 0; $n -lt $Line.Count; $n++)
+    $comment = @(Get-CommentText -Lines $Lines -Extension $extension)
+    $kept = [string[]]::new($Lines.Count)
+    for ($n = 0; $n -lt $Lines.Count; $n++)
     {
-        if ($comment[$n] -and $Line[$n] -notmatch '^\s*#(?:requires\b|!)')
+        if ($comment[$n] -and $Lines[$n] -notmatch '^\s*#(?:requires\b|!)')
         {
             $kept[$n] = $comment[$n]
         }
@@ -90,7 +92,7 @@ function Get-SuppressionSemicolonLine
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [Parameter(Mandatory)]
         [string]$Extension
@@ -99,7 +101,7 @@ function Get-SuppressionSemicolonLine
     if ($null -ne $View.Code)
     {
         $code = $View.Code
-        $lineStart = Get-LineStart -Line $Line
+        [int[]]$lineStart = @(Get-LineStart -Lines $Lines)
         foreach ($match in $script:SuppressionReason.Matches($code.Text))
         {
             $offset = $match.Index + $match.Length
@@ -107,7 +109,7 @@ function Get-SuppressionSemicolonLine
             while ($code.Strings.ContainsKey($offset))
             {
                 $token = $code.Strings[$offset]
-                $semicolon = Get-SemicolonOffset -Token $token
+                $semicolon = @(Get-SemicolonOffset -Token $token)
                 if ($semicolon.Count -gt 0)
                 {
                     Get-LineNumber -LineStart $lineStart -Offset ($offset + $semicolon[0])
@@ -120,22 +122,35 @@ function Get-SuppressionSemicolonLine
         return
     }
 
-    if ($Extension -notin '.ps1', '.psm1' -or -not $View.Text.Contains('SuppressMessage', [System.StringComparison]::OrdinalIgnoreCase))
+    if ($Extension -notin '.ps1', '.psm1' -or
+        -not $View.Text.Contains('SuppressMessage', [System.StringComparison]::OrdinalIgnoreCase))
     {
         return
     }
     $tokens = $null
     $errors = $null
     # The parser ends a line at a lone carriage return, which would shift the line numbers
-    $ast = [System.Management.Automation.Language.Parser]::ParseInput($View.Text.Replace("`r", ' '), [ref]$tokens, [ref]$errors)
-    $attributes = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AttributeAst] -and $n.TypeName.Name -match '(?:^|\.)SuppressMessage(?:Attribute)?$' }, $true)
-    foreach ($argument in $attributes | ForEach-Object { $_.NamedArguments } | Where-Object { $_.ArgumentName -eq 'Justification' })
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput(
+        $View.Text.Replace("`r", ' '), [ref]$tokens, [ref]$errors)
+    $attributes = $ast.FindAll({
+            param($n)
+            $n -is [System.Management.Automation.Language.AttributeAst] -and
+            $n.TypeName.Name -match '(?:^|\.)SuppressMessage(?:Attribute)?$'
+        }, $true)
+    foreach ($attribute in $attributes)
     {
-        $value = $argument.Argument.Extent.Text
-        $semicolon = $value.IndexOf(';')
-        if ($semicolon -ge 0)
+        foreach ($argument in $attribute.NamedArguments)
         {
-            $argument.Argument.Extent.StartLineNumber + $value.Substring(0, $semicolon).Split("`n").Count - 1
+            if ($argument.ArgumentName -ne 'Justification')
+            {
+                continue
+            }
+            $value = $argument.Argument.Extent.Text
+            $semicolon = $value.IndexOf(';', [System.StringComparison]::Ordinal)
+            if ($semicolon -ge 0)
+            {
+                $argument.Argument.Extent.StartLineNumber + $value.Substring(0, $semicolon).Split("`n").Count - 1
+            }
         }
     }
 }
@@ -145,6 +160,8 @@ function Find-CommentSemicolonFinding
     <#
     .SYNOPSIS
     The semicolons in the comments of one file, chosen by its path, and in the Justification of a suppression in a C# file or a PowerShell script.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, which is 0.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -152,14 +169,14 @@ function Find-CommentSemicolonFinding
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
         [AllowEmptyString()]
-        [string[]]$Line,
+        [string[]]$Lines,
 
         [Parameter(Mandatory)]
         [string]$RelativePath
     )
 
     $found = [System.Collections.Generic.List[object]]::new()
-    $view = Get-CommentView -Line $Line -RelativePath $RelativePath
+    $view = Get-CommentView -Lines $Lines -RelativePath $RelativePath
     if ($null -eq $view)
     {
         return @()
@@ -178,13 +195,14 @@ function Find-CommentSemicolonFinding
         elseif ($character -eq ';' -and $number -ne $reported)
         {
             $reported = $number
-            $found.Add((New-ConventionFinding -Line $number -Rule 'comment-semicolon' -Message 'A semicolon in a comment: write two sentences, or use a comma or a colon.'))
+            $found.Add((New-ConventionFinding -LineNumber $number -Rule 'comment-semicolon' -Message 'A semicolon in a comment: write two sentences, or use a comma or a colon.'))
         }
     }
 
-    foreach ($number in Get-SuppressionSemicolonLine -View $view -Line $Line -Extension (Get-CommentExtension -RelativePath $RelativePath))
+    $extension = Get-CommentExtension -RelativePath $RelativePath
+    foreach ($number in Get-SuppressionSemicolonLine -View $view -Lines $Lines -Extension $extension)
     {
-        $found.Add((New-ConventionFinding -Line $number -Rule 'comment-semicolon' -Message 'A semicolon in the reason of a suppression: write two sentences, or use a comma or a colon.'))
+        $found.Add((New-ConventionFinding -LineNumber $number -Rule 'comment-semicolon' -Message 'A semicolon in the reason of a suppression: write two sentences, or use a comma or a colon.'))
     }
 
     return $found.ToArray()

@@ -45,6 +45,23 @@ internal static class AzuraCastRequestOptions
     public static HttpRequestOptionsKey<bool> LogSensitiveData { get; } = new("AzuraCast.LogSensitiveData");
 
     /// <summary>
+    /// Gets the key of the limit of the client that sends the request, which the sender applies to the bodies that it reads.
+    /// </summary>
+    public static HttpRequestOptionsKey<long> MaxResponseContentBufferSize { get; } = new("AzuraCast.MaxResponseContentBufferSize");
+
+    /// <summary>
+    /// Gets the limit for the body of the answer of a request.
+    /// </summary>
+    /// <param name="request">The request that the sender sent.</param>
+    /// <returns><see cref="System.Net.Http.HttpClient.MaxResponseContentBufferSize"/> of the client that sent it, or the default of that property, <see cref="int.MaxValue"/>, when the request names none.</returns>
+    public static long GetMaxResponseContentBufferSize(HttpRequestMessage request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return (request.Options.TryGetValue(MaxResponseContentBufferSize, out long limit)) ? limit : int.MaxValue;
+    }
+
+    /// <summary>
     /// Tells whether the sender asked for the raw data in the <c language="text">Trace</c> records of a request.
     /// </summary>
     /// <param name="request">The request that the sender sent.</param>

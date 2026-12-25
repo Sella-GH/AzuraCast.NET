@@ -1,6 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 
 using AzuraCast.Api.Serialization;
@@ -66,4 +68,10 @@ public sealed record class AzuraCastAccountWebAuthnAttestationRequest : IAzuraCa
             "transports" => _setProperties.IsMarked(2),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Transports = {Transports}");
+        return true;
+    }
 }

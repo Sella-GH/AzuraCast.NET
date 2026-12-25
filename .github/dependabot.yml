@@ -23,6 +23,11 @@ multi-ecosystem-groups:
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    # This project does not change these general workflows, and their next version brings the new pins
+    exclude-paths:
+      - ".github/workflows/backports.yml"
+      - ".github/workflows/links.yml"
+      - ".github/workflows/pull-request-text.yml"
     patterns: ["*"]
     multi-ecosystem-group: "actions"
     labels:
@@ -51,7 +56,13 @@ updates:
 
   # Patches only: a new minor or major is a task of its own (docs/000-handbook/010-working-rules.md#dependencies).
   - package-ecosystem: "nuget"
-    directory: "/"
+    # The folders of all projects but the general analysers and their tests, whose next version brings the new packages. exclude-paths has no effect for NuGet.
+    # From each folder Dependabot also finds Directory.Packages.props and .config/dotnet-tools.json in the root.
+    directories:
+      - "/samples/*"
+      - "/src/AzuraCast.NET"
+      - "/tests/AzuraCast.NET.*"
+      - "/tools/*"
     schedule:
       interval: "weekly"
       day: "wednesday"
@@ -69,10 +80,10 @@ updates:
         update-types:
           - "version-update:semver-major"
           - "version-update:semver-minor"
-      # The analyser project compiles against the Roslyn of the SDK that global.json pins, so these move with that pin, by hand.
-      - dependency-name: "Microsoft.CodeAnalysis.Analyzers"
+      # The documentation tests need the compiler of the SDK that global.json pins, so this moves with that pin, by hand.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
-      - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
+      # The general analysers, which every project references, use it too, so the library takes their version, by hand
+      - dependency-name: "PolySharp"
     groups:
       analyzers:
         applies-to: version-updates
@@ -82,6 +93,31 @@ updates:
           - "Roslynator.*"
           - "SonarAnalyzer.*"
       deps:
+        applies-to: version-updates
+        patterns:
+          - "*"
+
+  # The base image of the dev container
+  - package-ecosystem: "docker"
+    directory: "/.devcontainer"
+    schedule:
+      interval: "weekly"
+      day: "wednesday"
+      time: "18:00"
+      timezone: "Etc/UTC"
+    assignees:
+      - "Sella-GH"
+    commit-message:
+      prefix: "[Docker]"
+      include: "scope"
+    labels:
+      - "area-dependencies"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+    groups:
+      docker:
         applies-to: version-updates
         patterns:
           - "*"

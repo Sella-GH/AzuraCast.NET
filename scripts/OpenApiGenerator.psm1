@@ -26,13 +26,16 @@ function Invoke-ModelGenerator
         [string[]]$GeneratedPath
     )
 
-    $result = Invoke-Process -FilePath 'dotnet' -ArgumentList @('run', '--project', $Project, '-c', 'Release', '--', '--root', $Worktree) -WorkingDirectory $Worktree
+    $arguments = @('run', '--project', $Project, '-c', 'Release', '--', '--root', $Worktree)
+    $result = Invoke-Process -FilePath 'dotnet' -ArgumentList $arguments -WorkingDirectory $Worktree
     if ($result.ExitCode -ne 0)
     {
         throw "the model generator failed (exit code $($result.ExitCode)): $($result.Lines -join ' | ')"
     }
 
-    return @(Invoke-Git -Path $Worktree -ArgumentList (@('status', '--porcelain', '--untracked-files=all', '--') + $GeneratedPath))
+    $status = @('status', '--porcelain', '--untracked-files=all', '--') + $GeneratedPath
+
+    return @(Invoke-Git -Path $Worktree -ArgumentList $status)
 }
 
 Export-ModuleMember -Function Invoke-ModelGenerator

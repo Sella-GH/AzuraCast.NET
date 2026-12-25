@@ -4,7 +4,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $script:Utf8 = [System.Text.UTF8Encoding]::new($false)
-$script:VersionPrefixPattern = '(<VersionPrefix>)(\d+\.\d+\.\d+(?:\.\d+)?)(</VersionPrefix>)'
+$script:VersionPrefixPattern = '(<VersionPrefix>)([0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?)(</VersionPrefix>)'
 
 function Read-NormalisedText
 {
@@ -83,14 +83,14 @@ function Get-ServerPathPrefix
     {
         return '/api'
     }
-    try
-    {
-        return ([uri]$match.Groups[1].Value).AbsolutePath.TrimEnd('/')
-    }
-    catch
+    # A text that is no URL, or a URL without a host such as /api, keeps the default
+    $url = $match.Groups[1].Value -as [uri]
+    if ($null -eq $url -or -not $url.IsAbsoluteUri)
     {
         return '/api'
     }
+
+    return $url.AbsolutePath.TrimEnd('/')
 }
 
 function Get-VersionPrefix
@@ -106,7 +106,8 @@ function Get-VersionPrefix
         [string]$Path
     )
 
-    $match = [regex]::Match([System.IO.File]::ReadAllText($Path), $script:VersionPrefixPattern, 'None', [timespan]::FromSeconds(5))
+    $text = [System.IO.File]::ReadAllText($Path)
+    $match = [regex]::Match($text, $script:VersionPrefixPattern, 'None', [timespan]::FromSeconds(5))
     if (-not $match.Success)
     {
         throw "no VersionPrefix of the form x.y.z[.n] in $Path"
@@ -130,7 +131,7 @@ function Set-VersionPrefix
         [string]$Version
     )
 
-    if ($Version -notmatch '^\d+\.\d+\.\d+$')
+    if ($Version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\z')
     {
         throw "info.version '$Version' has not three numbers, so it cannot be a VersionPrefix"
     }
@@ -141,8 +142,10 @@ function Set-VersionPrefix
     {
         throw "no VersionPrefix of the form x.y.z[.n] in $Path"
     }
-    $updated = [regex]::Replace($text, $script:VersionPrefixPattern, ('${1}' + $Version + '${3}'), 'None', [timespan]::FromSeconds(5))
+    $replacement = '${1}' + $Version + '${3}'
+    $updated = [regex]::Replace($text, $script:VersionPrefixPattern, $replacement, 'None', [timespan]::FromSeconds(5))
     [System.IO.File]::WriteAllText($Path, $updated, [System.Text.UTF8Encoding]::new($hasBom))
 }
 
-Export-ModuleMember -Function Read-NormalisedText, Write-LfFile, Get-DocumentVersion, Get-ServerPathPrefix, Get-VersionPrefix, Set-VersionPrefix
+Export-ModuleMember -Function Read-NormalisedText, Write-LfFile, Get-DocumentVersion, Get-ServerPathPrefix,
+Get-VersionPrefix, Set-VersionPrefix

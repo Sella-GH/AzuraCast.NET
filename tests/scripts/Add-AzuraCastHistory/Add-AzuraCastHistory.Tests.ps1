@@ -18,7 +18,16 @@ Describe 'Add-AzuraCastHistory.ps1' {
         $env:AzuraCast__BaseUrl = $BaseUrl
         $env:AzuraCast__ApiKey = $ApiKey
         $run = Invoke-ChildScript (Join-Path $script:Scripts 'Add-AzuraCastHistory.ps1')
-        $run.ExitCode | Should -Be 2
-        ($run.Line -join "`n") | Should -Match 'AzuraCast__BaseUrl and AzuraCast__ApiKey'
+        $run.ExitCode | Should-Be 2
+        ($run.Line -join "`n") | Should-MatchString -CaseSensitive 'AzuraCast__BaseUrl and AzuraCast__ApiKey'
+    }
+
+    It 'names the container and reaches no server with -WhatIf' {
+        $env:AzuraCast__BaseUrl = 'https://azuracast.example'
+        $env:AzuraCast__ApiKey = '<api key>'
+        $script = Join-Path $script:Scripts 'Add-AzuraCastHistory.ps1'
+        $run = Invoke-ChildScript $script @('-Container', 'radio', '-WhatIf')
+        $run.ExitCode | Should-Be 0
+        ($run.Line -join "`n") | Should-MatchString -CaseSensitive 'AzuraCast in the container radio'
     }
 }

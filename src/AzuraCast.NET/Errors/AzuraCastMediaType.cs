@@ -19,6 +19,6 @@ internal static class AzuraCastMediaType
     /// <param name="mediaType">The media type without its parameters, or <see langword="null"/> for none.</param>
     /// <returns><see langword="true"/> when the type labels JSON.</returns>
     public static bool IsJson(string? mediaType)
-        => mediaType is not null &&
-            (mediaType.Equals(MediaTypeNames.Application.Json, StringComparison.OrdinalIgnoreCase) || mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
+        => mediaType is not null
+            && (mediaType.Equals(MediaTypeNames.Application.Json, StringComparison.OrdinalIgnoreCase) || mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
 }

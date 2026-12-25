@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Installs the PowerShell modules of the local check in a new dev container, in the versions that scripts/tool-pins.json pins.

@@ -1,5 +1,6 @@
 using System;
 using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -26,6 +27,7 @@ public static class AzuraCastWebhookPayload
     /// <summary>
     /// The default limit of <see cref="ParseAsync"/> for the length of a body, 1 MiB, far above the size of a now-playing object.
     /// </summary>
+    [SuppressMessage("Major Code Smell", "S2339:Public constant members should not be used", Justification = "A property in place of the constant breaks callers, who may use it where only a constant is allowed, so it waits for the next AzuraCast version (2026-12-25).")]
     public const long DefaultMaxBytes = 1024 * 1024;
 
     /// <summary>
@@ -63,11 +65,16 @@ public static class AzuraCastWebhookPayload
     /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="maxBytes"/> is not positive.</exception>
     /// <exception cref="Errors.AzuraCastResponseFormatException">The body is longer than <paramref name="maxBytes"/>, or it is empty, is no JSON or is not a now-playing object, and the inner exception is the <see cref="System.Text.Json.JsonException"/>, if any.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public static async Task<AzuraCastNowPlaying> ParseAsync(Stream utf8Json, long maxBytes = DefaultMaxBytes, CancellationToken cancellationToken = default)
+    public static Task<AzuraCastNowPlaying> ParseAsync(Stream utf8Json, long maxBytes = DefaultMaxBytes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(utf8Json);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
 
+        return ParseCoreAsync(utf8Json, maxBytes, cancellationToken);
+    }
+
+    private static async Task<AzuraCastNowPlaying> ParseCoreAsync(Stream utf8Json, long maxBytes, CancellationToken cancellationToken)
+    {
         if (utf8Json.CanSeek && utf8Json.Length - utf8Json.Position > maxBytes)
             throw CreateTooLongException();
 
@@ -79,7 +86,7 @@ public static class AzuraCastWebhookPayload
             {
                 while (true)
                 {
-                    int request = Convert.ToInt32(Math.Min(chunk.Length - 1L, maxBytes - body.Length)) + 1;
+                    int request = Convert.ToInt32(long.Min(chunk.Length - 1L, maxBytes - body.Length)) + 1;
                     int read = await utf8Json.ReadAsync(chunk.AsMemory(0, request), cancellationToken).ConfigureAwait(false);
                     if (read is 0)
                         break;
@@ -103,7 +110,7 @@ public static class AzuraCastWebhookPayload
 
     private static AzuraCastResponseFormatException CreateFormatException(ReadOnlySpan<byte> utf8Json, JsonException? inner)
     {
-        ReadOnlySpan<byte> head = utf8Json[..Math.Min(utf8Json.Length, ExcerptBytes)];
+        ReadOnlySpan<byte> head = utf8Json[..int.Min(utf8Json.Length, ExcerptBytes)];
         string text = Encoding.UTF8.GetString(head);
         string visible = (head.Length < utf8Json.Length) ? text.TrimEnd('\uFFFD') : text;
 

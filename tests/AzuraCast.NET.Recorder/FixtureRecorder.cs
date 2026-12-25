@@ -170,7 +170,7 @@ internal sealed class FixtureRecorder(ILogger<FixtureRecorder> logger)
         Dictionary<string, string> headers = [with(StringComparer.OrdinalIgnoreCase)];
         foreach (string name in KeptHeaders)
         {
-            // Allow is a header of the content in .NET
+            // Allow is a header of the content in .NET.
             if (response.Headers.TryGetValues(name, out IEnumerable<string>? values) || response.Content.Headers.TryGetValues(name, out values))
                 headers[name] = FixtureSanitiser.Anonymise(CanonicalIds.Rewrite(string.Join(", ", values), ids), context, counts);
         }

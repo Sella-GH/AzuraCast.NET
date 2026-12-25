@@ -1,10 +1,10 @@
 ---
 title: Working rules
 type: rules
-summary: Scope, the gate, pushes and merges, follow-ups, owner's rules, framework first, shared code, dependencies, releases, workflows and shell scripts.
+summary: Scope, the gate, pushes and merges, follow-ups, owner's rules, the running program, framework first, shared code, dependencies, releases and workflows.
 audience: [agent, human]
 covers: [scripts/Invoke-LocalCheck.ps1, scripts/LocalCheckPush.psm1, scripts/LocalCheckStamp.psm1, scripts/LocalCheckWorkflowTrigger.psm1, scripts/FrameworkFirstCheck.psm1]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -12,6 +12,7 @@ status: current
 
 These rules apply to every change in this repository, for coding agents and people alike.
 The owner is the person who maintains the repository and decides about it.
+How a language is written stands on the page of that language, such as [shell scripts](330-shell.md).
 
 ## Scope and decisions
 
@@ -79,6 +80,20 @@ The owner is the person who maintains the repository and decides about it.
    gh stack merge <top pull request> --yes --squash
    ```
 
+## The running program
+
+These rules apply where the project has a program that is tried or measured on somebody's machine.
+
+1. **Share the desktop with the owner,** who may be working on the same machine.
+   Start the program without bringing its window to the front where that is possible.
+   Ask before a run that needs the keyboard, the mouse or the foreground, and say when it is over.
+2. **Look for a running copy before you start one.**
+   A program that allows only one instance hands the second start to the first, which can be the build of another session, and you would test the wrong one.
+   Stop only a process that you started, by its id and never by its name.
+3. **Measure on a quiet machine.**
+   A build or a test run beside the measurement shares the processor with it.
+   Warm up first, time each build several times, and run the builds in both orders, because the second one often looks faster whichever it is.
+
 ## Framework first
 
 1. **Look for what already exists before you write a helper, a service, a parser or a test utility.**
@@ -128,10 +143,18 @@ The owner is the person who maintains the repository and decides about it.
 1. **A tag is permanent.**
    Never move or delete one, and never reuse a version, because somebody may already have what it named.
    A wrong release is followed by a new one.
+   When a run fails after the tag was pushed, repeat its failed jobs or take the next version, also when nothing was published yet.
 2. **Build and check before the tag.**
    A run that fails before the tag leaves nothing behind.
-3. **A fix for a release branch lands on `main` first** and is taken over from there, so the next release does not lose it.
-4. **A repository has one version scheme,** because versions of two schemes cannot be compared, and its release page names it:
+3. **Publish the files that were tested.**
+   A second build can give other files, so a run hands the tested ones from job to job and never builds them again.
+4. **Create a release as a draft and publish it last.**
+   People and programs fetch a release as soon as it is public, so upload every file first and compare the files of the draft with the tested ones.
+5. **The release page of the project says whether a release has a dry run.**
+   A package in a public registry cannot be taken back, so trying the release first is worth a mode of its own there, while a wrong internal release is quickly followed by the next one.
+6. **A fix for a release branch lands on `main` first** and is taken over from there, so the next release does not lose it.
+   The branch is named `release/<version>`, because the workflows and the commands look for that name.
+7. **A repository has one version scheme,** because versions of two schemes cannot be compared, and its release page names it:
 
    | Scheme | For | Form |
    |---|---|---|
@@ -154,28 +177,14 @@ These rules apply where the repository has GitHub Actions.
    A workflow that starts on `pull_request` reads the repository only and gets no secret.
 4. **Pin every action to a full commit SHA** with the version in a comment, because a tag can be moved to other code.
 5. **Give each job only the permissions that it needs,** so a compromised step can do little.
-6. **Pass inputs to a script through environment variables,** never by writing an expression into the script, because the text of an expression becomes code.
-7. **A job runs on `ubuntu-slim`** unless it needs Docker, Windows, more speed or more than its limit of 15 minutes, because the small runner costs least.
-8. **Look for an existing action before writing one,** in this order: the `gh` command line and the official actions, the actions of the vendor of the tool, other widely used and maintained actions.
+   A checkout stores no credentials (`persist-credentials: false`), because every later step could read the token.
+6. **Give each job a time limit and each workflow a concurrency group,** because a stuck job runs for hours and an outdated run goes on beside the new one.
+   A run that publishes or deploys waits for the one before it and is never cancelled, because a cancelled one leaves half of its work behind.
+7. **Pass inputs to a script through environment variables,** never by writing an expression into the script, because the text of an expression becomes code.
+8. **A job runs on `ubuntu-slim`** unless it needs Docker, Windows, more speed or more than its limit of 15 minutes, because the small runner costs least.
+9. **Look for an existing action before writing one,** in this order: the `gh` command line and the official actions, the actions of the vendor of the tool, other widely used and maintained actions.
    For an action of a third party, the pull request names who maintains it and which token it receives, because its code runs with that token.
-9. **Delete the runs of a workflow whose file was deleted,** so the list of the *Actions* tab shows only what exists.
-   A workflow that was changed or switched off keeps its runs, because they record what ran.
+10. **Delete the runs of a workflow whose file was deleted,** so the list of the *Actions* tab shows only what exists.
+    A workflow that was changed or switched off keeps its runs, because they record what ran.
 
-## Shell scripts
-
-1. **A script starts with `set -euo pipefail` and passes ShellCheck,** because without it a failed command goes unnoticed.
-   A test runner that has to go on after a failed case leaves out `-e`.
-   A Git hook is POSIX `sh` and starts with `set -eu`, because it starts on every system and a plain `sh` has no `pipefail`.
-2. **Bash with four spaces, quoted variables, lower-case local names and upper-case constants,** so every script reads alike.
-   The same holds for a hook in `sh`.
-   A simple test uses `[ ... ]`, and `[[ ... ]]` stays for a glob or a regular expression, which only Bash has.
-3. **A script does one operation** ([one job per file](070-code-layout.md#one-job-per-file)).
-4. **A script has LF line endings and mode `100755` in Git** (`git update-index --chmod=+x <file>`), because a shell fails on a CRLF first line and Git on Windows records a new file as not executable.
-5. **Never end a pipe with `grep -q` or another command that stops reading early.**
-   Under `pipefail` the command before it can fail on the closed pipe, so the result depends on timing.
-   Read the output into a variable first:
-
-   ```bash
-   out="$(<command>)"
-   grep -q '<text>' <<< "${out}"
-   ```
+The local check refuses a workflow that breaks the [form](../500-operations/030-local-check.md#the-form-of-a-workflow) behind these rules: the pins, the secrets, the credentials, the permissions, the time limit and the concurrency group.

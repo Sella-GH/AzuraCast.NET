@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -301,6 +302,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
+    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
     Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -328,6 +330,7 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// AzuraCast reads a value that is the unique ID of no file as a numeric ID, so one that starts with digits, such as that of a deleted file, can reach the file with that number.
     /// </remarks>
+    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
     Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -419,6 +422,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
+    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
     Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -441,5 +445,6 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
+    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
     Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 }

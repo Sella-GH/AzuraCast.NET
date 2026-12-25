@@ -46,5 +46,5 @@ public sealed class XmlDocTextTests
 
     [Fact]
     public void AMarkdownCodeSpanBecomesACodeElementAndWhitespaceCollapses()
-        => Assert.Equal("Use <c language=\"text\">song_id</c> &amp; <see langword=\"null\"/> for &lt;all&gt;", XmlDocText.ToXmlText("  Use `song_id`  &\n `null` for <all>  "));
+        => Assert.Equal("""Use <c language="text">song_id</c> &amp; <see langword="null"/> for &lt;all&gt;""", XmlDocText.ToXmlText("  Use `song_id`  &\n `null` for <all>  "));
 }

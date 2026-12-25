@@ -24,19 +24,19 @@ public sealed class StationMediaUploadMemoryTests
     [Fact]
     public async Task AHundredMegabyteUploadAllocatesMuchLessThanTheFileAsync()
     {
-        using StationMediaUploadSink server = new();
+        using FakeStationMediaUploadSink mockServer = new();
         ServiceCollection services = [];
-        services.AddAzuraCastClientFactory(RootTestKit.Server(server));
+        services.AddAzuraCastClientFactory(RootTestKit.Server(mockServer));
         await using ServiceProvider provider = services.BuildServiceProvider();
         IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(new AzuraCastConnection(RecordedAzuraCastClient.BaseAddress, RecordedAzuraCastClient.Key));
-        await using StationMediaZeroStream content = new(FileSize);
+        await using FakeStationMediaZeroStream stubContent = new(FileSize);
 
         long before = GC.GetTotalAllocatedBytes(precise: true);
-        await client.Station(1).Media.UploadAsync(content, "rw70-large.mp3", cancellationToken: TestContext.Current.CancellationToken);
+        await client.Station(1).Media.UploadAsync(stubContent, "rw70-large.mp3", cancellationToken: TestContext.Current.CancellationToken);
         long allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
 
-        Assert.Equal(10, server.Requests);
-        Assert.InRange(server.BytesRead, FileSize, FileSize + (server.Requests * 4096));
+        Assert.Equal(10, mockServer.Requests);
+        Assert.InRange(mockServer.BytesRead, FileSize, FileSize + (mockServer.Requests * 4096));
         Assert.InRange(allocated, 0, AllocationLimit);
     }
 }

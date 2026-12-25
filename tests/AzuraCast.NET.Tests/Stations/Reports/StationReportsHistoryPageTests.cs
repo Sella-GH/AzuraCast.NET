@@ -19,12 +19,8 @@ namespace AzuraCast.NET.Tests.Stations.Reports;
 /// </summary>
 public sealed class StationReportsHistoryPageTests
 {
-    private const string Path = "/api/station/1/history";
-
-    [Fact]
-    public async Task ALoopOverThePagesStopsAfterTheLastShortPageAsync()
+    private static async Task<(List<long> Ids, AzuraCastPage<AzuraCastDetailedSongHistory> Last)> ReadAllPagesAsync(RecordedAzuraCastClient recorded)
     {
-        using RecordedAzuraCastClient recorded = RecordedKit.Create([], PageFixture(1, 2, 3, 2, 1, 2), PageFixture(2, 2, 3, 2, 3));
         List<long> ids = [];
         long number = 1;
         AzuraCastPage<AzuraCastDetailedSongHistory> page;
@@ -36,6 +32,18 @@ public sealed class StationReportsHistoryPageTests
             ids.AddRange(page.Rows.Select(static row => row.ShId));
         }
         while (page.Number < page.TotalPages);
+
+        return (ids, page);
+    }
+
+    private const string Path = "/api/station/1/history";
+
+    [Fact]
+    public async Task ALoopOverThePagesStopsAfterTheLastShortPageAsync()
+    {
+        using RecordedAzuraCastClient recorded = RecordedKit.Create([], PageFixture(1, 2, 3, 2, 1, 2), PageFixture(2, 2, 3, 2, 3));
+
+        (List<long> ids, AzuraCastPage<AzuraCastDetailedSongHistory> page) = await ReadAllPagesAsync(recorded);
 
         Assert.Equal([1L, 2, 3], ids);
         Assert.Equal(2, recorded.Handler.ReceivedRequests().Count);

@@ -33,7 +33,7 @@ public sealed class ErrorsStandardConstructorTests
     [Fact]
     public void TheConstructorWithoutArgumentsCreatesAnExceptionWithTheTypesOwnDefaults()
     {
-        foreach (ErrorsStandardConstructors constructors in All)
+        Assert.All(All, static constructors =>
         {
             AzuraCastException exception = constructors.Empty();
 
@@ -44,19 +44,19 @@ public sealed class ErrorsStandardConstructorTests
             Assert.Null(exception.RequestPath);
             Assert.Null(exception.StatusCode);
             Assert.Empty(exception.ExtraData);
-        }
+        });
     }
 
     [Fact]
     public void TheConstructorWithAMessageKeepsTheMessage()
     {
-        foreach (ErrorsStandardConstructors constructors in All)
+        Assert.All(All, static constructors =>
         {
             AzuraCastException exception = constructors.WithMessage("It failed.");
 
             Assert.True(string.Equals(exception.Message, "It failed.", StringComparison.Ordinal), constructors.Name);
             Assert.Null(exception.InnerException);
-        }
+        });
     }
 
     [Fact]
@@ -64,28 +64,23 @@ public sealed class ErrorsStandardConstructorTests
     {
         InvalidOperationException inner = new("Inner.");
 
-        foreach (ErrorsStandardConstructors constructors in All)
+        Assert.All(All, constructors =>
         {
             AzuraCastException exception = constructors.WithInner("It failed.", inner);
 
             Assert.True(string.Equals(exception.Message, "It failed.", StringComparison.Ordinal), constructors.Name);
             Assert.Same(inner, exception.InnerException);
             Assert.Null(constructors.WithInner("It failed.", null).InnerException);
-        }
+        });
     }
 
     [Fact]
     public void EveryExceptionOfTheTreeIsCoveredHere()
     {
-        HashSet<string> covered = [with(StringComparer.Ordinal)];
-        foreach (ErrorsStandardConstructors constructors in All)
-        {
-            covered.Add(constructors.Name);
-        }
+        HashSet<string> covered = All.Select(static constructors => constructors.Name).ToHashSet(StringComparer.Ordinal);
 
-        foreach (Type type in typeof(AzuraCastException).Assembly.GetExportedTypes().Where(static type => typeof(AzuraCastException).IsAssignableFrom(type)))
-        {
-            Assert.Contains(type.Name, covered);
-        }
+        IEnumerable<Type> exported = typeof(AzuraCastException).Assembly.GetExportedTypes().Where(static type => typeof(AzuraCastException).IsAssignableFrom(type));
+
+        Assert.All(exported, type => Assert.Contains(type.Name, covered));
     }
 }

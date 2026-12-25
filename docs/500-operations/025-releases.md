@@ -1,10 +1,10 @@
 ---
 title: Releases and backports
 type: runbook
-summary: Try a release with a dry run, cut a release branch for an AzuraCast version, publish the package to nuget.org and GitHub and its site to GitHub Pages, publish the site again and backport a fix.
+summary: Try a release, cut a release branch, publish the package and its site, publish the site again, backport a fix and deprecate a version with a serious fault.
 audience: [agent, human]
 covers: [.github/workflows/release.yml, .github/workflows/site.yml, .github/workflows/backports.yml, .github/workflows/ci.yml, scripts/Test-Release.ps1, scripts/ReleaseBranch.psm1, Directory.Build.props, src/AzuraCast.NET/AzuraCast.NET.csproj, CHANGELOG.md]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -14,7 +14,9 @@ Use this runbook to release the package and its site from a release branch and t
 Follow it from the top; do not skip a check.
 The version scheme and the branches are in [The version scheme](#the-version-scheme).
 
-**Last run:** 2026-12-19 on Windows, the local dry run on a working branch only (steps 1 and 2); a release branch, the release workflow, the site workflow and a backport are **still untried**.
+**Last run:** 2026-12-24 for 0.24.3, the first release: the dry run on `main`, the release branch, the release and its site, all on GitHub.
+The way by comment of [Backport a fix](#backport-a-fix) ran on the same day.
+[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again), [Raise the API baseline](#raise-the-api-baseline), [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) and the local way of the backport are **still untried**.
 
 ## The version scheme
 
@@ -67,9 +69,9 @@ The release itself then becomes the baseline, and the suppressions start empty (
    **Otherwise:** fix the failed step first ([CI and the local check](005-ci.md)).
 3. On GitHub, without a push to nuget.org: **Actions** > **Release** > **Run workflow**, on the branch to try, with **dry-run** ticked.
 
-   **Expect:** the jobs `ci` and `verify` pass, and `publish` and `site` are skipped; the artifact `package` of `ci` holds the `.nupkg` and the `.snupkg`, and no job packs again.
+   **Expect:** the jobs `ci` and `verify` pass, and `publish` and `site` are skipped; the artifact `package`, which the job *Local check (Release build and package)* of `ci` uploads, holds the `.nupkg` and the `.snupkg`, and no job packs again.
    A dry run attests nothing and creates no GitHub release.
-   **Otherwise:** read the failed job's log; the `ci` jobs fail the same way the local check does.
+   **Otherwise:** read the failed job's log; a job of `ci` fails the same way the local check does with [the parts of that job](005-ci.md#the-jobs-of-the-ci-workflow), and `verify` runs only when all of them pass.
 
 ## Cut a release branch
 
@@ -142,6 +144,8 @@ The attestation covers the files of that run alone, so never pack again for the 
    gh release create v<version> artifacts/release/AzuraCast.NET.<version>.nupkg artifacts/release/AzuraCast.NET.<version>.snupkg --verify-tag --title v<version> --notes "See CHANGELOG.md for what changed."
    ```
 
+   Name both files in the one command, because a published release takes no other file.
+
    **Expect:** the release `v<version>` holds both files.
    On a release branch older than the newest, add `--latest=false`.
    **Otherwise:** if the artifact is gone, leave the release out, because a new pack has another hash than the attested one.
@@ -168,9 +172,12 @@ A fix lands on `main` first; this carries it to a release branch.
    **Expect:** the cherry-pick applies, and the local check passes and pushes the branch.
    **Otherwise:** resolve the conflicts by hand and continue with `git cherry-pick --continue`, or, if the fix does not fit the branch, write it anew for the branch.
 2. Or on GitHub: comment `/backport to release/<azuracast version>` on the merged pull request, with nothing else on its first line.
+   In Git Bash on Windows, write the comment into a file and send it with `gh pr comment <pull request number> --body-file <file>`, because the shell [rewrites a leading slash](../000-handbook/200-windows-tooling.md#git-bash).
 
    **Expect:** the [backport workflow](../../.github/workflows/backports.yml) answers with a comment and opens a pull request `[Backport] #<number> to release/<azuracast version>`.
+   Both checks of that pull request [wait for an approval](005-ci.md#the-gate-of-main), so read its changes and approve the runs there.
    **Otherwise:** it comments the failure, usually a conflict; then do step 1.
+   A skipped run means that the comment does not start with `/backport to release/`, or that its author is no owner, member or collaborator of the repository.
    A run that fails without a comment names the reason in its log.
 
 ## Publish the site again
@@ -182,6 +189,28 @@ The release publishes the site of its branch; publish it again when a guide, the
 
    **Expect:** `build` and `deploy` pass, and the site shows the change.
    **Otherwise:** a failed `build` fails as the part `site` of the local check does, so run `pwsh scripts/Invoke-LocalCheck.ps1 -Part site` on the branch and fix it in a pull request against the branch.
+
+## Deprecate a version with a serious fault
+
+Do this when a released version has a serious fault, because [such a version is marked as deprecated](../000-handbook/130-csharp-libraries.md#the-package).
+
+1. Release the fix first, so that the deprecation can name the version that replaces the faulty one ([release](#release)).
+
+   **Expect:** nuget.org lists the fixed version.
+   **Otherwise:** follow that section.
+2. On nuget.org, sign in as an owner of the package, open **Manage packages** for `AzuraCast.NET` and choose **Deprecation** ([how a package is deprecated](https://learn.microsoft.com/en-us/nuget/nuget-org/deprecate-packages)).
+   Select the faulty versions, the reason for a critical bug or **Other**, the fixed version of `AzuraCast.NET` as the alternate package and a message that says what the fault is, then save.
+
+   **Expect:** nuget.org shows each selected version as deprecated, with the reason, the message and the alternate version.
+   **Otherwise:** follow the page of Microsoft, because only an owner of the package can deprecate a version.
+3. Check what a consumer sees, in a project that references a faulty version:
+
+   ```bash
+   dotnet list package --deprecated
+   ```
+
+   **Expect:** the list names `AzuraCast.NET` with the reason and the alternate version.
+   **Otherwise:** wait some minutes, restore the project again and repeat the command.
 
 ## Raise the API baseline
 

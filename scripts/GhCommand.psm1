@@ -24,11 +24,12 @@ function Invoke-Gh
 {
     <#
     .SYNOPSIS
-    Runs gh in a folder and returns its exit code, output text, error text and output lines.
+    Runs gh in a folder and returns what it wrote and how it ended.
     .DESCRIPTION
     A nonzero exit code is the caller's to judge.
-    Output and Error are trimmed, and Lines holds the non-empty lines of the output, then of the error.
     A gh that cannot be started throws.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with ExitCode, Output and Error, both trimmed, and Lines, the non-empty lines of the output, then of the error.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -42,7 +43,12 @@ function Invoke-Gh
 
     $result = Invoke-Process -FilePath 'gh' -ArgumentList $ArgumentList -WorkingDirectory $Path
 
-    return [pscustomobject]@{ ExitCode = $result.ExitCode; Output = $result.Output.Trim(); Error = $result.Error.Trim(); Lines = $result.Lines }
+    return [pscustomobject]@{
+        ExitCode = $result.ExitCode
+        Output = $result.Output.Trim()
+        Error = $result.Error.Trim()
+        Lines = $result.Lines
+    }
 }
 
 Export-ModuleMember -Function Find-Gh, Invoke-Gh

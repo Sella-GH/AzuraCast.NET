@@ -99,15 +99,15 @@ public sealed class ModelContractTests
     }
 
     private static bool IsResponseKey(string key)
-        => key.StartsWith(SchemaPrefix, StringComparison.Ordinal) ||
-            key.StartsWith(CompositePrefix, StringComparison.Ordinal) ||
-            (key.StartsWith(InlinePrefix, StringComparison.Ordinal) && !key.EndsWith(InlineRequestSuffix, StringComparison.Ordinal));
+        => key.StartsWith(SchemaPrefix, StringComparison.Ordinal)
+            || key.StartsWith(CompositePrefix, StringComparison.Ordinal)
+            || (key.StartsWith(InlinePrefix, StringComparison.Ordinal) && !key.EndsWith(InlineRequestSuffix, StringComparison.Ordinal));
 
     private static bool IsRequestKey(string key)
-        => key.StartsWith(RequestPrefix, StringComparison.Ordinal) ||
-            key.StartsWith(RequestPartPrefix, StringComparison.Ordinal) ||
-            key.StartsWith(RequestInlinePrefix, StringComparison.Ordinal) ||
-            (key.StartsWith(InlinePrefix, StringComparison.Ordinal) && key.EndsWith(InlineRequestSuffix, StringComparison.Ordinal));
+        => key.StartsWith(RequestPrefix, StringComparison.Ordinal)
+            || key.StartsWith(RequestPartPrefix, StringComparison.Ordinal)
+            || key.StartsWith(RequestInlinePrefix, StringComparison.Ordinal)
+            || (key.StartsWith(InlinePrefix, StringComparison.Ordinal) && key.EndsWith(InlineRequestSuffix, StringComparison.Ordinal));
 
     private static IOpenApiSchema SchemaOf(OpenApiDocument document, string key)
     {

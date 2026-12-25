@@ -38,25 +38,43 @@ internal static class BlockCompiler
 
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         string blockSource = string.Create(CultureInfo.InvariantCulture, $"#line {block.Line} \"{block.Path}\"\n{block.Text}");
-        SyntaxTree usings = CSharpSyntaxTree.ParseText(GeneratedTrees.ImplicitUsingsSource, ParseOptions, GeneratedTrees.ImplicitUsingsPath, cancellationToken: cancellationToken);
-        SyntaxTree placeholders = CSharpSyntaxTree.ParseText(GeneratedTrees.PlaceholdersSource, ParseOptions, GeneratedTrees.PlaceholdersPath, cancellationToken: cancellationToken);
-        SyntaxTree code = CSharpSyntaxTree.ParseText(blockSource, ParseOptions, block.Path, cancellationToken: cancellationToken);
+        SyntaxTree usings = Parse(GeneratedTrees.ImplicitUsingsSource, GeneratedTrees.ImplicitUsingsPath, in cancellationToken);
+        SyntaxTree placeholders = Parse(GeneratedTrees.PlaceholdersSource, GeneratedTrees.PlaceholdersPath, in cancellationToken);
+        SyntaxTree code = Parse(blockSource, block.Path, in cancellationToken);
 
-        bool isProgram = code.GetCompilationUnitRoot(cancellationToken).Members.OfType<GlobalStatementSyntax>().Any();
-        OutputKind kind = (isProgram) ? OutputKind.ConsoleApplication : OutputKind.DynamicallyLinkedLibrary;
-
-        CSharpCompilationOptions options = new(kind, nullableContextOptions: NullableContextOptions.Enable);
-        CSharpCompilation compilation = CSharpCompilation.Create("GuideBlock", [usings, placeholders, code], References.Value, options);
-
-        _ = CSharpGeneratorDriver.Create(Generators.Value, parseOptions: ParseOptions)
-            .RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out ImmutableArray<Diagnostic> generatorDiagnostics, cancellationToken);
-
-        ImmutableArray<Diagnostic> diagnostics = [.. updated.GetDiagnostics(cancellationToken).Concat(generatorDiagnostics)];
+        CSharpCompilation compilation = CreateCompilation(usings, placeholders, code, in cancellationToken);
+        ImmutableArray<Diagnostic> diagnostics = Diagnose(compilation, in cancellationToken);
         bool blockHasError = diagnostics.Any(diagnostic => diagnostic.Severity is DiagnosticSeverity.Error && diagnostic.Location.SourceTree == code);
 
         return [.. diagnostics
             .Where(diagnostic => IsReported(diagnostic, usings, placeholders, code, blockHasError))
             .Select(Format)];
+    }
+
+    private static SyntaxTree Parse(string source, string path, in CancellationToken cancellationToken)
+        => CSharpSyntaxTree.ParseText(source, ParseOptions, path, cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// A block with top-level statements is compiled as a program and every other one as a library.
+    /// </summary>
+    private static CSharpCompilation CreateCompilation(SyntaxTree usings, SyntaxTree placeholders, SyntaxTree code, in CancellationToken cancellationToken)
+    {
+        bool isProgram = code.GetCompilationUnitRoot(cancellationToken).Members.OfType<GlobalStatementSyntax>().Any();
+        OutputKind kind = (isProgram) ? OutputKind.ConsoleApplication : OutputKind.DynamicallyLinkedLibrary;
+
+        CSharpCompilationOptions options = new(kind, nullableContextOptions: NullableContextOptions.Enable);
+        return CSharpCompilation.Create("GuideBlock", [usings, placeholders, code], References.Value, options);
+    }
+
+    /// <summary>
+    /// Runs the source generators and gives what the compiler then reports, together with what the generators report.
+    /// </summary>
+    private static ImmutableArray<Diagnostic> Diagnose(CSharpCompilation compilation, in CancellationToken cancellationToken)
+    {
+        _ = CSharpGeneratorDriver.Create(Generators.Value, parseOptions: ParseOptions)
+            .RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out ImmutableArray<Diagnostic> generatorDiagnostics, cancellationToken);
+
+        return [.. updated.GetDiagnostics(cancellationToken).Concat(generatorDiagnostics)];
     }
 
     /// <summary>

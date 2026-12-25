@@ -4,7 +4,7 @@ type: rules
 summary: The C# language version, the language features the code uses and where, collection arguments, labelled jumps, closed hierarchies and unions, and the form of records and structs.
 audience: [agent, human]
 covers: [.editorconfig]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -19,6 +19,7 @@ A project on an engine with an older compiler uses the features that this compil
 1. **`LangVersion` is `latest`, set once for all projects, and never `preview`.**
    The version then comes with the SDK that `global.json` pins.
    A preview version changes between releases of the SDK and breaks the build of whoever takes the code.
+   Without the property each target framework has a language of its own, so one source for several of them could use only the oldest one, and a project for .NET Standard 2.0 falls back to C# 7.3 (tried on 2026-12-24).
 2. **No `#if` for a framework that the project no longer targets,** because the build compiles every target framework and such a block is dead code.
 
 ## Language features
@@ -34,6 +35,7 @@ A project on an engine with an older compiler uses the features that this compil
 6. **Arithmetic is checked** (`CheckForOverflowUnderflow`), so an overflow throws instead of wrapping to a wrong number.
 7. **An extension method sits in an `extension` block,** because the receiver is declared once and the callers stay the same.
    A `[LoggerMessage]` method stays a `this` method, because its generator reads only that form.
+   No extension is for `object`, because it would appear on every value.
 8. **A setter that validates its value uses the `field` keyword,** so an invalid value fails where it is assigned.
 
 ## C# 15 features
@@ -79,6 +81,7 @@ They need the SDK of .NET 11 or later.
    The base of a hierarchy is the exception.
    Its properties are `init` properties in the body, `required` where a value must be given, and not positional parameters, because constructor binding breaks silently when a name drifts.
    A record whose values are validated together keeps a constructor and get-only properties.
+   An entity of Entity Framework Core is [no record](290-csharp-web.md#contexts-and-entities).
 2. **Every struct written by hand is a `readonly record struct` in body form, and so is a new small immutable value.**
    The compiler writes the equality, so a new property cannot be left out of it.
    A value that needs identity or inheritance, or holds a collection of other values, is a `sealed record class`.
@@ -87,4 +90,19 @@ They need the SDK of .NET 11 or later.
 3. **A struct keeps `[StructLayout(LayoutKind.Auto)]`,** because MA0008 asks for the layout to be stated.
 4. **A readonly struct parameter takes `in`** (RCS1231), which avoids a copy at each call.
    It stays by value where the language or a tool rejects `in`: `async` methods, iterators, captured lambdas, `[LoggerMessage]` methods, `Nullable<T>`, and a handler or binding whose generator does not support it.
-5. **A type carries no kind suffix** such as `Struct` or `Model`, because its folder and namespace already say where it belongs.
+5. **A record with a secret declares a `PrintMembers` that leaves the secret out, or is a class,** because [the `ToString` that the compiler writes](https://learn.microsoft.com/en-us/dotnet/csharp/programming-guide/classes-and-structs/how-to-override-the-tostring-method) prints every public property, and one log line then shows a password:
+
+   ```csharp
+   private bool PrintMembers(StringBuilder builder)
+   {
+       builder.Append(nameof(Name)).Append(" = ").Append(Name);
+       return true;
+   }
+   ```
+
+   Where every property is a secret, it only returns `false`.
+   CA1822, MA0038 and IDE0060 then get a suppression, because the compiler asks for exactly this signature.
+
+6. **A record that holds a collection is not compared and is no key,** unless it declares `Equals` and `GetHashCode` that compare the elements.
+   [A list or an array compares by reference](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/expressions/equality), so two records with the same elements are unequal, and nothing reports it.
+7. **A type carries no kind suffix** such as `Struct` or `Model`, because its folder and namespace already say where it belongs.

@@ -78,7 +78,7 @@ internal static class CaptureLanguage
         {
             JsonValueKind.True => "true",
             JsonValueKind.False => "false",
-            _ => GetText(in current)
+            JsonValueKind.Undefined or JsonValueKind.Object or JsonValueKind.Array or JsonValueKind.String or JsonValueKind.Number or JsonValueKind.Null or _ => GetText(in current)
         };
 
         return (wantsLast && value is not null)
@@ -153,6 +153,6 @@ internal static class CaptureLanguage
         {
             JsonValueKind.String => element.GetString(),
             JsonValueKind.Number => element.GetRawText(),
-            _ => null
+            JsonValueKind.Undefined or JsonValueKind.Object or JsonValueKind.Array or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null or _ => null
         };
 }

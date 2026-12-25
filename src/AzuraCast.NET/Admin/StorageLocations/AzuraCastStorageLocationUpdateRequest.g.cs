@@ -1,5 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -329,4 +331,21 @@ public sealed record class AzuraCastStorageLocationUpdateRequest : IAzuraCastReq
             "storageQuotaBytes" => _setProperties.IsMarked(19),
             _ => true
         };
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Type = {Type}");
+        builder.Append(CultureInfo.CurrentCulture, $", Adapter = {Adapter}");
+        builder.Append(CultureInfo.CurrentCulture, $", Path = {Path}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3Region = {S3Region}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3Version = {S3Version}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3Bucket = {S3Bucket}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3Endpoint = {S3Endpoint}");
+        builder.Append(CultureInfo.CurrentCulture, $", S3UsePathStyle = {S3UsePathStyle}");
+        builder.Append(CultureInfo.CurrentCulture, $", SftpHost = {SftpHost}");
+        builder.Append(CultureInfo.CurrentCulture, $", SftpUsername = {SftpUsername}");
+        builder.Append(CultureInfo.CurrentCulture, $", SftpPort = {SftpPort}");
+        builder.Append(CultureInfo.CurrentCulture, $", StorageQuotaBytes = {StorageQuotaBytes}");
+        return true;
+    }
 }

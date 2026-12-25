@@ -1,5 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 
 namespace AzuraCast.Api.Stations.SftpUsers;
@@ -37,4 +39,12 @@ public sealed record class AzuraCastSftpUser
     /// </summary>
     [JsonPropertyName("publicKeys")]
     public string? PublicKeys { get; init; }
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Id = {Id}");
+        builder.Append(CultureInfo.CurrentCulture, $", Username = {Username}");
+        builder.Append(CultureInfo.CurrentCulture, $", PublicKeys = {PublicKeys}");
+        return true;
+    }
 }

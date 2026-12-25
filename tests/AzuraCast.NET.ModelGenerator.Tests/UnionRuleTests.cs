@@ -98,7 +98,7 @@ public sealed class UnionRuleTests
                 - oneOf:
                     - {type: integer}
                     - {type: boolean}
-            by_key:
+            by_name:
               type: object
               additionalProperties:
                 oneOf:
@@ -118,7 +118,7 @@ public sealed class UnionRuleTests
         string source = Generated.Source("AzuraCastStringOrInt64");
 
         Assert.Contains("public readonly union AzuraCastStringOrInt64(string, long);", source, StringComparison.Ordinal);
-        Assert.Contains("A value of the AzuraCast API that is <see cref=\"string\"/> or <see cref=\"long\"/>", source, StringComparison.Ordinal);
+        Assert.Contains("""A value of the AzuraCast API that is <see cref="string"/> or <see cref="long"/>""", source, StringComparison.Ordinal);
         Assert.Contains("AzuraCast sends and accepts this case.", source, StringComparison.Ordinal);
         Assert.Contains("Thing.required_value -> AzuraCastStringOrInt64", Generated.Result.Report.Render(), StringComparison.Ordinal);
     }
@@ -139,8 +139,8 @@ public sealed class UnionRuleTests
     {
         string source = Generated.Source("AzuraCastMemberOrInt64");
 
-        Assert.Contains("The case <see cref=\"AzuraCastMember\"/> is read from a JSON object.", source, StringComparison.Ordinal);
-        Assert.Contains("The case <see cref=\"long\"/> is read from a JSON number.", source, StringComparison.Ordinal);
+        Assert.Contains("""The case <see cref="AzuraCastMember"/> is read from a JSON object.""", source, StringComparison.Ordinal);
+        Assert.Contains("""The case <see cref="long"/> is read from a JSON number.""", source, StringComparison.Ordinal);
         Assert.Contains("AzuraCast sends this case in a response.", source, StringComparison.Ordinal);
         Assert.Contains("AzuraCast accepts this case in a request and never sends it.", source, StringComparison.Ordinal);
     }
@@ -294,7 +294,7 @@ public sealed class UnionRuleTests
     [InlineData("Thing.two_objects: two cases are read from the same kind of JSON token (Object)")]
     [InlineData("Thing.shapes: the case Shape is polymorphic")]
     [InlineData("Thing.nested: a case is itself a combination of schemas")]
-    [InlineData("Thing.by_key: the schema is the root of a body or the value of a dictionary")]
+    [InlineData("Thing.by_name: the schema is the root of a body or the value of a dictionary")]
     public void ACompositionThatSystemTextJsonCannotReadAsAUnionStaysAJsonElementWithTheReasonInTheReport(string line)
         => Assert.Contains(line, Generated.Result.Report.Render(), StringComparison.Ordinal);
 
@@ -311,7 +311,7 @@ public sealed class UnionRuleTests
 
     [Fact]
     public void ADictionaryValueOfSeveralKindsStaysAJsonElement()
-        => Assert.Contains("IReadOnlyDictionary<string, JsonElement> ByKey", Generated.Source("AzuraCastThing"), StringComparison.Ordinal);
+        => Assert.Contains("IReadOnlyDictionary<string, JsonElement> ByName", Generated.Source("AzuraCastThing"), StringComparison.Ordinal);
 
     [Fact]
     public void ASchemaThatIsOneKindOfValueOrNullIsNotAUnion()

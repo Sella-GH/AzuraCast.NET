@@ -106,8 +106,8 @@ public sealed class DocumentationContractTests
 
         List<string> problems = DocumentationRules.CheckSummaries(documentation);
 
-        Assert.Single(problems);
-        Assert.Contains("P:A.B", problems[0], StringComparison.Ordinal);
+        string problem = Assert.Single(problems);
+        Assert.Contains("P:A.B", problem, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -122,8 +122,8 @@ public sealed class DocumentationContractTests
 
         List<string> problems = DocumentationRules.CheckSummaryEnds(documentation);
 
-        Assert.Single(problems);
-        Assert.Contains("P:A.B", problems[0], StringComparison.Ordinal);
+        string problem = Assert.Single(problems);
+        Assert.Contains("P:A.B", problem, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -137,14 +137,14 @@ public sealed class DocumentationContractTests
 
         List<string> problems = DocumentationRules.CheckExceptionSentences(documentation);
 
-        Assert.Single(problems);
-        Assert.Contains("M:A.B", problems[0], StringComparison.Ordinal);
+        string problem = Assert.Single(problems);
+        Assert.Contains("M:A.B", problem, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("/// <see cref=\"ArgumentException\"/>")]
-    [InlineData("/// <see cref=\"AzuraCast.Api.Errors.AzuraCastException\"/>")]
-    [InlineData("/// <exception cref=\"OperationCanceledException\">Cancelled.</exception>")]
+    [InlineData("""/// <see cref="ArgumentException"/>""")]
+    [InlineData("""/// <see cref="AzuraCast.Api.Errors.AzuraCastException"/>""")]
+    [InlineData("""/// <exception cref="OperationCanceledException">Cancelled.</exception>""")]
     public void AnUnqualifiedFrameworkCrefOrOneWithTheApiNamespaceIsAProblem(string line)
     {
         Dictionary<string, string> sources = new(StringComparer.Ordinal) { ["A.cs"] = line };
@@ -152,16 +152,16 @@ public sealed class DocumentationContractTests
 
         List<string> problems = DocumentationRules.CheckCrefForms(sources, names);
 
-        Assert.Single(problems);
-        Assert.StartsWith("A.cs:1 ", problems[0], StringComparison.Ordinal);
+        string problem = Assert.Single(problems);
+        Assert.StartsWith("A.cs:1 ", problem, StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("/// <see cref=\"System.ArgumentException\"/>")]
-    [InlineData("/// <see cref=\"Errors.AzuraCastException\"/>")]
-    [InlineData("/// <see cref=\"AzuraCastException\"/>")]
-    [InlineData("/// <see cref=\"string\"/>")]
-    [InlineData("/// <see cref=\"Dispose()\"/>")]
+    [InlineData("""/// <see cref="System.ArgumentException"/>""")]
+    [InlineData("""/// <see cref="Errors.AzuraCastException"/>""")]
+    [InlineData("""/// <see cref="AzuraCastException"/>""")]
+    [InlineData("""/// <see cref="string"/>""")]
+    [InlineData("""/// <see cref="Dispose()"/>""")]
     public void AQualifiedOrRelativeCrefIsNoProblem(string line)
     {
         Dictionary<string, string> sources = new(StringComparer.Ordinal) { ["A.cs"] = line };
@@ -214,8 +214,8 @@ public sealed class DocumentationContractTests
 
         List<string> problems = DocumentationRules.CheckClientMethods(Document(lines), [Method]);
 
-        Assert.Single(problems);
-        Assert.Contains("lists", problems[0], StringComparison.Ordinal);
+        string problem = Assert.Single(problems);
+        Assert.Contains("lists", problem, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -236,8 +236,8 @@ public sealed class DocumentationContractTests
 
         List<string> problems = DocumentationRules.CheckClientMethods(Document(lines), [IdMethod]);
 
-        Assert.Single(problems);
-        Assert.Contains("ArgumentOutOfRangeException that names 'id'", problems[0], StringComparison.Ordinal);
+        string problem = Assert.Single(problems);
+        Assert.Contains("ArgumentOutOfRangeException that names 'id'", problem, StringComparison.Ordinal);
     }
 
     [Fact]

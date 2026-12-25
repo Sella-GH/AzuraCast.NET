@@ -71,7 +71,8 @@ function Get-DocsCheckIndexEntry
     foreach ($key in 'title', 'type', 'summary', 'status')
     {
         $entry = $frontMatter.Entries[$key]
-        $value[$key] = if ($null -eq $entry -or $entry.IsList -or $script:BlockScalar.IsMatch($entry.Value)) { '' } else { $entry.Value.Trim() }
+        $value[$key] = if ($null -eq $entry -or $entry.IsList -or $script:BlockScalar.IsMatch($entry.Value)) { '' }
+        else { $entry.Value.Trim() }
     }
     if ($value.title -ceq '' -or $value.type -ceq '' -or $value.summary -ceq '')
     {
@@ -80,13 +81,15 @@ function Get-DocsCheckIndexEntry
 
     $title = $value.title
     $summary = $value.summary
-    if ($Document.Path.StartsWith($script:Templates, [System.StringComparison]::Ordinal))
+    if ($Document.Path -cmatch "^$([regex]::Escape($script:Templates))")
     {
-        $name = ConvertTo-DocsCheckIndexTitle -Name ([System.IO.Path]::GetFileNameWithoutExtension($segments[$segments.Length - 1]))
+        $name = ConvertTo-DocsCheckIndexTitle -Name ([System.IO.Path]::GetFileNameWithoutExtension(
+                $segments[$segments.Length - 1]))
         if ($script:Placeholder.IsMatch($title))
         {
             $heading = $Document.Headings | Where-Object { $_.Level -eq 1 } | Select-Object -First 1
-            $title = if ($null -eq $heading -or $script:Placeholder.IsMatch($heading.Text)) { $name } else { $heading.Text }
+            $title = if ($null -eq $heading -or $script:Placeholder.IsMatch($heading.Text)) { $name }
+            else { $heading.Text }
         }
         if ($script:Placeholder.IsMatch($summary))
         {
@@ -94,7 +97,13 @@ function Get-DocsCheckIndexEntry
         }
     }
 
-    return [pscustomobject]@{ Folder = $segments[1]; Path = $Document.Path.Substring(5); Title = $title; Summary = $summary; Status = $value.status }
+    return [pscustomobject]@{
+        Folder = $segments[1]
+        Path = $Document.Path.Substring(5)
+        Title = $title
+        Summary = $summary
+        Status = $value.status
+    }
 }
 
 function Get-DocsCheckIndexText
@@ -111,11 +120,12 @@ function Get-DocsCheckIndexText
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document
+        [pscustomobject[]]$Documents
     )
 
-    $groups = [System.Collections.Generic.SortedDictionary[string, System.Collections.Generic.SortedDictionary[string, object]]]::new([System.StringComparer]::Ordinal)
-    foreach ($doc in $Document)
+    # The value of each folder is a sorted dictionary of its entries
+    $groups = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($doc in $Documents)
     {
         $entry = Get-DocsCheckIndexEntry -Document $doc
         if ($null -eq $entry)
@@ -124,9 +134,12 @@ function Get-DocsCheckIndexText
         }
         if (-not $groups.ContainsKey($entry.Folder))
         {
-            $groups[$entry.Folder] = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+            $groups[$entry.Folder] = [System.Collections.Generic.SortedDictionary[string, object]]::new(
+                [System.StringComparer]::Ordinal)
         }
-        $byTitle = ($entry.Folder -ceq '300-guides' -or $entry.Folder -ceq 'site') -and -not $script:Number.IsMatch($entry.Path.Substring($entry.Path.LastIndexOf('/') + 1))
+        $byTitle = ($entry.Folder -ceq '300-guides' -or $entry.Folder -ceq 'site') -and
+        -not $script:Number.IsMatch(
+            $entry.Path.Substring($entry.Path.LastIndexOf('/', [System.StringComparison]::Ordinal) + 1))
         # U+0001 and U+0002 put the numbered pages first and end the title before the path
         $key = if ($byTitle) { "$([char]2)$($entry.Title.ToUpperInvariant())$([char]1)$($entry.Path)" } else { "$([char]1)$($entry.Path)" }
         $groups[$entry.Folder][$key] = $entry
@@ -140,7 +153,8 @@ function Get-DocsCheckIndexText
             $suffix = if ($entry.Status -cin 'deprecated', 'superseded', 'draft') { " ($($entry.Status))" } else { '' }
             "| [$($entry.Title.Replace('|', '\|'))]($target)$suffix | $($entry.Summary.Replace('|', '\|')) |"
         }
-        (@("## $(ConvertTo-DocsCheckIndexTitle -Name $folder)", '', '| Document | Summary |', '|---|---|') + @($rows)) -join "`n"
+        (@("## $(ConvertTo-DocsCheckIndexTitle -Name $folder)", '', '| Document | Summary |', '|---|---|') +
+        @($rows)) -join "`n"
     }
 
     return @($blocks) -join "`n`n"
@@ -273,25 +287,27 @@ function Get-DocsCheckIndexFinding
     The index findings: docs/README.md missing while there are documents, a marker missing or in the wrong order, and a generated part that is out of date.
     .DESCRIPTION
     An index that the configuration excludes is not among the documents and is not checked.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document,
+        [pscustomobject[]]$Documents,
 
         [Parameter(Mandatory)]
         [string]$Root
     )
 
-    $index = $Document | Where-Object { $_.Path -ceq $script:IndexPath } | Select-Object -First 1
+    $index = $Documents | Where-Object { $_.Path -ceq $script:IndexPath } | Select-Object -First 1
     if ($null -eq $index)
     {
-        $documents = @($Document | Where-Object { Test-DocsCheckDocsFile -Path $_.Path })
-        if ($documents.Count -gt 0 -and -not [System.IO.File]::Exists([System.IO.Path]::Combine($Root, $script:IndexPath)))
+        $pages = @($Documents | Where-Object { Test-DocsCheckDocsFile -Path $_.Path })
+        if ($pages.Count -gt 0 -and -not [System.IO.File]::Exists([System.IO.Path]::Combine($Root, $script:IndexPath)))
         {
-            New-DocsCheckFinding -Path $script:IndexPath -Line 1 -Rule 'index' -Message "$script:IndexPath is missing"
+            New-DocsCheckFinding -Path $script:IndexPath -LineNumber 1 -Rule 'index' -Message "$script:IndexPath is missing"
         }
         return
     }
@@ -299,17 +315,17 @@ function Get-DocsCheckIndexFinding
     $marker = Find-DocsCheckIndexMarker -Document $index
     if ($null -eq $marker)
     {
-        New-DocsCheckFinding -Path $script:IndexPath -Line 1 -Rule 'index' -Message "the index needs the lines $script:Start and $script:End, each on its own line and in that order"
+        New-DocsCheckFinding -Path $script:IndexPath -LineNumber 1 -Rule 'index' -Message "the index needs the lines $script:Start and $script:End, each on its own line and in that order"
         return
     }
 
     $current = [string[]]@(for ($i = $marker.Start + 1; $i -lt $marker.End; $i++) { $index.Lines[$i] })
-    $expected = Get-DocsCheckIndexText -Document $Document
+    $expected = Get-DocsCheckIndexText -Documents $Documents
     $wanted = [string[]]@(if ($expected -cne '') { $expected.Split("`n") })
     if (($current -join "`n") -cne ($wanted -join "`n") -or $current.Count -ne $wanted.Count)
     {
         $difference = Get-DocsCheckIndexDifference -Current $current -Expected $expected
-        New-DocsCheckFinding -Path $script:IndexPath -Line ($marker.Start + 1) -Rule 'index' -Message "the index is out of date, run $script:Command ($difference)"
+        New-DocsCheckFinding -Path $script:IndexPath -LineNumber ($marker.Start + 1) -Rule 'index' -Message "the index is out of date, run $script:Command ($difference)"
     }
 }
 
@@ -329,10 +345,10 @@ function Write-DocsCheckIndex
 
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [pscustomobject[]]$Document
+        [pscustomobject[]]$Documents
     )
 
-    $index = $Document | Where-Object { $_.Path -ceq $script:IndexPath } | Select-Object -First 1
+    $index = $Documents | Where-Object { $_.Path -ceq $script:IndexPath } | Select-Object -First 1
     if ($null -eq $index)
     {
         throw "$script:IndexPath does not exist or is excluded"
@@ -349,7 +365,7 @@ function Write-DocsCheckIndex
     # The lines at the even positions and their endings between them
     $pieces = $script:LineEnd.Split($old)
     $ending = if ($old.Contains("`r`n")) { "`r`n" } else { "`n" }
-    $expected = Get-DocsCheckIndexText -Document $Document
+    $expected = Get-DocsCheckIndexText -Documents $Documents
     $block = if ($expected -ceq '') { '' } else { $expected.Replace("`n", $ending) + $ending }
     $head = [string]::Concat([string[]]$pieces[0..(2 * $marker.Start + 1)])
     $tail = [string]::Concat([string[]]$pieces[(2 * $marker.End)..($pieces.Length - 1)])
@@ -363,4 +379,5 @@ function Write-DocsCheckIndex
     return $true
 }
 
-Export-ModuleMember -Function Measure-DocsCheckIndexBlock, Get-DocsCheckIndexText, Get-DocsCheckIndexFinding, Write-DocsCheckIndex
+Export-ModuleMember -Function Measure-DocsCheckIndexBlock, Get-DocsCheckIndexText, Get-DocsCheckIndexFinding,
+Write-DocsCheckIndex

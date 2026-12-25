@@ -22,7 +22,7 @@ internal static partial class XmlDocText
     /// </summary>
     /// <param name="text">The text, already escaped for XML.</param>
     public static string Code(string text)
-        => (Keywords.Contains(text)) ? $"<see langword=\"{text}\"/>" : $"<c language=\"text\">{text}</c>";
+        => (Keywords.Contains(text)) ? $"""<see langword="{text}"/>""" : $"""<c language="text">{text}</c>""";
 
     /// <summary>
     /// A reference to a type in an XML documentation comment: <c language="text">&lt;see cref&gt;</c> for a type, and inline code for a closed generic type, which a cref cannot name.
@@ -31,7 +31,7 @@ internal static partial class XmlDocText
     public static string SeeCref(string typeName)
         => (typeName.Contains('<', StringComparison.Ordinal))
             ? Code(typeName.Replace("<", "&lt;", StringComparison.Ordinal).Replace(">", "&gt;", StringComparison.Ordinal))
-            : $"<see cref=\"{typeName}\"/>";
+            : $"""<see cref="{typeName}"/>""";
 
     /// <summary>
     /// Escapes text for an XML documentation comment and puts it on one line.

@@ -31,7 +31,7 @@ internal sealed class SourceWriter
             }
             else if (char.IsControl(character) || character is '\u2028' or '\u2029')
             {
-                literal.Append(CultureInfo.InvariantCulture, $"\\u{Convert.ToInt32(character):X4}");
+                literal.Append(CultureInfo.InvariantCulture, $"""\u{Convert.ToInt32(character):X4}""");
             }
             else
             {

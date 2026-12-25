@@ -35,11 +35,11 @@ public sealed class FixtureSanitiserTests
 
     [Fact]
     public void AFixtureWithTheLimitedKeyInItsBodyIsUnsafe()
-        => Assert.True(FixtureSanitiser.IsUnsafe(Fixture($"{{\"key\":\"{LimitedKey}\"}}"), new AnonymisationContext(BaseUrl, Key), LimitedKey));
+        => Assert.True(FixtureSanitiser.IsUnsafe(Fixture($$"""{"key":"{{LimitedKey}}"}"""), new AnonymisationContext(BaseUrl, Key), LimitedKey));
 
     [Fact]
     public void AFixtureWithTheKeyInItsBodyIsUnsafe()
-        => Assert.True(FixtureSanitiser.IsUnsafe(Fixture($"{{\"key\":\"{Key.ToUpperInvariant()}\"}}"), new AnonymisationContext(BaseUrl, Key)));
+        => Assert.True(FixtureSanitiser.IsUnsafe(Fixture($$"""{"key":"{{Key.ToUpperInvariant()}}"}"""), new AnonymisationContext(BaseUrl, Key)));
 
     [Fact]
     public void AFixtureWithTheKeyInAHeaderIsUnsafe()
@@ -87,7 +87,7 @@ public sealed class FixtureSanitiserTests
 
     [Fact]
     public void AnAnonymisedFixtureIsSafe()
-        => Assert.False(FixtureSanitiser.IsUnsafe(Fixture("{\"url\":\"https://azuracast.example/api\"}"), new AnonymisationContext(BaseUrl, Key, additionalOrigins: [new Uri("https://stream.moonlight.test/")])));
+        => Assert.False(FixtureSanitiser.IsUnsafe(Fixture("""{"url":"https://azuracast.example/api"}"""), new AnonymisationContext(BaseUrl, Key, additionalOrigins: [new Uri("https://stream.moonlight.test/")])));
 
     [Fact]
     public void AnEmptyKeyIsNeverFoundInAFixture()

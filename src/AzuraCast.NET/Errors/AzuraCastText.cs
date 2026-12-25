@@ -37,7 +37,7 @@ internal static class AzuraCastText
         ArgumentNullException.ThrowIfNull(text);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxLength);
 
-        StringBuilder builder = new(Math.Min(text.Length, maxLength + Ellipsis.Length));
+        StringBuilder builder = new(int.Min(text.Length, maxLength + Ellipsis.Length));
         bool pendingSpace = false;
         Span<char> buffer = stackalloc char[2];
         foreach (Rune rune in text.EnumerateRunes())

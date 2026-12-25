@@ -6,13 +6,15 @@ function New-ConventionFinding
 {
     <#
     .SYNOPSIS
-    A finding of one rule on one line. AlsoLine and the line above it may carry the waiver too.
+    A finding of one rule on one line.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, which is empty until the runner sets it, Line, Rule, Message and AlsoLine, a second line that can carry the waiver, or 0.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [int]$Line,
+        [int]$LineNumber,
 
         [Parameter(Mandatory)]
         [string]$Rule,
@@ -23,7 +25,7 @@ function New-ConventionFinding
         [int]$AlsoLine = 0
     )
 
-    return [pscustomobject]@{ Path = ''; Line = $Line; Rule = $Rule; Message = $Message; AlsoLine = $AlsoLine }
+    return [pscustomobject]@{ Path = ''; Line = $LineNumber; Rule = $Rule; Message = $Message; AlsoLine = $AlsoLine }
 }
 
 Export-ModuleMember -Function New-ConventionFinding

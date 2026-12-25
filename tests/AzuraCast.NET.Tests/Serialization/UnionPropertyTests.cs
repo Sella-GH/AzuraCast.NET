@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -26,7 +27,7 @@ public sealed class UnionPropertyTests
         Assert.NotNull(waveform);
         Assert.Equal(3, waveform.Data.Count);
         Assert.Equal(0.5, Assert.IsType<double>(waveform.Data[0].Value));
-        Assert.Equal([1.0, 2.5], Assert.IsAssignableFrom<IReadOnlyList<double>>(waveform.Data[1].Value));
+        Assert.Equal([1.0, 2.5], Assert.IsType<IReadOnlyList<double>>(waveform.Data[1].Value, exactMatch: false));
         Assert.Equal(3.0, Assert.IsType<double>(waveform.Data[2].Value));
     }
 
@@ -39,6 +40,7 @@ public sealed class UnionPropertyTests
         Assert.Equal(["single 0.5", "channel 2", "single 3"], [.. Describe(waveform.Data)]);
     }
 
+    [SuppressMessage("Style", "IDE0072:Populate switch", Justification = "The switch names every case of the union and takes no discard arm, so a new case is reported where it is missing (2026-12-25).")]
     private static List<string> Describe(IReadOnlyList<AzuraCastDoubleOrDoubleList> peaks)
     {
         List<string> descriptions = [];
@@ -103,7 +105,7 @@ public sealed class UnionPropertyTests
         Assert.NotNull(read);
         Assert.Equal(2, read.Data.Count);
         Assert.Equal(0.25, Assert.IsType<double>(read.Data[0].Value));
-        Assert.Equal([1.0, 2.5], Assert.IsAssignableFrom<IReadOnlyList<double>>(read.Data[1].Value));
+        Assert.Equal([1.0, 2.5], Assert.IsType<IReadOnlyList<double>>(read.Data[1].Value, exactMatch: false));
     }
 
     [Fact]

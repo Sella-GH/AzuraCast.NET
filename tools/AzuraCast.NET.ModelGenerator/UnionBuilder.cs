@@ -20,6 +20,19 @@ internal sealed class UnionBuilder
 {
     private const string NullCaseReason = "a case allows null";
 
+    /// <summary>
+    /// The kind of JSON token of each type of a schema, where the first type that a schema has decides.
+    /// </summary>
+    private static readonly (JsonSchemaType Type, JsonTokenKind Kind)[] TokenKinds =
+    [
+        (JsonSchemaType.Boolean, JsonTokenKind.Boolean),
+        (JsonSchemaType.Integer, JsonTokenKind.Number),
+        (JsonSchemaType.Number, JsonTokenKind.Number),
+        (JsonSchemaType.String, JsonTokenKind.String),
+        (JsonSchemaType.Array, JsonTokenKind.Array),
+        (JsonSchemaType.Object, JsonTokenKind.Object)
+    ];
+
     private readonly ModelRegistry _registry;
     private readonly Func<IOpenApiSchema, TypeContext, ResolvedType> _resolveCase;
 
@@ -56,7 +69,7 @@ internal sealed class UnionBuilder
             return null;
 
         HashSet<string> dependencies = [with(StringComparer.Ordinal)];
-        TypeContext caseContext = context with { Dependencies = dependencies };
+        TypeContext caseContext = context with { AddDependency = name => dependencies.Add(name) };
         List<UnionCase> cases = [];
         for (int index = 0; index < members.Count; index++)
         {
@@ -92,7 +105,7 @@ internal sealed class UnionBuilder
 
         _registry.Report.Add("Unions", $"{label} -> {node.TypeName}");
 
-        context.Dependencies.Add(node.TypeName);
+        context.AddDependency(node.TypeName);
         return new ResolvedType() { Name = node.TypeName, IsNullable = nullable };
     }
 
@@ -178,15 +191,7 @@ internal sealed class UnionBuilder
         if (current.Enum is { Count: > 0 })
             return KindOfEnum(current);
 
-        JsonTokenKind? kind = type switch
-        {
-            _ when type.HasFlag(JsonSchemaType.Boolean) => JsonTokenKind.Boolean,
-            _ when type.HasFlag(JsonSchemaType.Integer) || type.HasFlag(JsonSchemaType.Number) => JsonTokenKind.Number,
-            _ when type.HasFlag(JsonSchemaType.String) => JsonTokenKind.String,
-            _ when type.HasFlag(JsonSchemaType.Array) => JsonTokenKind.Array,
-            _ when type.HasFlag(JsonSchemaType.Object) => JsonTokenKind.Object,
-            _ => null
-        };
+        JsonTokenKind? kind = KindOfType(type);
         reason = (kind is null) ? "a case has no type" : string.Empty;
 
         return kind;
@@ -218,6 +223,20 @@ internal sealed class UnionBuilder
         }
 
         return members;
+    }
+
+    /// <summary>
+    /// The kind of JSON token of a schema of one type, or <see langword="null"/> when it has none.
+    /// </summary>
+    private static JsonTokenKind? KindOfType(JsonSchemaType type)
+    {
+        foreach ((JsonSchemaType flag, JsonTokenKind kind) in TokenKinds)
+        {
+            if (type.HasFlag(flag))
+                return kind;
+        }
+
+        return null;
     }
 
     private static JsonTokenKind KindOfEnum(IOpenApiSchema schema)

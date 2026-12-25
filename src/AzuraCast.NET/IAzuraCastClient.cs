@@ -12,6 +12,7 @@ namespace AzuraCast.Api;
 /// </summary>
 /// <remarks>
 /// Each area is an interface of its own, so a test fakes only the areas that the code under test uses.
+/// A client that the library makes, and every area that it hands out, can be used by several threads at once.
 /// </remarks>
 /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/call-the-api.html">Call the API</seealso>
 public interface IAzuraCastClient

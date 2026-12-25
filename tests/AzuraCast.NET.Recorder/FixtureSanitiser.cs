@@ -42,10 +42,10 @@ internal static class FixtureSanitiser
     internal static bool IsUnsafe(RecordedFixture fixture, AnonymisationContext context, string? limitedApiKey = null, IReadOnlyCollection<string>? secrets = null)
     {
         string text = fixture.Path + (fixture.Body ?? string.Empty) + string.Concat(fixture.Headers.Values);
-        return (!string.IsNullOrEmpty(context.ApiKey) && text.Contains(context.ApiKey, StringComparison.OrdinalIgnoreCase)) ||
-            (!string.IsNullOrEmpty(limitedApiKey) && text.Contains(limitedApiKey, StringComparison.OrdinalIgnoreCase)) ||
-            (secrets?.Any(secret => secret.Length is > 0 && text.Contains(secret, StringComparison.Ordinal)) is true) ||
-            text.Contains(context.BaseUrl.Host, StringComparison.OrdinalIgnoreCase) ||
-            context.AdditionalOrigins.Any(origin => text.Contains(origin.Host, StringComparison.OrdinalIgnoreCase));
+        return (!string.IsNullOrEmpty(context.ApiKey) && text.Contains(context.ApiKey, StringComparison.OrdinalIgnoreCase))
+            || (!string.IsNullOrEmpty(limitedApiKey) && text.Contains(limitedApiKey, StringComparison.OrdinalIgnoreCase))
+            || (secrets?.Any(secret => secret.Length is > 0 && text.Contains(secret, StringComparison.Ordinal)) is true)
+            || text.Contains(context.BaseUrl.Host, StringComparison.OrdinalIgnoreCase)
+            || context.AdditionalOrigins.Any(origin => text.Contains(origin.Host, StringComparison.OrdinalIgnoreCase));
     }
 }

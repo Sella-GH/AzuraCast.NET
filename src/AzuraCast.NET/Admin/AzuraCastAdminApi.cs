@@ -55,7 +55,14 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminListApiKeys", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListApiKeysPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastApiKey>> builder = new(AdminOperations.AdminListApiKeysPage);
         builder.WithPage(page);
@@ -64,10 +71,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminCreateApiKey")]
-    public async Task<AzuraCastAccountNewApiKey> CreateApiKeyAsync(AzuraCastAdminApiKeyCreateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAccountNewApiKey> CreateApiKeyAsync(AzuraCastAdminApiKeyCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return CreateApiKeyCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastAccountNewApiKey> CreateApiKeyCoreAsync(AzuraCastAdminApiKeyCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAdminApiKeyCreateRequest, AzuraCastAccountNewApiKey> builder = new(AdminOperations.AdminCreateApiKey);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -75,10 +87,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminDeleteApiKey")]
-    public async Task DeleteApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default)
+    public Task DeleteApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(apiKeyId);
 
+        return DeleteApiKeyCoreAsync(apiKeyId, cancellationToken);
+    }
+
+    private async Task DeleteApiKeyCoreAsync(string apiKeyId, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(AdminOperations.AdminDeleteApiKey);
         builder.With(AzuraCastParameterNames.Id, apiKeyId);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -94,10 +111,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminViewLog")]
-    public async Task<AzuraCastLogContents> GetLogAsync(string logKey, long? position = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastLogContents> GetLogAsync(string logKey, long? position = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(logKey);
 
+        return GetLogCoreAsync(logKey, position, cancellationToken);
+    }
+
+    private async Task<AzuraCastLogContents> GetLogCoreAsync(string logKey, long? position, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastLogContents> builder = new(AdminOperations.AdminViewLog);
         builder.With(AzuraCastParameterNames.Key, logKey);
         builder.With(AzuraCastParameterNames.Position, position);
@@ -106,10 +128,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("getAuditlog")]
-    public async Task<IReadOnlyList<AzuraCastAuditLog>> ListAuditLogAsync(AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<AzuraCastAuditLog>> ListAuditLogAsync(AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default)
     {
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return ListAuditLogCoreAsync(query, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<AzuraCastAuditLog>> ListAuditLogCoreAsync(AzuraCastAdminListAuditLogQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastAuditLog>> builder = new(AdminOperations.GetAuditlog);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
         builder.With(AzuraCastParameterNames.End, query?.End);
@@ -119,10 +146,16 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("getAuditlog", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastAuditLog>> ListAuditLogPageAsync(AzuraCastPageRequest page, AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastAuditLog>> ListAuditLogPageAsync(AzuraCastPageRequest page, AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(page);
         AzuraCastDateRangeArgument.ThrowIfEndWithoutStart(query?.Start, query?.End, nameof(query));
 
+        return ListAuditLogPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastAuditLog>> ListAuditLogPageCoreAsync(AzuraCastPageRequest page, AzuraCastAdminListAuditLogQuery? query, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastAuditLog>> builder = new(AdminOperations.GetAuditlogPage);
         builder.With(AzuraCastParameterNames.Start, query?.Start);
         builder.With(AzuraCastParameterNames.End, query?.End);
@@ -141,10 +174,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("restartService")]
-    public async Task RestartServiceAsync(string service, CancellationToken cancellationToken = default)
+    public Task RestartServiceAsync(string service, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(service);
 
+        return RestartServiceCoreAsync(service, cancellationToken);
+    }
+
+    private async Task RestartServiceCoreAsync(string service, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(AdminOperations.RestartService);
         builder.With(AzuraCastParameterNames.Service, service);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -184,7 +222,14 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminGetRelays", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastRelay>> ListRelaysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastRelay>> ListRelaysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListRelaysPageCoreAsync(page, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastRelay>> ListRelaysPageCoreAsync(AzuraCastPageRequest page, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastRelay>> builder = new(AdminOperations.AdminGetRelaysPage);
         builder.WithPage(page);
@@ -201,10 +246,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminSendTestEmail")]
-    public async Task SendTestEmailAsync(AzuraCastAdminTestMessageCreateRequest request, CancellationToken cancellationToken = default)
+    public Task SendTestEmailAsync(AzuraCastAdminTestMessageCreateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return SendTestEmailCoreAsync(request, cancellationToken);
+    }
+
+    private async Task SendTestEmailCoreAsync(AzuraCastAdminTestMessageCreateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastAdminTestMessageCreateRequest, AzuraCastStatus> builder = new(AdminOperations.AdminSendTestEmail);
         builder.WithBody(request);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -220,10 +270,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("adminAcmeViewLog")]
-    public async Task<AzuraCastLogContents> GetAcmeLogAsync(string logFile, long? position = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastLogContents> GetAcmeLogAsync(string logFile, long? position = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(logFile);
 
+        return GetAcmeLogCoreAsync(logFile, position, cancellationToken);
+    }
+
+    private async Task<AzuraCastLogContents> GetAcmeLogCoreAsync(string logFile, long? position, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastLogContents> builder = new(AdminOperations.AdminAcmeViewLog);
         builder.With(AzuraCastParameterNames.Path, logFile);
         builder.With(AzuraCastParameterNames.Position, position);
@@ -240,10 +295,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postGeoLite")]
-    public async Task<AzuraCastAdminGeoLiteStatus> UpdateGeoLiteAsync(AzuraCastGeoLiteUpdateRequest request, CancellationToken cancellationToken = default)
+    public Task<AzuraCastAdminGeoLiteStatus> UpdateGeoLiteAsync(AzuraCastGeoLiteUpdateRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return UpdateGeoLiteCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<AzuraCastAdminGeoLiteStatus> UpdateGeoLiteCoreAsync(AzuraCastGeoLiteUpdateRequest request, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastGeoLiteUpdateRequest, AzuraCastAdminGeoLiteStatus> builder = new(AdminOperations.PostGeoLite);
         builder.WithBody(request);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -259,11 +319,16 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postShoutcast")]
-    public async Task UploadShoutcastAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadShoutcastAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadShoutcastCoreAsync(content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadShoutcastCoreAsync(Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(AdminOperations.PostShoutcast);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -287,11 +352,16 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postRsas")]
-    public async Task UploadRsasAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadRsasAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadRsasCoreAsync(content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadRsasCoreAsync(Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(AdminOperations.PostRsas);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -307,11 +377,16 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postRsasLicense")]
-    public async Task UploadRsasLicenseAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadRsasLicenseAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadRsasLicenseCoreAsync(content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadRsasLicenseCoreAsync(Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(AdminOperations.PostRsasLicense);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -335,11 +410,16 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStereoTool")]
-    public async Task UploadStereoToolAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadStereoToolAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadStereoToolCoreAsync(content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadStereoToolCoreAsync(Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(AdminOperations.PostStereoTool);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -355,10 +435,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("getAdminCustomAsset")]
-    public async Task<AzuraCastUploadedRecordStatus> GetCustomAssetAsync(string assetType, CancellationToken cancellationToken = default)
+    public Task<AzuraCastUploadedRecordStatus> GetCustomAssetAsync(string assetType, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(assetType);
 
+        return GetCustomAssetCoreAsync(assetType, cancellationToken);
+    }
+
+    private async Task<AzuraCastUploadedRecordStatus> GetCustomAssetCoreAsync(string assetType, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastUploadedRecordStatus> builder = new(AdminOperations.GetAdminCustomAsset);
         builder.With(AzuraCastParameterNames.Type, assetType);
         return await context.SendAsync(station: null, builder, cancellationToken).ConfigureAwait(false);
@@ -366,12 +451,17 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postAdminCustomAsset")]
-    public async Task UploadCustomAssetAsync(string assetType, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadCustomAssetAsync(string assetType, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(assetType);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
 
+        return UploadCustomAssetCoreAsync(assetType, content, fileName, mediaType, cancellationToken, progress);
+    }
+
+    private async Task UploadCustomAssetCoreAsync(string assetType, Stream content, string fileName, string? mediaType, CancellationToken cancellationToken, IProgress<long>? progress)
+    {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(AdminOperations.PostAdminCustomAsset);
         builder.With(AzuraCastParameterNames.Type, assetType);
         builder.WithChunkedFile(AzuraCastParameterNames.File, content, fileName, mediaType, progress);
@@ -380,10 +470,15 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("deleteAdminCustomAsset")]
-    public async Task DeleteCustomAssetAsync(string assetType, CancellationToken cancellationToken = default)
+    public Task DeleteCustomAssetAsync(string assetType, CancellationToken cancellationToken = default)
     {
         AzuraCastPathArgument.ThrowIfInvalid(assetType);
 
+        return DeleteCustomAssetCoreAsync(assetType, cancellationToken);
+    }
+
+    private async Task DeleteCustomAssetCoreAsync(string assetType, CancellationToken cancellationToken)
+    {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> builder = new(AdminOperations.DeleteAdminCustomAsset);
         builder.With(AzuraCastParameterNames.Type, assetType);
         await context.SendStatusAsync(station: null, builder, cancellationToken).ConfigureAwait(false);

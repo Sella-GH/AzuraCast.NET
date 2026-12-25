@@ -6,10 +6,15 @@ BeforeAll {
     $script:Command = Join-Path $script:Scripts 'Test-Release.ps1'
 
     # The output of the script, with its warnings, and its exit code
-    function script:Invoke-ReleaseTest([hashtable]$Argument = @{})
+    function script:Invoke-ReleaseTest
     {
+        [CmdletBinding()]
+        [OutputType([pscustomobject])]
+        param([hashtable]$Argument = @{})
+
         $warnings = @(& $script:Command @Argument 3>&1 | ForEach-Object { "$_" })
-        return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Warning = $warnings; Error = @($TestState.Written | Where-Object { $_ -like '::error::*' }) }
+        $written = @($TestState.Written | Where-Object { $_ -like '::error::*' })
+        return [pscustomobject]@{ ExitCode = $LASTEXITCODE; Warning = $warnings; Error = $written }
     }
 }
 
@@ -69,67 +74,73 @@ Describe 'Test-Release.ps1' {
     It 'passes on the release branch of the version and writes the outputs' {
         $result = Invoke-ReleaseTest
 
-        $result.ExitCode | Should -Be 0
-        $result.Error | Should -BeNullOrEmpty
-        [System.IO.File]::ReadAllLines($script:Output) | Should -Be @('version=1.2.3', 'site=true')
-        Should -Invoke Get-Content -Times 1 -Exactly -ParameterFilter { $Path -eq 'CHANGELOG.md' }
-        Should -Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter { $Uri -eq 'https://api.nuget.org/v3-flatcontainer/own.package/index.json' }
+        $result.ExitCode | Should-Be 0
+        $result.Error | Should-BeCollection @()
+        [System.IO.File]::ReadAllLines($script:Output) | Should-BeCollection @('version=1.2.3', 'site=true')
+        Should-Invoke Get-Content -Times 1 -Exactly -ParameterFilter { $Path -eq 'CHANGELOG.md' }
+        Should-Invoke Invoke-RestMethod -Times 1 -Exactly -ParameterFilter {
+            $Uri -eq 'https://api.nuget.org/v3-flatcontainer/own.package/index.json'
+        }
     }
 
     It 'takes the given branch instead of the current one' {
         $TestState.Current = 'main'
-        (Invoke-ReleaseTest @{ Branch = 'release/1.2.3' }).ExitCode | Should -Be 0
-        Should -Not -Invoke Get-GitCurrentBranch
+        (Invoke-ReleaseTest @{ Branch = 'release/1.2.3' }).ExitCode | Should-Be 0
+        Should-NotInvoke Get-GitCurrentBranch
     }
 
     It 'refuses another branch' {
         $TestState.Current = 'main'
         $result = Invoke-ReleaseTest
 
-        $result.ExitCode | Should -Be 1
-        $result.Error | Should -Be @("::error::The branch is 'main', but version 1.2.3 is released from 'release/1.2.3'.")
+        $result.ExitCode | Should-Be 1
+        $expected = "::error::The branch is 'main', but version 1.2.3 is released from 'release/1.2.3'."
+        $result.Error | Should-BeCollection @($expected)
     }
 
     It 'calls a detached HEAD by that name' {
         $TestState.Current = ''
-        (Invoke-ReleaseTest).Error | Should -BeLike "*The branch is 'HEAD'*"
+        (Invoke-ReleaseTest).Error | Should-BeLikeString "*The branch is 'HEAD'*" -CaseSensitive
     }
 
     It 'only warns with -DryRun' {
         $TestState.Current = 'main'
         $result = Invoke-ReleaseTest @{ DryRun = $true }
 
-        $result.ExitCode | Should -Be 0
-        $result.Warning | Should -BeLike "The branch is 'main'*"
-        $result.Error | Should -BeNullOrEmpty
+        $result.ExitCode | Should-Be 0
+        $result.Warning | Should-BeLikeString "The branch is 'main'*" -CaseSensitive
+        $result.Error | Should-BeCollection @()
     }
 
     It 'throws for a version of another form: <Version>' -ForEach @(@{ Version = '1.2' }, @{ Version = '1.2.3-preview.1' }) {
         $TestState.Version = $Version
-        { Invoke-ReleaseTest } | Should -Throw "*'$Version' is not <x.y.z>*"
+        { Invoke-ReleaseTest } | Should-Throw -ExceptionMessage "*'$Version' is not <x.y.z>*"
     }
 
     It 'releases a version with a fourth number from the branch of the first three' {
         $TestState.Version = '1.2.3.4'
         $TestState.Changelog = '## [1.2.3.4]'
-        (Invoke-ReleaseTest).ExitCode | Should -Be 0
+        (Invoke-ReleaseTest).ExitCode | Should-Be 0
     }
 
-    It 'refuses a tag that exists <Where>' -ForEach @(@{ Where = 'in the clone'; Local = @('v1.2.3'); Remote = '' }, @{ Where = 'on origin'; Local = @(); Remote = 'abc refs/tags/v1.2.3' }) {
+    It 'refuses a tag that exists <Where>' -ForEach @(
+        @{ Where = 'in the clone'; Local = @('v1.2.3'); Remote = '' }
+        @{ Where = 'on origin'; Local = @(); Remote = 'abc refs/tags/v1.2.3' }
+    ) {
         $TestState.LocalTag = $Local
         $TestState.RemoteTag = $Remote
         $result = Invoke-ReleaseTest
 
-        $result.ExitCode | Should -Be 1
-        $result.Error | Should -BeLike '*The tag v1.2.3 exists already*'
+        $result.ExitCode | Should-Be 1
+        $result.Error | Should-BeLikeString '*The tag v1.2.3 exists already*' -CaseSensitive
     }
 
     It 'refuses when origin does not say whether the tag exists' {
         $TestState.RemoteExitCode = 128
         $result = Invoke-ReleaseTest
 
-        $result.ExitCode | Should -Be 1
-        $result.Error | Should -BeLike '*origin did not answer*tag v1.2.3*'
+        $result.ExitCode | Should-Be 1
+        $result.Error | Should-BeLikeString '*origin did not answer*tag v1.2.3*' -CaseSensitive
     }
 
     It 'refuses a version that nuget.org lists: <Version> as <Listed>' -ForEach @(
@@ -142,22 +153,22 @@ Describe 'Test-Release.ps1' {
         $TestState.Published = @($Listed)
         $result = Invoke-ReleaseTest
 
-        $result.ExitCode | Should -Be 1
-        $result.Error | Should -BeLike "*Version $Version is on nuget.org already*"
+        $result.ExitCode | Should-Be 1
+        $result.Error | Should-BeLikeString "*Version $Version is on nuget.org already*" -CaseSensitive
     }
 
     It 'takes a package that nuget.org does not know' {
         $TestState.Status = 404
         $TestState.Published = @('1.2.3')
-        (Invoke-ReleaseTest).ExitCode | Should -Be 0
+        (Invoke-ReleaseTest).ExitCode | Should-Be 0
     }
 
     It 'refuses any other answer of nuget.org' {
         $TestState.Status = 503
         $result = Invoke-ReleaseTest
 
-        $result.ExitCode | Should -Be 1
-        $result.Error | Should -BeLike '*nuget.org answered 503*'
+        $result.ExitCode | Should-Be 1
+        $result.Error | Should-BeLikeString '*nuget.org answered 503*' -CaseSensitive
     }
 
     It 'takes the newest release below the version as the baseline: <Baseline> for <Version>' -ForEach @(
@@ -170,35 +181,40 @@ Describe 'Test-Release.ps1' {
         $TestState.Changelog = "## [$Version]"
         $TestState.Published = $Published
         $TestState.Baseline = $Baseline
-        (Invoke-ReleaseTest).ExitCode | Should -Be 0
+        (Invoke-ReleaseTest).ExitCode | Should-Be 0
     }
 
-    It 'refuses the baseline <Baseline> when 1.2.2.1 is the newest release below' -ForEach @(@{ Baseline = '1.2.2' }, @{ Baseline = '' }) {
+    It 'refuses the baseline <Baseline> when 1.2.2.1 is the newest release below' -ForEach @(
+        @{ Baseline = '1.2.2' }
+        @{ Baseline = '' }
+    ) {
         $TestState.Published = @('1.2.2', '1.2.2.1', '1.3.0')
         $TestState.Baseline = $Baseline
         $result = Invoke-ReleaseTest
 
-        $result.ExitCode | Should -Be 1
-        $result.Error | Should -Be @("::error::The API baseline is '$Baseline', but the newest release below 1.2.3 is 1.2.2.1. Raise PackageValidationBaselineVersion in src/AzuraCast.NET/AzuraCast.NET.csproj.")
+        $result.ExitCode | Should-Be 1
+        $found = "::error::The API baseline is '$Baseline', but the newest release below 1.2.3 is 1.2.2.1."
+        $advice = 'Raise PackageValidationBaselineVersion in src/AzuraCast.NET/AzuraCast.NET.csproj.'
+        $result.Error | Should-BeCollection @("$found $advice")
     }
 
     It 'asks for no baseline when nothing older is released' {
         $TestState.Published = @('1.3.0')
         $TestState.Baseline = ''
-        (Invoke-ReleaseTest).ExitCode | Should -Be 0
+        (Invoke-ReleaseTest).ExitCode | Should-Be 0
     }
 
     It 'refuses a changelog without a section for the version' {
         $TestState.Changelog = '## [Unreleased]'
         $result = Invoke-ReleaseTest
 
-        $result.ExitCode | Should -Be 1
-        $result.Error | Should -BeLike "*no section '## ``[1.2.3``]'*"
+        $result.ExitCode | Should-Be 1
+        $result.Error | Should-BeLikeString "*no section '## ``[1.2.3``]'*" -CaseSensitive
     }
 
     It 'leaves the site to a newer release branch' {
         $TestState.Branches = @('refs/heads/release/1.2.3', 'refs/remotes/origin/release/1.3.0')
-        (Invoke-ReleaseTest).ExitCode | Should -Be 0
-        [System.IO.File]::ReadAllLines($script:Output) | Should -Contain 'site=false'
+        (Invoke-ReleaseTest).ExitCode | Should-Be 0
+        [System.IO.File]::ReadAllLines($script:Output) | Should-ContainCollection 'site=false'
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,7 +25,14 @@ internal sealed class AzuraCastStationQueueApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("getQueue", IsPage = true)]
-    public async Task<AzuraCastPage<AzuraCastStationQueueItem>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationQueueListQuery? query = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastPage<AzuraCastStationQueueItem>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationQueueListQuery? query = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        return ListPageCoreAsync(page, query, cancellationToken);
+    }
+
+    private async Task<AzuraCastPage<AzuraCastStationQueueItem>> ListPageCoreAsync(AzuraCastPageRequest page, AzuraCastStationQueueListQuery? query, CancellationToken cancellationToken)
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastPage<AzuraCastStationQueueItem>> builder = new(StationsQueueOperations.GetQueuePage);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);

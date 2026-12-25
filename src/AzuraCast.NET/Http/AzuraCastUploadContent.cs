@@ -70,7 +70,7 @@ internal sealed class AzuraCastUploadContent : AzuraCastFileContent
     /// <inheritdoc/>
     protected override bool TryComputeLength(out long length)
     {
-        length = (_stream.CanSeek) ? Math.Max(0, _stream.Length - _stream.Position) : 0;
+        length = (_stream.CanSeek) ? long.Max(0, _stream.Length - _stream.Position) : 0;
 
         return _stream.CanSeek;
     }

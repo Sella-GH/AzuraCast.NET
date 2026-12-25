@@ -32,6 +32,15 @@ public abstract class ErrorMatrixTests
     {
         Assert.NotEmpty(Rows);
 
+        List<string> failures = await CheckRowsAsync();
+
+        Assert.True(failures.Count is 0, string.Join(Environment.NewLine, failures));
+    }
+
+    protected abstract Task SendAsync(HttpClient client);
+
+    private async Task<List<string>> CheckRowsAsync()
+    {
         List<string> failures = [];
         foreach (ErrorMatrixRow row in Rows)
         {
@@ -40,10 +49,8 @@ public abstract class ErrorMatrixTests
                 failures.Add($"{row.Name}: {failure}");
         }
 
-        Assert.True(failures.Count is 0, string.Join(Environment.NewLine, failures));
+        return failures;
     }
-
-    protected abstract Task SendAsync(HttpClient client);
 
     private async Task<string?> CheckRowAsync(ErrorMatrixRow row)
     {

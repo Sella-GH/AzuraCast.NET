@@ -74,6 +74,15 @@ internal static class FileLayout
         if (body.Contains("HttpMethod.", StringComparison.Ordinal))
             system.Add("System.Net.Http");
 
+        if (body.Contains("StringBuilder ", StringComparison.Ordinal))
+            system.Add("System.Text");
+
+        if (body.Contains("CultureInfo.", StringComparison.Ordinal))
+            system.Add("System.Globalization");
+
+        if (body.Contains("ArgumentNullException.", StringComparison.Ordinal))
+            system.Add("System");
+
         if (body.Contains(TypeResolver.JsonElementName, StringComparison.Ordinal))
             system.Add(JsonNamespace);
 

@@ -4,6 +4,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+Import-Module (Join-Path $PSScriptRoot 'CheckConfiguration.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitBase.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
 
@@ -25,10 +26,14 @@ function New-PullRequestCheckError
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Message
+        [string]$Message,
+
+        [System.Exception]$InnerException
     )
 
-    return [System.Management.Automation.ErrorRecord]::new([System.Exception]::new($Message), $script:ToolErrorId, [System.Management.Automation.ErrorCategory]::InvalidArgument, $null)
+    return [System.Management.Automation.ErrorRecord]::new(
+        [System.Exception]::new($Message, $InnerException), $script:ToolErrorId,
+        [System.Management.Automation.ErrorCategory]::InvalidArgument, $null)
 }
 
 function Read-PullRequestCheckArgument
@@ -42,6 +47,8 @@ function Read-PullRequestCheckArgument
     --body-file reads the text from a UTF-8 file, which is easier than a multi-line argument.
     The root is the PowerShell location when neither --root nor PR_CHECK_ROOT names one, and a relative path is read from that location.
     An unknown flag, a flag without a value and a commit that is empty or starts with a dash throw the error of New-PullRequestCheckError.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Base, Head, Root, Title, Body, Author and Number.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -85,14 +92,16 @@ function Read-PullRequestCheckArgument
         $value = $ArgumentList[++$i]
         if ($flag -ceq '--body-file')
         {
-            $value = [System.IO.File]::ReadAllText($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($value), [System.Text.UTF8Encoding]::new($false))
+            $value = [System.IO.File]::ReadAllText(
+                $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($value),
+                [System.Text.UTF8Encoding]::new($false))
         }
         $arguments.$property = $value
     }
 
     foreach ($commit in @($arguments.Base, $arguments.Head))
     {
-        if ($null -ne $commit -and ($commit -eq '' -or $commit.StartsWith('-')))
+        if ($null -ne $commit -and ($commit -eq '' -or $commit -cmatch '^-'))
         {
             throw (New-PullRequestCheckError "Invalid commit '$commit'.")
         }
@@ -106,16 +115,19 @@ function Test-PullRequestCheckExempt
 {
     <#
     .SYNOPSIS
-    True for the author whose pull requests the checks do not look at, dependabot[bot] in any letter case.
+    True for an author whose pull requests a check does not look at: dependabot[bot] and the given bots, in any letter case.
     #>
     [OutputType([bool])]
     [CmdletBinding()]
     param(
         [AllowEmptyString()]
-        [string]$Author = ''
+        [string]$Author = '',
+
+        [AllowEmptyCollection()]
+        [string[]]$Bot = @()
     )
 
-    return $Author.Trim().ToLowerInvariant() -ceq $script:ExemptAuthor
+    return @($script:ExemptAuthor) + $Bot -contains $Author.Trim()
 }
 
 function Invoke-PullRequestCheckGit
@@ -141,7 +153,7 @@ function Invoke-PullRequestCheckGit
     }
     catch
     {
-        throw (New-PullRequestCheckError "$command failed: $($_.Exception.Message)")
+        throw (New-PullRequestCheckError "$command failed: $($_.Exception.Message)" -InnerException $_.Exception)
     }
     if ($result.ExitCode -ne 0)
     {
@@ -156,36 +168,40 @@ function Resolve-PullRequestCheckRange
 {
     <#
     .SYNOPSIS
-    The two commits of the range base..head of the pull request, as Base and Head.
+    The two commits of the range base..head of the pull request.
     .DESCRIPTION
     The head defaults to HEAD, and the base to the merge base of the head with origin/main, or with the local main in a repository without a remote.
     A root that is no repository and a commit that does not exist throw the error of New-PullRequestCheckError.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Base and Head.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [pscustomobject]$Argument
+        [pscustomobject]$CheckArgument
     )
 
-    $null = Invoke-PullRequestCheckGit -Root $Argument.Root -ArgumentList @('rev-parse', '--git-dir')
-    $head = if ($Argument.Head) { $Argument.Head } else { 'HEAD' }
-    $base = $Argument.Base
+    $null = Invoke-PullRequestCheckGit -Root $CheckArgument.Root -ArgumentList @('rev-parse', '--git-dir')
+    $head = if ($CheckArgument.Head) { $CheckArgument.Head } else { 'HEAD' }
+    $base = $CheckArgument.Base
     if (-not $base)
     {
-        $main = (Resolve-GitBase -Path $Argument.Root -Base 'main').Ref
+        $main = (Resolve-GitBase -Path $CheckArgument.Root -Base 'main').Ref
         try
         {
-            $base = (Invoke-PullRequestCheckGit -Root $Argument.Root -ArgumentList @('merge-base', $main, $head)).Trim()
+            $base = (Invoke-PullRequestCheckGit -Root $CheckArgument.Root -ArgumentList @(
+                    'merge-base', $main, $head)).Trim()
         }
         catch
         {
-            throw (New-PullRequestCheckError "Cannot find the merge base with $main. Pass --base.")
+            $message = "Cannot find the merge base with $main. Pass --base. $($_.Exception.Message)"
+            throw (New-PullRequestCheckError $message -InnerException $_.Exception)
         }
     }
     foreach ($commit in @($base, $head))
     {
-        $null = Invoke-PullRequestCheckGit -Root $Argument.Root -ArgumentList @('rev-parse', '--verify', "$commit^{commit}")
+        $null = Invoke-PullRequestCheckGit -Root $CheckArgument.Root -ArgumentList @('rev-parse', '--verify', "$commit^{commit}")
     }
 
     return [pscustomobject]@{ Base = $base; Head = $head }
@@ -195,9 +211,11 @@ function ConvertFrom-PullRequestCheckNameStatus
 {
     <#
     .SYNOPSIS
-    The entries of the output of git diff --name-status -M -z, each with Status, the letter of the change, and Path.
+    The entries of the output of git diff --name-status -M -z.
     .DESCRIPTION
     A rename or a copy has two paths, the old and the new one, and every other change one.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status, the letter of the change, and Path, the paths of the entry.
     #>
     [OutputType([pscustomobject[]])]
     [CmdletBinding()]
@@ -262,12 +280,14 @@ function Invoke-PullRequestCheck
 {
     <#
     .SYNOPSIS
-    Runs a check of the pull request text and returns its exit code, its report lines and the lines for the standard error.
+    Runs a check of the pull request text and returns how it ended with its report.
     .DESCRIPTION
-    Reads the arguments, skips a pull request of dependabot[bot] and otherwise calls Check with the arguments, which returns the findings as objects with Where and Message.
+    Reads the arguments, skips a pull request of dependabot[bot] or of a bot that the configuration exempts from the check with this name, and otherwise calls ScriptBlock with the arguments, which returns the findings as objects with Where and Message.
     The report is one line per finding, "<name>: <where>: <message>", and the count of the findings.
     The exit code is 0 without a finding and 1 with findings.
     A failure of the tool is the line "<name>: failed: <message>" and the exit code 2, and an error that New-PullRequestCheckError did not make also leaves its stack trace for the standard error.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with ExitCode, Output, the report lines, and Error, the lines for the standard error.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -281,7 +301,7 @@ function Invoke-PullRequestCheck
         [System.Collections.IDictionary]$Environment = [System.Environment]::GetEnvironmentVariables(),
 
         [Parameter(Mandatory)]
-        [scriptblock]$Check
+        [scriptblock]$ScriptBlock
     )
 
     $output = [System.Collections.Generic.List[string]]::new()
@@ -290,13 +310,15 @@ function Invoke-PullRequestCheck
     {
         $arguments = Read-PullRequestCheckArgument -ArgumentList $ArgumentList -Environment $Environment
         $findings = @()
-        if (Test-PullRequestCheckExempt -Author $arguments.Author)
+        $exempt = (Get-CheckConfiguration -Root $arguments.Root).PullRequest.Exempt
+        $bots = [string[]]@('*', $Name | Where-Object { $exempt.ContainsKey($_) } | ForEach-Object { $exempt[$_] })
+        if (Test-PullRequestCheckExempt -Author $arguments.Author -Bot $bots)
         {
             $output.Add("${Name}: the pull request is by $($arguments.Author), nothing to check.")
         }
         else
         {
-            $findings = @(& $Check $arguments)
+            $findings = @(& $ScriptBlock $arguments)
         }
         foreach ($finding in $findings)
         {
@@ -307,6 +329,7 @@ function Invoke-PullRequestCheck
     }
     catch
     {
+        # Every error ends as the exit code 2, a pattern that runs out of time included, so that a check that broke never passes
         if ($_.FullyQualifiedErrorId -ne $script:ToolErrorId)
         {
             $errors.Add("$($_.Exception.GetType().FullName): $($_.Exception.Message)")
@@ -338,10 +361,12 @@ function Write-PullRequestCheckResult
     }
     foreach ($line in $Result.Output)
     {
-        [Console]::Out.WriteLine($line)
+        Write-Host $line
     }
 
     return $Result.ExitCode
 }
 
-Export-ModuleMember -Function New-PullRequestCheckError, Read-PullRequestCheckArgument, Test-PullRequestCheckExempt, Invoke-PullRequestCheckGit, Resolve-PullRequestCheckRange, ConvertFrom-PullRequestCheckNameStatus, Test-PullRequestCheckText, Format-PullRequestCheckQuote, Invoke-PullRequestCheck, Write-PullRequestCheckResult
+Export-ModuleMember -Function New-PullRequestCheckError, Read-PullRequestCheckArgument, Test-PullRequestCheckExempt,
+Invoke-PullRequestCheckGit, Resolve-PullRequestCheckRange, ConvertFrom-PullRequestCheckNameStatus,
+Test-PullRequestCheckText, Format-PullRequestCheckQuote, Invoke-PullRequestCheck, Write-PullRequestCheckResult

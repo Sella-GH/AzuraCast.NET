@@ -25,9 +25,9 @@ public sealed class TelemetryLiveFeedTests
     public async Task AnOpenedFeedGivesOneSpanBesideTheCallThatReadsTheStationAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        await using LiveFeedStream stream = new();
-        host.Handler.Enqueue(stream);
-        stream.Send(LiveFeedFrames.Frames[0]);
+        await using FakeLiveFeedStream stubStream = new();
+        host.Handler.Enqueue(stubStream);
+        stubStream.Send(LiveFeedFrames.Frames[0]);
         using TelemetryRecorder recorder = new();
 
         await using IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);

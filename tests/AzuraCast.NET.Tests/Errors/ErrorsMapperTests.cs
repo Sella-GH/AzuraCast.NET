@@ -59,11 +59,11 @@ public sealed class ErrorsMapperTests
     [Fact]
     public async Task ARetryAfterAsADateIsTheWaitUntilThenAsync()
     {
-        FakeTimeProvider clock = new(Now);
+        FakeTimeProvider stubClock = new(Now);
         string date = Now.AddSeconds(90).ToString("R", CultureInfo.InvariantCulture);
         RecordedFixture fixture = RateLimited(RetryAfter(date));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, clock);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, stubClock);
 
         Assert.Equal(TimeSpan.FromSeconds(90), Assert.IsType<AzuraCastRateLimitException>(exception).RetryAfter);
     }
@@ -71,11 +71,11 @@ public sealed class ErrorsMapperTests
     [Fact]
     public async Task ARetryAfterInThePastIsNoWaitAsync()
     {
-        FakeTimeProvider clock = new(Now);
+        FakeTimeProvider stubClock = new(Now);
         string date = Now.AddMinutes(-5).ToString("R", CultureInfo.InvariantCulture);
         RecordedFixture fixture = RateLimited(RetryAfter(date));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, clock);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, stubClock);
 
         Assert.Equal(TimeSpan.Zero, Assert.IsType<AzuraCastRateLimitException>(exception).RetryAfter);
     }
@@ -103,11 +103,11 @@ public sealed class ErrorsMapperTests
     [Fact]
     public async Task AServerErrorKeepsTheRetryAfterDateAsTheWaitUntilThenAsync()
     {
-        FakeTimeProvider clock = new(Now);
+        FakeTimeProvider stubClock = new(Now);
         string date = Now.AddSeconds(90).ToString("R", CultureInfo.InvariantCulture);
         RecordedFixture fixture = ServerUnavailable(RetryAfter(date));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, clock);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, stubClock);
 
         Assert.Equal(TimeSpan.FromSeconds(90), Assert.IsType<AzuraCastServerException>(exception).RetryAfter);
     }
@@ -232,7 +232,7 @@ public sealed class ErrorsMapperTests
     [InlineData("<html>Bad gateway</html>")]
     [InlineData("\uFEFF<html>Bad gateway</html>")]
     [InlineData("\uFEFF   <html>Bad gateway</html>")]
-    [InlineData("[\"Bad gateway\"]")]
+    [InlineData("""["Bad gateway"]""")]
     [InlineData("\uFEFF{\"message\":\"Bad gateway\"}")]
     [InlineData("\uFEFF")]
     public void NoTextOfABodyThatIsNotErrorJsonEntersTheMessage(string body)

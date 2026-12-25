@@ -47,7 +47,7 @@ public sealed class WebhookPayloadTests
     }
 
     public static TheoryData<string> Malformed()
-        => [string.Empty, "   ", "null", "[]", "42", "\"text\"", "{}", """{"ping":1}""", "{\"station\":", "<html></html>", "not json"];
+        => [string.Empty, "   ", "null", "[]", "42", "\"text\"", "{}", """{"ping":1}""", """{"station":""", "<html></html>", "not json"];
 
     [Theory]
     [MemberData(nameof(Recordings))]
@@ -67,7 +67,7 @@ public sealed class WebhookPayloadTests
         => Assert.Empty(Directory.EnumerateFiles(WebhookDirectory, "*.json").Select(Path.GetFileName).Except(Expected.Select(static row => row.File), StringComparer.Ordinal));
 
     [Theory]
-    [InlineData("{\"station\":", "{\"is_online\":true,\"station\":")]
+    [InlineData("""{"station":""", """{"is_online":true,"station":""")]
     [InlineData("\"is_online\":", "\"is_online\":true,\"is_online\":")]
     public void ABodyWithADuplicatePropertyFailsWithTheLibraryException(string anchor, string replacement)
     {
@@ -77,7 +77,7 @@ public sealed class WebhookPayloadTests
 
         AzuraCastResponseFormatException exception = Assert.Throws<AzuraCastResponseFormatException>(() => AzuraCastWebhookPayload.Parse(body));
 
-        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class WebhookPayloadTests
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]
@@ -143,9 +143,9 @@ public sealed class WebhookPayloadTests
     public async Task ABodyOneByteOverTheLimitFailsAsync()
     {
         byte[] body = ReadBody("test-button.json");
-        await using WebhookCountingStream stream = new(body);
+        await using FakeWebhookCountingStream mockStream = new(body);
 
-        AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, body.Length - 1, TestContext.Current.CancellationToken));
+        AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, body.Length - 1, TestContext.Current.CancellationToken));
 
         Assert.Null(exception.InnerException);
         Assert.Null(exception.ResponseExcerpt);
@@ -155,31 +155,31 @@ public sealed class WebhookPayloadTests
     public async Task AStreamThatNeverEndsIsReadOnlyOneByteOverTheLimitAsync()
     {
         const int Limit = 200_000;
-        await using WebhookCountingStream stream = new();
+        await using FakeWebhookCountingStream mockStream = new();
 
-        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, Limit, TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, Limit, TestContext.Current.CancellationToken));
 
-        Assert.Equal(Limit + 1, stream.BytesRead);
+        Assert.Equal(Limit + 1, mockStream.BytesRead);
     }
 
     [Fact]
     public async Task AStreamThatNeverEndsIsReadUpToTheDefaultLimitAsync()
     {
-        await using WebhookCountingStream stream = new();
+        await using FakeWebhookCountingStream mockStream = new();
 
-        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, cancellationToken: TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Equal(AzuraCastWebhookPayload.DefaultMaxBytes + 1, stream.BytesRead);
+        Assert.Equal(AzuraCastWebhookPayload.DefaultMaxBytes + 1, mockStream.BytesRead);
     }
 
     [Fact]
     public async Task ASeekableStreamLongerThanTheLimitFailsWithoutReadingAsync()
     {
-        await using WebhookCountingStream stream = new(length: 1001);
+        await using FakeWebhookCountingStream mockStream = new(length: 1001);
 
-        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, 1000, TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, 1000, TestContext.Current.CancellationToken));
 
-        Assert.Equal(0, stream.BytesRead);
+        Assert.Equal(0, mockStream.BytesRead);
     }
 
     [Theory]
@@ -229,7 +229,7 @@ public sealed class WebhookPayloadTests
 
         AzuraCastResponseFormatException exception = Assert.Throws<AzuraCastResponseFormatException>(() => AzuraCastWebhookPayload.Parse(body.AsSpan(0, body.Length / 2)));
 
-        Assert.IsAssignableFrom<JsonException>(exception.InnerException);
+        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]

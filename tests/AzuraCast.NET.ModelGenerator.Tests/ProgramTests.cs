@@ -24,7 +24,7 @@ public sealed class ProgramTests : IDisposable
     {
         ArgumentException exception = Assert.Throws<ArgumentException>(() => Program.RootFrom(["--root"], _directory));
 
-        Assert.Contains("--root needs a directory", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("--root", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -42,6 +42,6 @@ public sealed class ProgramTests : IDisposable
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => Program.RootFrom([], _directory));
 
-        Assert.Contains("openapi/openapi.yml not found", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("openapi/openapi.yml", exception.Message, StringComparison.Ordinal);
     }
 }

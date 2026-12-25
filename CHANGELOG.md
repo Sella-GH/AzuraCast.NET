@@ -6,6 +6,22 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ## [Unreleased]
 
+### Changed
+
+- **A log that takes a whole exception of the library now also holds text of the server,** which is untrusted, without a change of your code.
+  `ToString()` shows every property that has a value, `ExtraData` included, which it left out until now and which can hold a stack trace of the server.
+  The API key, the host, the query and the cookie value of the request are removed from the server's text, and a value stays on one line and is cut after 500 characters.
+  Log `Message` where only the short form belongs.
+- An asynchronous method throws the error of a `null` argument, a bad path value or a range without a start at the call, no longer at its `await`.
+  A numeric ID of zero or less still throws at the `await`.
+- The text of a record leaves out passwords, keys and tokens.
+
+### Fixed
+
+- `MaxResponseContentBufferSize` of the HTTP client now limits the text and JSON answers that the library reads, and a longer one throws an `AzuraCastTransportException`.
+  Downloads and the live feed have no limit, and nothing changes for a client without a limit of its own.
+- A download whose file name is no valid UTF-8 has no `FileName`, instead of a name with replacement characters.
+
 ## [0.24.3] - 2026-12-24
 
 ### Added

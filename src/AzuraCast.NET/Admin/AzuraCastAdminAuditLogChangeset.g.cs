@@ -1,5 +1,8 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
+using System.Globalization;
+using System.Text;
+
 namespace AzuraCast.Api.Admin;
 
 /// <summary>
@@ -21,4 +24,10 @@ public sealed record class AzuraCastAdminAuditLogChangeset
     /// The <c language="text">to</c> property of the AzuraCast API.
     /// </summary>
     public required string To { get; init; }
+
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.CurrentCulture, $"Field = {Field}");
+        return true;
+    }
 }

@@ -96,6 +96,7 @@ public interface IAzuraCastPublicNowPlayingApi
     /// A reverse proxy in front of AzuraCast must pass <c language="text">/api/live/</c> through unbuffered, or the feed stays silent: in nginx that means <c language="text">proxy_http_version 1.1</c>, <c language="text">proxy_buffering off</c>, <c language="text">proxy_cache off</c>, <c language="text">gzip off</c> and a long <c language="text">proxy_read_timeout</c> in a <c language="text">location /api/live/</c>.
     /// A server of AzuraCast 0.24.2 or older whose first station starts late may publish nothing for up to 10 minutes, until its now-playing worker restarts.
     /// A station that the list names more than once, such as by its ID and by its short name, is watched once and the later references are dropped.
+    /// The result can be enumerated more than once, also at the same time, and each enumeration reads the stations and opens a feed of its own, while one enumerator serves one caller at a time.
     /// </remarks>
     /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Watch now playing</seealso>
     IAsyncEnumerable<AzuraCastNowPlayingUpdate> WatchAsync(IReadOnlyCollection<AzuraCastStationRef> stations, CancellationToken cancellationToken = default);
