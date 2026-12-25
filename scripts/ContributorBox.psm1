@@ -2,6 +2,7 @@
 # docs/200-development/105-contributor-box.md describes the box.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
 
 Import-Module (Join-Path $PSScriptRoot 'ProcessRunner.psm1')
 
@@ -39,6 +40,8 @@ function Invoke-WslStream
         [string[]]$ArgumentList
     )
 
+    # The caller names the step that failed, so the exit code goes back to it
+    $PSNativeCommandUseErrorActionPreference = $false
     & wsl.exe @ArgumentList | Out-Host
     return $LASTEXITCODE
 }
@@ -76,7 +79,15 @@ function Get-WslDistributionName
         return @()
     }
 
-    return @($result.Lines | ForEach-Object { $_.Trim().Trim([char]0xFEFF) } | Where-Object { $_ })
+    $names = @(foreach ($line in $result.Lines)
+        {
+            $name = $line.Trim().Trim([char]0xFEFF)
+            if ($name)
+            {
+                $name
+            }
+        })
+    return $names
 }
 
 function Get-ContributorBoxProvisionArgument
@@ -105,29 +116,30 @@ function Get-ContributorBoxProvisionArgument
         [int]$WebPort
     )
 
-    return @('bash', "$FolderPath/provision.sh", '--wsl', '--stage', $Stage, '--user', $UserName, '--repository', $Repository, '--web-port', "$WebPort")
+    return @('bash', "$FolderPath/provision.sh", '--wsl', '--stage', $Stage, '--user', $UserName,
+        '--repository', $Repository, '--web-port', "$WebPort")
 }
 
 function Invoke-ContributorBoxStep
 {
     <#
     .SYNOPSIS
-    Runs wsl.exe for one step of the box and throws with the step name when it fails.
+    Runs wsl.exe for one step of the box and throws with what the step does when it fails.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Step,
+        [string]$Activity,
 
         [Parameter(Mandatory)]
         [string[]]$ArgumentList
     )
 
-    Write-Host "==> $Step"
+    Write-Host "==> $Activity"
     $exitCode = Invoke-WslStream -ArgumentList $ArgumentList
     if ($exitCode -ne 0)
     {
-        throw "$Step failed (exit code $exitCode)."
+        throw "$Activity failed (exit code $exitCode)."
     }
 }
 
@@ -197,7 +209,8 @@ function Install-ContributorBox
         throw "Port $WebPort is taken on this machine. Choose another -WebPort."
     }
 
-    Invoke-ContributorBoxStep -Step "Installing $Distribution as $Name" -ArgumentList @('--install', $Distribution, '--name', $Name, '--no-launch')
+    $install = @('--install', $Distribution, '--name', $Name, '--no-launch')
+    Invoke-ContributorBoxStep -Activity "Installing $Distribution as $Name" -ArgumentList $install
 
     try
     {
@@ -211,20 +224,25 @@ function Install-ContributorBox
 
         foreach ($stage in 'system', 'user')
         {
-            $provision = Get-ContributorBoxProvisionArgument -FolderPath $folderPath -Stage $stage -UserName $UserName -Repository $Repository -WebPort $WebPort
-            Invoke-ContributorBoxStep -Step "Provisioning the box, stage $stage" -ArgumentList (@('-d', $Name, '-u', 'root', '--exec') + $provision)
+            $box = @{ FolderPath = $folderPath; UserName = $UserName; Repository = $Repository; WebPort = $WebPort }
+            $provision = Get-ContributorBoxProvisionArgument @box -Stage $stage
+            $run = @('-d', $Name, '-u', 'root', '--exec') + $provision
+            Invoke-ContributorBoxStep -Activity "Provisioning the box, stage $stage" -ArgumentList $run
             if ($stage -eq 'system')
             {
-                Invoke-ContributorBoxStep -Step 'Restarting the box so that its wsl.conf applies' -ArgumentList @('--terminate', $Name)
+                $restart = 'Restarting the box so that its wsl.conf applies'
+                Invoke-ContributorBoxStep -Activity $restart -ArgumentList @('--terminate', $Name)
             }
         }
     }
     catch
     {
-        throw "$($_.Exception.Message) Remove the half-made box with: wsl --unregister $Name"
+        $message = "$($_.Exception.Message) Remove the half-made box with: wsl --unregister $Name"
+        throw [System.InvalidOperationException]::new($message, $_.Exception)
     }
 
     return Get-ContributorBoxSummary -Name $Name -WebPort $WebPort
 }
 
-Export-ModuleMember -Function Install-ContributorBox, Get-ContributorBoxProvisionArgument, Get-ContributorBoxSummary, Get-WslDistributionName, Test-LocalTcpPortInUse
+Export-ModuleMember -Function Install-ContributorBox, Get-ContributorBoxProvisionArgument, Get-ContributorBoxSummary,
+Get-WslDistributionName, Test-LocalTcpPortInUse

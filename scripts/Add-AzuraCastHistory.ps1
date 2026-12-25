@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Adds the history that the seed list cannot create to a local AzuraCast: a DJ that streams, listeners that stay connected and the tasks that build the reports.
@@ -26,7 +27,7 @@ How long the listeners stay connected after the run, so that the recorder finds 
 .EXAMPLE
 pwsh scripts/Add-AzuraCastHistory.ps1 -Minutes 15
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Container = 'azuracast',
 
@@ -51,5 +52,6 @@ if (-not $baseUrl -or -not $apiKey)
     exit 2
 }
 
-Send-AzuraCastSeedWebhook -BaseUrl $baseUrl -ApiKey $apiKey -Container $Container
-Invoke-AzuraCastHistory -BaseUrl $baseUrl -ApiKey $apiKey -Container $Container -Minutes $Minutes -KeepMinutes $KeepMinutes
+$target = @{ BaseUrl = $baseUrl; ApiKey = $apiKey; Container = $Container }
+Send-AzuraCastSeedWebhook @target
+Invoke-AzuraCastHistory @target -Minutes $Minutes -KeepMinutes $KeepMinutes

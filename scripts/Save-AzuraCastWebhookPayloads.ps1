@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-#Requires -Version 7.4
+#Requires -Version 7.6
+
 <#
 .SYNOPSIS
 Captures the bodies that a local AzuraCast posts to a webhook, one raw file for each trigger and for the test button.
@@ -20,9 +21,9 @@ The name of the Docker container of AzuraCast.
 .EXAMPLE
 pwsh scripts/Save-AzuraCastWebhookPayloads.ps1 -OutputDirectory ../webhook-payloads
 #>
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
-    [Parameter(Mandatory)]
+    [Parameter(Mandatory, Position = 0)]
     [string]$OutputDirectory,
 
     [string]$Container = 'azuracast'
