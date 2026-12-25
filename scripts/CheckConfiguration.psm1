@@ -10,6 +10,8 @@ $script:Keys = @{
     frameworkFirst = @('code')
     pullRequest = @('exempt')
     spelling = @('exclude', 'allow')
+    shell = @('exclude')
+    workflowPins = @('advisories')
 }
 $script:PullRequestChecks = @('attribution-check', 'documentation-coverage-check', 'framework-first-check', 'title-length-check')
 
@@ -151,6 +153,57 @@ function Get-CheckConfigurationAllowance
     }
 }
 
+function Get-CheckConfigurationAdvisory
+{
+    <#
+    .SYNOPSIS
+    The entries of workflowPins.advisories, each with Address, Reason and Date, all of which it needs.
+    #>
+    [OutputType([pscustomobject[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$Section
+    )
+
+    if (-not $Section.Contains('advisories'))
+    {
+        return
+    }
+
+    $entries = $Section['advisories']
+    if ($entries -isnot [System.Collections.IList] -or
+        @($entries | Where-Object { $_ -isnot [System.Collections.IDictionary] }).Count -gt 0)
+    {
+        Stop-CheckConfiguration -Message 'needs a list of objects in workflowPins.advisories.'
+    }
+    $form = @{
+        address = '^https://github\.com/advisories/GHSA(?:-[0-9a-z]{4}){3}\z'
+        reason = '\S'
+        date = '^[0-9]{4}-[0-9]{2}-[0-9]{2}\z'
+    }
+    foreach ($entry in $entries)
+    {
+        $unknown = @($entry.Keys | Where-Object { -not $form.ContainsKey($_) -and $_ -cnotmatch '^\$' })
+        if ($unknown.Count -gt 0)
+        {
+            Stop-CheckConfiguration -Message (
+                "has the unknown key workflowPins.advisories.$($unknown[0]). The keys are address, date, reason.")
+        }
+        foreach ($key in $form.Keys)
+        {
+            if ($entry[$key] -isnot [string] -or $entry[$key] -cnotmatch $form[$key])
+            {
+                Stop-CheckConfiguration -Message (
+                    'needs address (https://github.com/advisories/GHSA-...), reason and date (2026-12-25), ' +
+                    'each as a text, in every entry of workflowPins.advisories.')
+            }
+        }
+
+        [pscustomobject]@{ Address = $entry['address']; Reason = $entry['reason']; Date = $entry['date'] }
+    }
+}
+
 function Get-CheckConfiguration
 {
     <#
@@ -160,12 +213,14 @@ function Get-CheckConfiguration
     pullRequest.exempt takes only a login that ends in [bot], because GitHub gives no person such a name.
     A key that starts with $ is a comment, and any other unknown key and a value of the wrong kind throw an InvalidDataException.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Documentation, Conventions, FrameworkFirst, PullRequest and Spelling.
+    System.Management.Automation.PSCustomObject with Documentation, Conventions, FrameworkFirst, PullRequest, Spelling, Shell and WorkflowPins.
     Documentation has Exclude, the globs of the documents that the documentation check skips, Unnumbered, the globs of the documents that need no number, and Commit, whether a commit has to hold the documents that cover its files.
     Conventions has Rules, the optional rules that are switched on, Exempt, an ordinal dictionary from a rule or * to its globs, and Diagnostics, the globs of the analyser sources.
     FrameworkFirst has Code, the globs of the paths that count as code.
     PullRequest has Exempt, an ordinal dictionary from a check of the pull request text or * to the logins of the bots that it skips.
     Spelling has Exclude, the globs of the files that the spelling check skips, and Allow, the words that stay in the files of some globs.
+    Shell has Exclude, the globs of the files that another tool writes, which the check of the shell scripts skips.
+    WorkflowPins has Advisories, the advisories that the project accepts for a pinned action.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -266,6 +321,12 @@ function Get-CheckConfiguration
         Spelling = [pscustomobject]@{
             Exclude = [string[]]@(Get-CheckConfigurationList -Section $sections.spelling -Name 'spelling' -Key 'exclude')
             Allow = [pscustomobject[]]@(Get-CheckConfigurationAllowance -Section $sections.spelling)
+        }
+        Shell = [pscustomobject]@{
+            Exclude = [string[]]@(Get-CheckConfigurationList -Section $sections.shell -Name 'shell' -Key 'exclude')
+        }
+        WorkflowPins = [pscustomobject]@{
+            Advisories = [pscustomobject[]]@(Get-CheckConfigurationAdvisory -Section $sections.workflowPins)
         }
     }
 }

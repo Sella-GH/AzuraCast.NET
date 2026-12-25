@@ -45,7 +45,10 @@ function script:Invoke-Check
     param([string]$Repository, [string[]]$Argument = @(), [string]$WorkingDirectory = $TestDrive)
 
     $saved = $env:LOCAL_CHECK_ROOT
+    $savedCI = $env:CI
     $env:LOCAL_CHECK_ROOT = Join-Path $TestDrive 'storage'
+    # A run in CI keeps no result of an earlier one
+    $env:CI = $null
     try
     {
         $run = Invoke-ChildScript (Join-Path $Repository 'scripts/Invoke-LocalCheck.ps1') $Argument $WorkingDirectory
@@ -53,6 +56,7 @@ function script:Invoke-Check
     finally
     {
         $env:LOCAL_CHECK_ROOT = $saved
+        $env:CI = $savedCI
     }
 
     return [pscustomobject]@{ ExitCode = $run.ExitCode; Text = ($run.Line -join "`n") -replace '\x1b\[[0-9;]*m', '' }

@@ -25,7 +25,7 @@ Change the title or the summary in the document and never here ([the index](000-
 |---|---|
 | [Handbook overview](000-handbook/000-overview.md) | Which page of the handbook to read for which task, which document owns which kind of fact, and how the pages are numbered. |
 | [Repository map](000-handbook/005-repository-map.md) | What each folder of the repository holds, what to read for the tasks that only this project has, and which file or document owns each fact of the project. |
-| [Working rules](000-handbook/010-working-rules.md) | Scope, the gate, pushes and merges, follow-ups, owner's rules, the running program, framework first, shared code, dependencies, releases and workflows. |
+| [Working rules](000-handbook/010-working-rules.md) | Scope, the gate, pushes and merges, follow-ups, owner's rules, the running program, framework first, shared code, dependencies and releases. |
 | [The gate and AzuraCast upstream](000-handbook/015-gate-and-upstream.md) | What gates main and what the local check runs here, how workflows start, where package versions stand, what framework first searches, and how to deal with the AzuraCast project. |
 | [Issues and labels](000-handbook/020-issues-and-labels.md) | The six issue types, the four general area labels, and the GitHub relationships that link related issues. |
 | [Area labels](000-handbook/025-area-labels.md) | The labels for the parts of this product and who applies them, next to the four general area labels. |
@@ -64,7 +64,8 @@ Change the title or the summary in the document and never here ([the index](000-
 | [PowerShell code](000-handbook/300-powershell-code.md) | How PowerShell code handles lists, output, conditions, paths, texts, errors, native programs, web calls, generated code and speed, each rule with its reason. |
 | [PowerShell tests](000-handbook/310-powershell-tests.md) | What the Pester tests of the scripts cover, how a test file is built, and the rules for its names, examples, assertions, mocks and skipped tests. |
 | [PowerShell pitfalls](000-handbook/320-powershell-pitfalls.md) | Where PowerShell gives a wrong result without an error, in values, lists, hashtables, errors, programs and files, and what to write instead. |
-| [Shell scripts](000-handbook/330-shell.md) | How a Bash script and a Git hook are written - the version, strict mode, failures, exit codes, tests, variables, file names, output, comments and ShellCheck. |
+| [Shell scripts](000-handbook/330-shell.md) | How a Bash script and a Git hook are written - the version, strict mode, failures, exit codes, tests, variables, file names, output, comments, form and the checks. |
+| [Workflows](000-handbook/340-workflows.md) | Rules for GitHub Actions - what starts a workflow, names, limits and waiting, the pins, permissions and secrets, values and scripts, caches, the runner and the choice of an action. |
 | [Containers](000-handbook/420-containers.md) | How a Dockerfile chooses, pins and builds its images, which user and rights a container gets, how a published image is kept up to date, and what a Compose file for users holds. |
 | [Security in C#](000-handbook/460-csharp-security.md) | The types and calls with which C# code keeps the security rules - secrets in memory and in records, encryption, comparisons, named pipes, paths, sizes, enums, patterns, strict decoding and metrics. |
 
@@ -162,7 +163,10 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Run CodeQL locally](500-operations/085-run-codeql-locally.md) | Run the part codeql of the local check, read its SARIF results, understand what it filters and how it analyses the workflows on Windows, and list a false positive. |
 | [The choice of the script tests](500-operations/090-choice-of-the-script-tests.md) | Which folders of tests/scripts a run of the local check takes, what the test graph reads, when a folder of checked files is left out, and how the tests run. |
 | [Update the OpenAPI snapshot](500-operations/095-update-the-openapi-snapshot.md) | Compare the AzuraCast document with the snapshot in a dry run, open the pull request with the script, then record the fixtures, fix the models and clients it names and run the local check. |
+| [The repeat of the local check](500-operations/100-repeat-of-the-local-check.md) | Which results of earlier runs the local check keeps on a branch, what runs again, when everything runs, and the file that holds the results. |
 | [The OpenAPI snapshot](500-operations/105-openapi-snapshot.md) | The files of the OpenAPI snapshot, the tests that read it, and what the script that updates it does with which parameters. |
+| [The form of a workflow](500-operations/110-form-of-a-workflow.md) | What the step Workflow form of the local check refuses in a workflow and in an action of the repository, each with its reason, and how a comment waives a rule. |
+| [The pins of the actions](500-operations/120-pins-of-the-actions.md) | What the local check and Test-WorkflowPin.ps1 ask GitHub about each pinned action, what each finding means, and the exception for an advisory without a fix. |
 
 ## Templates
 

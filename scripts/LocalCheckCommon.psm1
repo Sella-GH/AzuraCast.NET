@@ -10,7 +10,7 @@ function New-StepResult
     .SYNOPSIS
     The result of a step for the table of the run.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Status, which is PASS, FAIL or SKIP, and Detail.
+    System.Management.Automation.PSCustomObject with Status, which is PASS, FAIL or SKIP, Detail, and FailedFile, the test files that failed, or $null when the step cannot say which.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -19,10 +19,13 @@ function New-StepResult
         [ValidateSet('PASS', 'FAIL', 'SKIP')]
         [string]$Status,
 
-        [string]$Detail = ''
+        [string]$Detail = '',
+
+        [AllowNull()]
+        [string[]]$FailedFile = $null
     )
 
-    return [pscustomobject]@{ Status = $Status; Detail = $Detail }
+    return [pscustomobject]@{ Status = $Status; Detail = $Detail; FailedFile = $FailedFile }
 }
 
 function Invoke-Logged

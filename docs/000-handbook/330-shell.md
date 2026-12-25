@@ -1,7 +1,7 @@
 ---
 title: Shell scripts
 type: rules
-summary: How a Bash script and a Git hook are written - the version, strict mode, failures, exit codes, tests, variables, file names, output, comments and ShellCheck.
+summary: How a Bash script and a Git hook are written - the version, strict mode, failures, exit codes, tests, variables, file names, output, comments, form and the checks.
 audience: [agent, human]
 last_reviewed: 2026-12-25
 status: current
@@ -10,7 +10,8 @@ status: current
 # Shell scripts
 
 These rules apply to every `*.sh` file, every Git hook and every hook of a coding agent that is a shell script.
-A code such as SC2292 names the check of [ShellCheck](#shellcheck) that reports a breach, and a rule without one is for the reviewer.
+A code such as SC2292 names the check of [ShellCheck](#shellcheck) that reports a breach, and "(checked)" says that another step of the local check does.
+A rule with neither is for the reviewer.
 
 ## The start of a script
 
@@ -28,7 +29,9 @@ A code such as SC2292 names the check of [ShellCheck](#shellcheck) that reports 
    A test runner that has to go on after a failed case leaves out `-e` and the second line, and writes `|| exit 1` behind each command that it cannot go on without.
 4. **A comment at the top says what the script does, how it is called and which variables it reads from outside,** because somebody who is about to run it reads that first.
 5. **A script does one operation** ([one job per file](070-code-layout.md#one-job-per-file)).
-6. **A script has LF line endings and mode `100755` in Git** (`git update-index --chmod=+x <file>`), because a shell fails on a CRLF first line and Git on Windows records a new file as not executable.
+6. **A script has LF line endings and mode `100755` in Git** (`git update-index --chmod=+x <file>`), because a shell fails on a CRLF first line and Git on Windows records a new file as not executable (checked).
+7. **A file that other scripts source ends its name with `-common.sh` and has mode `100644`** (`git update-index --chmod=-x <file>`), because it does nothing when somebody starts it (checked).
+   It has the first line too, which tells ShellCheck the language, and leaves the strict mode to the script that sources it.
 
 ## Failures
 
@@ -37,7 +40,7 @@ A code such as SC2292 names the check of [ShellCheck](#shellcheck) that reports 
    ```bash
    changes="$(git status --porcelain)"
    if [[ -z "${changes}" ]]; then
-       printf 'Nothing changed\n'
+     printf 'Nothing changed\n'
    fi
    ```
 
@@ -107,7 +110,7 @@ A code such as SC2292 names the check of [ShellCheck](#shellcheck) that reports 
 
 ## Files and output
 
-1. **`printf` writes every text, and `echo` none,** because `echo` prints nothing for the text `-n`, and shells disagree about a backslash.
+1. **`printf` writes every text, and `echo` none,** because `echo` prints nothing for the text `-n`, and shells disagree about a backslash (checked).
    The format stands in single quotes and a value goes in through `%s` (SC2059).
 2. **`rm`, `mv`, `cp` and `ln` get `--` in front of a path from a variable,** because they read a name such as `-rf` as an option, and what they delete or replace is gone.
 3. **A list of file names is separated by the zero byte,** because a name may hold a space and even a line break.
@@ -138,7 +141,14 @@ A code such as SC2292 names the check of [ShellCheck](#shellcheck) that reports 
 
 ## Form
 
-**Bash has four spaces,** so every script reads alike.
+1. **[shfmt](https://github.com/mvdan/sh) formats every script, with two spaces for each level** (`-i 2 -ci -sr -bn`), so nobody spends time on the form, and a diff shows only what changed (checked).
+   `pwsh scripts/Test-Shell.ps1 -Fix` writes its form into the files.
+2. **A line of a script has at most 120 characters of code,** because a longer one hides its end in a review (checked).
+   Break it before an operator such as `&&` or `|`, or with a backslash.
+   A comment, a here-document, and one longer text, path or address at the end of its line stay whole, because a message in one piece can be searched for.
+   A test, which is a file below a folder `tests`, has no limit, because its long names and expected texts would only be broken up.
+3. **A file that another tool writes keeps the form of that tool,** such as the hooks of Git LFS, because the tool writes it again.
+   `shell.exclude` of [the configuration](../500-operations/010-text-checks.md#the-configuration) names it.
 
 ## ShellCheck
 

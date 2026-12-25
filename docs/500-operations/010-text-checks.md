@@ -254,8 +254,10 @@ A list holds globs relative to the root, in which `*` stays inside a folder, `**
 | `conventions.names` | The names that keep their capitals in a label, such as those of products and keys. Each one is spelled as the label spells it, and one of several words counts only as a whole | None |
 | `frameworkFirst.code` | The paths that count as code | `src/`, `tests/`, `tools/`, `samples/`, `scripts/` and the `Directory.*` files of a build |
 | `pullRequest.exempt` | An object from a check of the pull request text, or `*` for every one, to the logins of the bots that it skips besides `dependabot[bot]`. The checks are `attribution-check`, `documentation-coverage-check`, `framework-first-check` and `title-length-check`. A login has to end in `[bot]`, which GitHub gives to no person | None |
+| `shell.exclude` | The shell scripts that another tool writes, such as the hooks of Git LFS. The step [Shell form](030-local-check.md#the-general-steps) skips them | None |
 | `spelling.exclude` | The files that the [spelling check](#the-spelling-check) skips | None |
 | `spelling.allow` | A list of objects with `path` (globs), `words` and `reason`: the words stay in those files. All three are required | None |
+| `workflowPins.advisories` | A list of objects with `address`, `reason` and `date`: the [advisories](120-pins-of-the-actions.md#an-advisory-without-a-fix) that the project accepts for a pinned action. All three are required | None |
 
 ```json
 {

@@ -98,7 +98,7 @@ It runs in [Claude Code](https://code.claude.com/docs/en/hooks) after the projec
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/refuse-check-bypass.sh\"",
-            "timeout": 10
+            "timeout": 30
           }
         ]
       }
@@ -107,7 +107,8 @@ It runs in [Claude Code](https://code.claude.com/docs/en/hooks) after the projec
 }
 ```
 
-A command runs unchecked when the hook takes longer than its `timeout`, so the tests hold it to a few seconds for a long command.
+A command runs unchecked when the hook takes longer than its `timeout`.
+The hook needs less than a second, but a busy computer can stretch that to more than ten, so the limit is 30 seconds, and the tests hold the hook to 3 seconds of processor time for a long command.
 That file belongs to the project, and a project with a stricter hook of its own leaves this one out.
 
 ## Related

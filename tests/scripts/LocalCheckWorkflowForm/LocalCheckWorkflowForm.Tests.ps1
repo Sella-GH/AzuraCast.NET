@@ -16,7 +16,9 @@ BeforeAll {
 
         Set-RepositoryFile $TestDrive $Path ($Line -join "`n")
 
+        # The fixtures here leave out what the rules name and queue ask for, which the tests of their modules cover
         return Get-WorkflowFormProblem -Root $TestDrive -Paths $Path -Repository $Repository |
+            Where-Object { $_ -cnotmatch ': (?:name|queue): ' } |
             ForEach-Object { $_.Substring($Path.Length + 1) }
     }
 
@@ -43,12 +45,12 @@ Describe 'Get-WorkflowFormProblem' {
             @{ Line = "- uses: owner/name@$('a' * 40) # 2026.12.24.1" }
             @{ Line = "- uses: owner/name@$('a' * 40) # v2.0.0-rc.1" }
             @{ Line = "- uses: owner/name@$('a' * 40) # main on 2026-12-24" }
-            @{ Line = '- uses: ./.github/actions/build' }
+            @{ Line = '- uses: $/.github/actions/build' }
             @{ Line = "- uses: docker://alpine@sha256:$('b' * 64)" }
             @{ Line = '# uses: owner/name@v1' }
             @{ Line = '# - { uses: owner/name@v1 }' }
             @{ Line = '- run: a # as in { uses: b }' }
-            @{ Line = '- run: echo "{ a, uses }"' }
+            @{ Line = '- run: printf "{ a, uses }"' }
         ) {
             Get-Problem (New-Workflow "      $Line") | Should-BeCollection @()
         }
@@ -105,7 +107,7 @@ Describe 'Get-WorkflowFormProblem' {
     }
 
     It 'takes a root relative to the current location' {
-        Set-RepositoryFile $TestDrive 'relative/.github/workflows/a.yml' 'on: push'
+        Set-RepositoryFile $TestDrive 'relative/.github/workflows/a.yml' 'name: A', 'on: push'
         Push-Location -LiteralPath (Join-Path $TestDrive 'relative')
         try
         {
@@ -149,7 +151,7 @@ Describe 'Get-WorkflowFormProblem' {
     Context 'for the head' {
         It 'refuses inherited secrets' {
             Get-Problem @(
-                'on: workflow_call', 'permissions: {}', 'jobs:', '  a:', '    uses: ./.github/workflows/b.yml',
+                'on: workflow_call', 'permissions: {}', 'jobs:', '  a:', '    uses: $/.github/workflows/b.yml',
                 '    secrets: inherit'
             ) | Should-BeLikeString '6: secrets: *'
         }
@@ -167,7 +169,7 @@ Describe 'Get-WorkflowFormProblem' {
             $lines = @(
                 'on: workflow_call', 'permissions: {}', 'jobs:', '    # the first job', '    one:',
                 '        runs-on: x', '        steps:', '            - run: a', '              timeout-minutes: 5',
-                '    two:', '        uses: ./.github/workflows/b.yml'
+                '    two:', '        uses: $/.github/workflows/b.yml'
             )
             Get-Problem $lines | Should-BeLikeString '5: timeout: the job one *'
         }

@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 # Shared by the provisioning scripts of the contributor box: messages, the wait for Docker Engine and the way to run a command as the box user.
 # A caller of as_user exports BOX_USER and BOX_NAMESPACE (yes when Docker and the shells of the user run in the namespace azn).
-set -euo pipefail
-shopt -s inherit_errexit
 
 #######################################
 # Prints a step of the provisioning.
@@ -12,7 +10,7 @@ shopt -s inherit_errexit
 #   The text to standard output
 #######################################
 log() {
-    printf '==> %s\n' "$*"
+  printf '==> %s\n' "$*"
 }
 
 #######################################
@@ -25,8 +23,8 @@ log() {
 #   Does not return, and the script ends with 1
 #######################################
 die() {
-    printf 'error: %s\n' "$*" >&2
-    exit 1
+  printf 'error: %s\n' "$*" >&2
+  exit 1
 }
 
 #######################################
@@ -34,12 +32,12 @@ die() {
 # It takes the full path, because under WSL the Windows docker.exe can still be on the PATH until wsl.exe --terminate.
 #######################################
 wait_for_docker() {
-    local _
-    for _ in $(seq 1 30); do
-        /usr/bin/docker info > /dev/null 2>&1 && break
-        sleep 2
-    done
-    /usr/bin/docker info > /dev/null 2>&1 || die "Docker Engine does not answer"
+  local _
+  for _ in $(seq 1 30); do
+    /usr/bin/docker info > /dev/null 2>&1 && break
+    sleep 2
+  done
+  /usr/bin/docker info > /dev/null 2>&1 || die "Docker Engine does not answer"
 }
 
 #######################################
@@ -53,12 +51,12 @@ wait_for_docker() {
 #   The exit code of the command
 #######################################
 as_user() {
-    : "${BOX_USER:?}" "${BOX_NAMESPACE:?}"
-    local command
-    command=$(printf '%q ' "$@")
-    if [[ "${BOX_NAMESPACE}" == yes ]]; then
-        azn "${command}"
-    else
-        sudo -u "${BOX_USER}" -H bash -lc "${command}"
-    fi
+  : "${BOX_USER:?}" "${BOX_NAMESPACE:?}"
+  local command
+  command=$(printf '%q ' "$@")
+  if [[ "${BOX_NAMESPACE}" == yes ]]; then
+    azn "${command}"
+  else
+    sudo -u "${BOX_USER}" -H bash -lc "${command}"
+  fi
 }

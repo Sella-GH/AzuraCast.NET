@@ -74,7 +74,8 @@ function script:New-TestContext
         [string]$Root = $script:Root,
         [string[]]$Part = @(),
         [string[]]$PesterFolder = @('tests/scripts'),
-        [string]$Base = 'main'
+        [string]$Base = 'main',
+        [pscustomobject]$Repeat = $null
     )
 
     if (-not (Get-Module -Name LocalCheckRun))
@@ -93,6 +94,7 @@ function script:New-TestContext
             Base = $Base
             Part = $Part
             PesterFolder = $PesterFolder
+            Repeat = $Repeat
         }
 
         return New-LocalCheckContext @context

@@ -31,6 +31,9 @@ These rules apply to code, tests, logs, documents, commit messages, issues and p
    No secret is part of what ships.
 8. **A program on the machine of a user keeps the secrets of that user in the store of the system or encrypted for the user,** never in plain text in its settings, because every program of the user can read that file and backups copy it.
 
+9. **A secret holds one value, and no JSON or YAML,** because a log hides only the exact text of a secret, so a part of it stays readable.
+10. **A value that a workflow derives from a secret, such as its Base64 form, is hidden before anything else uses it** (`printf '::add-mask::%s\n' "${value}"`), because the log does not know the new form.
+
 ## Logs and messages
 
 1. **Never log a secret, the value of a setting or the content of a file,** and keep them out of exception messages, because both reach log files, error reports and issues.

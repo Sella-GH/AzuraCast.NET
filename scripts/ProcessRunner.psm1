@@ -16,6 +16,9 @@ function Invoke-Process
     .PARAMETER OwnConsole
     Gives the program a console of its own on Windows and a closed standard input.
     What it changes in the console, such as the code page, then does not reach the caller, and it never waits for an answer.
+    .PARAMETER InputText
+    The standard input of the program, written as UTF-8 without a byte order mark and closed behind it.
+    A program that reads none of a long input holds the call, also past the time limit.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with ExitCode, Output, the standard output, Error, the standard error, Lines, the non-empty lines of the one, then of the other, and TimedOut.
     #>
@@ -33,7 +36,9 @@ function Invoke-Process
         [ValidateRange('NonNegative')]
         [int]$TimeoutSeconds = 0,
 
-        [switch]$OwnConsole
+        [switch]$OwnConsole,
+
+        [string]$InputText
     )
 
     $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -45,7 +50,12 @@ function Invoke-Process
     $info.StandardErrorEncoding = $utf8
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $OwnConsole
-    $info.RedirectStandardInput = $OwnConsole
+    $hasInput = $PSBoundParameters.ContainsKey('InputText')
+    $info.RedirectStandardInput = $OwnConsole -or $hasInput
+    if ($hasInput)
+    {
+        $info.StandardInputEncoding = $utf8
+    }
     foreach ($argument in $ArgumentList)
     {
         $info.ArgumentList.Add($argument)
@@ -54,12 +64,25 @@ function Invoke-Process
     $process = [System.Diagnostics.Process]::Start($info)
     try
     {
-        if ($OwnConsole)
-        {
-            $process.StandardInput.Close()
-        }
         $output = $process.StandardOutput.ReadToEndAsync()
         $errors = $process.StandardError.ReadToEndAsync()
+        # Behind the reads, so that a program that writes while it reads is never stuck on a full pipe
+        if ($info.RedirectStandardInput)
+        {
+            try
+            {
+                if ($hasInput)
+                {
+                    $process.StandardInput.Write($InputText)
+                }
+                $process.StandardInput.Close()
+            }
+            catch [System.IO.IOException]
+            {
+                # A program that ended before it read everything, which its exit code and its error report
+                Write-Verbose "$FilePath closed its input: $($_.Exception.Message)"
+            }
+        }
         $timedOut = $false
         if ($TimeoutSeconds -gt 0)
         {
@@ -84,7 +107,9 @@ function Invoke-Process
 
         $outputText = if (-not $timedOut -or $output.IsCompleted) { $output.GetAwaiter().GetResult() } else { '' }
         $errorText = if (-not $timedOut -or $errors.IsCompleted) { $errors.GetAwaiter().GetResult() } else { '' }
-        $lines = @(($outputText + "`n" + $errorText) -split "`r?`n" | Where-Object { $_ -ne '' })
+        # A method, because a pipeline over the lines of a long output takes seconds
+        $breaks = [string[]]@("`r`n", "`n")
+        $lines = ($outputText + "`n" + $errorText).Split($breaks, [System.StringSplitOptions]::RemoveEmptyEntries)
 
         return [pscustomobject]@{
             ExitCode = $process.ExitCode

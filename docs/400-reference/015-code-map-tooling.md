@@ -74,7 +74,7 @@ The local check and its tooling are in [scripts/](../../scripts/); [the local ch
 | File | What it does |
 |---|---|
 | [Invoke-LocalCheck.ps1](../../scripts/Invoke-LocalCheck.ps1) | Runs the checks of the repository in the parts that a change needs: documents, scripts, builds with tests, AOT check and package check, the API site and, on request, the coverage and CodeQL, then pushes on request |
-| [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) | The parts, path rules, steps and workflow triggers that this repository adds to the local check |
+| [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) | The parts, path rules, steps, workflow triggers and publishing workflows that this repository adds to the local check |
 | [Select-LocalCheckJobPart.ps1](../../scripts/Select-LocalCheckJobPart.ps1) | Chooses the parts of the local check that one job of the pull request workflow runs ([the jobs](../500-operations/005-ci.md#the-jobs-of-a-pull-request)) |
 | [Test-Conventions.ps1](../../scripts/Test-Conventions.ps1), [Test-PowerShell.ps1](../../scripts/Test-PowerShell.ps1), [Test-Release.ps1](../../scripts/Test-Release.ps1), [ReleaseBranch.psm1](../../scripts/ReleaseBranch.psm1) | The conventions check of added lines, the PowerShell lint, and the check that the commit can be released, with the newest release branch that publishes the site |
 | [New-ContributorBox.ps1](../../scripts/New-ContributorBox.ps1), [ContributorBox.psm1](../../scripts/ContributorBox.psm1), [contributor-box/](../../scripts/contributor-box/) | Makes a WSL distribution for a contributor, with the shell scripts that provision it and that also provision a bare Ubuntu 26.04 machine ([contributor box](../200-development/105-contributor-box.md)) |

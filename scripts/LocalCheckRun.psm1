@@ -21,8 +21,9 @@ function New-LocalCheckContext
     .SYNOPSIS
     The context that every step of a run takes.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Definition, Root, Base and Part, Step, the steps of the chosen parts, and StepName, the name of every row that a complete run has, which the stamp asks for.
+    System.Management.Automation.PSCustomObject with Definition, Root and Base, Part, the parts that run, Step, their steps, and StepName, the name of every row that a complete run has, those of the kept parts included, which the stamp asks for.
     It also has Pester, the plan of Get-LocalCheckPesterPlan, LogDirectory, a log folder of its own, and RunStart.
+    Covered has Part and Pester, the parts and folders that ran or kept their result, and Kept lists the kept ones as Get-LocalCheckRepeat returns them.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -41,19 +42,35 @@ function New-LocalCheckContext
         [string[]]$Part,
 
         [AllowEmptyCollection()]
-        [string[]]$PesterFolder = @('tests/scripts')
+        [string[]]$PesterFolder = @('tests/scripts'),
+
+        # What Get-LocalCheckRepeat chose of Part and PesterFolder, all of it by default
+        [AllowNull()]
+        [pscustomobject]$Repeat = $null
     )
 
-    $steps = @($Definition.Step | Where-Object { -not $_.Part -or $_.Part -in $Part })
+    $covered = Get-LocalCheckPesterPlan -Root $Root -Part $Part -Folders $PesterFolder
+    $running = $Part
+    $plan = $covered
+    if ($Repeat)
+    {
+        $running = $Repeat.Part
+        $choice = @{ Folders = $Repeat.Pester; LinuxFolders = $Repeat.Linux }
+        $plan = Get-LocalCheckPesterPlan -Root $Root -Part $running @choice
+    }
+    $steps = @($Definition.Step | Where-Object { -not $_.Part -or $_.Part -in $running })
+    $needed = @($Definition.Step | Where-Object { -not $_.Part -or $_.Part -in $Part })
 
     return [pscustomobject]@{
         Definition = $Definition
         Root = $Root
         Base = $Base
-        Part = $Part
+        Part = [string[]]@($running)
         Step = $steps
-        StepName = [string[]]@(@(foreach ($step in $steps) { $step.Name }) + $script:CleanTreeStep)
-        Pester = Get-LocalCheckPesterPlan -Root $Root -Part $Part -Folders $PesterFolder
+        StepName = [string[]]@(@(foreach ($step in $needed) { $step.Name }) + $script:CleanTreeStep)
+        Pester = $plan
+        Covered = [pscustomobject]@{ Part = [string[]]@($Part); Pester = $covered.Ran }
+        Kept = @(if ($Repeat) { $Repeat.Kept })
         LogDirectory = New-LocalCheckLogDirectory -Name $Definition.Name
         RunStart = [System.TimeProvider]::System.GetLocalNow()
     }
@@ -91,8 +108,10 @@ function Select-StepResult
         return New-StepResult -Status FAIL -Detail "the step returned the unknown status '$($results[0].Status)'"
     }
     $detail = $results[0].PSObject.Properties['Detail']
+    $failedFile = $results[0].PSObject.Properties['FailedFile']
 
-    return New-StepResult -Status $status -Detail "$(if ($detail) { $detail.Value })"
+    return New-StepResult -Status $status -Detail "$(if ($detail) { $detail.Value })" -FailedFile (
+        $failedFile ? $failedFile.Value : $null)
 }
 
 function Invoke-LocalCheckStep
@@ -104,8 +123,9 @@ function Invoke-LocalCheckStep
     An exception fails the step, and so does an action that does not return exactly one result.
     A NotSupportedException and a WebException skip it instead: a tool that does not exist for this platform, and a download without a network.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Step, the name of the step, Status, Seconds, Detail and MaySkip.
+    System.Management.Automation.PSCustomObject with Step, the name of the step, Status, Seconds, Detail, MaySkip and FailedFile.
     MaySkip is the reason of the definition why a skip of the step does not block the push, or an empty text.
+    FailedFile names the test files that failed, and is $null when the step cannot say which.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -161,6 +181,7 @@ function Invoke-LocalCheckStep
         Seconds = [math]::Round($watch.Elapsed.TotalSeconds)
         Detail = $detail
         MaySkip = $Step.MaySkip
+        FailedFile = $result.FailedFile
     }
 }
 
@@ -189,7 +210,7 @@ function Invoke-LocalCheckRun
     A step without a part always runs.
     The last step fails when the run changed or left a file that git does not ignore.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Step, Status, Seconds, Detail and MaySkip, one for each step and one for the clean working tree.
+    System.Management.Automation.PSCustomObject with Step, Status, Seconds, Detail, MaySkip and FailedFile, one for each step and one for the clean working tree.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]

@@ -25,12 +25,12 @@ failures=0
 #   The ok to standard output, the FAIL to standard error
 #######################################
 check() {
-    if [[ "$2" == "$3" ]]; then
-        printf 'ok: %s\n' "$1"
-    else
-        printf 'FAIL: %s (got %s, expected %s)\n' "$1" "$3" "$2" >&2
-        failures=$((failures + 1))
-    fi
+  if [[ "$2" == "$3" ]]; then
+    printf 'ok: %s\n' "$1"
+  else
+    printf 'FAIL: %s (got %s, expected %s)\n' "$1" "$3" "$2" >&2
+    failures=$((failures + 1))
+  fi
 }
 
 #######################################
@@ -45,10 +45,10 @@ check() {
 #   The FAIL to standard error
 #######################################
 expect_output() {
-    if ! grep -q -e "$1" "${work}/out"; then
-        printf 'FAIL: %s\n' "$2" >&2
-        failures=$((failures + 1))
-    fi
+  if ! grep -q -e "$1" "${work}/out"; then
+    printf 'FAIL: %s\n' "$2" >&2
+    failures=$((failures + 1))
+  fi
 }
 
 #######################################
@@ -60,14 +60,14 @@ expect_output() {
 #   The command and its arguments
 #######################################
 run() {
-    status=0
-    "$@" > "${work}/out" 2>&1 || status=$?
+  status=0
+  "$@" > "${work}/out" 2>&1 || status=$?
 }
 
 # A hook must be executable in the index, or git skips it
 for hook in pre-commit commit-msg; do
-    entry="$(git -C "${root}" ls-files -s ".githooks/${hook}")"
-    check "the executable bit of ${hook} is set in the index" 100755 "${entry%% *}"
+  entry="$(git -C "${root}" ls-files -s ".githooks/${hook}")"
+  check "the executable bit of ${hook} is set in the index" 100755 "${entry%% *}"
 done
 
 # The hooks run from a copy of pre-commit and the scripts, because the project part needs files that the throwaway repository lacks
@@ -153,10 +153,10 @@ check 'pre-commit skips a merge in progress' 0 "${status}"
 mkdir -p side-trees
 git worktree add --quiet side-trees/side -b side
 (
-    cd side-trees/side || exit 1
-    printf '// Done %s.\n' 'per the plan' > side.cs
-    git add side.cs
-    git commit --message side
+  cd side-trees/side || exit 1
+  printf '// Done %s.\n' 'per the plan' > side.cs
+  git add side.cs
+  git commit --message side
 ) > "${work}/out" 2>&1
 status=$?
 check 'pre-commit runs in a worktree' 1 "${status}"
@@ -188,11 +188,11 @@ run git commit --message 'Change a file' --message 'Documentation: none needed -
 check 'commit-msg passes a commit whose message gives the reason' 0 "${status}"
 
 for file in "${root}"/tests/githooks/*.test.sh; do
-    bash "${file}" || failures=$((failures + 1))
+  bash "${file}" || failures=$((failures + 1))
 done
 
 if ((failures > 0)); then
-    printf '%s failure(s).\n' "${failures}" >&2
-    exit 1
+  printf '%s failure(s).\n' "${failures}" >&2
+  exit 1
 fi
 printf 'ok: githooks\n'

@@ -2,7 +2,10 @@
 # Every entry has a comment with its reason and its date.
 
 # Regular expressions for addresses
-exclude = []
+exclude = [
+    # The site often refuses or times out, and docs/500-operations/050-hooks.md links it (2026-12-25)
+    '^https://www\.gnu\.org/',
+]
 
 # Regular expressions for the paths of files
 exclude_path = []

@@ -51,6 +51,34 @@ function Get-LocalCheckDocsTestPath
     return [string[]]@($folders | Where-Object { Test-LocalCheckDocsFolder -Folder $_ })
 }
 
+function Get-LocalCheckTestFolderName
+{
+    <#
+    .SYNOPSIS
+    The folders of tests/scripts in a repository that hold a test file, or none when a test file lies in tests/scripts itself, because it runs only with all of them.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Root
+    )
+
+    $testRoot = Join-Path $Root $script:TestRoot
+    $files = @(Get-ChildItem -LiteralPath $testRoot -Filter '*.Tests.ps1' -File -Recurse -ErrorAction Ignore)
+    $names = @(foreach ($file in $files)
+        {
+            @([System.IO.Path]::GetRelativePath($testRoot, $file.DirectoryName) -split '[\\/]')[0]
+        })
+    if ('.' -in $names)
+    {
+        return [string[]]@()
+    }
+
+    return [string[]]@($names | Sort-Object -Culture 'en-US' -CaseSensitive -Unique |
+            ForEach-Object { "$script:TestRoot/$_" })
+}
+
 function Get-LocalCheckFolderPart
 {
     <#
@@ -90,8 +118,9 @@ function Get-LocalCheckPesterPlan
     .DESCRIPTION
     Folders is the list of folders that the change needs, tests/scripts for all of them.
     The step Pester leaves the folders of the documentation check out when the part docs runs them.
+    LinuxFolders is the list for the step on Linux when it differs from that of the other two.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Docs, the folders of the step Documentation check tests, Pester and Exclude, the folders and the left-out folders of the step Pester, and Ran, the folders that both steps cover together for the stamp.
+    System.Management.Automation.PSCustomObject with Docs, the folders of the step Documentation check tests, Pester and Exclude, the folders and the left-out folders of the step Pester, Ran, the folders that both steps cover together, and Linux, the folders of the step on Linux.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -104,7 +133,11 @@ function Get-LocalCheckPesterPlan
         [string[]]$Part,
 
         [AllowEmptyCollection()]
-        [string[]]$Folders = @($script:TestRoot)
+        [string[]]$Folders = @($script:TestRoot),
+
+        [AllowNull()]
+        [AllowEmptyCollection()]
+        [string[]]$LinuxFolders = $null
     )
 
     $all = $script:TestRoot -in $Folders
@@ -136,6 +169,7 @@ function Get-LocalCheckPesterPlan
         Pester = [string[]]@($pesterRun)
         Exclude = [string[]]@($exclude)
         Ran = [string[]]@($ran)
+        Linux = [string[]]@($null -eq $LinuxFolders ? $ran : $LinuxFolders)
     }
 }
 
@@ -447,7 +481,7 @@ function Invoke-LocalCheckPester
     The log has one line for each file as it ends and the whole output of a failed one.
     The total and the names of the failed tests, ten at most, are its last lines, because a failed step shows only the end of its log.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Status and Detail.
+    System.Management.Automation.PSCustomObject with Status, Detail and FailedFile, the test files that failed, or $null when a file left no result.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -505,6 +539,7 @@ function Invoke-LocalCheckPester
     $ended = 0
     $broken = 0
     $names = [System.Collections.Generic.List[string]]::new()
+    $failedFile = [System.Collections.Generic.List[string]]::new()
     Invoke-PesterFile -Root $root -Paths $files -TimesPath $times | ForEach-Object {
         $ended++
         $counts = 'no counts'
@@ -519,6 +554,7 @@ function Invoke-LocalCheckPester
         {
             $broken++
             $names.AddRange($_.Failure)
+            $failedFile.Add($_.Name)
             Add-Content -LiteralPath $Log -Value @(
                 "FAIL $($_.Name): $($_.Problem), $counts, $($_.Seconds) s"
                 "==> Output of $($_.Name)"
@@ -541,11 +577,13 @@ function Invoke-LocalCheckPester
     }
     if ($broken -gt 0)
     {
-        return New-StepResult -Status FAIL -Detail "$broken of $($files.Count) test files failed"
+        $detail = "$broken of $($files.Count) test files failed"
+        return New-StepResult -Status FAIL -Detail $detail -FailedFile $failedFile
     }
 
     return New-StepResult -Status PASS -Detail "Pester $version, $passed tests passed in $($files.Count) files"
 }
 
-Export-ModuleMember -Function Get-LocalCheckDocsTestPath, Get-LocalCheckFolderPart, Get-LocalCheckPesterPlan,
-Get-LocalCheckMissingFolder, Get-LocalCheckPesterCommand, Invoke-PesterFile, Invoke-LocalCheckPester
+Export-ModuleMember -Function Get-LocalCheckDocsTestPath, Get-LocalCheckTestFolderName,
+Get-LocalCheckFolderPart, Get-LocalCheckPesterPlan, Get-LocalCheckMissingFolder, Get-LocalCheckPesterCommand,
+Invoke-PesterFile, Invoke-LocalCheckPester

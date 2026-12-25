@@ -14,7 +14,7 @@ BeforeAll {
         [OutputType([pscustomobject])]
         param([string]$Root = $script:Repository, [string[]]$Folders = @('tests/scripts/A', 'tests/scripts/B'))
 
-        return [pscustomobject]@{ Root = $Root; Pester = [pscustomobject]@{ Ran = $Folders } }
+        return [pscustomobject]@{ Root = $Root; Pester = [pscustomobject]@{ Linux = $Folders } }
     }
 
     function script:New-Answer
@@ -205,5 +205,22 @@ Describe 'Invoke-LocalCheckLinuxStep' {
         $result = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
         $result.Status | Should-BeString 'FAIL'
         $result.Detail | Should-BeString "exit code $Code in the container"
+        $result.FailedFile | Should-BeNull
+    }
+
+    It 'names the failed test files <Case>' -ForEach @(
+        @{ Case = 'of the log'; Total = '3 tests passed, 2 failed and 0 skipped. 1 of 3 test files passed.'; Expected = @('tests/scripts/A/a.Tests.ps1', 'tests/scripts/B/b.Tests.ps1') }
+        @{ Case = 'only when the total counts as many'; Total = '3 tests passed, 3 failed and 0 skipped. 0 of 3 test files passed.'; Expected = @() }
+    ) {
+        $script:Line = @(
+            '==> tests/scripts/A/a.Tests.ps1 failed: exit code 1'
+            'a line of the test'
+            '==> tests/scripts/B/b.Tests.ps1 failed: no test ran'
+            $Total
+            'Failed: a.fails - x'
+        )
+        Mock -ModuleName LocalCheckLinux Invoke-Logged { Add-Content -LiteralPath $Log -Value $script:Line; 1 }
+        $result = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
+        @($result.FailedFile | Where-Object { $_ }) | Should-BeCollection $Expected
     }
 }

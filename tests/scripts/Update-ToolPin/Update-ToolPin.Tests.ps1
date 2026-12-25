@@ -49,7 +49,7 @@ Describe 'Update-ToolPin.ps1' {
         $output[1] | Should-BeLikeString 'own: 1.0.0*2.0.0*'
         $output[2] | Should-BeLikeString 'script-test-image (general): *is pinned, not checked*'
         $output[3] | Should-BeLikeString 'server: 3.0.0 is pinned, not checked*'
-        $output[4] | Should-BeLikeString '2 of 7 checked pins out of date.'
+        $output[4] | Should-BeLikeString '2 of 9 checked pins out of date.'
         $output.Count | Should-Be 5
         Should-NotInvoke Set-ToolPin
     }

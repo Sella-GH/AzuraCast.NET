@@ -28,8 +28,9 @@ jobs:
           persist-credentials: false
 
       # The action passes the token of the run to lychee, which asks the API of GitHub when a page of GitHub refuses the request
+      # One request a second for each host, because a site with many links here answers faster ones with 429 Too Many Requests
       - name: Check the external links
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           fail: true
-          args: --config .github/lychee.toml --no-progress --scheme https --scheme http './**/*.md'
+          args: --config .github/lychee.toml --no-progress --scheme https --scheme http --host-concurrency 1 --host-request-interval 1s './**/*.md'

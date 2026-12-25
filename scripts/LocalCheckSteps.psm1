@@ -3,8 +3,10 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+Import-Module (Join-Path $PSScriptRoot 'CheckConfiguration.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitBase.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckActionlint.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckDockerfile.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckLineEnding.psm1')
@@ -14,73 +16,12 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckStatus.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckTools.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckWorkflowForm.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckWorkflowTrigger.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckZizmor.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PinnedModule.psm1')
+Import-Module (Join-Path $PSScriptRoot 'WorkflowPin.psm1')
 
 # A step runs from the root of the repository and names the script of a check as a plain path or in Path.Combine.
 # With Join-Path the test graph would run the tests of the local check for each change to one of these scripts.
-
-function Get-WorkflowFile
-{
-    <#
-    .SYNOPSIS
-    The workflow files of a repository, none when it has no .github/workflows.
-    #>
-    [OutputType([System.IO.FileInfo[]])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Root
-    )
-
-    return [System.IO.FileInfo[]]@(
-        Get-ChildItem -LiteralPath (Join-Path $Root '.github/workflows') -File -ErrorAction Ignore |
-            Where-Object { $_.Extension -in '.yml', '.yaml' })
-}
-
-function Test-LongRunStep
-{
-    <#
-    .SYNOPSIS
-    Whether a workflow has a run step with a block script of at least the given number of bytes.
-    #>
-    [OutputType([bool])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Path,
-
-        [Parameter(Mandatory)]
-        [int]$Limit
-    )
-
-    $indent = -1
-    $lines = [System.Collections.Generic.List[string]]::new()
-    # The last line ends a script at the end of the file
-    foreach ($line in [string[]][System.IO.File]::ReadAllLines($Path) + 'end:')
-    {
-        $lead = $line.Length - $line.TrimStart().Length
-        if ($indent -ge 0 -and ($lead -gt $indent -or -not $line.Trim()))
-        {
-            $lines.Add($line)
-            continue
-        }
-        if ($lines.Count -gt 0)
-        {
-            $margin = ($lines | Where-Object { $_.Trim() } | ForEach-Object { $_.Length - $_.TrimStart().Length } |
-                    Measure-Object -Minimum).Minimum
-            $script = @(foreach ($text in $lines) { $text.Length -gt $margin ? $text.Substring($margin) : '' }) -join "`n"
-            if ([System.Text.Encoding]::UTF8.GetByteCount($script) -ge $Limit)
-            {
-                return $true
-            }
-            $lines.Clear()
-        }
-        $match = [regex]::Match($line, '^(?<lead>\s*(?:-\s+)?)run:\s*[|>]')
-        $indent = $match.Success ? $match.Groups['lead'].Length : -1
-    }
-
-    return $false
-}
 
 function Invoke-GitleaksStep
 {
@@ -236,7 +177,7 @@ function Invoke-WorkflowFormStep
 {
     <#
     .SYNOPSIS
-    Fails when a tracked or new workflow or action of the repository has a pin, a secret or a head that is not in the required form.
+    Fails when a tracked or new workflow or action of the repository breaks a rule of the workflow form.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Status and Detail.
     #>
@@ -256,9 +197,13 @@ function Invoke-WorkflowFormStep
                 $_ -cmatch '^\.github/(?:workflows/[^/]+|actions/(?:.+/)?action)\.ya?ml\z' -and
                 (Test-Path -LiteralPath (Join-Path $Context.Root $_))
             } | Sort-Object -Culture 'en-US' -CaseSensitive -Unique)
-    $origin = "$(@(Invoke-Git -Path $Context.Root -ArgumentList @('remote', 'get-url', 'origin') -OnFailure Null) | Select-Object -First 1)"
-    $repository = ConvertFrom-GitHubRemoteUrl -Url $origin
-    $problems = @(Get-WorkflowFormProblem -Root $Context.Root -Paths $files -Repository $repository)
+    $source = @{
+        Root = $Context.Root
+        Paths = $files
+        Repository = Get-OriginRepository -Root $Context.Root
+        Publish = $Context.Definition.Publish
+    }
+    $problems = @(Get-WorkflowFormProblem @source)
     $problems | Add-Content -LiteralPath $Log
     if ($problems.Count -gt 0)
     {
@@ -268,14 +213,14 @@ function Invoke-WorkflowFormStep
     return New-StepResult -Status PASS -Detail "$($files.Count) files"
 }
 
-function Invoke-ActionlintStep
+function Invoke-WorkflowPinStep
 {
     <#
     .SYNOPSIS
-    actionlint over the workflows, with the pinned ShellCheck over their run steps.
+    Fails when a pin that the change brings has a wrong version or a known vulnerability.
     .DESCRIPTION
-    actionlint 1.7.12 writes a script into the pipe before it starts ShellCheck, so it waits for ever when the script does not fit (https://github.com/rhysd/actionlint/issues/763).
-    A workflow with such a script goes through actionlint without ShellCheck, and the detail names it.
+    Only a changed pin asks GitHub, so every other run needs neither the network nor a login.
+    Without an answer the step fails and is not skipped.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Status and Detail.
     #>
@@ -289,45 +234,30 @@ function Invoke-ActionlintStep
         [string]$Log
     )
 
-    # actionlint fails in a repository without a workflow
-    $workflows = @(Get-WorkflowFile -Root $Context.Root)
-    if ($workflows.Count -eq 0)
+    $base = Resolve-GitBase -Path $Context.Root -Base $Context.Base
+    if (-not $base.Found)
     {
-        return New-StepResult -Status PASS -Detail 'no workflow'
+        return New-StepResult -Status SKIP -Detail "$($base.Ref) not found, so the changed pins are unknown"
     }
-    $actionlint = Install-PinnedTool -Name actionlint
-    $shellcheck = Install-PinnedTool -Name shellcheck
-    # ShellCheck is the pinned one and pyflakes is turned off, so the result does not depend on what else is installed.
-    # The options of SHELLCHECK_OPTS could hide findings.
-    $environment = @{ SHELLCHECK_OPTS = $null }
-    # The pipe holds 4 KiB on Windows, up to 64 KiB on Linux and less on a busy Mac. actionlint puts a line of its own before the script.
-    $limit = ($IsLinux ? 65536 : 4096) - 64
-    $long = @($workflows | Where-Object { Test-LongRunStep -Path $_.FullName -Limit $limit })
-    $codes = [System.Collections.Generic.List[int]]::new()
-    if ($long.Count -eq 0)
-    {
-        $codes.Add((Invoke-Logged $Log $actionlint @("-shellcheck=$shellcheck", '-pyflakes=') -Environment $environment))
-        $detail = ''
+    $start = Invoke-Git -Path $Context.Root -ArgumentList @('merge-base', $base.Ref, 'HEAD') | Select-Object -First 1
+    $comparison = @{
+        WorkflowPin = @(Get-WorkflowPin -Root $Context.Root)
+        KnownPin = @(Get-WorkflowPin -Root $Context.Root -Commit $start)
     }
-    else
+    $changed = @(Select-ChangedWorkflowPin @comparison)
+    if ($changed.Count -eq 0)
     {
-        $unchecked = @('-shellcheck=', '-pyflakes=') + $long.FullName
-        $codes.Add((Invoke-Logged $Log $actionlint $unchecked -Environment $environment))
-        $short = @($workflows | Where-Object { $_.FullName -cnotin $long.FullName })
-        if ($short.Count -gt 0)
-        {
-            $checked = @("-shellcheck=$shellcheck", '-pyflakes=') + $short.FullName
-            $codes.Add((Invoke-Logged $Log $actionlint $checked -Environment $environment))
-        }
-        $detail = "without ShellCheck, because a script is too long for actionlint here: $($long.Name -join ', ')"
+        return New-StepResult -Status PASS -Detail 'no changed pin'
     }
-    if (@($codes | Where-Object { $_ -ne 0 }).Count -gt 0)
+    $accepted = (Get-CheckConfiguration -Root $Context.Root).WorkflowPins.Advisories
+    $problems = @(Get-WorkflowPinProblem -Root $Context.Root -WorkflowPin $changed -Accepted $accepted)
+    $problems | Add-Content -LiteralPath $Log
+    if ($problems.Count -gt 0)
     {
-        return New-StepResult -Status FAIL -Detail (@('findings in the log', $detail) | Where-Object { $_ } |
-                Join-String -Separator ', ')
+        return New-StepResult -Status FAIL -Detail "$($problems.Count) findings in the log"
     }
 
-    return New-StepResult -Status PASS -Detail $detail
+    return New-StepResult -Status PASS -Detail "$($changed.Count) changed pins"
 }
 
 function Invoke-LineEndingStep
@@ -497,12 +427,43 @@ function Invoke-ShellCheckStep
     return New-StepResult -Status PASS -Detail "$($files.Count) scripts"
 }
 
+function Invoke-ShellFormStep
+{
+    <#
+    .SYNOPSIS
+    scripts/Test-Shell.ps1 with the pinned shfmt, over every shell script.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Status and Detail.
+    #>
+    [OutputType([pscustomobject])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Context,
+
+        [Parameter(Mandatory)]
+        [string]$Log
+    )
+
+    # The script installs the tool as well, but only here a failed download becomes a skip
+    $null = Install-PinnedTool -Name shfmt
+    $code = Invoke-Logged $Log (Get-PowerShellPath) @(
+        '-NoProfile', '-NonInteractive', '-File', 'scripts/Test-Shell.ps1', '-Path', $Context.Root)
+    if ($code -ne 0)
+    {
+        return New-StepResult -Status FAIL -Detail 'findings in the log'
+    }
+
+    return New-StepResult -Status PASS -Detail "shfmt $((Get-ToolPin -Name shfmt).version)"
+}
+
 function Invoke-ExecutableBitStep
 {
     <#
     .SYNOPSIS
-    Fails when a tracked shell script or Git hook has not the mode 100755 in the index.
+    Fails when a tracked shell script or Git hook has not its mode in the index.
     .DESCRIPTION
+    A file whose name ends with -common.sh is only sourced by other scripts and has the mode 100644, and every other one has 100755.
     The index gives the same answer on Windows, where a file has no executable bit.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Status and Detail.
@@ -519,12 +480,31 @@ function Invoke-ExecutableBitStep
 
     $listing = @('ls-files', '--stage', '--', '*.sh', '.githooks/*')
     $entries = @(Invoke-Git -Path $Context.Root -ArgumentList $listing -UnquotedPaths)
-    $wrong = @($entries | Where-Object { $_ -cnotmatch '^100755 ' } | ForEach-Object { ($_ -split "`t", 2)[1] })
-    @(foreach ($path in $wrong) { "$path is not executable. Run: git update-index --chmod=+x $path" }) |
-        Add-Content -LiteralPath $Log
-    if ($wrong.Count -gt 0)
+    $missing = [System.Collections.Generic.List[string]]::new()
+    $surplus = [System.Collections.Generic.List[string]]::new()
+    foreach ($entry in $entries)
     {
-        return New-StepResult -Status FAIL -Detail "not executable in the index: $($wrong -join ', ')"
+        $head, $path = $entry -split "`t", 2
+        if ($path -cmatch '-common\.sh\z')
+        {
+            if ($head -cnotmatch '^100644 ') { $surplus.Add($path) }
+        }
+        elseif ($head -cnotmatch '^100755 ') { $missing.Add($path) }
+    }
+    @(
+        foreach ($path in $missing) { "$path is not executable. Run: git update-index --chmod=+x $path" }
+        foreach ($path in $surplus)
+        {
+            "$path is only sourced and must not be executable. Run: git update-index --chmod=-x $path"
+        }
+    ) | Add-Content -LiteralPath $Log
+    if ($missing.Count -gt 0 -or $surplus.Count -gt 0)
+    {
+        $detail = @(
+            if ($missing.Count -gt 0) { "not executable in the index: $($missing -join ', ')" }
+            if ($surplus.Count -gt 0) { "executable in the index: $($surplus -join ', ')" }
+        ) -join '. '
+        return New-StepResult -Status FAIL -Detail $detail
     }
 
     return New-StepResult -Status PASS -Detail "$($entries.Count) scripts"
@@ -629,6 +609,8 @@ function Get-LocalCheckGeneralStep
         Action = { param($Context, $Log) Invoke-WorkflowFormStep $Context $Log }
     }
     @{ Name = 'actionlint'; Part = 'workflows'; Action = { param($Context, $Log) Invoke-ActionlintStep $Context $Log } }
+    @{ Name = 'zizmor'; Part = 'workflows'; Action = { param($Context, $Log) Invoke-ZizmorStep $Context $Log } }
+    @{ Name = 'Workflow pins'; Part = 'workflows'; Action = { param($Context, $Log) Invoke-WorkflowPinStep $Context $Log } }
     @{ Name = 'Line endings'; Action = { param($Context, $Log) Invoke-LineEndingStep $Context $Log } }
     @{ Name = 'Conventions check'; Action = { param($Context, $Log) Invoke-ConventionsStep $Context $Log } }
     @{ Name = 'British spelling'; Action = { param($Context, $Log) Invoke-BritishSpellingStep $Context $Log } }
@@ -638,6 +620,7 @@ function Get-LocalCheckGeneralStep
         Action = { param($Context, $Log) Invoke-ScriptAnalyzerStep $Context $Log }
     }
     @{ Name = 'ShellCheck'; Part = 'shell'; Action = { param($Context, $Log) Invoke-ShellCheckStep $Context $Log } }
+    @{ Name = 'Shell form'; Part = 'shell'; Action = { param($Context, $Log) Invoke-ShellFormStep $Context $Log } }
     @{ Name = 'Executable bits'; Part = 'shell'; Action = { param($Context, $Log) Invoke-ExecutableBitStep $Context $Log } }
     @{
         Name = 'Dockerfile check'
@@ -661,6 +644,6 @@ function Get-LocalCheckGeneralStep
 }
 
 Export-ModuleMember -Function Find-Bash, Get-LocalCheckGeneralStep, Invoke-GitleaksStep, Invoke-DocsCheckStep,
-Invoke-DocsCoverageStep, Invoke-WorkflowTriggersStep, Invoke-WorkflowFormStep, Invoke-ActionlintStep,
+Invoke-DocsCoverageStep, Invoke-WorkflowTriggersStep, Invoke-WorkflowFormStep, Invoke-WorkflowPinStep,
 Invoke-LineEndingStep, Invoke-ConventionsStep, Invoke-BritishSpellingStep, Invoke-ScriptAnalyzerStep,
-Invoke-ShellCheckStep, Invoke-ExecutableBitStep, Invoke-GitHookTestsStep
+Invoke-ShellCheckStep, Invoke-ShellFormStep, Invoke-ExecutableBitStep, Invoke-GitHookTestsStep

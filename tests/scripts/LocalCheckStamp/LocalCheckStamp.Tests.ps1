@@ -150,6 +150,26 @@ Describe 'Write-LocalCheckStamp' {
         (Get-Stamp $repository).skipped | Should-BeCollection @('Smoke test')
     }
 
+    It 'covers what the run kept, and names it with its commit' {
+        $repository = New-ChangedRepository @('src/a.cs')
+        $earlier = 'a' * 40
+        $repeat = [pscustomobject]@{
+            Part = @()
+            Pester = @()
+            Linux = @()
+            Kept = @([pscustomobject]@{ Part = 'build'; Folder = ''; Commit = $earlier })
+        }
+        $context = New-TestContext (New-TestDefinition) $repository 'build' @() -Repeat $repeat
+        $context.StepName = @('gitleaks', 'Smoke test')
+        $before = Get-LocalCheckState -Root $repository
+        $stamp = Write-LocalCheckStamp -Context $context -StateBefore $before -Row (New-Row)
+        $stamp.Message | Should-NotBeLikeString '*Missing*'
+        $written = Get-Stamp $repository
+        $written.parts | Should-BeCollection @('build')
+        @($written.kept).part | Should-BeCollection @('build')
+        @($written.kept).commit | Should-BeCollection @($earlier)
+    }
+
     It 'says whether it wrote the stamp, also when a run in another worktree wrote one for the commit' {
         $repository = New-ChangedRepository
         $context = New-TestContext (New-TestDefinition) $repository
@@ -289,7 +309,7 @@ Describe 'Get-LocalCheckStamp' {
     }
 
     It 'finds nothing in a stamp without the key <_>' -ForEach 'tree', 'head', 'base', 'parts', 'pester', 'skipped',
-    'passedAt', 'steps' {
+    'kept', 'passedAt', 'steps' {
         $stamp = Get-Content -Raw -LiteralPath $File | ConvertFrom-Json
         $stamp.PSObject.Properties.Remove($_)
         $stamp | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $File

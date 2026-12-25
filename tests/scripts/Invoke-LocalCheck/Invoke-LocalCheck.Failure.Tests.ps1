@@ -15,12 +15,12 @@ Describe 'A run of Invoke-LocalCheck.ps1' {
     It 'pushes nothing after a failure and removes the stamp of an earlier run' {
         $repository = New-CheckRepository
         (Invoke-Check $repository).ExitCode | Should-Be 0
-        @(Get-ChildItem -LiteralPath (Join-Path $repository '.git/local-check')) | Should-BeCollection -Count 1
+        @(Get-ChildItem -LiteralPath (Join-Path $repository '.git/local-check') -File) | Should-BeCollection -Count 1
         Set-RepositoryFile $repository 'left.txt' 'x'
         Set-RepositoryFile $repository 'scripts/LocalCheckSteps.psm1' 'function Get-LocalCheckGeneralStep { param($Root) @{ Name = ''Broken''; Action = { throw ''it broke'' } } }'
         $run = Invoke-Check $repository @('-Push')
         $run.ExitCode | Should-Be 1
-        @(Get-ChildItem -LiteralPath (Join-Path $repository '.git/local-check')) | Should-BeCollection -Count 0
+        @(Get-ChildItem -LiteralPath (Join-Path $repository '.git/local-check') -File) | Should-BeCollection -Count 0
         Test-Pushed $repository | Should-BeFalse
     }
 
@@ -33,6 +33,6 @@ Describe 'A run of Invoke-LocalCheck.ps1' {
         $run.ExitCode | Should-Be 1 -Because $run.Text
         $run.Text | Should-BeLikeString '*Local check FAILED: the last step ended the whole run*'
         Test-Pushed $repository | Should-BeFalse
-        Test-Path -LiteralPath (Join-Path $repository '.git/local-check') | Should-BeFalse
+        @(Get-ChildItem -LiteralPath (Join-Path $repository '.git/local-check') -File) | Should-BeCollection -Count 0
     }
 }

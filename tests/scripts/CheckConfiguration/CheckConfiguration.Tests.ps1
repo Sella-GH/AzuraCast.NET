@@ -35,6 +35,8 @@ Describe 'Get-CheckConfiguration' {
         $configuration.PullRequest.Exempt.Count | Should-Be 0
         $configuration.Spelling.Exclude | Should-BeCollection @()
         $configuration.Spelling.Allow.Count | Should-Be 0
+        $configuration.Shell.Exclude | Should-BeCollection @()
+        $configuration.WorkflowPins.Advisories | Should-BeCollection @()
     }
 
     It 'reads every key' {
@@ -44,7 +46,9 @@ Describe 'Get-CheckConfiguration' {
     "conventions": { "rules": ["xml-remarks"], "exempt": { "*": ["data/**"], "dash": ["a.md", "b.md"] }, "diagnostics": ["src/Analyzers/**"], "names": ["Visual Studio"] },
     "frameworkFirst": { "code": ["app/**"] },
     "pullRequest": { "exempt": { "$comment": "why", "*": ["sync[bot]"], "framework-first-check": ["release[bot]"] } },
-    "spelling": { "exclude": ["vendor/**"], "allow": [{ "$comment": "why", "path": ["a/**"], "words": ["color"], "reason": "A name" }] }
+    "spelling": { "exclude": ["vendor/**"], "allow": [{ "$comment": "why", "path": ["a/**"], "words": ["color"], "reason": "A name" }] },
+    "shell": { "exclude": [".githooks/post-*"] },
+    "workflowPins": { "advisories": [{ "$comment": "why", "address": "https://github.com/advisories/GHSA-aaaa-bbbb-cccc", "reason": "No fix", "date": "2026-12-25" }] }
 }
 '@
 
@@ -56,6 +60,10 @@ Describe 'Get-CheckConfiguration' {
         $configuration.Conventions.Exempt['dash'] | Should-BeCollection @('a.md', 'b.md')
         $configuration.Conventions.Diagnostics | Should-BeCollection @('src/Analyzers/**')
         $configuration.Conventions.Names | Should-BeCollection @('Visual Studio')
+        $advisory = $configuration.WorkflowPins.Advisories[0]
+        $advisory.Address | Should-BeString 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc'
+        $advisory.Reason | Should-BeString 'No fix'
+        $advisory.Date | Should-BeString '2026-12-25'
         $configuration.FrameworkFirst.Code | Should-BeCollection @('app/**')
         @($configuration.PullRequest.Exempt.Keys) | Should-BeCollection @('*', 'framework-first-check')
         $configuration.PullRequest.Exempt['*'] | Should-BeCollection @('sync[bot]')
@@ -64,6 +72,7 @@ Describe 'Get-CheckConfiguration' {
         $configuration.Spelling.Allow[0].Path | Should-BeCollection @('a/**')
         $configuration.Spelling.Allow[0].Words | Should-BeCollection @('color')
         $configuration.Spelling.Allow[0].Reason | Should-Be 'A name'
+        $configuration.Shell.Exclude | Should-BeCollection @('.githooks/post-*')
     }
 
     It 'takes a key that starts with a dollar sign as a comment' {
@@ -121,6 +130,7 @@ Describe 'Get-CheckConfiguration' {
         @{ Name = 'a string instead of true'; Json = '{ "documentation": { "commit": "true" } }'; Message = '*true or false in documentation.commit*' }
         @{ Name = 'a string instead of a list'; Json = '{ "documentation": { "exclude": "docs/**" } }'; Message = '*documentation.exclude*' }
         @{ Name = 'an empty glob'; Json = '{ "frameworkFirst": { "code": [""] } }'; Message = '*frameworkFirst.code*' }
+        @{ Name = 'a shell glob that is no list'; Json = '{ "shell": { "exclude": "a.sh" } }'; Message = '*shell.exclude*' }
         @{ Name = 'exemptions that are no object'; Json = '{ "conventions": { "exempt": [] } }'; Message = '*conventions.exempt*' }
         @{ Name = 'exempt bots that are no object'; Json = '{ "pullRequest": { "exempt": ["sync[bot]"] } }'; Message = '*pullRequest.exempt*' }
         @{ Name = 'an unknown check'; Json = '{ "pullRequest": { "exempt": { "title": ["sync[bot]"] } } }'; Message = '*unknown check title*' }
@@ -128,6 +138,19 @@ Describe 'Get-CheckConfiguration' {
             Name = 'a person among the exempt bots'
             Json = '{ "pullRequest": { "exempt": { "*": ["sync[bot]", "example-owner"] } } }'
             Message = '*exempts example-owner in pullRequest.exempt.**'
+        }
+        @{ Name = 'advisories that are no list'; Json = '{ "workflowPins": { "advisories": {} } }'; Message = '*list of objects in workflowPins.advisories*' }
+        @{ Name = 'an advisory that is no object'; Json = '{ "workflowPins": { "advisories": ["a"] } }'; Message = '*list of objects in workflowPins.advisories*' }
+        @{ Name = 'an unknown key of an advisory'; Json = '{ "workflowPins": { "advisories": [{ "url": "a" }] } }'; Message = '*unknown key workflowPins.advisories.url*' }
+        @{
+            Name = 'an advisory without a date'
+            Json = '{ "workflowPins": { "advisories": [{ "address": "https://github.com/advisories/GHSA-aaaa-bbbb-cccc", "reason": "b" }] } }'
+            Message = '*needs address*'
+        }
+        @{
+            Name = 'an advisory at another address'
+            Json = '{ "workflowPins": { "advisories": [{ "address": "GHSA-aaaa-bbbb-cccc", "reason": "b", "date": "2026-12-25" }] } }'
+            Message = '*needs address*'
         }
         @{ Name = 'allowances that are no list'; Json = '{ "spelling": { "allow": {} } }'; Message = '*list of objects in spelling.allow*' }
         @{ Name = 'an allowance that is no object'; Json = '{ "spelling": { "allow": ["color"] } }'; Message = '*list of objects in spelling.allow*' }

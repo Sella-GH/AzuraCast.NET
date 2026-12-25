@@ -95,6 +95,24 @@ Describe 'Invoke-Process' {
         $result.ExitCode | Should-Be 3
     }
 
+    It 'writes the input as UTF-8 without a byte order mark and closes it: <Name>' -ForEach @(
+        @{ Name = 'a text beyond ASCII'; Text = [string][char]0xE4; Expected = 'C3A4' }
+        @{ Name = 'an empty text'; Text = ''; Expected = '' }
+    ) {
+        $command = '$read = [System.IO.MemoryStream]::new(); [Console]::OpenStandardInput().CopyTo($read); [Console]::Out.Write([Convert]::ToHexString($read.ToArray()))'
+        $result = Invoke-Process -FilePath $script:Pwsh -ArgumentList @(
+            '-NoProfile', '-NonInteractive', '-Command', $command
+        ) -InputText $Text
+        $result.Output | Should-BeString $Expected -CaseSensitive
+    }
+
+    It 'returns the result of a program that ends without reading a long input' {
+        $result = Invoke-Process -FilePath $script:Pwsh -ArgumentList @(
+            '-NoProfile', '-NonInteractive', '-Command', 'exit 5'
+        ) -InputText ('x' * 4MB)
+        $result.ExitCode | Should-Be 5
+    }
+
     It 'throws for a program that does not exist' {
         { Invoke-Process -FilePath (Join-Path $TestDrive 'no-such-program') } |
             Should-Throw -ExceptionMessage '*no-such-program*' -FullyQualifiedErrorId 'Win32Exception,*'

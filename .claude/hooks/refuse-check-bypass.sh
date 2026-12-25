@@ -9,8 +9,9 @@ input="$(cat)"
 
 # Nearly every command ends here, without another process
 case "${input}" in
-    *--no-veri* | *commit* | *[Hh][Oo][Oo][Kk][Ss][Pp][Aa][Tt][Hh]* | *[Gg][Ii][Tt]_[Cc][Oo][Nn][Ff][Ii][Gg]* | *remove-section* | *git*am*) ;;
-    *) exit 0 ;;
+  *--no-veri* | *commit* | *[Hh][Oo][Oo][Kk][Ss][Pp][Aa][Tt][Hh]* | \
+    *[Gg][Ii][Tt]_[Cc][Oo][Nn][Ff][Ii][Gg]* | *remove-section* | *git*am*) ;;
+  *) exit 0 ;;
 esac
 
 # Bytes are enough here, and awk reads a long command much faster without characters
@@ -221,6 +222,7 @@ END {
 ')"
 
 if [[ -n "${reason}" ]]; then
-    reason="$(printf '%s' "${reason}" | tr '\n\t' '  ' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
-    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The command is refused, because %s. Fix what the check reports, or ask the owner (docs/000-handbook/010-working-rules.md#the-gate-and-the-push)."}}\n' "${reason}"
+  reason="$(printf '%s' "${reason}" | tr '\n\t' '  ' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"The command is refused, because %s. Fix what the check reports, or ask the owner (docs/000-handbook/010-working-rules.md#the-gate-and-the-push)."}}\n' \
+    "${reason}"
 fi

@@ -145,28 +145,19 @@ function Get-LocalCheckHookScript
     return [string[]]@($script | Sort-Object -Culture 'en-US' -CaseSensitive -Unique)
 }
 
-function Get-LocalCheckNeededPart
+function Get-LocalCheckMergeBase
 {
     <#
     .SYNOPSIS
-    The parts and Pester folders that the change up to a commit needs, with where they came from.
+    The commit from which the change of a run is measured.
     .DESCRIPTION
-    The change is the diff from the merge base of the base and the commit to the commit, with a rename counted as its two paths.
     Resolve-GitBase of GitBase.psm1 gives the ref of the base: origin/<Base>, or the local branch <Base> in a repository without a remote.
-    The base is the branch that the pull request of a layer targets, main for an ordinary one.
-    A path takes what every rule that matches it needs, and the part hooks also when the import graph shows that a script of the hooks depends on it.
-    Test folders bring the part linux, unless only documents ask for them.
-    A test folder whose files, and all files that they use, were checked in this state is left out, as Select-OpenTestFolder of LocalCheckRecord.psm1 says.
-    An empty change, a missing base and a git that cannot list the paths need every automatic part and every folder, and so does a path that no rule matches.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Part, in the order of a run, Pester, the folders of tests/scripts that the change needs, tests/scripts for all of them, and Source, a phrase that says why.
+    System.Management.Automation.PSCustomObject with Ref, the ref of the base, and Commit, its merge base with Head, or an empty text without one.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)]
-        [pscustomobject]$Definition,
-
         [Parameter(Mandatory)]
         [string]$Root,
 
@@ -178,33 +169,52 @@ function Get-LocalCheckNeededPart
         [string]$Base
     )
 
-    $automatic = @(Get-LocalCheckAutomaticPart -Definition $Definition)
-    $every = {
-        param([string]$Reason)
-        [pscustomobject]@{
-            Part = [string[]]@(Add-LocalCheckRequiredPart -Definition $Definition -Part $automatic)
-            Pester = [string[]]@($script:TestRoot)
-            Source = $Reason
-        }
-    }
     $ref = (Resolve-GitBase -Path $Root -Base $Base).Ref
-    $mergeBase = if ($Head) { Invoke-Git -Path $Root -ArgumentList @('merge-base', $ref, $Head) -OnFailure Null }
+    $found = if ($Head) { Invoke-Git -Path $Root -ArgumentList @('merge-base', $ref, $Head) -OnFailure Null }
     else { $null }
-    if (-not $mergeBase)
-    {
-        return & $every "$ref or the merge base with it was not found"
-    }
-    $comparison = @('diff', '--name-only', '--no-renames', '--ignore-submodules=none', @($mergeBase)[0], $Head)
+
+    return [pscustomobject]@{ Ref = $ref; Commit = $found ? "$(@($found)[0])" : '' }
+}
+
+function Get-LocalCheckChangeNeed
+{
+    <#
+    .SYNOPSIS
+    The parts and Pester folders that the difference between two commits needs, or $null when git cannot compare them.
+    .DESCRIPTION
+    A rename counts as its two paths, and commits with the same files need nothing.
+    A path takes what every rule that matches it needs, and the part hooks also when the import graph shows that a script of the hooks depends on it.
+    Test folders bring the part linux, unless only documents ask for them.
+    A test folder whose files, and all files that they use, were checked in this state is left out, as Select-OpenTestFolder of LocalCheckRecord.psm1 says.
+    A path that no rule matches needs every automatic part and every folder.
+    The import graph is that of the working tree, so To is the commit that is checked out.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, the changed paths, Matched, which is false when a path has no rule, Direct, the parts that the paths themselves name, Part, those with the parts that they need, in the order of a run, Pester, the folders of tests/scripts, tests/scripts for all of them, and Reduced, whether folders of checked files were left out.
+    #>
+    [OutputType([pscustomobject])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Definition,
+
+        [Parameter(Mandatory)]
+        [string]$Root,
+
+        [Parameter(Mandatory)]
+        [string]$From,
+
+        [Parameter(Mandatory)]
+        [string]$To
+    )
+
+    $comparison = @('diff', '--name-only', '--no-renames', '--ignore-submodules=none', $From, $To, '--')
     $diff = Invoke-Git -Path $Root -ArgumentList $comparison -OnFailure Result -UnquotedPaths
     if ($diff.ExitCode -ne 0)
     {
-        return & $every 'git could not list the changed paths'
+        return $null
     }
     $changed = @($diff.Output -split "`r?`n" | Where-Object { $_ -ne '' })
-    if ($changed.Count -eq 0)
-    {
-        return & $every "the commit changes nothing against $ref"
-    }
+    $automatic = @(Get-LocalCheckAutomaticPart -Definition $Definition)
 
     $needs = @(foreach ($path in $changed) { Get-LocalCheckPathNeed -Definition $Definition -Path $path })
     $unmatched = @($needs | Where-Object { -not $_.Matched }).Count -gt 0
@@ -228,17 +238,14 @@ function Get-LocalCheckNeededPart
     $everyFolder = $unmatched -or $script:TestRoot -in $folder -or $forAll.Count -gt 0
     $pester = [string[]]@(
         if ($everyFolder) { $script:TestRoot } else { $folder | Sort-Object -Culture 'en-US' -CaseSensitive -Unique })
-    $source = "the change against $ref"
+    $reduced = $false
     # Any test may depend on a path that the graph does not know, and the record says nothing about such a path
     $isKnown = -not $unmatched -and $graphed.Count -gt 0 -and
     @($forAll | Where-Object { -not $graph.Node.ContainsKey($_) }).Count -eq 0
     if ($isKnown)
     {
         $open = [string[]]@(Select-OpenTestFolder -Graph $graph -Folders $pester -Named $named)
-        if (@(Get-LocalCheckMissingFolder -Folders $open -Needed $pester).Count -gt 0)
-        {
-            $source += ', without the test folders whose files were checked in this state'
-        }
+        $reduced = @(Get-LocalCheckMissingFolder -Folders $open -Needed $pester).Count -gt 0
         $pester = $open
     }
     $beyondDocument = @($needs | Where-Object {
@@ -251,10 +258,71 @@ function Get-LocalCheckNeededPart
             Get-LocalCheckFolderPart -Folders $pester | Where-Object { $onLinux -or $_ -ne 'linux' }))
 
     return [pscustomobject]@{
+        Path = [string[]]$changed
+        Matched = -not $unmatched
+        Direct = [string[]]@($part | Select-Object -Unique)
         Part = [string[]]@(Add-LocalCheckRequiredPart -Definition $Definition -Part $part)
         Pester = $pester
-        Source = $source
+        Reduced = $reduced
     }
+}
+
+function Get-LocalCheckNeededPart
+{
+    <#
+    .SYNOPSIS
+    The parts and Pester folders that the change up to a commit needs, with where they came from.
+    .DESCRIPTION
+    The change is the difference between the merge base of the base and the commit and the commit itself, and Get-LocalCheckChangeNeed says what it needs.
+    The base is the branch that the pull request of a layer targets, main for an ordinary one.
+    An empty change, a missing base and a git that cannot list the paths need every automatic part and every folder.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Part, in the order of a run, Pester, the folders of tests/scripts that the change needs, tests/scripts for all of them, and Source, a phrase that says why.
+    #>
+    [OutputType([pscustomobject])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Definition,
+
+        [Parameter(Mandatory)]
+        [string]$Root,
+
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Head,
+
+        [Parameter(Mandatory)]
+        [string]$Base
+    )
+
+    $every = {
+        param([string]$Reason)
+        $automatic = @(Get-LocalCheckAutomaticPart -Definition $Definition)
+        [pscustomobject]@{
+            Part = [string[]]@(Add-LocalCheckRequiredPart -Definition $Definition -Part $automatic)
+            Pester = [string[]]@($script:TestRoot)
+            Source = $Reason
+        }
+    }
+    $mergeBase = Get-LocalCheckMergeBase -Root $Root -Head $Head -Base $Base
+    $ref = $mergeBase.Ref
+    if (-not $mergeBase.Commit)
+    {
+        return & $every "$ref or the merge base with it was not found"
+    }
+    $need = Get-LocalCheckChangeNeed -Definition $Definition -Root $Root -From $mergeBase.Commit -To $Head
+    if ($null -eq $need)
+    {
+        return & $every 'git could not list the changed paths'
+    }
+    if ($need.Path.Count -eq 0)
+    {
+        return & $every "the commit changes nothing against $ref"
+    }
+    $left = $need.Reduced ? ', without the test folders whose files were checked in this state' : ''
+
+    return [pscustomobject]@{ Part = $need.Part; Pester = $need.Pester; Source = "the change against $ref$left" }
 }
 
 function Resolve-LocalCheckRequest
@@ -270,7 +338,7 @@ function Resolve-LocalCheckRequest
     A named linux takes the folders of the other parts, and without one it throws, because the run would pass without a test.
     A name that is not a part, or no name at all, throws too.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Part, in the order of a run, Pester, the folders of tests/scripts to run, and Source, a phrase that says where they came from.
+    System.Management.Automation.PSCustomObject with Part, in the order of a run, Pester, the folders of tests/scripts to run, Named, the parts that -Part names itself with those that they need, and Source, a phrase that says where they came from.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -306,6 +374,7 @@ function Resolve-LocalCheckRequest
     $chosen = [System.Collections.Generic.List[string]]::new()
     $folder = [System.Collections.Generic.List[string]]::new()
     $source = [System.Collections.Generic.List[string]]::new()
+    $named = @()
     if ('auto' -in $names)
     {
         $needed = Get-LocalCheckNeededPart -Definition $Definition -Root $Root -Head $Head -Base $Base
@@ -335,6 +404,7 @@ function Resolve-LocalCheckRequest
     return [pscustomobject]@{
         Part = [string[]]@(Select-LocalCheckPart -Definition $Definition -Part $chosen)
         Pester = [string[]]@($folder)
+        Named = [string[]]$named
         Source = $source -join ', and '
     }
 }
@@ -392,5 +462,5 @@ function Format-LocalCheckScope
 }
 
 Export-ModuleMember -Function Get-LocalCheckAutomaticPart, Select-LocalCheckPart, Add-LocalCheckRequiredPart,
-Get-LocalCheckPathNeed, Get-LocalCheckHookScript, Get-LocalCheckNeededPart, Resolve-LocalCheckRequest,
-Get-LocalCheckMissingPart, Format-LocalCheckScope
+Get-LocalCheckPathNeed, Get-LocalCheckHookScript, Get-LocalCheckMergeBase, Get-LocalCheckChangeNeed,
+Get-LocalCheckNeededPart, Resolve-LocalCheckRequest, Get-LocalCheckMissingPart, Format-LocalCheckScope

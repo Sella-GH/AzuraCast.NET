@@ -11,6 +11,7 @@ status: current
 # The choice of the script tests
 
 [The path rules of the local check](030-local-check.md#which-parts-run) say for each changed path whether it needs no test folder, every one, or those of the test graph.
+After an earlier run on the branch, a folder can [keep its result](100-repeat-of-the-local-check.md#the-test-folders).
 
 ## The test graph
 

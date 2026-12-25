@@ -1,9 +1,9 @@
 ---
 title: Working rules
 type: rules
-summary: Scope, the gate, pushes and merges, follow-ups, owner's rules, the running program, framework first, shared code, dependencies, releases and workflows.
+summary: Scope, the gate, pushes and merges, follow-ups, owner's rules, the running program, framework first, shared code, dependencies and releases.
 audience: [agent, human]
-covers: [scripts/Invoke-LocalCheck.ps1, scripts/LocalCheckPush.psm1, scripts/LocalCheckStamp.psm1, scripts/LocalCheckWorkflowTrigger.psm1, scripts/FrameworkFirstCheck.psm1]
+covers: [scripts/Invoke-LocalCheck.ps1, scripts/LocalCheckPush.psm1, scripts/LocalCheckStamp.psm1, scripts/FrameworkFirstCheck.psm1]
 last_reviewed: 2026-12-25
 status: current
 ---
@@ -45,7 +45,7 @@ How a language is written stands on the page of that language, such as [shell sc
    ```
 
    It runs on the committed state, checks what the change needs and pushes only when everything passes, so a failure shows before the push and not after it ([the local check](../500-operations/030-local-check.md)).
-   A commit that is made later needs the command again.
+   A commit that is made later needs the command again, which then [repeats only what is needed](../500-operations/100-repeat-of-the-local-check.md).
    Open the pull request on the first push, so the review and the checks see the work early.
 3. **A page of the project names its gate:** GitHub Actions on every pull request, or the local check.
    A contributor has to know which result decides.
@@ -162,29 +162,3 @@ These rules apply where the project has a program that is tried or measured on s
    | Date | Services, sites and tools that nobody pins by compatibility | `YYYY.MM.DD.REV`, the UTC date and the first free revision of that day from 0 |
 
    The pull request that raises a semantic version names the level and the change that decides it, so the reviewer can check the level.
-
-## Workflows
-
-These rules apply where the repository has GitHub Actions.
-
-1. **A workflow starts on its own only on an event that the repository gave it.**
-   Each automatic trigger is listed in one place that a check compares, so a new automatic run is a decision and no accident.
-   A start by hand needs no entry.
-2. **A workflow that other repositories call has only `on: workflow_call`** and no start by hand, with typed inputs, the secrets passed by name and never `secrets: inherit`.
-   Its caller then sees everything that it gives away.
-3. **No workflow starts on `pull_request_target`.**
-   That event gives the code of a fork a write permission and the secrets.
-   A workflow that starts on `pull_request` reads the repository only and gets no secret.
-4. **Pin every action to a full commit SHA** with the version in a comment, because a tag can be moved to other code.
-5. **Give each job only the permissions that it needs,** so a compromised step can do little.
-   A checkout stores no credentials (`persist-credentials: false`), because every later step could read the token.
-6. **Give each job a time limit and each workflow a concurrency group,** because a stuck job runs for hours and an outdated run goes on beside the new one.
-   A run that publishes or deploys waits for the one before it and is never cancelled, because a cancelled one leaves half of its work behind.
-7. **Pass inputs to a script through environment variables,** never by writing an expression into the script, because the text of an expression becomes code.
-8. **A job runs on `ubuntu-slim`** unless it needs Docker, Windows, more speed or more than its limit of 15 minutes, because the small runner costs least.
-9. **Look for an existing action before writing one,** in this order: the `gh` command line and the official actions, the actions of the vendor of the tool, other widely used and maintained actions.
-   For an action of a third party, the pull request names who maintains it and which token it receives, because its code runs with that token.
-10. **Delete the runs of a workflow whose file was deleted,** so the list of the *Actions* tab shows only what exists.
-    A workflow that was changed or switched off keeps its runs, because they record what ran.
-
-The local check refuses a workflow that breaks the [form](../500-operations/030-local-check.md#the-form-of-a-workflow) behind these rules: the pins, the secrets, the credentials, the permissions, the time limit and the concurrency group.

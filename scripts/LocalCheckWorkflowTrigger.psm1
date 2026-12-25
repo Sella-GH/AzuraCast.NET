@@ -1,10 +1,28 @@
 # The events that start a workflow, and the check that each automatic one is allowed.
-# docs/000-handbook/010-working-rules.md#workflows owns the rule, and the project module of the local check lists the allowed events.
+# docs/500-operations/030-local-check.md#the-project-module describes the list of the allowed events, and docs/000-handbook/340-workflows.md owns the rule in a repository on GitHub.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 # Every workflow may start by hand or from another workflow
 $script:AlwaysAllowed = @('workflow_dispatch', 'workflow_call')
+
+function Get-WorkflowFile
+{
+    <#
+    .SYNOPSIS
+    The workflow files of a repository, none when it has no .github/workflows.
+    #>
+    [OutputType([System.IO.FileInfo[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Root
+    )
+
+    return [System.IO.FileInfo[]]@(
+        Get-ChildItem -LiteralPath (Join-Path $Root '.github/workflows') -File -ErrorAction Ignore |
+            Where-Object { $_.Extension -in '.yml', '.yaml' })
+}
 
 function Get-WorkflowTrigger
 {
@@ -114,4 +132,4 @@ function Get-WorkflowTriggerProblem
     return [string[]]@($problems)
 }
 
-Export-ModuleMember -Function Get-WorkflowTrigger, Get-WorkflowTriggerProblem
+Export-ModuleMember -Function Get-WorkflowFile, Get-WorkflowTrigger, Get-WorkflowTriggerProblem

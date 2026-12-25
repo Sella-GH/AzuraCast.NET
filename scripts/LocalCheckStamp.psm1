@@ -9,7 +9,7 @@ Import-Module (Join-Path $PSScriptRoot 'LocalCheckParts.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckPester.psm1')
 
 $script:StampsKept = 50
-$script:StampKey = @('tree', 'head', 'base', 'parts', 'pester', 'skipped', 'passedAt', 'steps')
+$script:StampKey = @('tree', 'head', 'base', 'parts', 'pester', 'skipped', 'kept', 'passedAt', 'steps')
 
 function Get-LocalCheckStampPath
 {
@@ -103,6 +103,7 @@ function Write-LocalCheckStamp
     .DESCRIPTION
     The stamp needs a run on a clean working tree that stayed as it was, in which every step of the context left a row and passed.
     A skipped step blocks it, unless the definition gives a reason why the step may be skipped. The stamp then names the step.
+    A result that the run kept from an earlier one counts like one of its own, and the stamp names it with its commit.
     When the parts and Pester folders of the run do not cover the change from the base, the line also names what is still missing.
     The clean tree is why HEAD^{tree} names exactly what the run checked.
     .OUTPUTS
@@ -151,9 +152,13 @@ function Write-LocalCheckStamp
         tree = $after.Tree
         head = $after.Head
         base = $Context.Base
-        parts = @($Context.Part)
-        pester = @($Context.Pester.Ran)
+        parts = @($Context.Covered.Part)
+        pester = @($Context.Covered.Pester)
         skipped = $skipped
+        kept = @(foreach ($entry in $Context.Kept)
+            {
+                [ordered]@{ part = $entry.Part; folder = $entry.Folder; commit = $entry.Commit }
+            })
         passedAt = [System.TimeProvider]::System.GetUtcNow().ToString('o')
         steps = @(foreach ($entry in $Row) { [ordered]@{ step = $entry.Step; status = $entry.Status } })
     }
@@ -218,7 +223,7 @@ function Get-LocalCheckStamp
     .SYNOPSIS
     The stamp of a commit, or $null when the local check has not passed on it or the file is no stamp.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with tree, head, base, parts, pester, skipped, passedAt, a DateTimeOffset, and steps, each with step and status.
+    System.Management.Automation.PSCustomObject with tree, head, base, parts, pester, skipped, kept, each with part, folder and commit, passedAt, a DateTimeOffset, and steps, each with step and status.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]

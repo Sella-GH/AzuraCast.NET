@@ -127,6 +127,23 @@ Describe 'Install-PinnedArchive' {
         Get-CacheName | Should-BeCollection @(Get-CacheFolderName)
     }
 
+    It 'copies a download that is no archive under the name of the member' {
+        $script:Served = Join-Path $TestDrive 'source-archive/tool_v1_linux_amd64'
+        [System.IO.File]::WriteAllText($script:Served, 'program')
+        $path = Install-SampleTool -Executable 'tool' -Archive 'tool_v1_linux_amd64'
+        $path | Should-BeString (Join-Path $env:LOCAL_CHECK_ROOT "tools/x/$(Get-CacheFolderName)/tool")
+        Get-Content -Raw -LiteralPath $path | Should-BeString 'program' -CaseSensitive
+        Get-ChildItem -LiteralPath (Split-Path -Parent $path) -Name | Should-BeCollection @('tool')
+    }
+
+    It 'gives such a download the executable bit' -Skip:$IsWindows {
+        $script:Served = Join-Path $TestDrive 'source-archive/tool_v1_darwin_arm64'
+        [System.IO.File]::WriteAllText($script:Served, 'program')
+        $path = Install-SampleTool -Executable 'tool' -Archive 'tool_v1_darwin_arm64'
+        $mode = [System.IO.File]::GetUnixFileMode($path)
+        $mode.HasFlag([System.IO.UnixFileMode]::UserExecute) | Should-BeTrue
+    }
+
     It 'downloads the version again when its SHA-256 was corrected' {
         $first = Install-SampleTool
         $corrected = Join-Path $TestDrive 'source-archive/corrected.tar.gz'

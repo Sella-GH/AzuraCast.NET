@@ -9,8 +9,8 @@ export DEBIAN_FRONTEND=noninteractive
 : "${BOX_USER:?}" "${BOX_NAMESPACE:?}"
 
 if [[ "${BOX_NAMESPACE}" == yes ]]; then
-    mkdir -p /etc/systemd/system/docker.service.d
-    cat > /etc/systemd/system/docker.service.d/netns.conf <<'CONF'
+  mkdir -p /etc/systemd/system/docker.service.d
+  cat > /etc/systemd/system/docker.service.d/netns.conf << 'CONF'
 [Unit]
 Requires=azn-netns.service
 After=azn-netns.service
@@ -19,7 +19,7 @@ After=azn-netns.service
 ExecStart=
 ExecStart=/usr/bin/nsenter --net=/run/netns/azn /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
 CONF
-    systemctl daemon-reload
+  systemctl daemon-reload
 fi
 
 log "Installing Docker Engine"
@@ -32,7 +32,7 @@ install -m 0755 -d /etc/apt/keyrings
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
 chmod a+r /etc/apt/keyrings/docker.asc
 printf 'deb [arch=%s signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu %s stable\n' \
-    "${architecture}" "${VERSION_CODENAME}" > /etc/apt/sources.list.d/docker.list
+  "${architecture}" "${VERSION_CODENAME}" > /etc/apt/sources.list.d/docker.list
 apt-get -qq update
 apt-get -qq install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin > /dev/null
 usermod -aG docker "${BOX_USER}"
@@ -42,7 +42,7 @@ systemctl restart docker.socket docker.service
 wait_for_docker
 
 if [[ "${BOX_NAMESPACE}" == yes ]]; then
-    pid=$(systemctl show -p MainPID --value docker.service)
-    namespace=$(ip netns identify "${pid}")
-    [[ "${namespace}" == azn ]] || die "dockerd does not run in the namespace azn"
+  pid=$(systemctl show -p MainPID --value docker.service)
+  namespace=$(ip netns identify "${pid}")
+  [[ "${namespace}" == azn ]] || die "dockerd does not run in the namespace azn"
 fi

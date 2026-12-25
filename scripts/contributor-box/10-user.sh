@@ -6,8 +6,8 @@ shopt -s inherit_errexit
 : "${BOX_USER:?}"
 
 if ! id "${BOX_USER}" > /dev/null 2>&1; then
-    log "Creating the user ${BOX_USER}"
-    useradd --create-home --shell /bin/bash "${BOX_USER}"
+  log "Creating the user ${BOX_USER}"
+  useradd --create-home --shell /bin/bash "${BOX_USER}"
 fi
 
 sudoers="/etc/sudoers.d/90-contributor-box"

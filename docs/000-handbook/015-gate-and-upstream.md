@@ -23,7 +23,7 @@ These rules complete the [working rules](010-working-rules.md) with what holds o
 
 ## Workflows
 
-1. **The table `Trigger` in [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1), which is keyed by file name, is the one place that the [rule for workflows](010-working-rules.md#workflows) asks for.**
+1. **The table `Trigger` in [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1), which is keyed by file name, is the one place that the [rule for workflows](340-workflows.md#what-starts-a-workflow) asks for.**
    What starts each one is listed with [the workflows](../500-operations/015-workflows-and-dependabot.md#workflows).
 2. **These workflows run on `ubuntu-latest`:** [ci.yml](../../.github/workflows/ci.yml), [pull-request.yml](../../.github/workflows/pull-request.yml), [codeql.yml](../../.github/workflows/codeql.yml) and the job `build` of [site.yml](../../.github/workflows/site.yml).
    They build, test, publish with Native AOT, analyse the code or build the site, which takes the small runner longer than its limit or close to it.

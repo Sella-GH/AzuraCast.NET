@@ -1,5 +1,5 @@
 {
-  "$comment": "The pinned tools of the local check and of the scripts. Each tool has a version, and one that is released on GitHub also a repository and a tag, with {0} for the version. A tool with a download also has versionArguments, versionPattern and, for each platform, an archive with name, sha256 and optionally member, the path of the executable inside it. A tool may set wholeArchive to unpack everything, and line, the start of the versions that it stays on. A PowerShell module has module, with its name in the PowerShell Gallery and the SHA-256 of its package. A Docker image has image, with the digest of all its architectures. A project adds its own pins in tool-pins-project.json beside this file. Update-ToolPin.ps1 moves a pin, and docs/500-operations/030-local-check.md describes both files.",
+  "$comment": "The pinned tools of the local check and of the scripts. Each tool has a version, and one that is released on GitHub also a repository and a tag, with {0} for the version. A tool with a download also has versionArguments, versionPattern and, for each platform, an archive with name, sha256 and optionally member, the path of the executable inside it. An archive is a zip, a tar.gz or the program itself. A tool may set wholeArchive to unpack everything, and line, the start of the versions that it stays on. A PowerShell module has module, with its name in the PowerShell Gallery and the SHA-256 of its package. A Docker image has image, with the digest of all its architectures. A project adds its own pins in tool-pins-project.json beside this file. Update-ToolPin.ps1 moves a pin, and docs/500-operations/030-local-check.md describes both files.",
   "actionlint": {
     "version": "1.7.12",
     "repository": "rhysd/actionlint",
@@ -150,8 +150,78 @@
       }
     }
   },
+  "shfmt": {
+    "version": "3.15.0",
+    "repository": "mvdan/sh",
+    "tag": "v{0}",
+    "versionArguments": [
+      "--version"
+    ],
+    "versionPattern": "^v{0}$",
+    "archives": {
+      "win-x64": {
+        "name": "shfmt_v{0}_windows_amd64.exe",
+        "sha256": "78a8d36b2e43fb791f47e34a8185f0252da0111dba89f86bc66482d0815859a5"
+      },
+      "win-arm64": {
+        "name": "shfmt_v{0}_windows_amd64.exe",
+        "sha256": "78a8d36b2e43fb791f47e34a8185f0252da0111dba89f86bc66482d0815859a5"
+      },
+      "linux-x64": {
+        "name": "shfmt_v{0}_linux_amd64",
+        "sha256": "f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41"
+      },
+      "linux-arm64": {
+        "name": "shfmt_v{0}_linux_arm64",
+        "sha256": "80d76b688845a088c186a33842ab92678de473535e8c4a52a8777d0c69bd435a"
+      },
+      "osx-x64": {
+        "name": "shfmt_v{0}_darwin_amd64",
+        "sha256": "443074cbeda9421d3733e33f2600f918f92a0e3386dfd012379a7c933f06e89d"
+      },
+      "osx-arm64": {
+        "name": "shfmt_v{0}_darwin_arm64",
+        "sha256": "f47c095e05b61181986ae2043ff5025b6b7232ac194a75f519ab3f8e364653a9"
+      }
+    }
+  },
   "script-test-image": {
     "version": "11.0.101-resolute",
     "image": "mcr.microsoft.com/dotnet/sdk@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831"
+  },
+  "zizmor": {
+    "version": "1.33.1",
+    "repository": "zizmorcore/zizmor",
+    "tag": "v{0}",
+    "versionArguments": [
+      "--version"
+    ],
+    "versionPattern": "^zizmor {0}$",
+    "archives": {
+      "win-x64": {
+        "name": "zizmor-x86_64-pc-windows-msvc.zip",
+        "sha256": "f02ebeedf651da468b4de19d31f0609050af74e11be41dc46d82e355cf44f68b"
+      },
+      "win-arm64": {
+        "name": "zizmor-x86_64-pc-windows-msvc.zip",
+        "sha256": "f02ebeedf651da468b4de19d31f0609050af74e11be41dc46d82e355cf44f68b"
+      },
+      "linux-x64": {
+        "name": "zizmor-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
+      },
+      "linux-arm64": {
+        "name": "zizmor-aarch64-unknown-linux-gnu.tar.gz",
+        "sha256": "aa487c792a7cbbe86e4f8dccd3b66de33b3b51813c090aaa0842d7ea08a3fc35"
+      },
+      "osx-x64": {
+        "name": "zizmor-x86_64-apple-darwin.tar.gz",
+        "sha256": "8b609d38243c6dd6ddd29bf93d02d886eb507383fe4735b1cde73e66e4de4f29"
+      },
+      "osx-arm64": {
+        "name": "zizmor-aarch64-apple-darwin.tar.gz",
+        "sha256": "68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011"
+      }
+    }
   }
 }
