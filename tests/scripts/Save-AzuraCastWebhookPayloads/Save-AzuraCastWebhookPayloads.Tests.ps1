@@ -17,8 +17,9 @@ Describe 'Save-AzuraCastWebhookPayloads.ps1' {
     ) {
         $env:AzuraCast__BaseUrl = $BaseUrl
         $env:AzuraCast__ApiKey = $ApiKey
-        $run = Invoke-ChildScript (Join-Path $script:Scripts 'Save-AzuraCastWebhookPayloads.ps1') @('-OutputDirectory', $TestDrive)
-        $run.ExitCode | Should -Be 2
-        ($run.Line -join "`n") | Should -Match 'AzuraCast__BaseUrl and AzuraCast__ApiKey'
+        $script = Join-Path $script:Scripts 'Save-AzuraCastWebhookPayloads.ps1'
+        $run = Invoke-ChildScript $script @('-OutputDirectory', $TestDrive)
+        $run.ExitCode | Should-Be 2
+        ($run.Line -join "`n") | Should-MatchString -CaseSensitive 'AzuraCast__BaseUrl and AzuraCast__ApiKey'
     }
 }
