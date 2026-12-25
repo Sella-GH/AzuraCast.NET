@@ -16,14 +16,17 @@ jobs:
   local-check:
     name: Local check (${{ matrix.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The script tests took 9 minutes in one run of 2026-12-25 and more than 11 in another
+    timeout-minutes: 25
     strategy:
       # Every step runs, also after a failure in another job
       fail-fast: false
       matrix:
         include:
           - name: scripts and documents
-            part: docs,workflows,powershell,shell,dockerfiles,pester,hooks,linux
+            part: docs,workflows,powershell,shell,dockerfiles
+          - name: script tests
+            part: pester,hooks,linux
           - name: Debug build
             part: debug
           - name: Release build and package
