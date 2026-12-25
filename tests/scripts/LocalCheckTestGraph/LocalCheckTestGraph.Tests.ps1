@@ -546,6 +546,8 @@ Describe 'the graph of this repository' {
     }
 
     It 'has no test that hides the name of a script from the graph, and no waiver that nothing needs' {
+        # The record can be missing, and a test that names it has to pass with it too
+        $null = $script:Graph.Node.TryAdd('scripts/checked-files.sha256', @())
         $problem = @(Get-LocalCheckGraphProblem -Graph $script:Graph)
         $problem | Should-BeCollection -Count 0 -Because ($problem -join "`n")
     }

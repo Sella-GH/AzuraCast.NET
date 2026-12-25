@@ -16,8 +16,7 @@ function script:New-RecordedRepository
         $hash = [System.Convert]::ToHexStringLower([System.Security.Cryptography.SHA256]::HashData($content))
         "$hash  $path"
     }
-    $files = $File + $OtherFile
-    $files['scripts/checked-files.sha256'] = $lines
+    $files = $File + $OtherFile + @{ 'scripts/checked-files.sha256' = $lines }
 
     return New-Repository 'recorded' $files
 }

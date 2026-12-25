@@ -94,8 +94,14 @@ They need the SDK of .NET 11 or later.
 
    ```csharp
    private bool PrintMembers(StringBuilder builder)
-       => false;
+   {
+       builder.Append(nameof(Name)).Append(" = ").Append(Name);
+       return true;
+   }
    ```
+
+   Where every property is a secret, it only returns `false`.
+   CA1822, MA0038 and IDE0060 then get a suppression, because the compiler asks for exactly this signature.
 
 6. **A record that holds a collection is not compared and is no key,** unless it declares `Equals` and `GetHashCode` that compare the elements.
    [A list or an array compares by reference](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/expressions/equality), so two records with the same elements are unequal, and nothing reports it.
