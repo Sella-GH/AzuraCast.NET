@@ -57,8 +57,8 @@ internal sealed class PropertyBuilder
         HashSet<string> names = [with(StringComparer.Ordinal)];
         foreach (FlatProperty property in flat)
         {
-            if (string.Equals(property.WireName, discriminator, StringComparison.Ordinal) ||
-                IsOfTheOtherSide(property, forRequest))
+            if (string.Equals(property.WireName, discriminator, StringComparison.Ordinal)
+                || IsOfTheOtherSide(property, forRequest))
             {
                 continue;
             }
@@ -224,8 +224,8 @@ internal sealed class PropertyBuilder
 
     private static bool IsServerOwned(FlatProperty property)
     {
-        return property.Schema.ReadOnly ||
-            GeneratorRules.ServerOwnedMixins.Contains(property.Origin) ||
-            (GeneratorRules.ServerOwnedProperties.TryGetValue(property.Origin, out IReadOnlyList<string>? owned) && owned.Contains(property.WireName, StringComparer.Ordinal));
+        return property.Schema.ReadOnly
+            || GeneratorRules.ServerOwnedMixins.Contains(property.Origin)
+            || (GeneratorRules.ServerOwnedProperties.TryGetValue(property.Origin, out IReadOnlyList<string>? owned) && owned.Contains(property.WireName, StringComparer.Ordinal));
     }
 }

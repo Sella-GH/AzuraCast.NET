@@ -342,9 +342,9 @@ internal sealed class TypeResolver
     /// </summary>
     internal static bool IsNullMember(IOpenApiSchema member)
     {
-        return member is not OpenApiSchemaReference &&
-            (member.Type is JsonSchemaType.Null ||
-                (member.Enum is { Count: 1 } && IsNullValue(member.Enum[0])));
+        return member is not OpenApiSchemaReference
+            && (member.Type is JsonSchemaType.Null
+                || (member.Enum is { Count: 1 } && IsNullValue(member.Enum[0])));
     }
 
     /// <summary>
@@ -366,8 +366,8 @@ internal sealed class TypeResolver
     {
         string name = context.PropertyName;
         string description = schema.Description ?? string.Empty;
-        return GeneratorRules.UnixSecondNames.Contains(name) ||
-            GeneratorRules.UnixSecondSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.Ordinal)) ||
-            GeneratorRules.UnixSecondPhrases.Any(phrase => description.Contains(phrase, StringComparison.OrdinalIgnoreCase));
+        return GeneratorRules.UnixSecondNames.Contains(name)
+            || GeneratorRules.UnixSecondSuffixes.Any(suffix => name.EndsWith(suffix, StringComparison.Ordinal))
+            || GeneratorRules.UnixSecondPhrases.Any(phrase => description.Contains(phrase, StringComparison.OrdinalIgnoreCase));
     }
 }

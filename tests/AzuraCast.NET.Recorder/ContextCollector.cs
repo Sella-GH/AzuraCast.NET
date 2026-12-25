@@ -129,12 +129,12 @@ internal sealed class ContextCollector(ILogger logger)
 
     private static void AddOrigin(List<Uri> origins, Uri baseUrl, in JsonElement element, string property)
     {
-        if (!element.TryGetProperty(property, out JsonElement value) ||
-            value.ValueKind is not JsonValueKind.String ||
-            !Uri.TryCreate(value.GetString(), UriKind.Absolute, out Uri? uri) ||
-            !(uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) || uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)) ||
-            uri.Authority.Equals(baseUrl.Authority, StringComparison.OrdinalIgnoreCase) ||
-            origins.Exists(known => known.Authority.Equals(uri.Authority, StringComparison.OrdinalIgnoreCase)))
+        if (!element.TryGetProperty(property, out JsonElement value)
+            || value.ValueKind is not JsonValueKind.String
+            || !Uri.TryCreate(value.GetString(), UriKind.Absolute, out Uri? uri)
+            || !(uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) || uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            || uri.Authority.Equals(baseUrl.Authority, StringComparison.OrdinalIgnoreCase)
+            || origins.Exists(known => known.Authority.Equals(uri.Authority, StringComparison.OrdinalIgnoreCase)))
         {
             return;
         }
