@@ -595,7 +595,7 @@ public sealed class FixtureRecorderTests : IDisposable
         string streamerPassword = sent.RootElement.GetProperty("streamer").GetString()!;
         string[] messages = [.. logger.Collector.GetSnapshot().Select(static record => record.Message + record.Exception)];
         Assert.NotEmpty(messages);
-        foreach (string message in messages)
+        Assert.All(messages, message =>
         {
             Assert.DoesNotContain(userPassword, message, StringComparison.Ordinal);
             Assert.DoesNotContain(streamerPassword, message, StringComparison.Ordinal);
