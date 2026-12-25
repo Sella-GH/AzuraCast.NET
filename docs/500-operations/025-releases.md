@@ -14,9 +14,9 @@ Use this runbook to release the package and its site from a release branch and t
 Follow it from the top; do not skip a check.
 The version scheme and the branches are in [The version scheme](#the-version-scheme).
 
-**Last run:** 2026-12-24 for 0.24.3, the first release: the dry run on `main`, the release branch, the release and its site, all on GitHub.
-The way by comment of [Backport a fix](#backport-a-fix) ran on the same day.
-[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again), [Raise the API baseline](#raise-the-api-baseline), [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) and the local way of the backport are **still untried**.
+**Last run:** 2026-12-25 for 0.24.3.1, a fix of the library alone: the release and its site on GitHub, and [Raise the API baseline](#raise-the-api-baseline).
+The dry run on GitHub, the cut of a release branch and the way by comment of [Backport a fix](#backport-a-fix) last ran on 2026-12-24, for 0.24.3.
+[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again), [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) and the local way of the backport are **still untried**.
 
 ## The version scheme
 
@@ -48,6 +48,8 @@ The release itself then becomes the baseline, and the suppressions start empty (
 
 - Release only while [openapi/uncovered-operations.txt](../../openapi/uncovered-operations.txt) is empty, because no release script checks it; while it lists an operation, run only the dry runs of [Try a release](#try-a-release).
 - A real release needs the [trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) policy on nuget.org for [release.yml](../../.github/workflows/release.yml), which the maintainer sets up once.
+  It also needs the variable `NUGET_USER` of the environment `release` with the name of the package owner on nuget.org.
+  The name is no secret, and GitHub masks the value of a secret everywhere, which breaks each link in the logs that holds the same name.
 
 ## Try a release
 
@@ -219,6 +221,8 @@ It takes one pull request against the release branch and one against `main`.
 Leave `main` out when its baseline is a newer version, as after a fix for an older AzuraCast version.
 
 1. Set `PackageValidationBaselineVersion` in [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj) to the released version.
+   On `main`, set `VersionPrefix` in [Directory.Build.props](../../Directory.Build.props) to it as well when it is lower, because the pack refuses an assembly that is older than its baseline (`CP0003`).
+   The next update of the snapshot drops the fourth number again.
 
    **Expect:** `dotnet restore AzuraCast.NET.slnx` passes.
    **Otherwise:** `NU1102` says that nuget.org does not list the version yet, so wait some minutes and restore again.
@@ -235,6 +239,7 @@ Leave `main` out when its baseline is a newer version, as after a fix for an old
 
    **Expect:** the steps `Pack Release` and `Package` pass.
    **Otherwise:** the log names the break or the suppression.
+   `CP0003` means that `VersionPrefix` is lower than the baseline, which no suppression may hide.
 
 When this is forgotten, `Test-Release.ps1` refuses the next release and names the version to set.
 
