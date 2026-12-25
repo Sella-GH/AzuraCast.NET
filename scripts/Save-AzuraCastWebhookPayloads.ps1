@@ -11,6 +11,7 @@ It starts a receiver in the container, adds a webhook to the station that has on
 It turns the administrator setting filter_local_user_urls off for the run and gives it its earlier value back at the end, and it deletes the webhook and the receiver.
 The base URL and the API key come from the environment variables AzuraCast__BaseUrl and AzuraCast__ApiKey, like the recorder, and no message of the script holds them.
 The recorder anonymises the files: dotnet run --project tests/AzuraCast.NET.Recorder -c Release -- --payloads <OutputDirectory>.
+With -WhatIf it names the container and changes nothing.
 
 .PARAMETER OutputDirectory
 The folder for the raw bodies, outside the repository because they hold the real host.
@@ -21,7 +22,7 @@ The name of the Docker container of AzuraCast.
 .EXAMPLE
 pwsh scripts/Save-AzuraCastWebhookPayloads.ps1 -OutputDirectory ../webhook-payloads
 #>
-[CmdletBinding(PositionalBinding = $false)]
+[CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
 param(
     [Parameter(Mandatory, Position = 0)]
     [string]$OutputDirectory,
@@ -40,6 +41,11 @@ if (-not $baseUrl -or -not $apiKey)
 {
     [Console]::Error.WriteLine('Set the environment variables AzuraCast__BaseUrl and AzuraCast__ApiKey.')
     exit 2
+}
+
+if (-not $PSCmdlet.ShouldProcess("AzuraCast in the container $Container", 'Capture the webhook bodies'))
+{
+    return
 }
 
 Invoke-AzuraCastWebhookCapture -BaseUrl $baseUrl -ApiKey $apiKey -OutputDirectory $OutputDirectory -Container $Container

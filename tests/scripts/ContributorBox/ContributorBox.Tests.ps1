@@ -119,6 +119,13 @@ Describe 'New-ContributorBox.ps1' {
         ($run.Line -join "`n") | Should-BeLikeString -CaseSensitive '*provision.sh*'
     }
 
+    It 'names the box and installs nothing with -WhatIf' -Skip:(-not $IsWindows) {
+        $run = Invoke-ChildScript (Join-Path $script:Scripts 'New-ContributorBox.ps1') @('-Name', 'my-box', '-WhatIf')
+        $run.ExitCode | Should-Be 0
+        $run.Line | Should-BeCollection -Count 1
+        $run.Line[0] | Should-MatchString -CaseSensitive 'WSL distribution my-box'
+    }
+
     It 'rejects the value <Value> for -<Parameter>' -ForEach @(
         @{ Parameter = 'Name'; Value = 'a;b' }
         @{ Parameter = 'Distribution'; Value = '-x' }

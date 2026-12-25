@@ -31,7 +31,7 @@ The commit named in the pull request and in openapi/upstream-commit.txt when -So
 The patch file, an OpenAPI Overlay document, with openapi/patches.yml as the default. The model generator always reads openapi/patches.yml of the worktree, but it does not run while a target of this file has no match in the new document.
 
 .PARAMETER DryRun
-Does everything except the commit, the push and the pull request, and writes the title and the body of the pull request to -PullRequestFile.
+Does everything except the commit, the push and the pull request, and writes the title and the body of the pull request to -PullRequestFile. -WhatIf does the same.
 
 .PARAMETER PullRequestFile
 Where a dry run writes the pull request title (first line) and body. The default is in the temporary folder, or in the work folder of LOCAL_CHECK_ROOT.
@@ -45,7 +45,7 @@ pwsh scripts/Update-OpenApiSnapshot.ps1
 .EXAMPLE
 pwsh scripts/Update-OpenApiSnapshot.ps1 -Ref 0.24.0 -DryRun
 #>
-[CmdletBinding(PositionalBinding = $false)]
+[CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
 param(
     [string]$Ref,
 
@@ -88,6 +88,13 @@ $now = [System.TimeProvider]::System.GetLocalNow()
 $suffix = [guid]::NewGuid().ToString('N').Substring(0, 6)
 $folderName = 'azuracast-net-openapi-{0:yyyyMMdd-HHmmss}-{1}' -f $now, $suffix
 $WorkDirectory = Join-Path (Initialize-LocalCheckWorkDirectory) $folderName
+
+if (-not $DryRun -and -not $PSCmdlet.ShouldProcess("the branch $Branch on GitHub", 'Push the update and open its pull request'))
+{
+    $DryRun = $true
+}
+# A dry run still writes its own work folder, which the commands of this script would skip under -WhatIf
+$WhatIfPreference = $false
 
 function Write-Step
 {

@@ -12,6 +12,7 @@ The box ends ready for docs/200-development/095-seed-the-server.md, and it takes
 No output holds the key.
 It stays in the home folder of the box user.
 Remove the box with wsl --unregister and its name.
+With -WhatIf it names the box and installs nothing.
 
 .PARAMETER Name
 The name of the new WSL distribution.
@@ -32,7 +33,7 @@ The port on 127.0.0.1 of Windows that reaches the AzuraCast web interface and AP
 .EXAMPLE
 pwsh scripts/New-ContributorBox.ps1 -Name my-box -WebPort 18090
 #>
-[CmdletBinding(PositionalBinding = $false)]
+[CmdletBinding(PositionalBinding = $false, SupportsShouldProcess)]
 param(
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,63}\z')]
     [string]$Name = 'azuracast-net',
@@ -57,6 +58,11 @@ if (-not $IsWindows)
 {
     [Console]::Error.WriteLine('This script makes a WSL distribution and runs on Windows only. On an Ubuntu 26.04 machine, run scripts/contributor-box/provision.sh as root.')
     exit 2
+}
+
+if (-not $PSCmdlet.ShouldProcess("WSL distribution $Name", "Install $Distribution"))
+{
+    return
 }
 
 Import-Module (Join-Path $PSScriptRoot 'ContributorBox.psm1') -Force

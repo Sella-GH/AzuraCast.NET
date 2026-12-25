@@ -110,13 +110,15 @@ Describe 'Update-OpenApiSnapshot.ps1' {
         $TestState.Published.Body.Length | Should-BeLessThanOrEqual 65536
     }
 
-    It 'writes the pull request to the file instead of publishing it with -DryRun' {
+    It 'writes the pull request to the file instead of publishing it with -<_>' -ForEach 'DryRun', 'WhatIf' {
         $file = Join-Path $TestState.Case 'pull-request.md'
+        $option = @{ $_ = $true }
 
-        & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile -DryRun -PullRequestFile $file
+        & $script:Command -Source $TestState.Source -PatchFile $TestState.PatchFile -PullRequestFile $file @option
 
         $LASTEXITCODE | Should-Be 0
         Should-NotInvoke Publish-Update
+        Get-ChildItem -Path $TestState.Work | Should-BeCollection @()
         $title = 'Update the OpenAPI snapshot to AzuraCast 1.1.0 (0000000)'
         @(Get-Content -Path $file)[0] | Should-BeString $title -CaseSensitive
     }

@@ -22,4 +22,13 @@ Describe 'Save-AzuraCastWebhookPayloads.ps1' {
         $run.ExitCode | Should-Be 2
         ($run.Line -join "`n") | Should-MatchString -CaseSensitive 'AzuraCast__BaseUrl and AzuraCast__ApiKey'
     }
+
+    It 'names the container and reaches no server with -WhatIf' {
+        $env:AzuraCast__BaseUrl = 'https://azuracast.example'
+        $env:AzuraCast__ApiKey = '<api key>'
+        $script = Join-Path $script:Scripts 'Save-AzuraCastWebhookPayloads.ps1'
+        $run = Invoke-ChildScript $script @('-OutputDirectory', $TestDrive, '-Container', 'radio', '-WhatIf')
+        $run.ExitCode | Should-Be 0
+        ($run.Line -join "`n") | Should-MatchString -CaseSensitive 'AzuraCast in the container radio'
+    }
 }

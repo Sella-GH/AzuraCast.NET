@@ -71,7 +71,7 @@ Describe 'The jobs of pull-request.yml' {
     }
 
     It 'run together what one run with auto,coverage does, for <_> alone' -ForEach 'docs', 'workflows', 'powershell',
-    'shell', 'pester', 'hooks', 'debug', 'build', 'package', 'aot', 'site' {
+    'shell', 'dockerfiles', 'pester', 'hooks', 'debug', 'build', 'package', 'linux', 'aot', 'site' {
         $needed = @(Add-LocalCheckRequiredPart -Definition $Definition -Part $_)
         Get-JobUnion $needed | Should-BeCollection @(Get-SingleRun $needed)
     }
