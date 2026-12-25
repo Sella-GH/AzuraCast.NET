@@ -4,7 +4,7 @@ type: rules
 summary: How the guides and the pages of the DocFX site differ from other documents, with their links, alerts and tabs, and how their C# code is compiled in the tests.
 audience: [agent, human]
 covers: [docs/site/docfx.json, docs/site/toc.yml, tests/AzuraCast.NET.Documentation.Tests/**]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -21,7 +21,6 @@ The DocFX site is where the guides are read, and [Build the API reference site](
 2. **The site shows a guide at `/guides/<name>.html`.**
    [docfx.json](../site/docfx.json) maps the folder to that address, and [toc.yml](../site/toc.yml) sets the order.
    A new guide goes into the menu and into the list of the [package readme](../../src/AzuraCast.NET/README.md).
-3. **A published guide keeps its name,** for the same reason that it carries [no number](030-documentation.md#where-documents-live).
 
 ## Links
 
@@ -31,8 +30,7 @@ The DocFX site is where the guides are read, and [Build the API reference site](
    A guide links the page of the type in the API reference with an xref link, such as ``[`IAzuraCastClient`](xref:AzuraCast.Api.IAzuraCastClient)``, because that page tells its reader more than the source does.
    An xref link leads nowhere on GitHub, which is accepted.
 3. **A guide links a file that the site does not build by its absolute address on GitHub,** another document included, because a relative link breaks on the site.
-4. **Other files use only absolute links:** the package readme, which is shown on nuget.org, and the issue forms ([rules for every file](090-community-files.md#rules-for-every-file)).
-   Everywhere else a link to this repository is relative, because an absolute one shows `main` and not the branch or the fork of the reader.
+4. **The package readme uses only absolute links,** because it is shown on nuget.org ([rules for every file](090-community-files.md#rules-for-every-file)).
 
 ## Alerts and tabs
 

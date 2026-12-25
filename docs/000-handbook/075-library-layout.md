@@ -4,7 +4,7 @@ type: rules
 summary: The prefix of the public types, the area folders of the library and what goes into each, the root namespace, and how the samples are laid out.
 audience: [agent, human]
 covers: [Directory.Build.props, .editorconfig, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/Stations/IAzuraCastStation.cs, samples/*/*.csproj]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -13,13 +13,13 @@ status: current
 These rules complete the [code layout](070-code-layout.md) and the [folders and namespaces](130-csharp-libraries.md#folders-and-namespaces) of a published library.
 The prefix, the area folders and the root namespace bind only the library in [src/AzuraCast.NET/](../../src/AzuraCast.NET/).
 Unlike the [general rule](130-csharp-libraries.md#tests-tools-and-samples), the tests, tools and samples need not repeat the area folders, because most of them serve no single area.
+For the same reason the tests need not have the folders that [projects and names](270-csharp-tests.md#projects-and-names) and the [tests of the code layout](070-code-layout.md#tests) ask of them.
 In every project a namespace follows its folder.
 
 ## Names
 
 **Every public type of the library carries the `AzuraCast` prefix.**
 The library is used next to many others, and a bare name such as `NotFoundException` collides with theirs.
-The other projects have no consumer who imports their names, so the rule does not bind them.
 
 ## Folders
 

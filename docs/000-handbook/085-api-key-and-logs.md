@@ -1,10 +1,10 @@
 ---
 title: The API key and the logs
 type: rules
-summary: How the library sends the API key, what its log records, spans and exceptions may hold, the one exception for Trace records, and the anonymised fixtures.
+summary: How the library sends the API key, which addresses it connects to, what its log records, spans and exceptions may hold, the one exception for Trace records, and the anonymised fixtures.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Http/AzuraCastApiKeyHandler.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs, src/AzuraCast.NET/Telemetry/**, src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs, src/AzuraCast.NET/Logging/AzuraCastLog.cs, tests/AzuraCast.NET.Tests/FixtureLeakTests.cs, tests/AzuraCast.NET.Tests/FixtureLeakScanner.cs, tests/AzuraCast.NET.Recorder/FixtureSanitiser.cs, samples/AzuraCast.NET.Samples.Console/Program.cs, samples/AzuraCast.NET.Samples.Webhooks/Program.cs, .gitignore]
-last_reviewed: 2026-12-24
+covers: [src/AzuraCast.NET/AzuraCastConnection.cs, src/AzuraCast.NET/Http/AzuraCastApiKeyHandler.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs, src/AzuraCast.NET/Telemetry/**, src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs, src/AzuraCast.NET/Logging/AzuraCastLog.cs, tests/AzuraCast.NET.Tests/FixtureLeakTests.cs, tests/AzuraCast.NET.Tests/FixtureLeakScanner.cs, tests/AzuraCast.NET.Recorder/FixtureSanitiser.cs, samples/AzuraCast.NET.Samples.Console/Program.cs, samples/AzuraCast.NET.Samples.Webhooks/Program.cs, .gitignore]
+last_reviewed: 2026-12-25
 status: current
 ---
 
@@ -21,7 +21,7 @@ The library sends an API key to an AzuraCast server and reads what the server an
 3. **A sample reads its host, its API key and its webhook secret as [the samples](075-library-layout.md#samples) read every setting.**
    [Program.cs](../../samples/AzuraCast.NET.Samples.Console/Program.cs) of the console sample binds the section `AzuraCast` ([guide](../200-development/035-run-the-sample.md)).
    The webhook sample reads `Webhook:Secret` ([receive webhooks](../300-guides/receive-webhooks.md#run-the-sample)).
-4. **`appsettings.Development.json` and `.claude/settings.local.json` are never committed,** and the [.gitignore](../../.gitignore) lists both.
+4. **Local settings stay out of Git:** the [.gitignore](../../.gitignore) lists `appsettings.Development.json` and `.claude/settings.local.json` ([secrets and identifiers](080-security.md#secrets-and-identifiers)).
 5. **The recorder replaces host names, station names, listener addresses and keys with fixed placeholders before it writes a fixture,** because [test data is anonymised](080-security.md#secrets-and-identifiers) ([what the recorder replaces](../200-development/055-record-fixtures.md#what-the-recorder-replaces)).
    It refuses to write a fixture that still holds the key, the base host or any collected origin.
    [`FixtureLeakTests`](../../tests/AzuraCast.NET.Tests/FixtureLeakTests.cs) fails when a committed fixture holds a key, a real address, a real e-mail domain or the host of an address that is neither a [placeholder](../200-development/055-record-fixtures.md#check-the-result) nor one of the public hosts that the test allows.
@@ -35,8 +35,17 @@ The library sends an API key to an AzuraCast server and reads what the server an
    While [LogSensitiveData](../400-reference/085-options.md#the-switch-for-sensitive-data) is on, a `Trace` record of the category `AzuraCast.Api` carries the key, the host and the session cookie of a passkey registration on purpose, for development.
    While it is off the record masks them ([what is masked and when the library warns](../400-reference/105-log-events.md#the-switch-for-sensitive-data)).
    Such a log never goes into a document, an issue or a pull request.
-4. **[AzuraCastRequestBuilder.cs](../../src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs) escapes every path segment, query key and query value,** and rejects an empty path value and the segments `.` and `..`.
+4. **[AzuraCastRequestBuilder.cs](../../src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs) does for every path segment, query key and query value what the rule for [outside input](080-security.md#outside-input) asks.**
    A client never builds an address on its own, because it would go around these checks.
+
+## Connections
+
+1. **Plain `http` to any host needs `allowInsecureHttp`,** so that the caller sets it on purpose, because the key then travels in clear text ([AzuraCastConnection.cs](../../src/AzuraCast.NET/AzuraCastConnection.cs)).
+   Any host is allowed, because an AzuraCast often runs in the own network without a certificate.
+   This replaces the rule for [connections](080-security.md#connections-and-encryption) that allows plain `http` only for the machine itself or a container network.
+2. **The library connects to whatever address the application puts into a connection,** private, loopback and link-local ones included, because the application chooses it and an AzuraCast often runs in the own network.
+   This is the exception that the rule for [outside input](080-security.md#outside-input) leaves to a project page.
+   A redirect does not widen it, because only a download follows one, and only to the origin of the connection ([redirects for downloads](../100-architecture/025-request-pipeline.md#redirects-for-downloads)).
 
 ## Log records and exceptions
 

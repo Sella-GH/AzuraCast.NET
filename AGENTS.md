@@ -19,7 +19,7 @@ Run every command from the root of the repository.
 - Restore and build: `dotnet build AzuraCast.NET.slnx -c Release`, and `-c Debug` ([setup](docs/200-development/005-setup.md), [build and test](docs/200-development/025-build-and-test.md)).
 - Test: `dotnet test --solution AzuraCast.NET.slnx -c Release`; the library tests replay anonymised responses of a local AzuraCast ([recording](docs/200-development/055-record-fixtures.md)).
 - Check the documents: `pwsh scripts/Test-Documentation.ps1`, with `-WriteIndex` to generate the index ([rules](docs/000-handbook/030-documentation.md)).
-- Lint and format the scripts: `pwsh scripts/Test-PowerShell.ps1 -Fix` ([check](docs/500-operations/020-powershell-check.md)); their Pester tests are in [tests/scripts/](tests/scripts/).
+- Lint and format the changed scripts: `pwsh scripts/Test-PowerShell.ps1 -Fix`, with `-All` for every one ([check](docs/500-operations/020-powershell-check.md)); their Pester tests are in [tests/scripts/](tests/scripts/).
 - Get a ready environment: the [dev container](docs/200-development/015-dev-container.md) on every system, or on Windows a WSL distribution with a local AzuraCast from `pwsh scripts/New-ContributorBox.ps1` ([contributor box](docs/200-development/105-contributor-box.md)).
 - Pack: `dotnet pack AzuraCast.NET.slnx -c Release`; only the library packs, into `artifacts/package/release/`.
 - Run the console sample: `dotnet run --project samples/AzuraCast.NET.Samples.Console -c Release`, with `AzuraCast:BaseAddress` and `AzuraCast:ApiKey` in user secrets, never committed ([guide](docs/200-development/035-run-the-sample.md)).
@@ -48,8 +48,8 @@ No check enforces these, so every reviewer, Codex included, reports a breach ([c
 - A comment says only what the code cannot ([comments](docs/000-handbook/050-writing-style.md#comments)).
 - A resource that must be released before the code after it gets a block of its own ([resources](docs/000-handbook/070-code-layout.md#resources)).
 - No code rebuilds what the framework, a package in use or this repository already offers ([framework first](docs/000-handbook/010-working-rules.md#framework-first)).
-- In the tests, the tools and the analysers, which the banned-symbol list does not bind, a point in time is a `DateTimeOffset` and the current time comes from a `TimeProvider` ([points in time](docs/000-handbook/115-coding-rules-and-analysers.md#points-in-time)).
-- A script test names each `scripts/` file it uses in a form the [test graph](docs/500-operations/030-local-check.md#the-test-graph) reads.
+- In the test projects and the analysers, which the banned-symbol list does not bind, a point in time is a `DateTimeOffset` and the current time comes from a `TimeProvider` ([points in time](docs/000-handbook/115-coding-rules-and-analysers.md#points-in-time)).
+- A script test names each `scripts/` file it uses in a form the [test graph](docs/500-operations/090-choice-of-the-script-tests.md#the-test-graph) reads.
 
 ## Documentation map
 
