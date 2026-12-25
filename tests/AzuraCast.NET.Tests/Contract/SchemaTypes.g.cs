@@ -1,6 +1,7 @@
 // Written by tools/AzuraCast.NET.ModelGenerator. Do not edit by hand.
 
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization.Metadata;
 
 using AzuraCast.Api.Serialization;
@@ -10,6 +11,7 @@ namespace AzuraCast.NET.Tests.Contract;
 /// <summary>
 /// The generated records and the type information of each in the JSON context, by the key of the part of the document that the record is built from (<c language="text">schema:</c>, <c language="text">request:</c>, <c language="text">request-part:</c>, <c language="text">request-inline:</c>, <c language="text">composite:</c> or <c language="text">inline:</c>).
 /// </summary>
+[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = "The table lists every generated record with its type information, so it is coupled with each of them (2026-12-25).")]
 internal static class SchemaTypes
 {
     public static IReadOnlyDictionary<string, JsonTypeInfo> Records { get; } = new Dictionary<string, JsonTypeInfo>(System.StringComparer.Ordinal)

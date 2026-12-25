@@ -50,6 +50,16 @@ public sealed class ContractMapRuleTests
     private static readonly GeneratorHarness Generated = GeneratorHarness.Run(Schemas, Paths);
 
     [Fact]
+    public void TheTableSuppressesTheCouplingThatItsRecordsCause()
+    {
+        string table = Generated.Result.ContractMap.Content;
+
+        Assert.Contains("using System.Diagnostics.CodeAnalysis;\r\n", table, StringComparison.Ordinal);
+        Assert.Contains("""[SuppressMessage("Maintainability", "CA1506:Avoid excessive class coupling", Justification = """, table, StringComparison.Ordinal);
+        Assert.Contains(" (2026-12-25).\")]\r\ninternal static class SchemaTypes", table, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TheTableListsEveryRecordByItsSourceKeyInOrderWithTheTypeInfoOfTheContext()
     {
         string table = Generated.Result.ContractMap.Content;
