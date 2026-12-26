@@ -965,8 +965,8 @@ dotnet_diagnostic.rcs1132.severity = warning
 dotnet_diagnostic.rcs1133.severity = warning
 
 ## Remove redundant statement
-## Off: it reports a labelled continue (IDE0410) as redundant, and its automatic fix deletes the jump and changes what the code does (https://github.com/dotnet/roslynator/issues/1889). It goes on again with the release that corrects this.
-dotnet_diagnostic.rcs1134.severity = none
+## It needs Roslynator 5.1.1: an earlier version reports a labelled continue (IDE0410) as redundant, and its automatic fix deletes the jump (https://github.com/dotnet/roslynator/issues/1889).
+dotnet_diagnostic.rcs1134.severity = warning
 
 ## Declare enum member with zero value (when enum has FlagsAttribute)
 dotnet_diagnostic.rcs1135.severity = warning
