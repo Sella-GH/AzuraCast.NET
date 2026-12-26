@@ -49,11 +49,11 @@ The central versions apply to every target framework of the project that uses th
 |---|---|---|
 | `Meziantou.Analyzer` | 3.0.362 | Correctness, performance and API design (MA rules) |
 | `Microsoft.CodeAnalysis.BannedApiAnalyzers` | 5.6.0 | Reports the symbols of [BannedSymbols.txt](../../BannedSymbols.txt) and [BannedSymbols.Aot.txt](../../BannedSymbols.Aot.txt) (RS0030) |
-| `Roslynator.Analyzers` | 5.1.0 | Style and simplification (RCS rules) |
-| `Roslynator.CodeAnalysis.Analyzers` | 5.1.0 | Roslynator rules for Roslyn analyser code |
-| `Roslynator.CodeFixes` | 5.1.0 | Code fixes in the editor; reports nothing in the build |
-| `Roslynator.Formatting.Analyzers` | 5.1.0 | Formatting rules |
-| `Roslynator.Refactorings` | 5.1.0 | Refactorings in the editor; reports nothing in the build |
+| `Roslynator.Analyzers` | 5.1.1 | Style and simplification (RCS rules) |
+| `Roslynator.CodeAnalysis.Analyzers` | 5.1.1 | Roslynator rules for Roslyn analyser code |
+| `Roslynator.CodeFixes` | 5.1.1 | Code fixes in the editor; reports nothing in the build |
+| `Roslynator.Formatting.Analyzers` | 5.1.1 | Formatting rules |
+| `Roslynator.Refactorings` | 5.1.1 | Refactorings in the editor; reports nothing in the build |
 | `SonarAnalyzer.CSharp` | 10.38.0.16364 | Bugs and code smells (S rules) |
 
 The [RUL analysers](../000-handbook/240-rul-analysers.md) are a project reference of [Shared.Build.targets](../../Shared.Build.targets), not a package.
