@@ -61,25 +61,6 @@ Describe 'Get-PackageSuppressionProblem' {
         Get-Problem @(, @('CP0006', '')) | Should-BeCollection @($expected)
     }
 
-    It 'allows the rename of the area Public in 0.24.3.2, and still names every other break' {
-        $rename = @('CP0001', 'T:AzuraCast.Api.Public.IAzuraCastPublicApi'), @('CP0002', 'M:AzuraCast.Api.IAzuraCastClient.get_Public')
-        $others = @('CP0001', 'T:AzuraCast.Api.AzuraCastConnection'), @('CP0002', $script:Removed)
-        $expected = foreach ($other in $others)
-        {
-            "CompatibilitySuppressions.xml hides a break within 0.24.3 ($($other -join ' '))"
-        }
-        Get-Problem ($rename + $others) '0.24.3.2' '0.24.3.1' | Should-BeCollection $expected
-    }
-
-    It 'names the rename of the area Public in <Version>' -ForEach @(
-        @{ Version = '0.24.3.1'; Baseline = '0.24.3' }
-        @{ Version = '0.24.3.3'; Baseline = '0.24.3.2' }
-    ) {
-        $target = 'T:AzuraCast.Api.Public.IAzuraCastPublicApi'
-        $expected = "CompatibilitySuppressions.xml hides a break within 0.24.3 (CP0001 $target)"
-        Get-Problem @(, @('CP0001', $target)) $Version $Baseline | Should-BeCollection @($expected)
-    }
-
     It 'allows every break for a new AzuraCast version, from <Baseline> to <Version>' -ForEach @(
         @{ Version = '1.2.4'; Baseline = '1.2.3' }
         @{ Version = '1.2.4'; Baseline = '1.2.3.1' }

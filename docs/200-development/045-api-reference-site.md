@@ -78,7 +78,10 @@ An xref link with a wrong uid fails it too, and the right uid is the one that `d
 ## Related
 
 - [docfx.json](../site/docfx.json) sets the source project, the target framework of the metadata and the pages of the site.
-  The site has no logo and no favicon, because the package has no icon; when the package gets one, add the image as a `resource` entry of its `build` section and set `_appLogoPath` and `_appFaviconPath` in its `globalMetadata`.
+  The site shows [icon.svg](../site/icon.svg), an open book, as its logo and its favicon, because the package has no icon of its own.
+  `_appLogoPath` and `_appFaviconPath` name it, and the `resource` entry of the `build` section copies it.
+  It is not called `logo.svg`, because the template writes a file of that name.
+  `_lang` sets British English as the language of each page, which a screen reader and a search engine read.
 - [toc.yml](../site/toc.yml) lists the guides in the groups Get started, Everyday tasks and Publish and troubleshoot, and the reference in the navigation; add a new guide to its group there.
 - The reference shows net11.0 only, and the net10.0 assembly has the same public API.
 - [Guides and the site](../000-handbook/035-guides-and-the-site.md) holds the rules for writing a guide, such as its links, alerts and tabs.
