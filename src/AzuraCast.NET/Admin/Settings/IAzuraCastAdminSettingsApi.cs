@@ -19,7 +19,7 @@ public interface IAzuraCastAdminSettingsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task<AzuraCastSettings> GetAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastSettings> GetAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the system settings that the request sets and leaves the others as they are.
@@ -35,5 +35,5 @@ public interface IAzuraCastAdminSettingsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task UpdateAsync(AzuraCastSettingsUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(AzuraCastSettingsUpdateRequest request, CancellationToken cancellationToken = default);
 }

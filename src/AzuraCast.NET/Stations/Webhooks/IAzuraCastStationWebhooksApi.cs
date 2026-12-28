@@ -24,7 +24,7 @@ public interface IAzuraCastStationWebhooksApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationWebhook>> ListAsync(AzuraCastStationWebhooksListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationWebhook>> ListAsync(AzuraCastStationWebhooksListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the webhooks of the station.
@@ -40,7 +40,7 @@ public interface IAzuraCastStationWebhooksApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationWebhook>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationWebhooksListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationWebhook>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationWebhooksListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one webhook of the station.
@@ -56,7 +56,7 @@ public interface IAzuraCastStationWebhooksApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// </remarks>
-    Task<AzuraCastStationWebhook> GetAsync(long webhookId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationWebhook> GetAsync(long webhookId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a webhook of the station.
@@ -72,7 +72,7 @@ public interface IAzuraCastStationWebhooksApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// </remarks>
-    Task<AzuraCastStationWebhook> CreateAsync(AzuraCastStationWebhookCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationWebhook> CreateAsync(AzuraCastStationWebhookCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the properties of a webhook that the request sets.
@@ -92,7 +92,7 @@ public interface IAzuraCastStationWebhooksApi
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// A configuration in the request replaces the whole configuration of the webhook, so it needs every value that the webhook shall keep.
     /// </remarks>
-    Task UpdateAsync(long webhookId, AzuraCastStationWebhookUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long webhookId, AzuraCastStationWebhookUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a webhook of the station.
@@ -108,7 +108,7 @@ public interface IAzuraCastStationWebhooksApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// </remarks>
-    Task DeleteAsync(long webhookId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long webhookId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Duplicates a webhook of the station.
@@ -125,7 +125,7 @@ public interface IAzuraCastStationWebhooksApi
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// The copy is disabled.
     /// </remarks>
-    Task<AzuraCastStationWebhook> CloneAsync(long webhookId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationWebhook> CloneAsync(long webhookId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Enables a webhook of the station that is disabled, or disables one that is enabled.
@@ -141,7 +141,7 @@ public interface IAzuraCastStationWebhooksApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// </remarks>
-    Task ToggleAsync(long webhookId, CancellationToken cancellationToken = default);
+    public Task ToggleAsync(long webhookId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends a test dispatch of a webhook with the current now playing data of the station, which reaches the service that the webhook calls.
@@ -159,7 +159,7 @@ public interface IAzuraCastStationWebhooksApi
     /// The test stands for a changed song, so a webhook of the type mastodon or bluesky posts only when its triggers hold <see cref="AzuraCastWebhookTrigger.SongChanged"/> and that event has a message.
     /// The server does not test a retired type, and only the log says so.
     /// </remarks>
-    Task<AzuraCastTaskWithLog> TestAsync(long webhookId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastTaskWithLog> TestAsync(long webhookId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the log of a test dispatch of a webhook.
@@ -178,5 +178,5 @@ public interface IAzuraCastStationWebhooksApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station web hooks</c>.
     /// </remarks>
-    Task<AzuraCastLogContents> GetTestLogAsync(long webhookId, string logPath, long? position = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastLogContents> GetTestLogAsync(long webhookId, string logPath, long? position = null, CancellationToken cancellationToken = default);
 }

@@ -9,8 +9,8 @@ namespace AzuraCast.NET.ModelGenerator;
 /// </summary>
 internal interface IRecordSource
 {
-    ObjectNode ResponseNode(string id);
-    ObjectNode RequestTwin(string id);
-    ObjectNode InlineObjectNode(IOpenApiSchema schema, TypeContext context, bool isItem);
-    ObjectNode CompositeNode(IOpenApiSchema schema);
+    public ObjectNode ResponseNode(string id);
+    public ObjectNode RequestTwin(string id);
+    public ObjectNode InlineObjectNode(IOpenApiSchema schema, TypeContext context, bool isItem);
+    public ObjectNode CompositeNode(IOpenApiSchema schema);
 }

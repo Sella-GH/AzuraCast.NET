@@ -14,12 +14,12 @@ public interface IAzuraCastPublicApi
     /// <summary>
     /// Gets the public data of the stations: their details, schedules, podcasts, on-demand tracks, song requests and art.
     /// </summary>
-    IAzuraCastPublicStationsApi Stations { get; }
+    public IAzuraCastPublicStationsApi Stations { get; }
 
     /// <summary>
     /// Gets what the stations are playing now.
     /// </summary>
-    IAzuraCastPublicNowPlayingApi NowPlaying { get; }
+    public IAzuraCastPublicNowPlayingApi NowPlaying { get; }
 
     /// <summary>
     /// Gets the OpenAPI document of the installation as YAML text.
@@ -31,7 +31,7 @@ public interface IAzuraCastPublicApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<string> GetOpenApiSpecAsync(CancellationToken cancellationToken = default);
+    public Task<string> GetOpenApiSpecAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Checks that the API of the installation is active.
@@ -43,7 +43,7 @@ public interface IAzuraCastPublicApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<AzuraCastSystemStatus> GetStatusAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastSystemStatus> GetStatusAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the current time of the server in several formats.
@@ -55,5 +55,5 @@ public interface IAzuraCastPublicApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<AzuraCastTime> GetTimeAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastTime> GetTimeAsync(CancellationToken cancellationToken = default);
 }

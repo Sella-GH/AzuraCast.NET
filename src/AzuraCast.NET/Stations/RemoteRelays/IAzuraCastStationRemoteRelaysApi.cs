@@ -21,7 +21,7 @@ public interface IAzuraCastStationRemoteRelaysApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station remotes</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationRemote>> ListAsync(AzuraCastStationRemoteRelaysListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationRemote>> ListAsync(AzuraCastStationRemoteRelaysListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the remote relays of the station.
@@ -37,7 +37,7 @@ public interface IAzuraCastStationRemoteRelaysApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station remotes</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationRemote>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationRemoteRelaysListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationRemote>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationRemoteRelaysListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one remote relay of the station.
@@ -53,7 +53,7 @@ public interface IAzuraCastStationRemoteRelaysApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station remotes</c>.
     /// </remarks>
-    Task<AzuraCastStationRemote> GetAsync(long relayId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationRemote> GetAsync(long relayId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a remote relay of the station.
@@ -70,7 +70,7 @@ public interface IAzuraCastStationRemoteRelaysApi
     /// Needs the station permission <c language="text">manage station remotes</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task<AzuraCastStationRemote> CreateAsync(AzuraCastStationRemoteCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationRemote> CreateAsync(AzuraCastStationRemoteCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the properties of a remote relay that the request sets.
@@ -90,7 +90,7 @@ public interface IAzuraCastStationRemoteRelaysApi
     /// Needs the station permission <c language="text">manage station remotes</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task UpdateAsync(long relayId, AzuraCastStationRemoteUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long relayId, AzuraCastStationRemoteUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a remote relay of the station.
@@ -107,5 +107,5 @@ public interface IAzuraCastStationRemoteRelaysApi
     /// Needs the station permission <c language="text">manage station remotes</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task DeleteAsync(long relayId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long relayId, CancellationToken cancellationToken = default);
 }

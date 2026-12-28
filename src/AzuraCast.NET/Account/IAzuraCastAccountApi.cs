@@ -22,7 +22,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastAccountMe> GetMeAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAccountMe> GetMeAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Saves changes to the account of the user that the key belongs to.
@@ -37,7 +37,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task UpdateMeAsync(AzuraCastAccountMeUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateMeAsync(AzuraCastAccountMeUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the password of the account.
@@ -52,7 +52,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task ChangePasswordAsync(AzuraCastChangePasswordRequest request, CancellationToken cancellationToken = default);
+    public Task ChangePasswordAsync(AzuraCastChangePasswordRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets whether two-factor authentication is enabled for the account.
@@ -64,7 +64,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastAccountTwoFactorStatus> GetTwoFactorAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAccountTwoFactorStatus> GetTwoFactorAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Registers two-factor authentication in two steps: a request without a one-time code makes the server answer with a secret to scan, and a request with the secret and a code made from it stores the secret.
@@ -79,7 +79,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastAccountTwoFactorRegistrationResult> RegisterTwoFactorAsync(AzuraCastAccountTwoFactorUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAccountTwoFactorRegistrationResult> RegisterTwoFactorAsync(AzuraCastAccountTwoFactorUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes two-factor authentication from the account.
@@ -91,7 +91,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task DeleteTwoFactorAsync(CancellationToken cancellationToken = default);
+    public Task DeleteTwoFactorAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the API keys of the account.
@@ -103,7 +103,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastApiKey>> ListApiKeysAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastApiKey>> ListApiKeysAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the API keys of the account.
@@ -117,7 +117,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one API key of the account.
@@ -132,7 +132,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastApiKey> GetApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastApiKey> GetApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a new API key for the account.
@@ -147,7 +147,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastAccountNewApiKey> CreateApiKeyAsync(AzuraCastAccountApiKeyCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAccountNewApiKey> CreateApiKeyAsync(AzuraCastAccountApiKeyCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes one API key of the account.
@@ -162,7 +162,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task DeleteApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default);
+    public Task DeleteApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the passkeys that are registered for the account.
@@ -174,7 +174,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAccountPasskey>> ListPasskeysAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAccountPasskey>> ListPasskeysAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the passkeys that are registered for the account.
@@ -188,7 +188,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastAccountPasskey>> ListPasskeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastAccountPasskey>> ListPasskeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one passkey of the account.
@@ -203,7 +203,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastAccountPasskey> GetPasskeyAsync(string passkeyId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAccountPasskey> GetPasskeyAsync(string passkeyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes one passkey of the account.
@@ -218,7 +218,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task DeletePasskeyAsync(string passkeyId, CancellationToken cancellationToken = default);
+    public Task DeletePasskeyAsync(string passkeyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts the registration of a new passkey for the account with the options for the authenticator and the session that holds their challenge.
@@ -234,7 +234,7 @@ public interface IAzuraCastAccountApi
     /// The session is a secret, and AzuraCast 0.24.3 keeps it for 12 hours by default.
     /// A passkey is bound to the host name of the AzuraCast server, so only a page on that host or a subdomain of it, or a native app that is linked to it, can create one.
     /// </remarks>
-    Task<AzuraCastPasskeyRegistration> GetPasskeyRegistrationAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastPasskeyRegistration> GetPasskeyRegistrationAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Registers a new passkey for the account with the answer of the authenticator.
@@ -255,7 +255,7 @@ public interface IAzuraCastAccountApi
     /// The session is a secret, and AzuraCast 0.24.3 keeps it for 12 hours by default.
     /// A passkey is bound to the host name of the AzuraCast server, so only a page on that host or a subdomain of it, or a native app that is linked to it, can create one.
     /// </remarks>
-    Task RegisterPasskeyAsync(string session, AzuraCastAccountWebAuthnRegistrationUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task RegisterPasskeyAsync(string session, AzuraCastAccountWebAuthnRegistrationUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the measurements for the charts of the dashboard.
@@ -269,7 +269,7 @@ public interface IAzuraCastAccountApi
     /// Needs the key of a user and no permission beyond that.
     /// The charts cover the stations that the user may see.
     /// </remarks>
-    Task<AzuraCastDashboardCharts> GetDashboardChartsAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastDashboardCharts> GetDashboardChartsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the stations that the user may manage on the dashboard.
@@ -282,7 +282,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastNowPlayingWithLinks>> ListDashboardStationsAsync(AzuraCastAccountListDashboardStationsQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastNowPlayingWithLinks>> ListDashboardStationsAsync(AzuraCastAccountListDashboardStationsQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the stations that the user may manage on the dashboard.
@@ -297,7 +297,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastNowPlayingWithLinks>> ListDashboardStationsPageAsync(AzuraCastPageRequest page, AzuraCastAccountListDashboardStationsQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastNowPlayingWithLinks>> ListDashboardStationsPageAsync(AzuraCastPageRequest page, AzuraCastAccountListDashboardStationsQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the notifications that the dashboard shows to the user.
@@ -309,5 +309,5 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastNotification>> ListNotificationsAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastNotification>> ListNotificationsAsync(CancellationToken cancellationToken = default);
 }

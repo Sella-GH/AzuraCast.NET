@@ -21,7 +21,7 @@ public interface IAzuraCastAdminRolesApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAdminRole>> ListAsync(AzuraCastAdminRolesListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAdminRole>> ListAsync(AzuraCastAdminRolesListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the roles.
@@ -37,7 +37,7 @@ public interface IAzuraCastAdminRolesApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastAdminRole>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminRolesListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastAdminRole>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminRolesListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one role.
@@ -53,7 +53,7 @@ public interface IAzuraCastAdminRolesApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAdminRole> GetAsync(long roleId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminRole> GetAsync(long roleId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a role.
@@ -70,7 +70,7 @@ public interface IAzuraCastAdminRolesApi
     /// Needs the permission <c language="text">administer all</c>.
     /// The server stores the permissions of the request, but the answer of AzuraCast 0.24.3 shows the role without them, so call <see cref="GetAsync"/> to read them.
     /// </remarks>
-    Task<AzuraCastAdminRole> CreateAsync(AzuraCastAdminRoleCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminRole> CreateAsync(AzuraCastAdminRoleCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates the name and the permissions of a role.
@@ -90,7 +90,7 @@ public interface IAzuraCastAdminRolesApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task UpdateAsync(long roleId, AzuraCastAdminRoleUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long roleId, AzuraCastAdminRoleUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a role.
@@ -107,7 +107,7 @@ public interface IAzuraCastAdminRolesApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task DeleteAsync(long roleId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long roleId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the catalogue of the permissions that a role can hold.
@@ -120,5 +120,5 @@ public interface IAzuraCastAdminRolesApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAdminPermissions> GetPermissionsAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminPermissions> GetPermissionsAsync(CancellationToken cancellationToken = default);
 }

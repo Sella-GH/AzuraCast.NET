@@ -31,67 +31,67 @@ public interface IAzuraCastStation
     /// <summary>
     /// Gets the station that this scope calls.
     /// </summary>
-    AzuraCastStationRef Station { get; }
+    public AzuraCastStationRef Station { get; }
 
     /// <summary>
     /// Gets the broadcasting of the station: its services, its Liquidsoap configuration and its Stereo Tool configuration.
     /// </summary>
-    IAzuraCastStationBroadcastingApi Broadcasting { get; }
+    public IAzuraCastStationBroadcastingApi Broadcasting { get; }
 
     /// <summary>
     /// Gets the queue of the songs that the station plays next.
     /// </summary>
-    IAzuraCastStationQueueApi Queue { get; }
+    public IAzuraCastStationQueueApi Queue { get; }
 
     /// <summary>
     /// Gets the reports of the station.
     /// </summary>
-    IAzuraCastStationReportsApi Reports { get; }
+    public IAzuraCastStationReportsApi Reports { get; }
 
     /// <summary>
     /// Gets the media library of the station.
     /// </summary>
-    IAzuraCastStationMediaApi Media { get; }
+    public IAzuraCastStationMediaApi Media { get; }
 
     /// <summary>
     /// Gets the playlists of the station.
     /// </summary>
-    IAzuraCastStationPlaylistsApi Playlists { get; }
+    public IAzuraCastStationPlaylistsApi Playlists { get; }
 
     /// <summary>
     /// Gets the podcasts of the station, with their episodes.
     /// </summary>
-    IAzuraCastStationPodcastsApi Podcasts { get; }
+    public IAzuraCastStationPodcastsApi Podcasts { get; }
 
     /// <summary>
     /// Gets the streamers of the station, with their broadcasts and schedule.
     /// </summary>
-    IAzuraCastStationStreamersApi Streamers { get; }
+    public IAzuraCastStationStreamersApi Streamers { get; }
 
     /// <summary>
     /// Gets the mount points of the station.
     /// </summary>
-    IAzuraCastStationMountPointsApi MountPoints { get; }
+    public IAzuraCastStationMountPointsApi MountPoints { get; }
 
     /// <summary>
     /// Gets the HLS streams of the station.
     /// </summary>
-    IAzuraCastStationHlsStreamsApi HlsStreams { get; }
+    public IAzuraCastStationHlsStreamsApi HlsStreams { get; }
 
     /// <summary>
     /// Gets the remote relays of the station.
     /// </summary>
-    IAzuraCastStationRemoteRelaysApi RemoteRelays { get; }
+    public IAzuraCastStationRemoteRelaysApi RemoteRelays { get; }
 
     /// <summary>
     /// Gets the SFTP users of the station.
     /// </summary>
-    IAzuraCastStationSftpUsersApi SftpUsers { get; }
+    public IAzuraCastStationSftpUsersApi SftpUsers { get; }
 
     /// <summary>
     /// Gets the webhooks of the station.
     /// </summary>
-    IAzuraCastStationWebhooksApi Webhooks { get; }
+    public IAzuraCastStationWebhooksApi Webhooks { get; }
 
     /// <summary>
     /// Gets the profile of the station: its state, its services, its schedule and its links.
@@ -104,7 +104,7 @@ public interface IAzuraCastStation
     /// <remarks>
     /// Needs the station permission <c language="text">view station management</c>.
     /// </remarks>
-    Task<AzuraCastStationProfile> GetProfileAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationProfile> GetProfileAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the station as the form of its profile edits it.
@@ -118,7 +118,7 @@ public interface IAzuraCastStation
     /// Needs the station permissions <c language="text">manage station profile</c> and <c language="text">manage station broadcasting</c>, because the server leaves the frontend and the backend out without the second one.
     /// For a key without the permission <c language="text">administer stations</c> the server also leaves out the base directory, the limits of bitrate, mount points and HLS streams, the three storage locations and whether the station is enabled, so these properties hold only the defaults of the record.
     /// </remarks>
-    Task<AzuraCastStation> GetEditableProfileAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastStation> GetEditableProfileAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Saves the profile of the station.
@@ -138,7 +138,7 @@ public interface IAzuraCastStation
     /// A change of the media storage location empties the playlists, the queue and the song requests of the station.
     /// A change of the frontend type replaces all mount points, and turning HLS on or off replaces all HLS streams.
     /// </remarks>
-    Task UpdateProfileAsync(AzuraCastStationUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateProfileAsync(AzuraCastStationUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the usage and the quota of the media storage of the station.
@@ -151,7 +151,7 @@ public interface IAzuraCastStation
     /// <remarks>
     /// Needs the station permission <c language="text">view station management</c>.
     /// </remarks>
-    Task<AzuraCastStationQuota> GetQuotaAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationQuota> GetQuotaAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the usage and the quota of one storage location of the station.
@@ -167,7 +167,7 @@ public interface IAzuraCastStation
     /// Needs the station permission <c language="text">view station management</c>.
     /// The server answers an unknown type with the quota of the media storage, and the type <c language="text">backup</c> with status 500.
     /// </remarks>
-    Task<AzuraCastStationQuota> GetQuotaOfTypeAsync(string type, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationQuota> GetQuotaOfTypeAsync(string type, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets whether the station has a custom asset of a type, and where it is.
@@ -183,7 +183,7 @@ public interface IAzuraCastStation
     /// <remarks>
     /// Needs the station permission <c language="text">manage station profile</c>.
     /// </remarks>
-    Task<AzuraCastUploadedRecordStatus> GetCustomAssetAsync(string type, CancellationToken cancellationToken = default);
+    public Task<AzuraCastUploadedRecordStatus> GetCustomAssetAsync(string type, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Uploads the custom asset of a type, which replaces the one that exists.
@@ -208,7 +208,7 @@ public interface IAzuraCastStation
     /// Needs the station permission <c language="text">manage station profile</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadCustomAssetAsync(string type, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadCustomAssetAsync(string type, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the custom asset of a type.
@@ -224,7 +224,7 @@ public interface IAzuraCastStation
     /// <remarks>
     /// Needs the station permission <c language="text">manage station profile</c>.
     /// </remarks>
-    Task DeleteCustomAssetAsync(string type, CancellationToken cancellationToken = default);
+    public Task DeleteCustomAssetAsync(string type, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets whether the station has a custom fallback track, and where it is.
@@ -237,7 +237,7 @@ public interface IAzuraCastStation
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<AzuraCastUploadedRecordStatus> GetFallbackAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastUploadedRecordStatus> GetFallbackAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Uploads the custom fallback track, which replaces the one that exists.
@@ -260,7 +260,7 @@ public interface IAzuraCastStation
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadFallbackAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadFallbackAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the custom fallback track.
@@ -274,7 +274,7 @@ public interface IAzuraCastStation
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task DeleteFallbackAsync(CancellationToken cancellationToken = default);
+    public Task DeleteFallbackAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the logs that the station keeps.
@@ -287,7 +287,7 @@ public interface IAzuraCastStation
     /// <remarks>
     /// Needs the station permission <c language="text">view station logs</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastLogType>> ListLogsAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastLogType>> ListLogsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the contents of one log of the station.
@@ -305,7 +305,7 @@ public interface IAzuraCastStation
     /// <remarks>
     /// Needs the station permission <c language="text">view station logs</c>.
     /// </remarks>
-    Task<AzuraCastLogContents> GetLogAsync(string logKey, long? position = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastLogContents> GetLogAsync(string logKey, long? position = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the now playing metadata of the station by hand.
@@ -322,5 +322,5 @@ public interface IAzuraCastStation
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task UpdateNowPlayingAsync(IReadOnlyDictionary<string, string> metadata, CancellationToken cancellationToken = default);
+    public Task UpdateNowPlayingAsync(IReadOnlyDictionary<string, string> metadata, CancellationToken cancellationToken = default);
 }

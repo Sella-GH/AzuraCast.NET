@@ -24,7 +24,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastNowPlayingStation>> ListAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastNowPlayingStation>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the public details of one station.
@@ -39,7 +39,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<AzuraCastNowPlayingStation> GetAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task<AzuraCastNowPlayingStation> GetAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the schedule entries of a station, those that come next or those of a range of dates.
@@ -59,7 +59,7 @@ public interface IAzuraCastPublicStationsApi
     /// A range is set by <see cref="AzuraCastPublicStationsListScheduleQuery.Start"/>, which says what the answer to it holds.
     /// The list leaves out disabled playlists, jingle playlists, items that play only through a group and streamers who are not active.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationScheduleEntry>> ListScheduleAsync(AzuraCastStationRef station, AzuraCastPublicStationsListScheduleQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationScheduleEntry>> ListScheduleAsync(AzuraCastStationRef station, AzuraCastPublicStationsListScheduleQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the songs that listeners can request from a station.
@@ -76,7 +76,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationRequest>> ListRequestableSongsAsync(AzuraCastStationRef station, AzuraCastPublicStationsListRequestableSongsQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationRequest>> ListRequestableSongsAsync(AzuraCastStationRef station, AzuraCastPublicStationsListRequestableSongsQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the songs that listeners can request from a station.
@@ -95,7 +95,7 @@ public interface IAzuraCastPublicStationsApi
     /// Needs no key.
     /// The call sends no key, so the server gives at most 25 rows per page.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationRequest>> ListRequestableSongsPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListRequestableSongsQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationRequest>> ListRequestableSongsPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListRequestableSongsQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Requests a song from a station.
@@ -114,7 +114,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task SubmitSongRequestAsync(AzuraCastStationRef station, string requestId, CancellationToken cancellationToken = default);
+    public Task SubmitSongRequestAsync(AzuraCastStationRef station, string requestId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the tracks that a station offers on demand.
@@ -131,7 +131,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationOnDemand>> ListOnDemandAsync(AzuraCastStationRef station, AzuraCastPublicStationsListOnDemandQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationOnDemand>> ListOnDemandAsync(AzuraCastStationRef station, AzuraCastPublicStationsListOnDemandQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the tracks that a station offers on demand.
@@ -150,7 +150,7 @@ public interface IAzuraCastPublicStationsApi
     /// Needs no key.
     /// The call sends no key, so the server gives at most 25 rows per page.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationOnDemand>> ListOnDemandPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListOnDemandQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationOnDemand>> ListOnDemandPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListOnDemandQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads an on-demand track of a station.
@@ -170,7 +170,7 @@ public interface IAzuraCastPublicStationsApi
     /// Needs no key.
     /// AzuraCast builds the address of a redirect from its site base URL, so a connection through another address, such as a Docker name, a LAN address, a port or plain HTTP behind a TLS proxy, gets the status 302 here.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadOnDemandAsync(AzuraCastStationRef station, string mediaId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadOnDemandAsync(AzuraCastStationRef station, string mediaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the public podcasts of a station.
@@ -186,7 +186,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastPodcast>> ListPodcastsAsync(AzuraCastStationRef station, AzuraCastPublicStationsListPodcastsQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastPodcast>> ListPodcastsAsync(AzuraCastStationRef station, AzuraCastPublicStationsListPodcastsQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the public podcasts of a station.
@@ -204,7 +204,7 @@ public interface IAzuraCastPublicStationsApi
     /// Needs no key.
     /// The call sends no key, so the server gives at most 25 rows per page.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastPodcast>> ListPodcastsPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListPodcastsQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastPodcast>> ListPodcastsPageAsync(AzuraCastStationRef station, AzuraCastPageRequest page, AzuraCastPublicStationsListPodcastsQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the public details of one podcast of a station.
@@ -221,7 +221,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<AzuraCastPodcast> GetPodcastAsync(AzuraCastStationRef station, string podcastId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPodcast> GetPodcastAsync(AzuraCastStationRef station, string podcastId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the published episodes of a public podcast.
@@ -239,7 +239,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastPodcastEpisode>> ListPodcastEpisodesAsync(AzuraCastStationRef station, string podcastId, AzuraCastPublicStationsListPodcastEpisodesQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastPodcastEpisode>> ListPodcastEpisodesAsync(AzuraCastStationRef station, string podcastId, AzuraCastPublicStationsListPodcastEpisodesQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the published episodes of a public podcast.
@@ -259,7 +259,7 @@ public interface IAzuraCastPublicStationsApi
     /// Needs no key.
     /// The call sends no key, so the server gives at most 25 rows per page.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastPodcastEpisode>> ListPodcastEpisodesPageAsync(AzuraCastStationRef station, string podcastId, AzuraCastPageRequest page, AzuraCastPublicStationsListPodcastEpisodesQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastPodcastEpisode>> ListPodcastEpisodesPageAsync(AzuraCastStationRef station, string podcastId, AzuraCastPageRequest page, AzuraCastPublicStationsListPodcastEpisodesQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one published episode of a public podcast.
@@ -277,7 +277,7 @@ public interface IAzuraCastPublicStationsApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<AzuraCastPodcastEpisode> GetPodcastEpisodeAsync(AzuraCastStationRef station, string podcastId, string episodeId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPodcastEpisode> GetPodcastEpisodeAsync(AzuraCastStationRef station, string podcastId, string episodeId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Builds the address of the art of a media file of a station.
@@ -296,7 +296,7 @@ public interface IAzuraCastPublicStationsApi
     /// The server answers it with a redirect to the art or to the default art.
     /// AzuraCast reads a value that is the unique ID of no file as a numeric ID, so one that starts with digits, such as that of a deleted file, can give the art of the file with that number.
     /// </remarks>
-    Task<Uri> GetMediaArtUriAsync(AzuraCastStationRef station, string mediaId, CancellationToken cancellationToken = default);
+    public Task<Uri> GetMediaArtUriAsync(AzuraCastStationRef station, string mediaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the art of a media file of a station, following the redirect of the server to the art or to the default art on the origin of the connection.
@@ -316,7 +316,7 @@ public interface IAzuraCastPublicStationsApi
     /// AzuraCast builds the address of a redirect from its site base URL, so a connection through another address, such as a Docker name, a LAN address, a port or plain HTTP behind a TLS proxy, gets the status 302 here.
     /// AzuraCast reads a value that is the unique ID of no file as a numeric ID, so one that starts with digits, such as that of a deleted file, can give the art of the file with that number.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadMediaArtAsync(AzuraCastStationRef station, string mediaId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadMediaArtAsync(AzuraCastStationRef station, string mediaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Builds the address of the art of a streamer of a station.
@@ -334,7 +334,7 @@ public interface IAzuraCastPublicStationsApi
     /// The address is built without a request, so it does not show that the art exists.
     /// The server answers it with a redirect to the art or to the default art.
     /// </remarks>
-    Task<Uri> GetStreamerArtUriAsync(AzuraCastStationRef station, long streamerId, CancellationToken cancellationToken = default);
+    public Task<Uri> GetStreamerArtUriAsync(AzuraCastStationRef station, long streamerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the art of a streamer of a station, following the redirect of the server to the art or to the default art on the origin of the connection.
@@ -353,5 +353,5 @@ public interface IAzuraCastPublicStationsApi
     /// Needs no key.
     /// AzuraCast builds the address of a redirect from its site base URL, so a connection through another address, such as a Docker name, a LAN address, a port or plain HTTP behind a TLS proxy, gets the status 302 here.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadStreamerArtAsync(AzuraCastStationRef station, long streamerId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadStreamerArtAsync(AzuraCastStationRef station, long streamerId, CancellationToken cancellationToken = default);
 }

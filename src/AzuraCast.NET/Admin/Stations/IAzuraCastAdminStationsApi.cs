@@ -21,7 +21,7 @@ public interface IAzuraCastAdminStationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer stations</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStation>> ListAsync(AzuraCastAdminStationsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStation>> ListAsync(AzuraCastAdminStationsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the stations.
@@ -37,7 +37,7 @@ public interface IAzuraCastAdminStationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer stations</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStation>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminStationsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStation>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminStationsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one station.
@@ -53,7 +53,7 @@ public interface IAzuraCastAdminStationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer stations</c>.
     /// </remarks>
-    Task<AzuraCastStation> GetAsync(long stationId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStation> GetAsync(long stationId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a station.
@@ -69,7 +69,7 @@ public interface IAzuraCastAdminStationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer stations</c>.
     /// </remarks>
-    Task<AzuraCastStation> CreateAsync(AzuraCastStationCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStation> CreateAsync(AzuraCastStationCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a station.
@@ -90,7 +90,7 @@ public interface IAzuraCastAdminStationsApi
     /// A change of the media storage location empties the playlists, the queue and the song requests of the station.
     /// A change of the frontend type replaces all mount points, and turning HLS on or off replaces all HLS streams.
     /// </remarks>
-    Task UpdateAsync(long stationId, AzuraCastStationUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long stationId, AzuraCastStationUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a station.
@@ -107,7 +107,7 @@ public interface IAzuraCastAdminStationsApi
     /// Needs the permission <c language="text">administer stations</c>.
     /// The server also removes the storage locations that no other station uses.
     /// </remarks>
-    Task DeleteAsync(long stationId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long stationId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the storage locations that a station can use for its media, recordings and podcasts.
@@ -120,7 +120,7 @@ public interface IAzuraCastAdminStationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer stations</c>.
     /// </remarks>
-    Task<IReadOnlyDictionary<string, IReadOnlyList<AzuraCastFormOption>>> ListStorageLocationsAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyDictionary<string, IReadOnlyList<AzuraCastFormOption>>> ListStorageLocationsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Clones a station and keeps the parts that the request names.
@@ -140,5 +140,5 @@ public interface IAzuraCastAdminStationsApi
     /// Set <see cref="AzuraCastStationCloneRequest.Parts"/> to an empty list to clone none of the parts.
     /// Set <see cref="AzuraCastStationCloneRequest.Name"/> too, because AzuraCast names a clone without one <c language="text">- Copy</c>.
     /// </remarks>
-    Task CloneAsync(long stationId, AzuraCastStationCloneRequest request, CancellationToken cancellationToken = default);
+    public Task CloneAsync(long stationId, AzuraCastStationCloneRequest request, CancellationToken cancellationToken = default);
 }

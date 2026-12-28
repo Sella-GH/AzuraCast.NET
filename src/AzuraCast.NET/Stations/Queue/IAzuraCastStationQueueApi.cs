@@ -21,7 +21,7 @@ public interface IAzuraCastStationQueueApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationQueueItem>> ListAsync(AzuraCastStationQueueListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationQueueItem>> ListAsync(AzuraCastStationQueueListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the items of the queue of the station.
@@ -37,7 +37,7 @@ public interface IAzuraCastStationQueueApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationQueueItem>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationQueueListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationQueueItem>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationQueueListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes one item from the queue of the station.
@@ -54,5 +54,5 @@ public interface IAzuraCastStationQueueApi
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// AzuraCast sends no ID of a queue item, so the ID is the last segment of the link <c language="text">self</c> in <see cref="AzuraCastStationQueueItem.Links"/>.
     /// </remarks>
-    Task DeleteAsync(long queueItemId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long queueItemId, CancellationToken cancellationToken = default);
 }

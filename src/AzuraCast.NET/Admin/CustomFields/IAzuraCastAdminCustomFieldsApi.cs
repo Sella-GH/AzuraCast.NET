@@ -20,7 +20,7 @@ public interface IAzuraCastAdminCustomFieldsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer custom fields</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastCustomField>> ListAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastCustomField>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the custom fields.
@@ -35,7 +35,7 @@ public interface IAzuraCastAdminCustomFieldsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer custom fields</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastCustomField>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastCustomField>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one custom field.
@@ -51,7 +51,7 @@ public interface IAzuraCastAdminCustomFieldsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer custom fields</c>.
     /// </remarks>
-    Task<AzuraCastCustomField> GetAsync(long customFieldId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastCustomField> GetAsync(long customFieldId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a custom field.
@@ -67,7 +67,7 @@ public interface IAzuraCastAdminCustomFieldsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer custom fields</c>.
     /// </remarks>
-    Task<AzuraCastCustomField> CreateAsync(AzuraCastCustomFieldCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastCustomField> CreateAsync(AzuraCastCustomFieldCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a custom field.
@@ -86,7 +86,7 @@ public interface IAzuraCastAdminCustomFieldsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer custom fields</c>.
     /// </remarks>
-    Task UpdateAsync(long customFieldId, AzuraCastCustomFieldUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long customFieldId, AzuraCastCustomFieldUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a custom field.
@@ -102,5 +102,5 @@ public interface IAzuraCastAdminCustomFieldsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer custom fields</c>.
     /// </remarks>
-    Task DeleteAsync(long customFieldId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long customFieldId, CancellationToken cancellationToken = default);
 }

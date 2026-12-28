@@ -20,7 +20,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAdminDebugQueue>> ListQueuesAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAdminDebugQueue>> ListQueuesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Clears the application cache, which is held in Redis.
@@ -33,7 +33,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task ClearCacheAsync(CancellationToken cancellationToken = default);
+    public Task ClearCacheAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Clears one message queue and drops the messages that wait in it.
@@ -49,7 +49,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task ClearQueueAsync(string queue, CancellationToken cancellationToken = default);
+    public Task ClearQueueAsync(string queue, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the synchronised tasks with their schedule and their last and next run.
@@ -62,7 +62,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAdminDebugSyncTask>> ListSyncTasksAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAdminDebugSyncTask>> ListSyncTasksAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Runs one synchronised task now.
@@ -79,7 +79,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// The name <c language="text">all</c> runs every task.
     /// A name that matches no task makes the server answer with the error <c language="text">Task not found.</c>, which the call reports as an <see cref="Errors.AzuraCastException"/> and which runs nothing.
     /// </remarks>
-    Task<AzuraCastAdminDebugLogResult> RunSyncTaskAsync(string task, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminDebugLogResult> RunSyncTaskAsync(string task, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the stations with the debugging links of each.
@@ -92,7 +92,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAdminDebugStation>> ListStationsAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAdminDebugStation>> ListStationsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Generates the raw Now Playing data of a station.
@@ -108,7 +108,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAdminDebugLogResult> RunStationNowPlayingAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminDebugLogResult> RunStationNowPlayingAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Calculates the next song that the AutoDJ of a station plays.
@@ -125,7 +125,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// Needs the permission <c language="text">administer all</c>.
     /// The server answers with an error when the queue of the station has nothing to play.
     /// </remarks>
-    Task<AzuraCastAdminDebugLogResult> RunStationNextSongAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminDebugLogResult> RunStationNextSongAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Clears the upcoming song queue of a station and builds a new one.
@@ -141,7 +141,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAdminDebugLogResult> ClearStationQueueAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminDebugLogResult> ClearStationQueueAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Clears the AutoCue values that Liquidsoap computed for the media of a station.
@@ -157,7 +157,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task ClearStationComputedAutoCueAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task ClearStationComputedAutoCueAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Runs the media sync of a station without skipping the clean-up when its storage shows no files.
@@ -174,7 +174,7 @@ public interface IAzuraCastAdminDebuggingApi
     /// Needs the permission <c language="text">administer all</c>.
     /// The clean-up deletes the media records whose files the storage no longer shows.
     /// </remarks>
-    Task<AzuraCastAdminDebugLogResult> RunStationMediaSyncAllowingEmptyStorageAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminDebugLogResult> RunStationMediaSyncAllowingEmptyStorageAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends a Telnet command to the backend of a station.
@@ -192,5 +192,5 @@ public interface IAzuraCastAdminDebuggingApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAdminDebugLogResult> SendStationTelnetCommandAsync(AzuraCastStationRef station, AzuraCastAdminDebugTelnetUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminDebugLogResult> SendStationTelnetCommandAsync(AzuraCastStationRef station, AzuraCastAdminDebugTelnetUpdateRequest request, CancellationToken cancellationToken = default);
 }

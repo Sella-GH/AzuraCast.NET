@@ -23,7 +23,7 @@ public interface IAzuraCastPublicNowPlayingApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastNowPlaying>> ListAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastNowPlaying>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets what one station is playing now.
@@ -38,7 +38,7 @@ public interface IAzuraCastPublicNowPlayingApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    Task<AzuraCastNowPlaying> GetAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task<AzuraCastNowPlaying> GetAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Builds the address of the current art of a station.
@@ -54,7 +54,7 @@ public interface IAzuraCastPublicNowPlayingApi
     /// The address is built without a request, so it does not show that the art exists.
     /// The server answers it with a redirect to the art of the song or to the default art.
     /// </remarks>
-    Task<Uri> GetArtUriAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task<Uri> GetArtUriAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the current art of a station, following the redirect of the server to the art of the song or to the default art on the origin of the connection.
@@ -71,7 +71,7 @@ public interface IAzuraCastPublicNowPlayingApi
     /// Needs no key.
     /// AzuraCast builds the address of a redirect from its site base URL, so a connection through another address, such as a Docker name, a LAN address, a port or plain HTTP behind a TLS proxy, gets the status 302 here.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadArtAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadArtAsync(AzuraCastStationRef station, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Watches what stations are playing as the server pushes it, about every 10 to 15 seconds, so a consumer need not ask for it.
@@ -99,7 +99,7 @@ public interface IAzuraCastPublicNowPlayingApi
     /// The result can be enumerated more than once, also at the same time, and each enumeration reads the stations and opens a feed of its own, while one enumerator serves one caller at a time.
     /// </remarks>
     /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Watch now playing</seealso>
-    IAsyncEnumerable<AzuraCastNowPlayingUpdate> WatchAsync(IReadOnlyCollection<AzuraCastStationRef> stations, CancellationToken cancellationToken = default);
+    public IAsyncEnumerable<AzuraCastNowPlayingUpdate> WatchAsync(IReadOnlyCollection<AzuraCastStationRef> stations, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Watches what stations are playing as <see cref="WatchAsync(System.Collections.Generic.IReadOnlyCollection{AzuraCastStationRef}, System.Threading.CancellationToken)"/> does, with the connect timeout and the reconnect limits of the options.
@@ -118,5 +118,5 @@ public interface IAzuraCastPublicNowPlayingApi
     /// Needs no key.
     /// </remarks>
     /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Watch now playing</seealso>
-    IAsyncEnumerable<AzuraCastNowPlayingUpdate> WatchAsync(IReadOnlyCollection<AzuraCastStationRef> stations, AzuraCastNowPlayingWatchOptions options, CancellationToken cancellationToken = default);
+    public IAsyncEnumerable<AzuraCastNowPlayingUpdate> WatchAsync(IReadOnlyCollection<AzuraCastStationRef> stations, AzuraCastNowPlayingWatchOptions options, CancellationToken cancellationToken = default);
 }

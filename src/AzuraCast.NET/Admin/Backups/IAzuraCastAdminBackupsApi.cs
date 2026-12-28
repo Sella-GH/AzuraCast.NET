@@ -22,7 +22,7 @@ public interface IAzuraCastAdminBackupsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer backups</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAdminBackup>> ListAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAdminBackup>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the backups.
@@ -37,7 +37,7 @@ public interface IAzuraCastAdminBackupsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer backups</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastAdminBackup>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastAdminBackup>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts a manual backup.
@@ -53,7 +53,7 @@ public interface IAzuraCastAdminBackupsApi
     /// Needs the permission <c language="text">administer backups</c>.
     /// The server makes the backup in the background, so the backup appears in <see cref="ListAsync"/> only when the log says it is complete.
     /// </remarks>
-    Task<AzuraCastTaskWithLog> RunAsync(AzuraCastAdminBackupRunCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastTaskWithLog> RunAsync(AzuraCastAdminBackupRunCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the log of a backup run.
@@ -70,7 +70,7 @@ public interface IAzuraCastAdminBackupsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer backups</c>.
     /// </remarks>
-    Task<AzuraCastLogContents> GetLogAsync(string logFile, long? position = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastLogContents> GetLogAsync(string logFile, long? position = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads a backup.
@@ -86,7 +86,7 @@ public interface IAzuraCastAdminBackupsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer backups</c>.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadAsync(string pathEncoded, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadAsync(string pathEncoded, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a backup.
@@ -102,5 +102,5 @@ public interface IAzuraCastAdminBackupsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer backups</c>.
     /// </remarks>
-    Task DeleteAsync(string pathEncoded, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(string pathEncoded, CancellationToken cancellationToken = default);
 }

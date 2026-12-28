@@ -27,7 +27,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationMedia>> ListAsync(AzuraCastStationMediaListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationMedia>> ListAsync(AzuraCastStationMediaListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the media files of the station.
@@ -44,7 +44,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationMedia>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationMedia>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one media file.
@@ -61,7 +61,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastStationMedia> GetAsync(long mediaId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationMedia> GetAsync(long mediaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a media file from a body that holds the file as base64 text.
@@ -80,7 +80,7 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// The base64 text of the file stays in memory, so <see cref="UploadAsync"/> is the way to send anything but a small file.
     /// </remarks>
-    Task<AzuraCastStationMedia> CreateAsync(AzuraCastStationMediaCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationMedia> CreateAsync(AzuraCastStationMediaCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the metadata of one media file.
@@ -104,7 +104,7 @@ public interface IAzuraCastStationMediaApi
     /// It does not check whether the new path is taken, so on local storage the call replaces the file that is there, also when it fails because that file is another media file.
     /// The custom fields and the playlists of the request replace the current ones, except a playlist that holds the file through its directory.
     /// </remarks>
-    Task UpdateAsync(long mediaId, AzuraCastStationMediaUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long mediaId, AzuraCastStationMediaUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes one media file.
@@ -121,7 +121,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permissions <c language="text">manage station media</c> and <c language="text">delete station media</c>.
     /// </remarks>
-    Task DeleteAsync(long mediaId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long mediaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads one media file by its ID.
@@ -138,7 +138,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadAsync(long mediaId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadAsync(long mediaId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads one media file by its unique ID, which is the <see cref="AzuraCastStationMedia.UniqueId"/> of the file and not its song ID.
@@ -156,7 +156,7 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// AzuraCast reads a value that is the unique ID of no file as a numeric ID, so one that starts with digits, such as that of a deleted file, can reach the file with that number.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadByUniqueIdAsync(string mediaUniqueId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadByUniqueIdAsync(string mediaUniqueId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads one file by its path below the media root.
@@ -173,7 +173,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadByPathAsync(string path, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadByPathAsync(string path, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the files and directories of one directory of the media library.
@@ -189,7 +189,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastFileList>> ListEntriesAsync(AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastFileList>> ListEntriesAsync(AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the files and directories of one directory of the media library.
@@ -206,7 +206,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastFileList>> ListEntriesPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastFileList>> ListEntriesPageAsync(AzuraCastPageRequest page, AzuraCastStationMediaListEntriesQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the directories directly below one directory of the media library, as the choices of a move or a rename.
@@ -221,7 +221,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastStationFileDirectories> ListDirectoriesAsync(string? currentDirectory = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationFileDirectories> ListDirectoriesAsync(string? currentDirectory = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a directory in the media library.
@@ -238,7 +238,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task CreateDirectoryAsync(AzuraCastStationFileDirectoryCreateRequest request, CancellationToken cancellationToken = default);
+    public Task CreateDirectoryAsync(AzuraCastStationFileDirectoryCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Renames or moves one file or directory of the media library.
@@ -256,7 +256,7 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// The server moves the file before it finds that the new path belongs to another media file, so on local storage the call replaces the content of that file although it fails.
     /// </remarks>
-    Task RenameAsync(AzuraCastStationFileUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task RenameAsync(AzuraCastStationFileUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Runs one batch action on files and directories: delete, move, reprocess, add to playlists, queue and more.
@@ -277,7 +277,7 @@ public interface IAzuraCastStationMediaApi
     /// The action delete also needs the station permission <c language="text">delete station media</c>.
     /// The action move does not check whether a new path is taken, so on local storage it replaces the file that is there, also when the call fails because that file is another media file.
     /// </remarks>
-    Task<AzuraCastMediaBatchResult> RunBatchAsync(AzuraCastStationFileBatchUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastMediaBatchResult> RunBatchAsync(AzuraCastStationFileBatchUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Uploads a media file, which the library streams to the server without keeping it in memory.
@@ -303,7 +303,7 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the album art of a media file.
@@ -331,7 +331,7 @@ public interface IAzuraCastStationMediaApi
     /// AzuraCast reads a value that is the unique ID of no file as a numeric ID, so one that starts with digits, such as that of a deleted file, can reach the file with that number.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the album art of a media file.
@@ -349,7 +349,7 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// AzuraCast reads a value that is the unique ID of no file as a numeric ID, so one that starts with digits, such as that of a deleted file, can reach the file with that number.
     /// </remarks>
-    Task DeleteArtAsync(string mediaUniqueId, CancellationToken cancellationToken = default);
+    public Task DeleteArtAsync(string mediaUniqueId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the waveform of a media file, which the visual cue editor draws.
@@ -366,7 +366,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastStationWaveform> GetWaveformAsync(string mediaUniqueId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationWaveform> GetWaveformAsync(string mediaUniqueId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Saves the waveform of a media file, so the server does not have to compute it.
@@ -386,7 +386,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task CreateWaveformAsync(string mediaUniqueId, AzuraCastStationWaveformCreateRequest request, CancellationToken cancellationToken = default);
+    public Task CreateWaveformAsync(string mediaUniqueId, AzuraCastStationWaveformCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Exports the metadata of all media files as CSV text.
@@ -400,7 +400,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<string> ExportBulkAsync(CancellationToken cancellationToken = default);
+    public Task<string> ExportBulkAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Shows the changes that importing a CSV of media metadata would make, without making them.
@@ -423,7 +423,7 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Imports a CSV of media metadata and changes the media files that it lists.
@@ -446,5 +446,5 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 }

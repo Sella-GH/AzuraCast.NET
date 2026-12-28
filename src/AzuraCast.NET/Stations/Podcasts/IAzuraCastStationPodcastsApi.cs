@@ -29,7 +29,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastPodcast>> ListAsync(AzuraCastStationPodcastsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastPodcast>> ListAsync(AzuraCastStationPodcastsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the podcasts of the station.
@@ -45,7 +45,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastPodcast>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPodcastsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastPodcast>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPodcastsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one podcast.
@@ -61,7 +61,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<AzuraCastPodcast> GetAsync(string podcastId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPodcast> GetAsync(string podcastId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a podcast.
@@ -78,7 +78,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<AzuraCastPodcast> CreateAsync(AzuraCastPodcastCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPodcast> CreateAsync(AzuraCastPodcastCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the properties of a podcast that the request sets.
@@ -98,7 +98,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task UpdateAsync(string podcastId, AzuraCastPodcastUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(string podcastId, AzuraCastPodcastUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a podcast.
@@ -115,7 +115,7 @@ public interface IAzuraCastStationPodcastsApi
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// The server deletes the episodes of the podcast with their art and media too.
     /// </remarks>
-    Task DeleteAsync(string podcastId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(string podcastId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the playlists that a podcast can be associated with.
@@ -128,7 +128,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastFormOption>> ListPlaylistsAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastFormOption>> ListPlaylistsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the art of a podcast.
@@ -154,7 +154,7 @@ public interface IAzuraCastStationPodcastsApi
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadArtAsync(string podcastId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadArtAsync(string podcastId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the art of a podcast.
@@ -170,7 +170,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task DeleteArtAsync(string podcastId, CancellationToken cancellationToken = default);
+    public Task DeleteArtAsync(string podcastId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the episodes of a podcast.
@@ -187,7 +187,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastPodcastEpisode>> ListEpisodesAsync(string podcastId, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastPodcastEpisode>> ListEpisodesAsync(string podcastId, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the episodes of a podcast.
@@ -206,7 +206,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastPodcastEpisode>> ListEpisodesPageAsync(string podcastId, AzuraCastPageRequest page, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastPodcastEpisode>> ListEpisodesPageAsync(string podcastId, AzuraCastPageRequest page, AzuraCastStationPodcastsListEpisodesQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one episode of a podcast.
@@ -223,7 +223,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<AzuraCastPodcastEpisode> GetEpisodeAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPodcastEpisode> GetEpisodeAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates an episode of a podcast.
@@ -242,7 +242,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<AzuraCastPodcastEpisode> CreateEpisodeAsync(string podcastId, AzuraCastPodcastEpisodeCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPodcastEpisode> CreateEpisodeAsync(string podcastId, AzuraCastPodcastEpisodeCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the properties of an episode that the request sets.
@@ -262,7 +262,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task UpdateEpisodeAsync(string podcastId, string episodeId, AzuraCastPodcastEpisodeUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateEpisodeAsync(string podcastId, string episodeId, AzuraCastPodcastEpisodeUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes an episode.
@@ -279,7 +279,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task DeleteEpisodeAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
+    public Task DeleteEpisodeAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the art of an episode.
@@ -306,7 +306,7 @@ public interface IAzuraCastStationPodcastsApi
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadEpisodeArtAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadEpisodeArtAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the art of an episode.
@@ -323,7 +323,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task DeleteEpisodeArtAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
+    public Task DeleteEpisodeArtAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the audio file of an episode.
@@ -350,7 +350,7 @@ public interface IAzuraCastStationPodcastsApi
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadEpisodeMediaAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadEpisodeMediaAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the audio file of an episode.
@@ -368,7 +368,7 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task DeleteEpisodeMediaAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
+    public Task DeleteEpisodeMediaAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the art of a podcast, following the redirect of the server to the art or to the default art on the origin of the connection.
@@ -387,7 +387,7 @@ public interface IAzuraCastStationPodcastsApi
     /// AzuraCast builds the address of a redirect from its site base URL, so a connection through another address, such as a Docker name, a LAN address, a port or plain HTTP behind a TLS proxy, gets the status 302 here.
     /// The address of the art that the podcast itself carries needs no key.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadArtAsync(string podcastId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadArtAsync(string podcastId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the art of a podcast episode, following the redirect of the server to the art or to the default art on the origin of the connection.
@@ -407,7 +407,7 @@ public interface IAzuraCastStationPodcastsApi
     /// AzuraCast builds the address of a redirect from its site base URL, so a connection through another address, such as a Docker name, a LAN address, a port or plain HTTP behind a TLS proxy, gets the status 302 here.
     /// The address of the art that the episode itself carries needs no key.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadEpisodeArtAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadEpisodeArtAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the audio file of a podcast episode.
@@ -426,7 +426,7 @@ public interface IAzuraCastStationPodcastsApi
     /// Needs the station permission <c language="text">manage station podcasts</c>, although the document lists the operation without a key.
     /// AzuraCast builds the address of a redirect from its site base URL, so a connection through another address, such as a Docker name, a LAN address, a port or plain HTTP behind a TLS proxy, gets the status 302 here.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadEpisodeMediaAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadEpisodeMediaAsync(string podcastId, string episodeId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Runs a batch action on episodes of a podcast.
@@ -446,5 +446,5 @@ public interface IAzuraCastStationPodcastsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station podcasts</c>.
     /// </remarks>
-    Task<AzuraCastPodcastBatchResult> RunBatchAsync(string podcastId, AzuraCastPodcastBatchRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPodcastBatchResult> RunBatchAsync(string podcastId, AzuraCastPodcastBatchRequest request, CancellationToken cancellationToken = default);
 }

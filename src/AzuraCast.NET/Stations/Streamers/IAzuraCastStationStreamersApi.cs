@@ -27,7 +27,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationStreamer>> ListAsync(AzuraCastStationStreamersListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationStreamer>> ListAsync(AzuraCastStationStreamersListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the streamers of the station.
@@ -44,7 +44,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationStreamer>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationStreamersListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationStreamer>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationStreamersListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one streamer.
@@ -61,7 +61,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task<AzuraCastStationStreamer> GetAsync(long streamerId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationStreamer> GetAsync(long streamerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a streamer.
@@ -79,7 +79,7 @@ public interface IAzuraCastStationStreamersApi
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// The server saves the schedule items of the request, but its answer lists none, so read the streamer with <see cref="GetAsync"/> for their IDs.
     /// </remarks>
-    Task<AzuraCastStationStreamer> CreateAsync(AzuraCastStationStreamerCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationStreamer> CreateAsync(AzuraCastStationStreamerCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the properties of a streamer that the request sets.
@@ -99,7 +99,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task UpdateAsync(long streamerId, AzuraCastStationStreamerUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long streamerId, AzuraCastStationStreamerUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a streamer.
@@ -117,7 +117,7 @@ public interface IAzuraCastStationStreamersApi
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// The server deletes the broadcasts of the streamer too and keeps their recording files.
     /// </remarks>
-    Task DeleteAsync(long streamerId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long streamerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the default art of a streamer.
@@ -144,7 +144,7 @@ public interface IAzuraCastStationStreamersApi
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadArtAsync(long streamerId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadArtAsync(long streamerId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the default art of a streamer.
@@ -161,7 +161,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task DeleteArtAsync(long streamerId, CancellationToken cancellationToken = default);
+    public Task DeleteArtAsync(long streamerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the broadcasts of every streamer of the station.
@@ -175,7 +175,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationStreamerBroadcast>> ListAllBroadcastsAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationStreamerBroadcast>> ListAllBroadcastsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the broadcasts of every streamer of the station.
@@ -191,7 +191,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListAllBroadcastsPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListAllBroadcastsPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the broadcasts of one streamer.
@@ -208,7 +208,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationStreamerBroadcast>> ListBroadcastsAsync(long streamerId, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationStreamerBroadcast>> ListBroadcastsAsync(long streamerId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the broadcasts of one streamer.
@@ -227,7 +227,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListBroadcastsPageAsync(long streamerId, AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationStreamerBroadcast>> ListBroadcastsPageAsync(long streamerId, AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes one broadcast of a streamer with its recording.
@@ -246,7 +246,7 @@ public interface IAzuraCastStationStreamersApi
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// The server finds the broadcast by its ID and ignores the ID of the streamer.
     /// </remarks>
-    Task DeleteBroadcastAsync(long streamerId, long broadcastId, CancellationToken cancellationToken = default);
+    public Task DeleteBroadcastAsync(long streamerId, long broadcastId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the recording of one broadcast of a streamer.
@@ -266,7 +266,7 @@ public interface IAzuraCastStationStreamersApi
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// The server finds the broadcast by its ID and ignores the ID of the streamer.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadBroadcastAsync(long streamerId, long broadcastId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadBroadcastAsync(long streamerId, long broadcastId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Runs a batch action on broadcasts of a streamer.
@@ -287,7 +287,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    Task<AzuraCastGenericBatchResult> RunBroadcastsBatchAsync(long streamerId, AzuraCastStreamerBroadcastBatchRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastGenericBatchResult> RunBroadcastsBatchAsync(long streamerId, AzuraCastStreamerBroadcastBatchRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the calendar events of the streamer schedule of the station.
@@ -305,5 +305,5 @@ public interface IAzuraCastStationStreamersApi
     /// The default range goes from two weeks before today to the end of today, so it holds no session after today.
     /// A streamer who is not active has no sessions in the list.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationScheduleStreamerEvent>> ListScheduleAsync(AzuraCastStationStreamersListScheduleQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationScheduleStreamerEvent>> ListScheduleAsync(AzuraCastStationStreamersListScheduleQuery? query = null, CancellationToken cancellationToken = default);
 }
