@@ -10,11 +10,12 @@ status: current
 
 # Run the local check
 
-Use this runbook before every push, because the local check is the CI of this repository and GitHub runs it again on the pull request.
+Use this runbook to check a change on your machine before a push.
+The full run of step 4 is optional, because GitHub runs the same checks for the pull request, and `git push -u origin HEAD` then replaces it.
 Follow it from the top; do not skip a check.
 What each check does and why it refuses is in [the local check](030-local-check.md), [the checks of the texts](010-text-checks.md) and [the check of the PowerShell scripts](020-powershell-check.md), and the steps and tools of this repository are in [CI and the local check](005-ci.md#the-local-check).
 
-**Last run:** every pull request of the repository since 2026-12-11.
+**Last run:** 2026-12-28, and for every pull request of the repository since 2026-12-11 until then.
 
 ## Before you start
 

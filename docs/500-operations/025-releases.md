@@ -167,11 +167,11 @@ A fix lands on `main` first; this carries it to a release branch.
    git pull
    git switch -c backport/<pull request number>-to-<azuracast version>
    git cherry-pick -x <commit of the fix on main>
-   pwsh scripts/Invoke-LocalCheck.ps1 -Base release/<azuracast version> -Push
+   git push -u origin HEAD
    gh pr create --base release/<azuracast version> --title "Backport #<pull request number> to release/<azuracast version>"
    ```
 
-   **Expect:** the cherry-pick applies, and the local check passes and pushes the branch.
+   **Expect:** the cherry-pick applies, and both checks of the pull request pass.
    **Otherwise:** resolve the conflicts by hand and continue with `git cherry-pick --continue`, or, if the fix does not fit the branch, write it anew for the branch.
 2. Or on GitHub: comment `/backport to release/<azuracast version>` on the merged pull request, with nothing else on its first line.
    In Git Bash on Windows, write the comment into a file and send it with `gh pr comment <pull request number> --body-file <file>`, because the shell [rewrites a leading slash](../000-handbook/200-windows-tooling.md#git-bash).
@@ -235,9 +235,9 @@ Leave `main` out when its baseline is a newer version, as after a fix for an old
    **Expect:** `src/AzuraCast.NET/CompatibilitySuppressions.xml` does not exist or holds no `<Suppression>`, and then you delete it.
    On `main` it keeps the entries of changes that the release does not hold.
    **Otherwise:** an entry on the release branch means that the branch has changed since the release, so compare the entry with the [compatibility rules](../000-handbook/135-library-api.md#compatibility).
-3. Run the local check and open the pull request.
+3. Push the branch and open the pull request.
 
-   **Expect:** the steps `Pack Release` and `Package` pass.
+   **Expect:** the steps `Pack Release` and `Package` pass in the job *Local check (Release build, package and coverage)*.
    **Otherwise:** the log names the break or the suppression.
    `CP0003` means that `VersionPrefix` is lower than the baseline, which no suppression may hide.
 
