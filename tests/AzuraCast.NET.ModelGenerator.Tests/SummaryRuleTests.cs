@@ -120,7 +120,7 @@ public sealed class SummaryRuleTests
     [Fact]
     public void AnOperationSummaryOfTwoSentencesKeepsTheSecondInTheRemarksBeforeTheRequest()
     {
-        string source = Generated.Source("PublicOperations");
+        string source = Generated.Source("PublicApiOperations");
 
         Assert.Contains("    /// Lists the things.\r\n    /// </summary>\r\n    /// <remarks>\r\n    /// It pages the answer.\r\n    /// The request is <c language=\"text\">GET /things</c>.\r\n    /// </remarks>\r\n", source, StringComparison.Ordinal);
     }

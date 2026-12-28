@@ -32,7 +32,7 @@ internal static class Placeholders
 
             public static global::AzuraCast.Api.Stations.IAzuraCastStation byName => default!;
 
-            public static global::AzuraCast.Api.Public.NowPlaying.AzuraCastNowPlaying nowPlaying => default!;
+            public static global::AzuraCast.Api.PublicApi.NowPlaying.AzuraCastNowPlaying nowPlaying => default!;
 
             public static global::System.Collections.Generic.IReadOnlyList<global::AzuraCast.Api.Stations.Queue.AzuraCastStationQueueItem> queue => [];
 

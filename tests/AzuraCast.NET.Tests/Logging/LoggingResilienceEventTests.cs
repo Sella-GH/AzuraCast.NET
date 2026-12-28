@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;

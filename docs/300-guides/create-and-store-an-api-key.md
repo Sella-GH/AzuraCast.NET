@@ -18,7 +18,7 @@ An API key lets your application act in AzuraCast with the permissions of one us
 - A user of the AzuraCast installation whose permissions the calls should have.
   For an application, make a user of its own with only the roles that its calls need.
 - A project that registers the installation ([Connect to an AzuraCast installation](connect-to-an-installation.md)).
-- The calls of `client.Public` need no key and send none, so a wrong key does not break them.
+- The calls of `client.PublicApi` need no key and send none, so a wrong key does not break them.
   Every call of the account, the administration and a station needs a key, also the art and the media of a podcast, which the document of AzuraCast lists as public.
 
 ## Steps

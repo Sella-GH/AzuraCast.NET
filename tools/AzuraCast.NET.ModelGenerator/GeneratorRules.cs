@@ -282,9 +282,9 @@ internal static class GeneratorRules
             ["Administration: Users"] = "Admin/Users",
             ["Miscellaneous"] = string.Empty,
             ["My Account"] = "Account",
-            ["Public: Miscellaneous"] = "Public",
-            ["Public: Now Playing"] = "Public/NowPlaying",
-            ["Public: Stations"] = "Public/Stations",
+            ["Public: Miscellaneous"] = "PublicApi",
+            ["Public: Now Playing"] = "PublicApi/NowPlaying",
+            ["Public: Stations"] = "PublicApi/Stations",
             ["Stations: Broadcasting"] = "Stations/Broadcasting",
             ["Stations: General"] = "Stations",
             ["Stations: HLS Streams"] = "Stations/HlsStreams",
@@ -440,14 +440,14 @@ internal static class GeneratorRules
 
     /// <summary>
     /// Model families pinned to a folder, whatever their usage says: every type whose name starts with the prefix goes to the folder.
-    /// Without an entry a model used by more than one top-level area (Public, Account, Admin, Stations) goes to the library root, and a model used within one area goes to the nearest common folder of its operations.
+    /// Without an entry a model used by more than one top-level area (PublicApi, Account, Admin, Stations) goes to the library root, and a model used within one area goes to the nearest common folder of its operations.
     /// </summary>
     public static IReadOnlyList<FolderOverride> FolderOverrides { get; } = CreateFolderOverrides();
 
     private static List<FolderOverride> CreateFolderOverrides()
     {
         // The now-playing models are served by the public endpoints and by the station endpoints, and their home is the public now-playing area.
-        FolderOverride nowPlaying = new() { Prefix = "AzuraCastNowPlaying", Folder = "Public/NowPlaying" };
+        FolderOverride nowPlaying = new() { Prefix = "AzuraCastNowPlaying", Folder = "PublicApi/NowPlaying" };
         // The podcast models are served by the station endpoints and by the public ones, and their home is the podcast area of the station.
         FolderOverride podcast = new() { Prefix = "AzuraCastPodcast", Folder = "Stations/Podcasts" };
         return [nowPlaying, podcast];

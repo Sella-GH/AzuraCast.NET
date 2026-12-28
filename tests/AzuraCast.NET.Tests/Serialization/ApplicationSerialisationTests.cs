@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.Serialization;
 using AzuraCast.Api.Stations.Playlists;
 

@@ -17,8 +17,8 @@ using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Logging;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.Serialization;
 using AzuraCast.Api.Stations;
 using AzuraCast.Api.Stations.Media;
@@ -86,7 +86,7 @@ internal static class Program
             static () => false
         );
         AzuraCastConnection connection = new(new Uri(StubAddress), StubKey);
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicOperations.GetStatus);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicApiOperations.GetStatus);
 
         AzuraCastSystemStatus status = await sender.SendAsync(connection, request, CancellationToken.None).ConfigureAwait(false);
 
@@ -119,7 +119,7 @@ internal static class Program
 
         AzuraCastClientContext context = api.Context;
         AzuraCastConnection connection = await context.ResolveAsync(AzuraCastOperationScope.Public, station: null, CancellationToken.None).ConfigureAwait(false);
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicOperations.GetStatus);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicApiOperations.GetStatus);
 
         AzuraCastSystemStatus status = await context.Sender.SendAsync(connection, request, CancellationToken.None).ConfigureAwait(false);
 
@@ -140,7 +140,7 @@ internal static class Program
         IAzuraCastStation station = client.Station(1L);
         AzuraCastStationWebhookDiscordCreateRequest hook = new() { Name = "Hook" };
 
-        AzuraCastSystemStatus status = await client.Public.GetStatusAsync(CancellationToken.None).ConfigureAwait(false);
+        AzuraCastSystemStatus status = await client.PublicApi.GetStatusAsync(CancellationToken.None).ConfigureAwait(false);
         AzuraCastStationWebhook webhook = await station.Webhooks.CreateAsync(hook, CancellationToken.None).ConfigureAwait(false);
         await using MemoryStream content = new([1, 2, 3]);
         await station.Media.UploadAsync(content, "song.mp3", cancellationToken: CancellationToken.None).ConfigureAwait(false);
@@ -172,7 +172,7 @@ internal static class Program
         bool watchStopped = false;
         try
         {
-            IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = client.Public.NowPlaying.WatchAsync([1L], cancelled.Token).GetAsyncEnumerator(cancelled.Token);
+            IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = client.PublicApi.NowPlaying.WatchAsync([1L], cancelled.Token).GetAsyncEnumerator(cancelled.Token);
             await using (updates.ConfigureAwait(false))
             {
                 _ = await updates.MoveNextAsync().ConfigureAwait(false);
@@ -213,7 +213,7 @@ internal static class Program
         services.AddAzuraCast("telemetry", ConfigureAreas, static builder => builder.ConfigurePrimaryHttpMessageHandler(static () => new AreaHandler()));
         await using ServiceProvider provider = BuildProvider(services);
         IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("telemetry");
-        _ = await client.Public.GetStatusAsync(CancellationToken.None).ConfigureAwait(false);
+        _ = await client.PublicApi.GetStatusAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
             _ = await client.Station(1L).Media.ListAsync(cancellationToken: CancellationToken.None).ConfigureAwait(false);

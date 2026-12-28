@@ -3,7 +3,7 @@ title: Check the health of an installation
 type: guide
 summary: Report from an ASP.NET Core health endpoint whether an AzuraCast installation answers, with a timeout of its own, for one of several instances, and know what the check does not prove.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Public/IAzuraCastPublicApi.cs, src/AzuraCast.NET/Public/AzuraCastSystemStatus.g.cs, src/AzuraCast.NET/AzuraCastServiceCollectionExtensions.cs, src/AzuraCast.NET/IAzuraCastClientFactory.cs, src/AzuraCast.NET/AzuraCastInstanceRegistry.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs]
+covers: [src/AzuraCast.NET/PublicApi/IAzuraCastPublicApi.cs, src/AzuraCast.NET/PublicApi/AzuraCastSystemStatus.g.cs, src/AzuraCast.NET/AzuraCastServiceCollectionExtensions.cs, src/AzuraCast.NET/IAzuraCastClientFactory.cs, src/AzuraCast.NET/AzuraCastInstanceRegistry.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -23,13 +23,13 @@ Use this guide to add one: a short class that you copy and own, because the libr
 
 ### Add the health check
 
-The check calls `GetStatusAsync` of [`IAzuraCastPublicApi`](xref:AzuraCast.Api.Public.IAzuraCastPublicApi) and turns every failure into a result.
+The check calls `GetStatusAsync` of [`IAzuraCastPublicApi`](xref:AzuraCast.Api.PublicApi.IAzuraCastPublicApi) and turns every failure into a result.
 In `AzuraCastHealthCheck.cs`:
 
 ```csharp
 using AzuraCast.Api;
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -39,7 +39,7 @@ public sealed class AzuraCastHealthCheck(IAzuraCastClient client) : IHealthCheck
     {
         try
         {
-            AzuraCastSystemStatus status = await client.Public.GetStatusAsync(cancellationToken);
+            AzuraCastSystemStatus status = await client.PublicApi.GetStatusAsync(cancellationToken);
             if (status.Online)
                 return HealthCheckResult.Healthy("The installation is online.");
 
@@ -139,7 +139,7 @@ The endpoint answers with the worst status of its checks, so here a lost backup 
   Call `client.Account.GetMeAsync` to test the key.
 - **Not that a station is on air.**
   The answer looks at no station.
-  Read `IsOnline` of `client.Public.NowPlaying.GetAsync` for the station that matters to you.
+  Read `IsOnline` of `client.PublicApi.NowPlaying.GetAsync` for the station that matters to you.
 - **Not that AzuraCast finds itself healthy.**
   AzuraCast 0.24.3 always answers with `online` set to `true`, so a failure shows as a missing answer or an error, and the check reads the property only in case a later version reports more.
 

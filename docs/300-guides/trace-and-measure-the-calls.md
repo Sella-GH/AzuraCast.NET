@@ -3,7 +3,7 @@ title: Trace and measure the calls
 type: guide
 summary: Collect one span and one duration for every call with OpenTelemetry, read the tags, count the errors with or without your own cancellations, and know what the spans of the HTTP client add.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Telemetry/**, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs]
+covers: [src/AzuraCast.NET/Telemetry/**, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs]
 last_reviewed: 2026-12-24
 status: current
 ---

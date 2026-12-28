@@ -44,7 +44,7 @@ public sealed class HttpDownloadRedirectTests
     {
         using RecordedAzuraCastClient recorded = RecordedKit.Create([], RecordedKit.Redirect(ArtPath, $"https://{ResponseAnonymiser.Host}{RedirectedPath}", status), RecordedKit.CreateImage(RedirectedPath));
 
-        await using AzuraCastDownload download = await recorded.Client.Public.Stations.DownloadMediaArtAsync(1, "abc", TestContext.Current.CancellationToken);
+        await using AzuraCastDownload download = await recorded.Client.PublicApi.Stations.DownloadMediaArtAsync(1, "abc", TestContext.Current.CancellationToken);
 
         Assert.Equal("PNG-BYTES", await StreamText.ReadAsync(download.Stream));
     }
@@ -58,7 +58,7 @@ public sealed class HttpDownloadRedirectTests
     {
         using RecordedAzuraCastClient recorded = RecordedKit.Create([], RecordedKit.Redirect(ArtPath, location));
 
-        AzuraCastApiException exception = await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await recorded.Client.Public.Stations.DownloadMediaArtAsync(1, "abc", TestContext.Current.CancellationToken));
+        AzuraCastApiException exception = await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await recorded.Client.PublicApi.Stations.DownloadMediaArtAsync(1, "abc", TestContext.Current.CancellationToken));
 
         Assert.Equal(HttpStatusCode.Found, exception.StatusCode);
         Assert.Single(recorded.Handler.ReceivedRequests());
@@ -69,7 +69,7 @@ public sealed class HttpDownloadRedirectTests
     {
         using RecordedAzuraCastClient recorded = RecordedKit.Create([], RecordedKit.Redirect(ArtPath, ArtPath));
 
-        await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await recorded.Client.Public.Stations.DownloadMediaArtAsync(1, "abc", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await recorded.Client.PublicApi.Stations.DownloadMediaArtAsync(1, "abc", TestContext.Current.CancellationToken));
 
         Assert.Equal(AzuraCastRedirectFollower.MaxRedirects + 1, recorded.Handler.ReceivedRequests().Count);
     }
@@ -79,7 +79,7 @@ public sealed class HttpDownloadRedirectTests
     {
         using RecordedAzuraCastClient recorded = RecordedKit.Create([], RecordedFixture.Create("GET", ArtPath, 302, RecordedKit.HtmlType, "Found"));
 
-        AzuraCastApiException exception = await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await recorded.Client.Public.Stations.DownloadMediaArtAsync(1, "abc", TestContext.Current.CancellationToken));
+        AzuraCastApiException exception = await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await recorded.Client.PublicApi.Stations.DownloadMediaArtAsync(1, "abc", TestContext.Current.CancellationToken));
 
         Assert.Equal(HttpStatusCode.Found, exception.StatusCode);
         Assert.Single(recorded.Handler.ReceivedRequests());

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using AzuraCast.Api;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 
 using Xunit;
 
@@ -92,10 +92,10 @@ public sealed class TelemetryAllocationTests : IDisposable
     /// Awaits the context like an area method does, because only an awaiting caller shows a task that runtime async would not have made.
     /// </summary>
     private async Task<AzuraCastSystemStatus> SendThroughTheContextAsync()
-        => await _context.SendAsync(station: null, new AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus>(PublicOperations.GetStatus), CancellationToken.None).ConfigureAwait(false);
+        => await _context.SendAsync(station: null, new AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus>(PublicApiOperations.GetStatus), CancellationToken.None).ConfigureAwait(false);
 
     private async Task<AzuraCastSystemStatus> SendDirectlyAsync()
-        => await SendStepsAsync(station: null, new AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus>(PublicOperations.GetStatus), CancellationToken.None).ConfigureAwait(false);
+        => await SendStepsAsync(station: null, new AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus>(PublicApiOperations.GetStatus), CancellationToken.None).ConfigureAwait(false);
 
     private async Task<AzuraCastSystemStatus> SendStepsAsync(AzuraCastStationRef? station, AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request, CancellationToken cancellationToken)
     {

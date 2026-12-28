@@ -3,7 +3,7 @@ title: Language features in this repository
 type: rules
 summary: Where this repository goes further than the C# language rules or departs from them - polyfills, public extension methods, the unions of the models, record bases and one mutable struct.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Serialization/RequestPropertySet.cs, src/AzuraCast.NET/Http/MediaTypeMap.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/Public/NowPlaying/AzuraCastNowPlayingWatchOptions.cs]
+covers: [src/AzuraCast.NET/Serialization/RequestPropertySet.cs, src/AzuraCast.NET/Http/MediaTypeMap.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastNowPlayingWatchOptions.cs]
 last_reviewed: 2026-12-25
 status: current
 ---
@@ -29,7 +29,7 @@ These rules complete the [C# language features](100-csharp-language.md), and eac
 ## Validation of options
 
 **A rule for one option sits in its setter with the `field` keyword, and a rule that compares several options stays in the validator,** because a setter sees only its own value.
-[AzuraCastClientOptions.cs](../../src/AzuraCast.NET/AzuraCastClientOptions.cs) and [AzuraCastNowPlayingWatchOptions.cs](../../src/AzuraCast.NET/Public/NowPlaying/AzuraCastNowPlayingWatchOptions.cs) do so.
+[AzuraCastClientOptions.cs](../../src/AzuraCast.NET/AzuraCastClientOptions.cs) and [AzuraCastNowPlayingWatchOptions.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastNowPlayingWatchOptions.cs) do so.
 
 ## C# 15 features
 

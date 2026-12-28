@@ -80,16 +80,4 @@ public sealed class ContractMapRuleTests
         Assert.Contains("""["request:Thing:Create"] = AzuraCastJsonContext.AzuraCastThingCreateRequest,""", table, StringComparison.Ordinal);
         Assert.Contains("[\"schema:Thing\"] = AzuraCastJsonContext.Default.AzuraCastThing\r\n", table, StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void ANamespaceOfThePublicAreaIsWrappedInThePragmaThatAllowsTheReservedWord()
-    {
-        string source = Generated.Source("PublicOperations");
-
-        Assert.Contains("#pragma warning disable CA1716 // Public is the name of the area in the API's own tags (2026-12-13).\r\nnamespace AzuraCast.Api.Public;\r\n#pragma warning restore CA1716\r\n", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ANamespaceOfAnotherAreaHasNoPragma()
-        => Assert.DoesNotContain("#pragma", Generated.Source("AzuraCastOther"), StringComparison.Ordinal);
 }

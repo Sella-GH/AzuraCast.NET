@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.Serialization;
 
 namespace AzuraCast.Api;

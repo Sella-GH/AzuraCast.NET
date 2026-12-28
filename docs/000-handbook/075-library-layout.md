@@ -27,7 +27,7 @@ The names of the area folders follow the tags of the API's operations:
 
 - `Account/`
 - `Admin/` with one subfolder for each area of the administration
-- `Public/` with `NowPlaying/` and `Stations/`
+- `PublicApi/` with `NowPlaying/` and `Stations/`
 - `Stations/` with one subfolder for each area of a station
 
 Six folders hold the machinery of the library and no kind of model:

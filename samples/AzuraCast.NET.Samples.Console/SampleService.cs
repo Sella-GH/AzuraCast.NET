@@ -10,7 +10,7 @@ using AzuraCast.Api.Account;
 using AzuraCast.Api.Admin.Users;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.Stations;
 using AzuraCast.Api.Stations.Media;
 
@@ -36,7 +36,7 @@ internal sealed class SampleService([FromKeyedServices(SampleService.InstanceNam
     {
         try
         {
-            IReadOnlyList<AzuraCastNowPlaying> nowPlaying = await client.Public.NowPlaying.ListAsync(stoppingToken);
+            IReadOnlyList<AzuraCastNowPlaying> nowPlaying = await client.PublicApi.NowPlaying.ListAsync(stoppingToken);
             logger.NowPlayingRead(nowPlaying.Count);
             foreach (AzuraCastNowPlaying entry in nowPlaying)
             {

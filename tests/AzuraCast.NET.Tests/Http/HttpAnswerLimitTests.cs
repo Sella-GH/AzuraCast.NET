@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations.Reports;
 
 using Microsoft.Extensions.DependencyInjection;

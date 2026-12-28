@@ -34,13 +34,13 @@ Ask for the client where you need it, and call the API:
 
 ```csharp
 using AzuraCast.Api;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
 public sealed class Radio(IAzuraCastClient client)
 {
     public async Task PrintStationsAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<AzuraCastNowPlayingStation> stations = await client.Public.Stations.ListAsync(cancellationToken);
+        IReadOnlyList<AzuraCastNowPlayingStation> stations = await client.PublicApi.Stations.ListAsync(cancellationToken);
 
         foreach (AzuraCastNowPlayingStation station in stations)
         {

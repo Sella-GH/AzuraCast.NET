@@ -3,7 +3,7 @@ title: Handle errors
 type: guide
 summary: Catch the exceptions of a call in the right order, read their properties, know what the library retries before one reaches you, and keep the host and the key out of your logs.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Errors/**, src/AzuraCast.NET/Http/AzuraCastHttpSender.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs]
+covers: [src/AzuraCast.NET/Errors/**, src/AzuraCast.NET/Http/AzuraCastHttpSender.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -166,7 +166,7 @@ using AzuraCast.Api.Errors;
 
 try
 {
-    _ = await client.Public.NowPlaying.GetAsync("<unknown short name>", cancellationToken);
+    _ = await client.PublicApi.NowPlaying.GetAsync("<unknown short name>", cancellationToken);
 }
 catch (AzuraCastNotFoundException exception)
 {

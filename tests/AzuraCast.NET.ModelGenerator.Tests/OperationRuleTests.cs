@@ -289,7 +289,7 @@ public sealed class OperationRuleTests
     public void ACollectionAnswerIsRegisteredInTheContextUnderANameThatTheDescriptionUses()
     {
         Assert.Contains("""[JsonSerializable(typeof(IReadOnlyList<AzuraCastThing>), TypeInfoPropertyName = "IReadOnlyListAzuraCastThing")]""", Generated.Context, StringComparison.Ordinal);
-        Assert.Contains("AzuraCastJsonContext.Default.IReadOnlyListAzuraCastThing", Generated.Source("PublicOperations"), StringComparison.Ordinal);
+        Assert.Contains("AzuraCastJsonContext.Default.IReadOnlyListAzuraCastThing", Generated.Source("PublicApiOperations"), StringComparison.Ordinal);
         Assert.Contains("TypeInfoPropertyName = \"IReadOnlyDictionaryStringString\"", Generated.Context, StringComparison.Ordinal);
     }
 
@@ -573,7 +573,7 @@ public sealed class OperationRuleTests
         Assert.Equal(ResponseKind.Binary, harness.Operation("getThingArt").ResponseKind);
         Assert.Empty(harness.Result.Defects);
         Assert.Contains("getThingArt: Action.php:1 redirects", harness.Result.Report.Render(), StringComparison.Ordinal);
-        Assert.Contains("responseKind: AzuraCastResponseKind.Binary", harness.Source("PublicOperations"), StringComparison.Ordinal);
+        Assert.Contains("responseKind: AzuraCastResponseKind.Binary", harness.Source("PublicApiOperations"), StringComparison.Ordinal);
     }
 
     [Fact]

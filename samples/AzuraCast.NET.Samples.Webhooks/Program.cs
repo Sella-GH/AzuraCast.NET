@@ -4,7 +4,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.Stations.Webhooks;
 
 using Microsoft.AspNetCore.Builder;

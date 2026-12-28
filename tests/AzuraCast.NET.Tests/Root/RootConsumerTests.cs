@@ -107,7 +107,7 @@ public sealed class RootConsumerTests
         IAzuraCastStation first = client.Station(7);
         IAzuraCastStation second = client.Station("my_radio");
 
-        Assert.Same(client.Public, client.Public);
+        Assert.Same(client.PublicApi, client.PublicApi);
         Assert.Same(client.Account, client.Account);
         Assert.Same(client.Admin, client.Admin);
         Assert.NotSame(first, client.Station(7));
