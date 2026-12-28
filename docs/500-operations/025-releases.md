@@ -14,9 +14,9 @@ Use this runbook to release the package and its site from a release branch and t
 Follow it from the top; do not skip a check.
 The version scheme and the branches are in [The version scheme](#the-version-scheme).
 
-**Last run:** 2026-12-25 for 0.24.3.1, a fix of the library alone: the release and its site on GitHub, and [Raise the API baseline](#raise-the-api-baseline).
-The dry run on GitHub, the cut of a release branch and the way by comment of [Backport a fix](#backport-a-fix) last ran on 2026-12-24, for 0.24.3.
-[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again), [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) and the local way of the backport are **still untried**.
+**Last run:** 2026-12-28 for 0.24.3.2, a change of the library alone: the local way of [Backport a fix](#backport-a-fix), the release and its site on GitHub, and [Raise the API baseline](#raise-the-api-baseline).
+The dry run on GitHub, the cut of a release branch and the way by comment of the backport last ran on 2026-12-24, for 0.24.3.
+[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again) and [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) are **still untried**.
 
 ## The version scheme
 
@@ -38,7 +38,7 @@ The baseline is always the newest release below the version that the branch rele
 
 | Next release | Baseline | What may break |
 |---|---|---|
-| A fix on a release branch, such as `0.24.3.1` | The release before it on that branch, such as `0.24.3` | Nothing, except [the rename in 0.24.3.2](../000-handbook/135-library-api.md#compatibility) |
+| A fix on a release branch, such as `0.24.3.1` | The release before it on that branch, such as `0.24.3` | Nothing |
 | A new AzuraCast version, such as `0.24.4` | The last release of the older version, such as `0.24.3.1` | What `CompatibilitySuppressions.xml` records and the changelog lists under `### Breaking` |
 
 A new AzuraCast version keeps the older baseline until it is released, so the suppressions show every break since the last release.
@@ -231,7 +231,6 @@ Leave `main` out when its baseline is a newer version, as after a fix for an old
    ```
 
    **Expect:** `src/AzuraCast.NET/CompatibilitySuppressions.xml` does not exist or holds no `<Suppression>`, and then you delete it.
-   After 0.24.3.2, also delete [the exception for its rename](../000-handbook/135-library-api.md#compatibility) and its lines in [PackageSuppression.psm1](../../scripts/PackageSuppression.psm1) and in the tests of the module.
    On `main` it keeps the entries of changes that the release does not hold.
    **Otherwise:** an entry on the release branch means that the branch has changed since the release, so compare the entry with the [compatibility rules](../000-handbook/135-library-api.md#compatibility).
 3. Run the local check and open the pull request.
