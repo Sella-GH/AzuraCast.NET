@@ -38,7 +38,7 @@ The baseline is always the newest release below the version that the branch rele
 
 | Next release | Baseline | What may break |
 |---|---|---|
-| A fix on a release branch, such as `0.24.3.1` | The release before it on that branch, such as `0.24.3` | Nothing |
+| A fix on a release branch, such as `0.24.3.1` | The release before it on that branch, such as `0.24.3` | Nothing, except [the rename in 0.24.3.2](../000-handbook/135-library-api.md#compatibility) |
 | A new AzuraCast version, such as `0.24.4` | The last release of the older version, such as `0.24.3.1` | What `CompatibilitySuppressions.xml` records and the changelog lists under `### Breaking` |
 
 A new AzuraCast version keeps the older baseline until it is released, so the suppressions show every break since the last release.
@@ -233,6 +233,7 @@ Leave `main` out when its baseline is a newer version, as after a fix for an old
    ```
 
    **Expect:** `src/AzuraCast.NET/CompatibilitySuppressions.xml` does not exist or holds no `<Suppression>`, and then you delete it.
+   After 0.24.3.2, also delete [the exception for its rename](../000-handbook/135-library-api.md#compatibility) and its lines in [PackageSuppression.psm1](../../scripts/PackageSuppression.psm1) and in the tests of the module.
    On `main` it keeps the entries of changes that the release does not hold.
    **Otherwise:** an entry on the release branch means that the branch has changed since the release, so compare the entry with the [compatibility rules](../000-handbook/135-library-api.md#compatibility).
 3. Run the local check and open the pull request.

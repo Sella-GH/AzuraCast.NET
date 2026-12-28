@@ -39,6 +39,10 @@ It does not see a changed default value, a changed nullability or a property tha
    For a new AzuraCast version it is every break since the last release, and the review compares the entries with `### Breaking`.
 6. **The 18 public methods that send a file take the `IProgress<long>` before the `CancellationToken`** until the next AzuraCast version, because moving a parameter breaks callers.
    This departs from the rule for [signatures](250-csharp-async.md#signatures) (RUL0011), which puts the token in front of the progress.
+7. **Version 0.24.3.2 carries one break, the rename of the area `Public` to `PublicApi`,** which the owner allowed on 2026-12-28, so that callers get the name before the next AzuraCast version.
+   `Public` is a reserved word in Visual Basic, and no release has both names, because a type cannot be in two namespaces.
+   [PackageSuppression.psm1](../../scripts/PackageSuppression.psm1) allows the breaks of this rename in exactly that version, and refuses every other break within 0.24.3.
+   The exception is deleted when 0.24.3.2 becomes the [API baseline](../500-operations/025-releases.md#the-api-baseline).
 
 ## Registration
 

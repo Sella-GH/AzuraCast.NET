@@ -48,14 +48,7 @@ internal static class FileLayout
         if (system.Count is > 0 || other.Count is > 0)
             writer.Line();
 
-        bool namesReservedWord = ownNamespace.Split('.').Contains("Public", StringComparer.Ordinal);
-        if (namesReservedWord)
-            writer.Line($"#pragma warning disable CA1716 // Public is the name of the area in the API's own tags ({GeneratedSuppressions.Date}).");
-
         writer.Line($"namespace {ownNamespace};");
-        if (namesReservedWord)
-            writer.Line("#pragma warning restore CA1716");
-
         writer.Line();
         return writer + body;
     }

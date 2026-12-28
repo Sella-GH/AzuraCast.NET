@@ -1,8 +1,6 @@
-using System.Diagnostics.CodeAnalysis;
-
 using AzuraCast.Api.Account;
 using AzuraCast.Api.Admin;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations;
 
 namespace AzuraCast.Api;
@@ -20,8 +18,7 @@ public interface IAzuraCastClient
     /// <summary>
     /// Gets the public API, which needs no key.
     /// </summary>
-    [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Public is the name of the area in the API's own tags (2026-12-13).")]
-    public IAzuraCastPublicApi Public { get; }
+    public IAzuraCastPublicApi PublicApi { get; }
 
     /// <summary>
     /// Gets the account of the user that the API key belongs to.

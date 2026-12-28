@@ -11,7 +11,7 @@ status: current
 # Receive AzuraCast webhooks
 
 AzuraCast calls a URL of yours when something happens on a station, so your application learns of a song change or a listener without polling.
-Use this guide to receive those calls and turn each body into an [`AzuraCastNowPlaying`](xref:AzuraCast.Api.Public.NowPlaying.AzuraCastNowPlaying), without JSON code of your own.
+Use this guide to receive those calls and turn each body into an [`AzuraCastNowPlaying`](xref:AzuraCast.Api.PublicApi.NowPlaying.AzuraCastNowPlaying), without JSON code of your own.
 The library hosts no endpoint: it only reads the body.
 
 ## Before you start
@@ -46,7 +46,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.Stations.Webhooks;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);

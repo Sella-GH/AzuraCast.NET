@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using AzuraCast.Api;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations.Media;
 using AzuraCast.NET.TestSupport;
 
@@ -98,7 +98,7 @@ public sealed class HttpKeyHandlerTests
     {
         FakeLogCollector logs = new();
         using FakeHttpHandler mockServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "{}");
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> builder = new(PublicOperations.GetStatus);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> builder = new(PublicApiOperations.GetStatus);
         using HttpRequestMessage request = builder.Build(Connection);
 
         await SendAsync(request, mockServer, logs);

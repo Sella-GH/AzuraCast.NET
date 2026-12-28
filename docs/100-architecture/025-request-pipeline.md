@@ -26,7 +26,7 @@ Every area method of the client ([Clients and connections](015-clients.md)) runs
   [AzuraCastOrigin.cs](../../src/AzuraCast.NET/Http/AzuraCastOrigin.cs) is the one origin comparison that the key handler, the cookie handler and the redirect rule share.
 - [AzuraCastDownload.cs](../../src/AzuraCast.NET/Http/AzuraCastDownload.cs) and [AzuraCastUploadContent.cs](../../src/AzuraCast.NET/Http/AzuraCastUploadContent.cs) carry binary answers and uploaded files ([Uploads](035-uploads.md)).
 - [Errors/](../../src/AzuraCast.NET/Errors/) holds the exception tree and the code that fills it, and [AzuraCastLog.cs](../../src/AzuraCast.NET/Logging/AzuraCastLog.cs) holds the log events.
-- [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) and [AzuraCastLiveStream.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveStream.cs) are the live now-playing feed, the one call that does not end with an answer ([the live feed](045-live-feed.md)).
+- [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) and [AzuraCastLiveStream.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveStream.cs) are the live now-playing feed, the one call that does not end with an answer ([the live feed](045-live-feed.md)).
 
 ## How they work together
 

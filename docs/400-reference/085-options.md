@@ -3,14 +3,14 @@ title: Options
 type: reference
 summary: Every property of the three options classes with its default, range, meaning and the code that reads it, the configuration keys and how an invalid value surfaces.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/AzuraCast*Option*.cs, src/AzuraCast.NET/AzuraCastClient*.cs, src/AzuraCast.NET/AzuraCast*Connection*.cs, src/AzuraCast.NET/AzuraCastServiceCollectionExtensions.cs, src/AzuraCast.NET/Http/AzuraCastHttp*.cs, src/AzuraCast.NET/Public/NowPlaying/**/*Watch*.cs, src/AzuraCast.NET/Public/NowPlaying/Live/*Stream.cs, samples/AzuraCast.NET.Samples.Console/Program.cs, src/AzuraCast.NET/AzuraCastConfigurationChangeTokenSource.cs, Shared.Build.props]
+covers: [src/AzuraCast.NET/AzuraCast*Option*.cs, src/AzuraCast.NET/AzuraCastClient*.cs, src/AzuraCast.NET/AzuraCast*Connection*.cs, src/AzuraCast.NET/AzuraCastServiceCollectionExtensions.cs, src/AzuraCast.NET/Http/AzuraCastHttp*.cs, src/AzuraCast.NET/PublicApi/NowPlaying/**/*Watch*.cs, src/AzuraCast.NET/PublicApi/NowPlaying/Live/*Stream.cs, samples/AzuraCast.NET.Samples.Console/Program.cs, src/AzuraCast.NET/AzuraCastConfigurationChangeTokenSource.cs, Shared.Build.props]
 last_reviewed: 2026-12-24
 status: current
 ---
 
 # Options
 
-This page lists the three options classes of the library, [AzuraCastClientOptions](../../src/AzuraCast.NET/AzuraCastClientOptions.cs), [AzuraCastSharedClientOptions](../../src/AzuraCast.NET/AzuraCastSharedClientOptions.cs) and [AzuraCastNowPlayingWatchOptions](../../src/AzuraCast.NET/Public/NowPlaying/AzuraCastNowPlayingWatchOptions.cs), and how a value is checked.
+This page lists the three options classes of the library, [AzuraCastClientOptions](../../src/AzuraCast.NET/AzuraCastClientOptions.cs), [AzuraCastSharedClientOptions](../../src/AzuraCast.NET/AzuraCastSharedClientOptions.cs) and [AzuraCastNowPlayingWatchOptions](../../src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastNowPlayingWatchOptions.cs), and how a value is checked.
 The facts come from the code, and the registration is in [the code map](005-code-map.md#entry-point-and-registration).
 
 There is no option for compression: the primary handler always accepts every encoding that .NET decompresses, and the library compresses no request ([AzuraCastHttpClientRegistration.cs](../../src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs) `CreatePrimaryHandler`).
@@ -91,12 +91,12 @@ The watch copies the options when it starts, so a later change does not reach it
 
 | Property | Type | Default | Rule | Meaning | Read by |
 |---|---|---|---|---|---|
-| `ConnectTimeout` | `TimeSpan` | 30 seconds | 1 second to 1 hour | Time the headers and then the first message of the stream may take | `OpenCoreAsync` in [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs), passed to [AzuraCastLiveStream.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveStream.cs) |
-| `MaxReconnectAttempts` | `int` | 10 | 0 to 1000; 0 never reconnects | Reconnects in a row after a dropped connection before the last failure is thrown; a connection that receives a ping or an update after its connect reply starts the count again | `WatchAsync` in [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) |
-| `MaxReconnectDelay` | `TimeSpan` | 60 seconds | 1 second to 1 hour | Longest wait before a reconnect; the wait starts at about one second, doubles with each attempt and is a random share between half and all of that delay; a longer `Retry-After` of the server replaces the wait, up to this value | `GetDelay`, and `WatchAsync` for a `Retry-After`, in [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) |
+| `ConnectTimeout` | `TimeSpan` | 30 seconds | 1 second to 1 hour | Time the headers and then the first message of the stream may take | `OpenCoreAsync` in [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs), passed to [AzuraCastLiveStream.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveStream.cs) |
+| `MaxReconnectAttempts` | `int` | 10 | 0 to 1000; 0 never reconnects | Reconnects in a row after a dropped connection before the last failure is thrown; a connection that receives a ping or an update after its connect reply starts the count again | `WatchAsync` in [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) |
+| `MaxReconnectDelay` | `TimeSpan` | 60 seconds | 1 second to 1 hour | Longest wait before a reconnect; the wait starts at about one second, doubles with each attempt and is a random share between half and all of that delay; a longer `Retry-After` of the server replaces the wait, up to this value | `GetDelay`, and `WatchAsync` for a `Retry-After`, in [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) |
 
 `JitterSeed` is internal and makes the delays repeatable in tests.
-An open stream has no timeout of its own; the silence limit is three ping intervals of about 25 seconds ([AzuraCastLiveStream.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveStream.cs)).
+An open stream has no timeout of its own; the silence limit is three ping intervals of about 25 seconds ([AzuraCastLiveStream.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveStream.cs)).
 
 ## Configuration section
 

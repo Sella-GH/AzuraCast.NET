@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations.Playlists;
 
 using Microsoft.Extensions.Logging;

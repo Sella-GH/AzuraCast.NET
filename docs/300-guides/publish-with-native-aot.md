@@ -51,7 +51,7 @@ Ask them for the type information of the model and pass it to `JsonSerializer`, 
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.Serialization;
 
 JsonTypeInfo<AzuraCastNowPlaying> info = AzuraCastJson.Options.GetTypeInfo<AzuraCastNowPlaying>();
@@ -68,7 +68,7 @@ A context of your own lists the model, or the record of yours that holds it, and
 ```csharp
 using System.Text.Json.Serialization;
 
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.SnakeCaseLower, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(NowPlayingCacheEntry))]
@@ -81,7 +81,7 @@ The converters that the models name in their attributes, such as [`AzuraCastUnix
 Without the naming policy the context fails to read the JSON of AzuraCast ([Troubleshoot the client](troubleshoot-the-client.md#a-model-of-the-library-in-a-json-context-of-your-own-fails-to-read)).
 
 A trial on 2026-12-20 published a console app with native AOT on net11.0 and net10.0.
-Both ways read and wrote [`AzuraCastNowPlaying`](xref:AzuraCast.Api.Public.NowPlaying.AzuraCastNowPlaying), [`AzuraCastStationMedia`](xref:AzuraCast.Api.Stations.Media.AzuraCastStationMedia) and [`AzuraCastNowPlayingWithLinks`](xref:AzuraCast.Api.Public.NowPlaying.AzuraCastNowPlayingWithLinks), whose links the server may send as an empty list, without a warning.
+Both ways read and wrote [`AzuraCastNowPlaying`](xref:AzuraCast.Api.PublicApi.NowPlaying.AzuraCastNowPlaying), [`AzuraCastStationMedia`](xref:AzuraCast.Api.Stations.Media.AzuraCastStationMedia) and [`AzuraCastNowPlayingWithLinks`](xref:AzuraCast.Api.PublicApi.NowPlaying.AzuraCastNowPlayingWithLinks), whose links the server may send as an empty list, without a warning.
 
 ### Publish and read the result
 

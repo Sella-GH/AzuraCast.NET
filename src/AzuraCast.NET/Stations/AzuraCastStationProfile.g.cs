@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
 namespace AzuraCast.Api.Stations;
 

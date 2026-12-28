@@ -11,7 +11,7 @@ using AzuraCast.Api.Account;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public.Stations;
+using AzuraCast.Api.PublicApi.Stations;
 using AzuraCast.NET.TestSupport;
 
 using Xunit;
@@ -123,7 +123,7 @@ public sealed class HttpRealServerTests
         List<IReadOnlyList<AzuraCastStationScheduleEntry>> answers = [];
         for (int index = 0; index < count; index++)
         {
-            AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> request = new(PublicStationsOperations.GetSchedule);
+            AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> request = new(PublicApiStationsOperations.GetSchedule);
             request.With("station_id", index + 1).With("now", new DateTimeOffset(2026, 12, 11, 10, index, 0, TimeSpan.Zero));
             answers.Add(await host.Sender.SendAsync(connection, request, TestContext.Current.CancellationToken));
         }

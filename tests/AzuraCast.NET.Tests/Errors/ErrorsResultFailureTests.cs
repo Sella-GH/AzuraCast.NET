@@ -7,7 +7,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 
 using Xunit;
 
@@ -59,12 +59,12 @@ public sealed class ErrorsResultFailureTests
     public void TheArgumentsAreChecked()
     {
         Assert.Throws<ArgumentNullException>(static () => Create(NullArgument.Of<AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus>>(), Connection, []));
-        Assert.Throws<ArgumentNullException>(static () => Create(new(PublicOperations.GetStatus), NullArgument.Of<AzuraCastConnection>(), []));
-        Assert.Throws<ArgumentNullException>(static () => Create(new(PublicOperations.GetStatus), Connection, NullArgument.Of<IReadOnlyList<string>>()));
+        Assert.Throws<ArgumentNullException>(static () => Create(new(PublicApiOperations.GetStatus), NullArgument.Of<AzuraCastConnection>(), []));
+        Assert.Throws<ArgumentNullException>(static () => Create(new(PublicApiOperations.GetStatus), Connection, NullArgument.Of<IReadOnlyList<string>>()));
     }
 
     private static AzuraCastApiException Create(IReadOnlyList<string> reasons)
-        => Create(new(PublicOperations.GetStatus), Connection, reasons);
+        => Create(new(PublicApiOperations.GetStatus), Connection, reasons);
 
     private static AzuraCastApiException Create(AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> builder, AzuraCastConnection connection, IReadOnlyList<string> reasons)
         => AzuraCastResultFailure.Create(builder, connection, reasons);
