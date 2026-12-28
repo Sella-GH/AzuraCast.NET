@@ -2,7 +2,7 @@ using System;
 
 using AzuraCast.Api.Account;
 using AzuraCast.Api.Admin;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations;
 
 namespace AzuraCast.Api;
@@ -22,7 +22,7 @@ internal sealed class AzuraCastApiClient : IAzuraCastClient
         ArgumentNullException.ThrowIfNull(context);
 
         Context = context;
-        Public = new AzuraCastPublicApi(context);
+        PublicApi = new AzuraCastPublicApi(context);
         Account = new AzuraCastAccountApi(context);
         Admin = new AzuraCastAdminApi(context);
     }
@@ -33,7 +33,7 @@ internal sealed class AzuraCastApiClient : IAzuraCastClient
     internal AzuraCastClientContext Context { get; }
 
     /// <inheritdoc/>
-    public IAzuraCastPublicApi Public { get; }
+    public IAzuraCastPublicApi PublicApi { get; }
 
     /// <inheritdoc/>
     public IAzuraCastAccountApi Account { get; }

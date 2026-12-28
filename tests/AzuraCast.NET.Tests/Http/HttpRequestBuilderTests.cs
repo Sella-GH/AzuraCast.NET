@@ -8,8 +8,8 @@ using System.Threading.Tasks;
 using AzuraCast.Api;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
-using AzuraCast.Api.Public.Stations;
+using AzuraCast.Api.PublicApi;
+using AzuraCast.Api.PublicApi.Stations;
 using AzuraCast.Api.Stations.Media;
 using AzuraCast.Api.Stations.Playlists;
 using AzuraCast.Api.Stations.Reports;
@@ -50,7 +50,7 @@ public sealed class HttpRequestBuilderTests
     [Fact]
     public void AValueCannotInjectAnotherParameter()
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicStationsOperations.GetSchedule);
+        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicApiStationsOperations.GetSchedule);
 
         using HttpRequestMessage request = builder.With("station_id", "a&rows=1").Build(Connection);
 
@@ -70,7 +70,7 @@ public sealed class HttpRequestBuilderTests
     [Fact]
     public void ADateAndTimeIsWrittenInUtcWhateverItsOffset()
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicStationsOperations.GetSchedule);
+        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicApiStationsOperations.GetSchedule);
         DateTimeOffset local = new(2026, 12, 11, 12, 0, 0, TimeSpan.FromHours(1));
 
         using HttpRequestMessage request = builder.With("station_id", 1).With("now", local).Build(Connection);
@@ -113,7 +113,7 @@ public sealed class HttpRequestBuilderTests
     [Fact]
     public void AnOptionalParameterThatIsNullIsLeftOut()
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicStationsOperations.GetSchedule);
+        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicApiStationsOperations.GetSchedule);
 
         long? none = null;
 
@@ -142,7 +142,7 @@ public sealed class HttpRequestBuilderTests
     public void AnIdOfOneInThePathAndAWholeNumberOfZeroInTheQueryAreSent()
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationMedia> file = new(StationsMediaOperations.GetFile);
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> schedule = new(PublicStationsOperations.GetSchedule);
+        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> schedule = new(PublicApiStationsOperations.GetSchedule);
 
         using HttpRequestMessage fileRequest = file.With("station_id", 1).With("id", 1).Build(Connection);
         using HttpRequestMessage scheduleRequest = schedule.With("station_id", 1).With("rows", 0).Build(Connection);
@@ -166,7 +166,7 @@ public sealed class HttpRequestBuilderTests
     public void AnInstallBelowAPathKeepsItsPath()
     {
         AzuraCastConnection below = HttpTestHost.CreateConnection(path: "/azuracast");
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> builder = new(PublicOperations.GetStatus);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> builder = new(PublicApiOperations.GetStatus);
 
         using HttpRequestMessage request = builder.Build(below);
 
@@ -176,7 +176,7 @@ public sealed class HttpRequestBuilderTests
     [Fact]
     public void TheRequestCarriesItsConnectionAndWhetherItSendsTheKey()
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> anonymous = new(PublicOperations.GetStatus);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> anonymous = new(PublicApiOperations.GetStatus);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationFileDirectories> keyed = new(StationsMediaOperations.GetStationFileDirectories);
 
         using HttpRequestMessage first = anonymous.Build(Connection);
@@ -205,7 +205,7 @@ public sealed class HttpRequestBuilderTests
     [Fact]
     public void ABodyNeedsAJsonDescriptionAndAJsonDescriptionNeedsABody()
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> none = new(PublicOperations.GetStatus);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> none = new(PublicApiOperations.GetStatus);
         AzuraCastRequestBuilder<AzuraCastStationPlaylistCreateRequest, AzuraCastStationPlaylist> json = new(StationsPlaylistsOperations.AddPlaylist);
 
         Assert.Throws<InvalidOperationException>(() => none.WithBody(new AzuraCastNoContent()));
@@ -364,7 +364,7 @@ public sealed class HttpRequestBuilderTests
     [Fact]
     public void AValueOfAnotherTypeThanTheDescriptionGivesIsAProgrammingError()
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> schedule = new(PublicStationsOperations.GetSchedule);
+        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> schedule = new(PublicApiStationsOperations.GetSchedule);
         AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastFileList>> files = new(StationsMediaOperations.GetStationFileList);
         AzuraCastRequestBuilder<AzuraCastNoContent, string> report = new(StationsReportsOperations.GetStationSoundExchangeReport);
 

@@ -264,8 +264,8 @@ public sealed class UnionRuleTests
     [Fact]
     public void AUnionLivesInTheFolderOfTheOperationsThatUseIt()
     {
-        Assert.Equal("Public/AzuraCastStringOrInt64.g.cs", Generated.PathOf("AzuraCastStringOrInt64"));
-        Assert.Contains("namespace AzuraCast.Api.Public;", Generated.Source("AzuraCastStringOrInt64"), StringComparison.Ordinal);
+        Assert.Equal("PublicApi/AzuraCastStringOrInt64.g.cs", Generated.PathOf("AzuraCastStringOrInt64"));
+        Assert.Contains("namespace AzuraCast.Api.PublicApi;", Generated.Source("AzuraCastStringOrInt64"), StringComparison.Ordinal);
     }
 
     [Fact]

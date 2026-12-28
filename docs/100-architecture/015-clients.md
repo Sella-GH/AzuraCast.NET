@@ -17,11 +17,11 @@ This page explains the objects between `client.Station(...).Queue.ListAsync(...)
 
 ### The client shape
 
-- [IAzuraCastClient](../../src/AzuraCast.NET/IAzuraCastClient.cs) is the root with `Public`, `Account`, `Admin` and `Station(AzuraCastStationRef)` ([AzuraCastStationRef](../../src/AzuraCast.NET/AzuraCastStationRef.cs)).
+- [IAzuraCastClient](../../src/AzuraCast.NET/IAzuraCastClient.cs) is the root with `PublicApi`, `Account`, `Admin` and `Station(AzuraCastStationRef)` ([AzuraCastStationRef](../../src/AzuraCast.NET/AzuraCastStationRef.cs)).
 - Every area is a public interface, such as [IAzuraCastAccountApi](../../src/AzuraCast.NET/Account/IAzuraCastAccountApi.cs), [IAzuraCastAdminUsersApi](../../src/AzuraCast.NET/Admin/Users/IAzuraCastAdminUsersApi.cs) or [IAzuraCastStationQueueApi](../../src/AzuraCast.NET/Stations/Queue/IAzuraCastStationQueueApi.cs), so a test fakes only the areas that the code under test uses.
   The interface sits in the area's folder, and `IAzuraCastStation` has one property per station area ([IAzuraCastStation.cs](../../src/AzuraCast.NET/Stations/IAzuraCastStation.cs)).
 - Each interface has a sealed internal implementation that takes an [AzuraCastClientContext](../../src/AzuraCast.NET/AzuraCastClientContext.cs).
-  [AzuraCastApiClient.cs](../../src/AzuraCast.NET/AzuraCastApiClient.cs) makes the `Public`, `Account` and `Admin` objects once, and `Station(...)` makes an [AzuraCastStationScope](../../src/AzuraCast.NET/Stations/AzuraCastStationScope.cs) on each call, which is cheap and holds the station reference.
+  [AzuraCastApiClient.cs](../../src/AzuraCast.NET/AzuraCastApiClient.cs) makes the `PublicApi`, `Account` and `Admin` objects once, and `Station(...)` makes an [AzuraCastStationScope](../../src/AzuraCast.NET/Stations/AzuraCastStationScope.cs) on each call, which is cheap and holds the station reference.
 - [AzuraCastStationRef](../../src/AzuraCast.NET/AzuraCastStationRef.cs) names a station by its ID or its short name, converts implicitly from `long` and `string`, and rejects an ID below one and a name that is empty or a dot segment (`.` or `..`).
   The same record reaches the resolver, so a resolver may keep one key per station.
 - [AzuraCastClientContext](../../src/AzuraCast.NET/AzuraCastClientContext.cs) is what every area class holds: the source of the connections, the sender of the requests and the telemetry, which its send methods join for one call ([How an area method is built](#how-an-area-method-is-built)).

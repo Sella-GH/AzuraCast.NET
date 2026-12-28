@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using AzuraCast.Api;
 using AzuraCast.Api.Account;
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.NET.Testing;
 
 using Xunit;

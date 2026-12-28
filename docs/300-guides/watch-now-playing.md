@@ -3,7 +3,7 @@ title: Watch now playing
 type: guide
 summary: Follow what stations play as the server pushes it with WatchAsync, set the reverse proxy so the live feed is not buffered, tune the reconnects and fall back to polling.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Public/NowPlaying/**, samples/AzuraCast.NET.Samples.NowPlaying/**, tests/AzuraCast.NET.Tests/Public/NowPlaying/**]
+covers: [src/AzuraCast.NET/PublicApi/NowPlaying/**, samples/AzuraCast.NET.Samples.NowPlaying/**, tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/**]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -23,13 +23,13 @@ Use this guide to read that feed with `WatchAsync`, to make a reverse proxy pass
 
 ### Enumerate the updates
 
-Enumerate the updates of the stations with `client.Public.NowPlaying.WatchAsync`:
+Enumerate the updates of the stations with `client.PublicApi.NowPlaying.WatchAsync`:
 
 ```csharp
 using AzuraCast.Api;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
-await foreach (AzuraCastNowPlayingUpdate update in client.Public.NowPlaying.WatchAsync(["main", 2], cancellationToken))
+await foreach (AzuraCastNowPlayingUpdate update in client.PublicApi.NowPlaying.WatchAsync(["main", 2], cancellationToken))
 {
     Console.WriteLine($"{update.NowPlaying.Station.Shortcode}: {update.NowPlaying.NowPlaying?.Song.Text} ({string.Join(", ", update.Triggers)})");
 }
@@ -81,10 +81,10 @@ location /api/live/ {
 
 ### Tune the reconnects
 
-Where the defaults do not fit, tune the reconnects with the overload that takes [`AzuraCastNowPlayingWatchOptions`](xref:AzuraCast.Api.Public.NowPlaying.AzuraCastNowPlayingWatchOptions).
+Where the defaults do not fit, tune the reconnects with the overload that takes [`AzuraCastNowPlayingWatchOptions`](xref:AzuraCast.Api.PublicApi.NowPlaying.AzuraCastNowPlayingWatchOptions).
 
 ```csharp
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
 AzuraCastNowPlayingWatchOptions options = new()
 {
@@ -93,7 +93,7 @@ AzuraCastNowPlayingWatchOptions options = new()
     MaxReconnectDelay = TimeSpan.FromMinutes(2)
 };
 
-await foreach (AzuraCastNowPlayingUpdate update in client.Public.NowPlaying.WatchAsync(["main"], options, cancellationToken))
+await foreach (AzuraCastNowPlayingUpdate update in client.PublicApi.NowPlaying.WatchAsync(["main"], options, cancellationToken))
 {
     // Handle the update.
 }
@@ -119,11 +119,11 @@ await foreach (AzuraCastNowPlayingUpdate update in client.Public.NowPlaying.Watc
 Where the feed is not available, for example behind a proxy you cannot change, poll:
 
 ```csharp
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
 while (!cancellationToken.IsCancellationRequested)
 {
-    AzuraCastNowPlaying nowPlaying = await client.Public.NowPlaying.GetAsync("main", cancellationToken);
+    AzuraCastNowPlaying nowPlaying = await client.PublicApi.NowPlaying.GetAsync("main", cancellationToken);
     Console.WriteLine(nowPlaying.NowPlaying?.Song.Text);
     await Task.Delay(TimeSpan.FromSeconds(15), cancellationToken);
 }

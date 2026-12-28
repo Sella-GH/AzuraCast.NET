@@ -1477,10 +1477,6 @@ dotnet_diagnostic.S3267.severity = none
 ## Off: the raw strings of the tests hold YAML, JSON and source text, and every .cs file is fixed to CRLF (end_of_line = crlf), so the line endings of such a text are the same on every machine.
 dotnet_diagnostic.MA0136.severity = none
 
-## CA1716: Identifiers should not match keywords
-## Off: the namespaces of the tests follow the library, and Public is the name of an area in the API's own tags.
-dotnet_diagnostic.CA1716.severity = none
-
 # The shared test helpers
 [tests/AzuraCast.NET.Testing/**.cs]
 ## MA0182: Internal type is apparently never used

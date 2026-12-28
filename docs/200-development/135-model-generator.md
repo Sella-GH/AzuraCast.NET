@@ -58,7 +58,7 @@ It names each file that differs, is missing, or is left over (a committed `*.g.c
   A model that one area uses lives in the nearest common folder of that area, one that several top-level areas use, or that no operation reaches, lives in the root folder, and the namespace follows the folder ([namespaces](../000-handbook/075-library-layout.md#namespaces)).
 - An enum schema that a parameter refers to with `$ref` is placed by the operations that take the parameter, so that a client method can take the enum: [`AzuraCastStationMediaSortField`](../../src/AzuraCast.NET/Stations/Media/AzuraCastStationMediaSortField.g.cs) is in `Stations/Media/`.
   The request description still types the parameter as text, and an enum written into the parameter itself gives no type.
-- The now-playing models are pinned to `Public/NowPlaying/` and the podcast models to `Stations/Podcasts/`, by the folder overrides of the generator.
+- The now-playing models are pinned to `PublicApi/NowPlaying/` and the podcast models to `Stations/Podcasts/`, by the folder overrides of the generator.
 - A request record per write operation with a JSON body is named after the resource and the verb: [`AzuraCastStationCreateRequest`](../../src/AzuraCast.NET/Admin/Stations/AzuraCastStationCreateRequest.g.cs) for a `POST`, [`AzuraCastStationUpdateRequest`](../../src/AzuraCast.NET/AzuraCastStationUpdateRequest.g.cs) for a `PUT` or a `PATCH`.
   It writes only the properties that were set, so a property set to `null` is sent as `null` and one left out is omitted.
   A body that is only a map of free keys is sent as a dictionary, without a record.

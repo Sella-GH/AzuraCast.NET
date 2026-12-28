@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.NET.Testing;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -71,7 +71,7 @@ internal sealed partial class LiveFeedHost : IDisposable
     public FakeLogCollector Logs { get; }
 
     public IAzuraCastPublicNowPlayingApi NowPlaying
-        => Client.Public.NowPlaying;
+        => Client.PublicApi.NowPlaying;
 
     /// <summary>
     /// Creates a host that serves the first station's now-playing call and the recorded feed's frames to the connections that the test scripts.

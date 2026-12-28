@@ -62,8 +62,8 @@ This page lists what the folders of this repository hold and where the facts of 
 | Package versions | [Directory.Packages.props](../../Directory.Packages.props), and for the library [the packages per framework](../400-reference/045-dependencies.md#library-packages-per-framework) |
 | The version of the package and the release process | [The version scheme](../500-operations/025-releases.md#the-version-scheme), with the value `VersionPrefix` in [Directory.Build.props](../../Directory.Build.props) |
 | Code style and analyser severities | [.editorconfig](../../.editorconfig) |
-| Which JSON types are registered | [AzuraCastJsonContext.g.cs](../../src/AzuraCast.NET/Serialization/AzuraCastJsonContext.g.cs), and for the live feed [AzuraCastLiveJsonContext.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveJsonContext.cs) |
-| Endpoint paths | The `*Operations.g.cs` files, for example [AccountOperations.g.cs](../../src/AzuraCast.NET/Account/AccountOperations.g.cs), and for the live feed [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) |
+| Which JSON types are registered | [AzuraCastJsonContext.g.cs](../../src/AzuraCast.NET/Serialization/AzuraCastJsonContext.g.cs), and for the live feed [AzuraCastLiveJsonContext.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveJsonContext.cs) |
+| Endpoint paths | The `*Operations.g.cs` files, for example [AccountOperations.g.cs](../../src/AzuraCast.NET/Account/AccountOperations.g.cs), and for the live feed [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) |
 | Where a concern lives in the code | The [code map](../400-reference/005-code-map.md) |
 | How the library works and why | The [architecture overview](../100-architecture/005-overview.md) |
 | The API reference site | [Build the API reference site](../200-development/045-api-reference-site.md) |

@@ -21,7 +21,7 @@ public sealed class BlockCompilerTests
 
     [Fact]
     public void ABlockThatUsesTheLibraryAndTheImplicitUsingsCompiles()
-        => Assert.Empty(CompileMarkdown("```csharp\nusing AzuraCast.Api;\n\nList<string> names = [];\nawait client.Public.Stations.ListAsync(cancellationToken);\nWebApplication app = WebApplication.CreateBuilder().Build();\n```\n"));
+        => Assert.Empty(CompileMarkdown("```csharp\nusing AzuraCast.Api;\n\nList<string> names = [];\nawait client.PublicApi.Stations.ListAsync(cancellationToken);\nWebApplication app = WebApplication.CreateBuilder().Build();\n```\n"));
 
     [Fact]
     public void ABlockWithTopLevelStatementsAndATypeCompiles()

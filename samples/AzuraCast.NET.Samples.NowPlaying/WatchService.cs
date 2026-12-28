@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -31,7 +31,7 @@ internal sealed class WatchService([FromKeyedServices(WatchService.InstanceName)
             IReadOnlyList<AzuraCastStationRef> stations = options.Value.ParseStations();
             logger.WatchStarted(stations.Count);
 
-            await foreach (AzuraCastNowPlayingUpdate update in client.Public.NowPlaying.WatchAsync(stations, stoppingToken))
+            await foreach (AzuraCastNowPlayingUpdate update in client.PublicApi.NowPlaying.WatchAsync(stations, stoppingToken))
             {
                 logger.Updated(update.NowPlaying.Station.Shortcode, update.NowPlaying.NowPlaying?.Song.Text, update.Triggers);
             }

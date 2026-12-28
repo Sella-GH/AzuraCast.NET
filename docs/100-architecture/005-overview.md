@@ -39,7 +39,7 @@ The [code layout](../000-handbook/075-library-layout.md#folders) owns the folder
 |---|---|
 | [Account/](../../src/AzuraCast.NET/Account/) | `AzuraCast.Api.Account` |
 | [Admin/](../../src/AzuraCast.NET/Admin/) | `AzuraCast.Api.Admin` |
-| [Public/](../../src/AzuraCast.NET/Public/) | `AzuraCast.Api.Public` |
+| [PublicApi/](../../src/AzuraCast.NET/PublicApi/) | `AzuraCast.Api.PublicApi` |
 | [Stations/](../../src/AzuraCast.NET/Stations/) | `AzuraCast.Api.Stations` |
 | [Operations/](../../src/AzuraCast.NET/Operations/) | `AzuraCast.Api.Operations` |
 | [Http/](../../src/AzuraCast.NET/Http/) | `AzuraCast.Api.Http` |
@@ -48,7 +48,7 @@ The [code layout](../000-handbook/075-library-layout.md#folders) owns the folder
 | [Logging/](../../src/AzuraCast.NET/Logging/) | `AzuraCast.Api.Logging` |
 | [Telemetry/](../../src/AzuraCast.NET/Telemetry/) | `AzuraCast.Api.Telemetry` |
 
-The now-playing area is in [Public/NowPlaying/](../../src/AzuraCast.NET/Public/NowPlaying/), and the live feed with its own JSON context is in [Public/NowPlaying/Live/](../../src/AzuraCast.NET/Public/NowPlaying/Live/).
+The now-playing area is in [PublicApi/NowPlaying/](../../src/AzuraCast.NET/PublicApi/NowPlaying/), and the live feed with its own JSON context is in [PublicApi/NowPlaying/Live/](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/).
 The helpers [AzuraCastStationUrls.cs](../../src/AzuraCast.NET/Stations/AzuraCastStationUrls.cs) and [AzuraCastWebhookPayload.cs](../../src/AzuraCast.NET/Stations/Webhooks/AzuraCastWebhookPayload.cs) are in `Stations/`.
 
 ### Generated and hand-written code
@@ -68,7 +68,7 @@ A consumer reaches an endpoint in three steps: get a client, pick an area, call 
    - With dependency injection, [AddAzuraCast](../../src/AzuraCast.NET/AzuraCastServiceCollectionExtensions.cs) registers an instance by name with its options and a keyed [`IAzuraCastClient`](../../src/AzuraCast.NET/IAzuraCastClient.cs) of that name.
    - [AddAzuraCastClientFactory](../../src/AzuraCast.NET/AzuraCastServiceCollectionExtensions.cs) registers only [IAzuraCastClientFactory](../../src/AzuraCast.NET/IAzuraCastClientFactory.cs), which makes a client for a connection or a resolver that the consumer supplies at run time.
    - Without a service collection, the static [AzuraCastClient](../../src/AzuraCast.NET/AzuraCastClient.cs) makes clients from a connection or a resolver.
-2. **Pick an area.** [IAzuraCastClient](../../src/AzuraCast.NET/IAzuraCastClient.cs) has `Public`, `Account`, `Admin` and `Station(station)`: every root area has methods, and `Public`, `Admin` and `Station(station)` also have one property per area.
+2. **Pick an area.** [IAzuraCastClient](../../src/AzuraCast.NET/IAzuraCastClient.cs) has `PublicApi`, `Account`, `Admin` and `Station(station)`: every root area has methods, and `PublicApi`, `Admin` and `Station(station)` also have one property per area.
 3. **Call a method.** An area method builds the request from its generated description, and the client context resolves the connection and sends the request through the HTTP pipeline ([clients](015-clients.md), [request pipeline](025-request-pipeline.md)).
 
 The console sample [Program.cs](../../samples/AzuraCast.NET.Samples.Console/Program.cs) registers one named instance from the configuration section `AzuraCast`, and [SampleService.cs](../../samples/AzuraCast.NET.Samples.Console/SampleService.cs) takes the keyed client:
@@ -82,7 +82,7 @@ public sealed class Reader([FromKeyedServices("sample")] IAzuraCastClient client
 {
     public async Task ReadAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<AzuraCastNowPlaying> nowPlaying = await client.Public.NowPlaying.ListAsync(cancellationToken);
+        IReadOnlyList<AzuraCastNowPlaying> nowPlaying = await client.PublicApi.NowPlaying.ListAsync(cancellationToken);
         AzuraCastAccountMe me = await client.Account.GetMeAsync(cancellationToken);
         IReadOnlyList<AzuraCastStationMedia> media = await client.Station("my_radio").Media.ListAsync(cancellationToken: cancellationToken);
     }

@@ -6,8 +6,8 @@ using System.Text;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Public.NowPlaying;
-using AzuraCast.Api.Public.NowPlaying.Live;
+using AzuraCast.Api.PublicApi.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying.Live;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;

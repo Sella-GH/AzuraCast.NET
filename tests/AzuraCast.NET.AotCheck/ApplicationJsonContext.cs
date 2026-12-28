@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 
 using AzuraCast.Api;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
 namespace AzuraCast.NET.AotCheck;
 

@@ -9,7 +9,7 @@ using System.Net.Mime;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Public.NowPlaying.Live;
+using AzuraCast.Api.PublicApi.NowPlaying.Live;
 
 using Xunit;
 
