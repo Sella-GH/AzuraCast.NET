@@ -59,8 +59,10 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-[the GitHub profile of the maintainer, Sella-GH](https://github.com/Sella-GH).
+reported to the community leaders responsible for enforcement through the
+[private report form](https://github.com/Sella-GH/AzuraCast.NET/security/advisories/new)
+of this repository.
+The form is made for security reports, and reports about conduct are welcome there too.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

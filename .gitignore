@@ -427,10 +427,5 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 
-# DocFX site
-docs/site/_site/
-docs/site/api/*.yml
-docs/site/api/.manifest
-
 # Local settings
 appsettings.Development.json

@@ -29,8 +29,8 @@ The [local check](005-ci.md#the-local-check) is the CI of this repository, and i
 
 - A release runs on GitHub and never on a machine, because NuGet trusted publishing needs the identity of a GitHub workflow ([releases runbook](025-releases.md)).
   A release from the newest release branch publishes that branch's site as well, so the site documents the newest package on nuget.org and not the unreleased state of `main`; a run of `site.yml` by hand publishes a release branch again, for example after a backported fix of a guide ([publish the site again](025-releases.md#publish-the-site-again)).
-- Every workflow but `backports.yml` and `ci.yml` has a concurrency group ([the form of a workflow](110-form-of-a-workflow.md)).
-  A newer run cancels the older one in the two workflows of the same pull request, in `codeql.yml` for the same ref and in `links.yml`.
+- Every workflow but `backports.yml` has a concurrency group ([the form of a workflow](110-form-of-a-workflow.md)).
+  A newer run cancels the older one in the two workflows of the same pull request, in `codeql.yml` for the same ref and in `links.yml`, and a newer merge into `main` cancels the run of `ci.yml` for the one before.
   A run of `release.yml`, `site.yml` or `openapi-snapshot.yml` that has started ends, because it can be about to publish or to push.
   Of the runs that wait, `release.yml` and `openapi-snapshot.yml` keep every one, because each can be for another version, and `site.yml` keeps only the newest, which holds everything of the older ones.
   `backports.yml` has no group, because a group drops a run that waits when the next comment comes.

@@ -48,6 +48,7 @@ No check enforces these, so every reviewer, Codex included, reports a breach ([c
 - A comment says only what the code cannot ([comments](docs/000-handbook/050-writing-style.md#comments)).
 - A resource that must be released before the code after it gets a block of its own ([resources](docs/000-handbook/070-code-layout.md#resources)).
 - No code rebuilds what the framework, a package in use or this repository already offers ([framework first](docs/000-handbook/010-working-rules.md#framework-first)).
+- A test finds a mistake that no other test finds ([only the tests that are needed](docs/000-handbook/070-code-layout.md#only-the-tests-that-are-needed)).
 - In the test projects and the analysers, which the banned-symbol list does not bind, a point in time is a `DateTimeOffset` and the current time comes from a `TimeProvider` ([points in time](docs/000-handbook/115-coding-rules-and-analysers.md#points-in-time)).
 - A script test names each `scripts/` file it uses in a form the [test graph](docs/500-operations/090-choice-of-the-script-tests.md#the-test-graph) reads.
 

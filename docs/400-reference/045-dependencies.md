@@ -47,7 +47,7 @@ The central versions apply to every target framework of the project that uses th
 
 | Package | Version | Why |
 |---|---|---|
-| `Meziantou.Analyzer` | 3.0.362 | Correctness, performance and API design (MA rules) |
+| `Meziantou.Analyzer` | 3.0.365 | Correctness, performance and API design (MA rules) |
 | `Microsoft.CodeAnalysis.BannedApiAnalyzers` | 5.6.0 | Reports the symbols of [BannedSymbols.txt](../../BannedSymbols.txt) and [BannedSymbols.Aot.txt](../../BannedSymbols.Aot.txt) (RS0030) |
 | `Roslynator.Analyzers` | 5.1.1 | Style and simplification (RCS rules) |
 | `Roslynator.CodeAnalysis.Analyzers` | 5.1.1 | Roslynator rules for Roslyn analyser code |

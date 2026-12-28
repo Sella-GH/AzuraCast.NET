@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Upgrade the covered AzuraCast version'
+  short_description: 'Move this library to a new stable AzuraCast release, with its snapshot, recordings and fixes'
+  default_prompt: 'Use $upgrade-azuracast to move this library to the new AzuraCast release '

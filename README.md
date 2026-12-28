@@ -61,6 +61,7 @@ The [list of the guides](https://azuracast-dotnet.github.sellara.dev/#guides) ha
 
 Contributions of every size are welcome, from a typo to a new feature.
 [CONTRIBUTING.md](CONTRIBUTING.md) takes you from the first idea to a merged pull request, the [documentation index](docs/README.md) lists every document, and the [code of conduct](CODE_OF_CONDUCT.md) applies to everyone who takes part.
+The maintainer publishes a new version with the [releases runbook](docs/500-operations/025-releases.md).
 
 ## Get help
 
