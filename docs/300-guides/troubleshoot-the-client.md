@@ -3,7 +3,7 @@ title: Troubleshoot the client
 type: guide
 summary: Find the symptom of a failing call, a host that does not start, a silent live feed, a missing log record or a model in your own JSON context, learn its causes and apply the fix.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Errors/**, src/AzuraCast.NET/AzuraCastClientOptions*.cs, src/AzuraCast.NET/AzuraCastConnection.cs, src/AzuraCast.NET/Http/AzuraCastHttp*.cs, src/AzuraCast.NET/Http/AzuraCastResilienceLogging.cs, src/AzuraCast.NET/Public/NowPlaying/Live/**, src/AzuraCast.NET/Stations/Webhooks/AzuraCastWebhookPayload.cs, src/AzuraCast.NET/Serialization/**]
+covers: [src/AzuraCast.NET/Errors/**, src/AzuraCast.NET/AzuraCastClientOptions*.cs, src/AzuraCast.NET/AzuraCastConnection.cs, src/AzuraCast.NET/Http/AzuraCastHttp*.cs, src/AzuraCast.NET/Http/AzuraCastResilienceLogging.cs, src/AzuraCast.NET/PublicApi/NowPlaying/Live/**, src/AzuraCast.NET/Stations/Webhooks/AzuraCastWebhookPayload.cs, src/AzuraCast.NET/Serialization/**]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -193,7 +193,7 @@ Set the category to `None`, because its retry records are warnings themselves an
 
 ### A model of the library in a JSON context of your own fails to read
 
-A `JsonSerializerContext` of your own that lists a model of the library fails to read the JSON of AzuraCast with a `JsonException` such as `JSON deserialization for type 'AzuraCast.Api.Public.NowPlaying.AzuraCastNowPlaying' was missing required properties including: 'Station'`.
+A `JsonSerializerContext` of your own that lists a model of the library fails to read the JSON of AzuraCast with a `JsonException` such as `JSON deserialization for type 'AzuraCast.Api.PublicApi.NowPlaying.AzuraCastNowPlaying' was missing required properties including: 'Station'`.
 The options decide the names of the properties, and the names of AzuraCast are in snake case, such as `is_online`.
 A context without a naming policy reads `IsOnline` instead.
 A context, yours or the library's, that you combine into options with another naming policy, such as the options of an ASP.NET Core host, reads the names of that policy, such as `isOnline`.

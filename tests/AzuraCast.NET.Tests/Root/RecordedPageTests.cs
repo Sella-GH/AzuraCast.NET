@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using AzuraCast.Api;
 using AzuraCast.Api.Account;
 using AzuraCast.Api.Admin;
-using AzuraCast.Api.Public.Stations;
+using AzuraCast.Api.PublicApi.Stations;
 using AzuraCast.Api.Stations.Media;
 
 using Xunit;
@@ -66,7 +66,7 @@ public sealed class RecordedPageTests
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-requests-page");
         AzuraCastPageRequest request = new() { Size = 100 };
 
-        AzuraCastPage<AzuraCastStationRequest> page = await recorded.Client.Public.Stations.ListRequestableSongsPageAsync(1, request, cancellationToken: TestContext.Current.CancellationToken);
+        AzuraCastPage<AzuraCastStationRequest> page = await recorded.Client.PublicApi.Stations.ListRequestableSongsPageAsync(1, request, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(CallAssert.SentKey(CallAssert.Sent(recorded, HttpMethod.Get, "/api/station/1/requests?per_page=100&page=1")));
         Assert.Equal(25, page.Size);

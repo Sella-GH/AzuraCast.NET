@@ -3,7 +3,7 @@ title: Telemetry
 type: reference
 summary: The span and the duration measurement that every call gives, with their names, tags, error types and buckets, what is not measured, and how both differ from those of the HTTP client.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Telemetry/**, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs]
+covers: [src/AzuraCast.NET/Telemetry/**, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs]
 last_reviewed: 2026-12-24
 status: current
 ---

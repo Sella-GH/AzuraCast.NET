@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public.Stations;
+using AzuraCast.Api.PublicApi.Stations;
 using AzuraCast.Api.Stations.Playlists;
 
 namespace AzuraCast.Api.Stations.Podcasts;
@@ -371,7 +371,7 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     private async Task<AzuraCastDownload> DownloadArtCoreAsync(string podcastId, CancellationToken cancellationToken)
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicStationsOperations.GetPodcastArt);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicApiStationsOperations.GetPodcastArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
         return await context.SendDownloadAsync(station, builder, cancellationToken).ConfigureAwait(false);
@@ -389,7 +389,7 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     private async Task<AzuraCastDownload> DownloadEpisodeArtCoreAsync(string podcastId, string episodeId, CancellationToken cancellationToken)
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicStationsOperations.GetPodcastEpisodeArt);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicApiStationsOperations.GetPodcastEpisodeArt);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
         builder.With(AzuraCastParameterNames.EpisodeId, episodeId);
@@ -408,7 +408,7 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     private async Task<AzuraCastDownload> DownloadEpisodeMediaCoreAsync(string podcastId, string episodeId, CancellationToken cancellationToken)
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicStationsOperations.GetPodcastEpisodeMedia);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(PublicApiStationsOperations.GetPodcastEpisodeMedia);
         builder.With(AzuraCastParameterNames.StationId, station.PathValue);
         builder.With(AzuraCastParameterNames.PodcastId, podcastId);
         builder.With(AzuraCastParameterNames.EpisodeId, episodeId);

@@ -3,7 +3,7 @@ title: JSON and build rules of this repository
 type: rules
 summary: The JSON contexts and generated models, the converters, Native AOT checks, the analyser packages and the rules that are off, the banned symbols, generated code and Runtime Async.
 audience: [agent, human]
-covers: [Shared.Build.props, Shared.Build.targets, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, .editorconfig, BannedSymbols.txt, BannedSymbols.Aot.txt, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs, tests/AzuraCast.NET.Tests/RequestDescriptionList.cs, src/AzuraCast.NET/Serialization/AzuraCastJson.cs, src/AzuraCast.NET/Serialization/AzuraCastJsonContext.cs, src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveJsonContext.cs, tests/AzuraCast.NET.Tests/RuntimeAsyncTests.cs, src/AzuraCast.NET/Telemetry/AzuraCastTelemetry.cs, src/AzuraCast.NET/Http/AzuraCastUploadProgress.cs, src/AzuraCast.NET/Serialization/*Converter.cs, src/AzuraCast.NET/AzuraCast.NET.csproj]
+covers: [Shared.Build.props, Shared.Build.targets, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, .editorconfig, BannedSymbols.txt, BannedSymbols.Aot.txt, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs, tests/AzuraCast.NET.Tests/RequestDescriptionList.cs, src/AzuraCast.NET/Serialization/AzuraCastJson.cs, src/AzuraCast.NET/Serialization/AzuraCastJsonContext.cs, src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveJsonContext.cs, tests/AzuraCast.NET.Tests/RuntimeAsyncTests.cs, src/AzuraCast.NET/Telemetry/AzuraCastTelemetry.cs, src/AzuraCast.NET/Http/AzuraCastUploadProgress.cs, src/AzuraCast.NET/Serialization/*Converter.cs, src/AzuraCast.NET/AzuraCast.NET.csproj]
 last_reviewed: 2026-12-25
 status: current
 ---
@@ -23,7 +23,7 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
 ## JSON and serialisation
 
 1. **The library has two contexts, and both stay internal.**
-   [`AzuraCastJsonContext`](../../src/AzuraCast.NET/Serialization/AzuraCastJsonContext.cs) holds the models, and [`AzuraCastLiveJsonContext`](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveJsonContext.cs) the messages of the live feed.
+   [`AzuraCastJsonContext`](../../src/AzuraCast.NET/Serialization/AzuraCastJsonContext.cs) holds the models, and [`AzuraCastLiveJsonContext`](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveJsonContext.cs) the messages of the live feed.
    The [model generator](../200-development/135-model-generator.md) writes the registrations of the first into [AzuraCastJsonContext.g.cs](../../src/AzuraCast.NET/Serialization/AzuraCastJsonContext.g.cs), and the part written by hand holds the options.
    An application reaches those options through [`AzuraCastJson.Options`](../../src/AzuraCast.NET/Serialization/AzuraCastJson.cs), which are read-only, so it cannot change how the library reads.
    [Shared.Build.targets](../../Shared.Build.targets) turns the reflection of System.Text.Json off for every program of this repository, and a library leaves that switch to its consumer.
@@ -94,7 +94,7 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
    CS1591 and RCS1140 are off in `tests/` and `tools/`, whose documentation nobody publishes.
 7. **A call that the telemetry wraps passes its task on instead of awaiting it,** so that the telemetry allocates nothing of its own.
    This is an exception from the rule for [waiting for a task](250-csharp-async.md#waiting-for-a-task), which RUL0012 reports.
-   It covers the `static (state, token)` lambdas that [AzuraCastClientContext.cs](../../src/AzuraCast.NET/AzuraCastClientContext.cs) and [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) give to `MeasureAsync`, which awaits the task, and `OpenAsync` of the watcher without a listener.
+   It covers the `static (state, token)` lambdas that [AzuraCastClientContext.cs](../../src/AzuraCast.NET/AzuraCastClientContext.cs) and [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) give to `MeasureAsync`, which awaits the task, and `OpenAsync` of the watcher without a listener.
 
 ## The banned symbols
 
@@ -130,8 +130,6 @@ Next to what [reproducible builds](120-csharp-json-aot-and-analysers.md#reproduc
    | CA1711 | A schema name with a reserved suffix |
    | CA1720 | The name `guid` |
    | CA1815 | A union, whose struct the compiler writes |
-
-   It also writes a `#pragma warning disable CA1716` around the namespace line of the area `Public`.
 
 ## Runtime Async
 

@@ -11,7 +11,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Logging;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations.Media;
 using AzuraCast.NET.Testing;
 
@@ -157,7 +157,7 @@ internal sealed class HttpTestHost : IDisposable
     /// <param name="cancellationToken">The token that cancels the call.</param>
     public async Task<AzuraCastSystemStatus> GetStatusWithTokenAsync(CancellationToken cancellationToken)
     {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicOperations.GetStatus);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicApiOperations.GetStatus);
         return await Sender.SendAsync(CreateConnection(), request, cancellationToken);
     }
 

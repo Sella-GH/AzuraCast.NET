@@ -170,7 +170,7 @@ public sealed class TelemetryCallTests
         using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
-        await host.Client.Public.GetOpenApiSpecAsync(TestContext.Current.CancellationToken);
+        await host.Client.PublicApi.GetOpenApiSpecAsync(TestContext.Current.CancellationToken);
 
         recorder.AssertSingle("getOpenApiSpec", "GET", "/openapi.yml");
     }
@@ -291,7 +291,7 @@ public sealed class TelemetryCallTests
         using TelemetryHost host = new(stubServer);
         using TelemetryRecorder recorder = new();
 
-        await host.Client.Public.NowPlaying.GetArtUriAsync(7, TestContext.Current.CancellationToken);
+        await host.Client.PublicApi.NowPlaying.GetArtUriAsync(7, TestContext.Current.CancellationToken);
 
         Assert.Empty(recorder.Spans);
         Assert.Empty(recorder.Measurements);

@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 
 using Xunit;
 
@@ -28,7 +28,7 @@ public sealed class HttpSynchronisationContextTests
                 SynchronizationContext.SetSynchronizationContext(mockContext);
                 try
                 {
-                    AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicOperations.GetStatus);
+                    AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> request = new(PublicApiOperations.GetStatus);
                     Task<AzuraCastSystemStatus> call = host.Sender.SendAsync(connection: HttpTestHost.CreateConnection(), request: request, cancellationToken: TestContext.Current.CancellationToken);
                     Assert.False(call.IsCompleted);
                     stubServer.Release();

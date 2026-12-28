@@ -20,7 +20,7 @@ The table of contents lists every namespace; the groups below name the types to 
 | Type | What it is |
 |---|---|
 | [IAzuraCastClient](xref:AzuraCast.Api.IAzuraCastClient) | The root of the API, which gives the four areas below. |
-| [IAzuraCastPublicApi](xref:AzuraCast.Api.Public.IAzuraCastPublicApi) | The public API, which needs no key. |
+| [IAzuraCastPublicApi](xref:AzuraCast.Api.PublicApi.IAzuraCastPublicApi) | The public API, which needs no key. |
 | [IAzuraCastAccountApi](xref:AzuraCast.Api.Account.IAzuraCastAccountApi) | The account of the user that the key belongs to, with its API keys. |
 | [IAzuraCastAdminApi](xref:AzuraCast.Api.Admin.IAzuraCastAdminApi) | The administration of the installation. |
 | [IAzuraCastStation](xref:AzuraCast.Api.Stations.IAzuraCastStation) | The API of one station. |
@@ -62,7 +62,7 @@ Guides: [Handle errors](../../300-guides/handle-errors.md) and [Troubleshoot the
 
 | Type | What it is |
 |---|---|
-| [AzuraCastNowPlayingWatchOptions](xref:AzuraCast.Api.Public.NowPlaying.AzuraCastNowPlayingWatchOptions) | How the now-playing watch connects, waits and gives up. |
+| [AzuraCastNowPlayingWatchOptions](xref:AzuraCast.Api.PublicApi.NowPlaying.AzuraCastNowPlayingWatchOptions) | How the now-playing watch connects, waits and gives up. |
 | [AzuraCastWebhookPayload](xref:AzuraCast.Api.Stations.Webhooks.AzuraCastWebhookPayload) | Reads the body of a webhook call. |
 
 Guides: [Watch now playing](../../300-guides/watch-now-playing.md) and [Receive AzuraCast webhooks](../../300-guides/receive-webhooks.md).

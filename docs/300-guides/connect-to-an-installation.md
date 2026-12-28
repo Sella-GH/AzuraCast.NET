@@ -319,7 +319,7 @@ In `Program.cs`:
 using AzuraCast.Api;
 using AzuraCast.Api.Account;
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -335,7 +335,7 @@ using CancellationTokenSource timeout = new(TimeSpan.FromMinutes(1));
 
 try
 {
-    IReadOnlyList<AzuraCastNowPlayingStation> stations = await client.Public.Stations.ListAsync(timeout.Token);
+    IReadOnlyList<AzuraCastNowPlayingStation> stations = await client.PublicApi.Stations.ListAsync(timeout.Token);
     AzuraCastAccountMe me = await client.Account.GetMeAsync(timeout.Token);
 
     Console.WriteLine($"{stations.Count} public station(s), signed in as user {me.Id}");

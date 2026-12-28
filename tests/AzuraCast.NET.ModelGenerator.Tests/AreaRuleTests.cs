@@ -129,7 +129,7 @@ public sealed class AreaRuleTests
 
     [Fact]
     public void TheNowPlayingFamilyIsPinnedToThePublicNowPlayingFolder()
-        => Assert.Equal("Public/NowPlaying/AzuraCastNowPlayingThing.g.cs", Generated.PathOf("AzuraCastNowPlayingThing"));
+        => Assert.Equal("PublicApi/NowPlaying/AzuraCastNowPlayingThing.g.cs", Generated.PathOf("AzuraCastNowPlayingThing"));
 
     [Fact]
     public void ThePodcastFamilyIsPinnedToTheStationPodcastFolder()

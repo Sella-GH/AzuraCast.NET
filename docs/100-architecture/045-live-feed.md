@@ -3,7 +3,7 @@ title: The live now-playing feed
 type: architecture
 summary: How WatchAsync follows the now-playing data of stations over the server-sent event stream of Centrifugo, outside the request descriptions, with its silence limits, deduplication and reconnects.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Public/NowPlaying/Live/**, src/AzuraCast.NET/Public/NowPlaying/AzuraCastNowPlayingWatchOptions.cs, src/AzuraCast.NET/Public/NowPlaying/AzuraCastPublicNowPlayingApi.cs, src/AzuraCast.NET/Http/AzuraCastHttpSender.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs]
+covers: [src/AzuraCast.NET/PublicApi/NowPlaying/Live/**, src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastNowPlayingWatchOptions.cs, src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastPublicNowPlayingApi.cs, src/AzuraCast.NET/Http/AzuraCastHttpSender.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -11,15 +11,15 @@ status: current
 # The live now-playing feed
 
 This page explains how `WatchAsync` follows the live now-playing feed, and how it notices silence, drops repeats and reconnects.
-`WatchAsync` of [AzuraCastPublicNowPlayingApi.cs](../../src/AzuraCast.NET/Public/NowPlaying/AzuraCastPublicNowPlayingApi.cs) returns an `IAsyncEnumerable` that runs [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs), and the [watch guide](../300-guides/watch-now-playing.md) shows how to use it.
+`WatchAsync` of [AzuraCastPublicNowPlayingApi.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastPublicNowPlayingApi.cs) returns an `IAsyncEnumerable` that runs [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs), and the [watch guide](../300-guides/watch-now-playing.md) shows how to use it.
 The watcher is the one place that does not use the request description, because the feed is Centrifugo's server-sent event stream and the OpenAPI document does not describe it.
 
 ## Parts
 
-- [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) subscribes to the stations, reconnects and turns publications into the items of the sequence.
-- [AzuraCastLiveStream.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveStream.cs) is one open connection with a watchdog for silence.
-- [AzuraCastLiveJsonContext.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveJsonContext.cs) reads the messages of the stream ([serialisation](055-serialisation.md#the-two-contexts)).
-- [AzuraCastNowPlayingWatchOptions.cs](../../src/AzuraCast.NET/Public/NowPlaying/AzuraCastNowPlayingWatchOptions.cs) holds the timeout and the limits of the reconnects.
+- [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) subscribes to the stations, reconnects and turns publications into the items of the sequence.
+- [AzuraCastLiveStream.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveStream.cs) is one open connection with a watchdog for silence.
+- [AzuraCastLiveJsonContext.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveJsonContext.cs) reads the messages of the stream ([serialisation](055-serialisation.md#the-two-contexts)).
+- [AzuraCastNowPlayingWatchOptions.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastNowPlayingWatchOptions.cs) holds the timeout and the limits of the reconnects.
 
 ## How they work together
 
@@ -29,7 +29,7 @@ The watcher is the one place that does not use the request description, because 
    `ConnectTimeout` bounds the wait for the headers of one attempt, and a response without the `text/event-stream` content type is an `AzuraCastResponseFormatException`.
    A stream whose compression is damaged is one too, and it ends the sequence.
    Each attempt is one span and one duration named `connectLiveNowPlaying`, which end when the stream is open, because a span over a whole watch would last for days ([telemetry](../400-reference/115-telemetry.md#what-one-call-covers)).
-3. [AzuraCastLiveStream.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastLiveStream.cs) parses the events with `SseParser` and the live JSON context ([serialisation](055-serialisation.md#the-two-contexts)).
+3. [AzuraCastLiveStream.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveStream.cs) parses the events with `SseParser` and the live JSON context ([serialisation](055-serialisation.md#the-two-contexts)).
    Until the first message, the silence limit is `ConnectTimeout`.
    After the first message, the limit is three times the ping interval that the server announced in its connect message, or 75 seconds before it has announced one.
    An announced interval longer than an hour counts as an hour.
@@ -47,7 +47,7 @@ The watcher is the one place that does not use the request description, because 
    A connection that delivered a message other than a connect or disconnect message counts as healthy and sets the failure count back to 1, so a feed that works for a while gets its attempts again.
    More than `MaxReconnectAttempts` failures in a row throw the last failure.
 
-`ConnectTimeout`, `MaxReconnectAttempts` and `MaxReconnectDelay` are the properties of [AzuraCastNowPlayingWatchOptions.cs](../../src/AzuraCast.NET/Public/NowPlaying/AzuraCastNowPlayingWatchOptions.cs); their defaults are in the [options reference](../400-reference/085-options.md).
+`ConnectTimeout`, `MaxReconnectAttempts` and `MaxReconnectDelay` are the properties of [AzuraCastNowPlayingWatchOptions.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastNowPlayingWatchOptions.cs); their defaults are in the [options reference](../400-reference/085-options.md).
 
 ## Constraints
 

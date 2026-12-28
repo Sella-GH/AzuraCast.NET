@@ -3,7 +3,7 @@ title: Call the API
 type: guide
 summary: Find a method in the client, make the common calls (stations, now playing, the queue, the reports, broadcasting, administration), build station addresses and fake an area in a test.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/IAzuraCastClient.cs, src/AzuraCast.NET/AzuraCastPage*.cs, src/AzuraCast.NET/AzuraCastStationRef.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/Stations/*.cs, src/AzuraCast.NET/Stations/Broadcasting/**, src/AzuraCast.NET/Stations/Queue/**, src/AzuraCast.NET/Stations/Reports/**, src/AzuraCast.NET/Public/**, src/AzuraCast.NET/**/I*Api.cs, src/AzuraCast.NET/Admin/AzuraCastAdminListAuditLogQuery.cs, src/AzuraCast.NET/Stations/Media/AzuraCastStationMediaListEntriesQuery.cs]
+covers: [src/AzuraCast.NET/IAzuraCastClient.cs, src/AzuraCast.NET/AzuraCastPage*.cs, src/AzuraCast.NET/AzuraCastStationRef.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/Stations/*.cs, src/AzuraCast.NET/Stations/Broadcasting/**, src/AzuraCast.NET/Stations/Queue/**, src/AzuraCast.NET/Stations/Reports/**, src/AzuraCast.NET/PublicApi/**, src/AzuraCast.NET/**/I*Api.cs, src/AzuraCast.NET/Admin/AzuraCastAdminListAuditLogQuery.cs, src/AzuraCast.NET/Stations/Media/AzuraCastStationMediaListEntriesQuery.cs]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -25,7 +25,7 @@ Use this guide to find a method, to make the calls that most applications need a
 
 The shape of [`IAzuraCastClient`](xref:AzuraCast.Api.IAzuraCastClient) tells where a method is:
 
-- `client.Public` holds what needs no key: the stations, what they play now, their schedules, podcasts and art, and the status and the time of the server.
+- `client.PublicApi` holds what needs no key: the stations, what they play now, their schedules, podcasts and art, and the status and the time of the server.
 - `client.Account` holds the account of the key: the user, the API keys, the passkeys, the dashboard and the notifications.
 - `client.Admin` holds the administration: users, roles, stations, storage locations, backups, settings and the logs of the server.
 - `client.Station(...)` holds one station, with one property for each part of it: `Broadcasting`, `Queue`, `Media`, `Playlists`, `Podcasts`, `Streamers`, `MountPoints` and more.
@@ -56,10 +56,10 @@ Every other numeric ID, such as that of a media file or a playlist, is refused t
 The public data of the stations needs no key:
 
 ```csharp
-using AzuraCast.Api.Public.NowPlaying;
+using AzuraCast.Api.PublicApi.NowPlaying;
 
-IReadOnlyList<AzuraCastNowPlayingStation> stations = await client.Public.Stations.ListAsync(cancellationToken);
-AzuraCastNowPlaying nowPlaying = await client.Public.NowPlaying.GetAsync("<station short name>", cancellationToken);
+IReadOnlyList<AzuraCastNowPlayingStation> stations = await client.PublicApi.Stations.ListAsync(cancellationToken);
+AzuraCastNowPlaying nowPlaying = await client.PublicApi.NowPlaying.GetAsync("<station short name>", cancellationToken);
 
 Console.WriteLine($"{nowPlaying.Station.Name} plays {nowPlaying.NowPlaying?.Song.Text} for {nowPlaying.Listeners.Current} listener(s).");
 ```

@@ -12,7 +12,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.Public;
+using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations.Media;
 using AzuraCast.NET.Testing;
 
@@ -107,7 +107,7 @@ public sealed class HttpUploadTests
         release.TrySetResult();
         await upload;
 
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> ordinary = new(PublicOperations.GetStatus);
+        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> ordinary = new(PublicApiOperations.GetStatus);
         Task<Exception?> failure = Record.ExceptionAsync(async () => await host.Sender.SendAsync(HttpTestHost.CreateConnection(), ordinary, TestContext.Current.CancellationToken)).AsTask();
         await mockClock.WaitForTimerAsync(TotalTimeout);
         await HttpTestHost.AssertRunsOutAsync(failure, mockClock, TotalTimeout);

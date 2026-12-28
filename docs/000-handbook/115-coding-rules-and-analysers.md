@@ -3,7 +3,7 @@ title: Coding rules of the library
 type: rules
 summary: The C# coding rules that come from the library itself - what a client returns, where endpoint paths and query keys come from, which clock the library reads, and how the log events are kept.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Logging/AzuraCastLog.cs, src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs, src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs, src/AzuraCast.NET/AzuraCastClientFactory.cs, tools/AzuraCast.NET.ModelGenerator/TypeResolver.cs]
+covers: [src/AzuraCast.NET/Logging/AzuraCastLog.cs, src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs, src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs, src/AzuraCast.NET/AzuraCastClientFactory.cs, tools/AzuraCast.NET.ModelGenerator/TypeResolver.cs]
 last_reviewed: 2026-12-25
 status: current
 ---
@@ -23,7 +23,7 @@ What the analysers RUL0001 to RUL0027 report and skip is in [The RUL analysers f
 
 1. **Endpoint paths come from the generated request descriptions,** which take them from the OpenAPI document, never from a literal in a client, because one spelling for each segment keeps a typo from becoming a wrong request.
    The one exception is the path of the live feed, `api/live/nowplaying/sse`.
-   It belongs to Centrifugo and is not in the OpenAPI document, so it stays a constant of [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs).
+   It belongs to Centrifugo and is not in the OpenAPI document, so it stays a constant of [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs).
 2. **The names of parameters, query keys and form parts are constants of the generated [AzuraCastParameterNames.g.cs](../../src/AzuraCast.NET/Operations/AzuraCastParameterNames.g.cs),** never string literals.
    The request builder checks the name against the description of the operation at run time and escapes the key and its value ([AzuraCastRequestBuilder.cs](../../src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs)).
    The key `cf_connect` of the live feed is the same exception as its path.

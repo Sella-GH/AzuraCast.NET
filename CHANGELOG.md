@@ -6,6 +6,16 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ## [Unreleased]
 
+## [0.24.3.2] - 2026-12-28
+
+### Breaking
+
+- **This version breaks code that uses the public area, although only its fourth number rises.**
+  The area `client.Public` is now `client.PublicApi`, and its namespace `AzuraCast.Api.Public` is now `AzuraCast.Api.PublicApi`, with `NowPlaying` and `Stations` below it.
+  `Public` is a reserved word in Visual Basic, where the old name needed brackets.
+  Replace both names in your code.
+  The types and the methods keep their names.
+
 ## [0.24.3.1] - 2026-12-25
 
 ### Changed
@@ -30,6 +40,7 @@ The version of the package is the version of the AzuraCast release that it cover
 
 - The first release, for AzuraCast 0.24.3.
 
-[Unreleased]: https://github.com/Sella-GH/AzuraCast.NET/compare/v0.24.3.1...HEAD
+[Unreleased]: https://github.com/Sella-GH/AzuraCast.NET/compare/v0.24.3.2...HEAD
+[0.24.3.2]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.3.2
 [0.24.3.1]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.3.1
 [0.24.3]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.3

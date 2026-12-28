@@ -3,7 +3,7 @@ title: Endpoint coverage
 type: reference
 summary: Which AzuraCast operation each client method calls, for the public, account and administration scopes, and how the test enforces that every operation is covered.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Public/**, src/AzuraCast.NET/Account/**, src/AzuraCast.NET/Admin/**, src/AzuraCast.NET/RootOperations.g.cs, openapi/openapi.yml, openapi/patches.yml, openapi/upstream-commit.txt, openapi/uncovered-operations.txt, tests/AzuraCast.NET.Tests/Contract/OperationCoverageTests.cs, tests/AzuraCast.NET.Tests/Contract/OperationCoverage.cs]
+covers: [src/AzuraCast.NET/PublicApi/**, src/AzuraCast.NET/Account/**, src/AzuraCast.NET/Admin/**, src/AzuraCast.NET/RootOperations.g.cs, openapi/openapi.yml, openapi/patches.yml, openapi/upstream-commit.txt, openapi/uncovered-operations.txt, tests/AzuraCast.NET.Tests/Contract/OperationCoverageTests.cs, tests/AzuraCast.NET.Tests/Contract/OperationCoverage.cs]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -31,7 +31,7 @@ The snapshot is described on [its own page](../500-operations/105-openapi-snapsh
 - The request is the HTTP method and the path of the generated request description.
   The path is relative to the `api/` address below the base address of the installation, and `{...}` names a path parameter.
 - The tables are grouped by the interface that holds the method.
-  The interfaces hang below [IAzuraCastClient](../../src/AzuraCast.NET/IAzuraCastClient.cs): `Public`, `Account` and `Admin` are properties, and `Station(AzuraCastStationRef)` ([AzuraCastStationRef](../../src/AzuraCast.NET/AzuraCastStationRef.cs)) returns [IAzuraCastStation](../../src/AzuraCast.NET/Stations/IAzuraCastStation.cs), whose properties give the station areas.
+  The interfaces hang below [IAzuraCastClient](../../src/AzuraCast.NET/IAzuraCastClient.cs): `PublicApi`, `Account` and `Admin` are properties, and `Station(AzuraCastStationRef)` ([AzuraCastStationRef](../../src/AzuraCast.NET/AzuraCastStationRef.cs)) returns [IAzuraCastStation](../../src/AzuraCast.NET/Stations/IAzuraCastStation.cs), whose properties give the station areas.
 - The operation ID is the `operationId` of the OpenAPI document and the argument of the mark.
 - A second method in a row, without the name of the interface, is the page method of the same interface.
 
@@ -42,10 +42,10 @@ The ten wrappers of the broadcasting area call a private method that carries the
 
 | Library method | What it does |
 |---|---|
-| [`IAzuraCastPublicNowPlayingApi.GetArtUriAsync`](../../src/AzuraCast.NET/Public/NowPlaying/IAzuraCastPublicNowPlayingApi.cs) | Builds the URI of the `getStationNowPlayingArt` request and sends nothing. |
-| [`IAzuraCastPublicStationsApi.GetMediaArtUriAsync`](../../src/AzuraCast.NET/Public/Stations/IAzuraCastPublicStationsApi.cs) | Builds the URI of the `getMediaArt` request and sends nothing. |
+| [`IAzuraCastPublicNowPlayingApi.GetArtUriAsync`](../../src/AzuraCast.NET/PublicApi/NowPlaying/IAzuraCastPublicNowPlayingApi.cs) | Builds the URI of the `getStationNowPlayingArt` request and sends nothing. |
+| [`IAzuraCastPublicStationsApi.GetMediaArtUriAsync`](../../src/AzuraCast.NET/PublicApi/Stations/IAzuraCastPublicStationsApi.cs) | Builds the URI of the `getMediaArt` request and sends nothing. |
 | `IAzuraCastPublicStationsApi.GetStreamerArtUriAsync` | Builds the URI of the `getStreamerArt` request and sends nothing. |
-| `IAzuraCastPublicNowPlayingApi.WatchAsync` (two overloads) | Opens the live feed of [the now playing watcher](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs), which has no operation in the OpenAPI document; the overload without options passes a default [`AzuraCastNowPlayingWatchOptions`](../../src/AzuraCast.NET/Public/NowPlaying/AzuraCastNowPlayingWatchOptions.cs). |
+| `IAzuraCastPublicNowPlayingApi.WatchAsync` (two overloads) | Opens the live feed of [the now playing watcher](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs), which has no operation in the OpenAPI document; the overload without options passes a default [`AzuraCastNowPlayingWatchOptions`](../../src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastNowPlayingWatchOptions.cs). |
 
 ## Public scope
 
@@ -53,7 +53,7 @@ The ten wrappers of the broadcasting area call a private method that carries the
 
 | Request | Operation ID | Library method |
 |---|---|---|
-| `GET /openapi.yml` | `getOpenApiSpec` | [`IAzuraCastPublicApi.GetOpenApiSpecAsync`](../../src/AzuraCast.NET/Public/IAzuraCastPublicApi.cs) |
+| `GET /openapi.yml` | `getOpenApiSpec` | [`IAzuraCastPublicApi.GetOpenApiSpecAsync`](../../src/AzuraCast.NET/PublicApi/IAzuraCastPublicApi.cs) |
 | `GET /status` | `getStatus` | `IAzuraCastPublicApi.GetStatusAsync` |
 | `GET /time` | `getTime` | `IAzuraCastPublicApi.GetTimeAsync` |
 
