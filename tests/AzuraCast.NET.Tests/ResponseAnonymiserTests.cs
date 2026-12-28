@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Xunit;
 

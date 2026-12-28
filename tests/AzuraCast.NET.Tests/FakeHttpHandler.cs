@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 namespace AzuraCast.NET.Tests;
 

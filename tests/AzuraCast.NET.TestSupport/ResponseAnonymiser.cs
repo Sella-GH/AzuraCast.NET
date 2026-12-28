@@ -7,7 +7,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// Replaces everything a response could use to identify a server or a person with a fixed placeholder, as the security rules of the repository ask.

@@ -3,7 +3,7 @@ title: Record test fixtures from a local AzuraCast
 type: guide
 summary: Run AzuraCast in Docker, give the recorder a key of that server, record anonymised responses into the test fixtures and review them before a commit.
 audience: [agent, human]
-covers: [tests/AzuraCast.NET.Recorder/**, tests/AzuraCast.NET.Recorder.Tests/**, tests/AzuraCast.NET.Testing/**, tests/AzuraCast.NET.Tests/FixtureLeakTests.cs, tests/AzuraCast.NET.Tests/FixtureLeakScanner.cs, scripts/Add-AzuraCastHistory.ps1, scripts/Save-AzuraCastWebhookPayloads.ps1]
+covers: [tests/AzuraCast.NET.Recorder/**, tests/AzuraCast.NET.Recorder.Tests/**, tests/AzuraCast.NET.TestSupport/**, tests/AzuraCast.NET.Tests/FixtureLeakTests.cs, tests/AzuraCast.NET.Tests/FixtureLeakScanner.cs, scripts/Add-AzuraCastHistory.ps1, scripts/Save-AzuraCastWebhookPayloads.ps1]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -189,4 +189,4 @@ Set another user agent for a manual check, for example `curl -A AzuraCast.NET`.
 ## Related
 
 - [Build, pack and test](025-build-and-test.md) runs the tests that read the fixtures.
-- [`RecordedResponseHandler`](../../tests/AzuraCast.NET.Testing/RecordedResponseHandler.cs) in [tests/AzuraCast.NET.Testing/](../../tests/AzuraCast.NET.Testing/) serves a fixture by method and path; two fixtures of the same method and path, such as `admin-settings` and `admin-settings-without-key`, cannot share one handler, so a test picks its fixtures by name.
+- [`RecordedResponseHandler`](../../tests/AzuraCast.NET.TestSupport/RecordedResponseHandler.cs) in [tests/AzuraCast.NET.TestSupport/](../../tests/AzuraCast.NET.TestSupport/) serves a fixture by method and path; two fixtures of the same method and path, such as `admin-settings` and `admin-settings-without-key`, cannot share one handler, so a test picks its fixtures by name.

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// The source-generated JSON metadata of <see cref="RecordedFixture"/>, because reflection-based JSON is off.

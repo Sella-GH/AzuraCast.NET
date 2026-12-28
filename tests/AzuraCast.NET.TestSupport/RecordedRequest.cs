@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// A request that a <see cref="RecordedResponseHandler"/> received.

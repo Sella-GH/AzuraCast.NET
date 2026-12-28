@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// Reads and writes the fixture files: one pretty-printed JSON file per recorded call.

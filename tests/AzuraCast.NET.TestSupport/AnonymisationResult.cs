@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// The anonymised text and how often each rule replaced something.

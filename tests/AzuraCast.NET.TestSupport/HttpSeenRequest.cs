@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// A request as the fake server saw it: the method, the URI, the headers of the request and its content, the body bytes and the HTTP version it asked for.

@@ -29,7 +29,7 @@ This page lists what the folders of this repository hold and where the facts of 
 | [tests/CodeRules.GuideBlocks/](../../tests/CodeRules.GuideBlocks/) and [tests/CodeRules.GuideBlocks.Tests/](../../tests/CodeRules.GuideBlocks.Tests/) | The compiler of those blocks and its tests |
 | [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/) | The consumer that the local check publishes with Native AOT ([the AOT check](../500-operations/005-ci.md#the-aot-check)) |
 | [tests/AzuraCast.NET.Recorder/](../../tests/AzuraCast.NET.Recorder/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/) | The recorder of the fixtures and its tests |
-| [tests/AzuraCast.NET.Testing/](../../tests/AzuraCast.NET.Testing/) | The test helpers that the test projects share |
+| [tests/AzuraCast.NET.TestSupport/](../../tests/AzuraCast.NET.TestSupport/) | The test helpers that the test projects share |
 | [tests/scripts/](../../tests/scripts/) and [tests/githooks/](../../tests/githooks/) | The Pester tests of the scripts and the tests of the hooks |
 | [docs/](../README.md) | The documentation, and in [docs/site/](../site/) the DocFX site with the package readme, the guides and the generated API reference |
 | [scripts/](../../scripts/) | The local check, which is the CI, the text checks, the release conditions, the snapshot update, the contributor box, the tool pins, and the scripts that add history to a local AzuraCast and capture its webhook payloads ([code map of the scripts](../400-reference/015-code-map-tooling.md#scripts-and-automation), [CI](../500-operations/005-ci.md)) |

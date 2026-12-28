@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Errors;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// What the recorder knows about the server it records from, so the anonymiser can find it in a response.

@@ -12,7 +12,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Operations;
 using AzuraCast.Api.Stations;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.DependencyInjection;
 

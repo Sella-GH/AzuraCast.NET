@@ -99,7 +99,7 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
 ## The banned symbols
 
 1. **[BannedSymbols.txt](../../BannedSymbols.txt) binds every project that is not a test project, and [BannedSymbols.Aot.txt](../../BannedSymbols.Aot.txt) only one that sets `IsAotCompatible` or `PublishAot`** ([the two lists](120-csharp-json-aot-and-analysers.md#analysers-and-warnings)).
-   Here the first one also binds the model generator, the recorder and `AzuraCast.NET.Testing`, and both bind the library, the samples and [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/).
+   Here the first one also binds the model generator, the recorder and `AzuraCast.NET.TestSupport`, and both bind the library, the samples and [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/).
 2. **A web sample maps an endpoint with the `RequestDelegate` overload, which takes the `HttpContext`.**
    A handler that binds parameters needs reflection or the request delegate generator, and the code of that generator uses LINQ, which is banned ([receive webhooks](../300-guides/receive-webhooks.md#run-the-sample)).
    So its endpoint sets the status code itself and returns no `TypedResults` and no problem details ([answers](290-csharp-web.md#answers)), because a `RequestDelegate` returns no value.

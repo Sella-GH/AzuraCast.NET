@@ -4,7 +4,7 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Text;
 
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 namespace AzuraCast.NET.Tests.Http;
 

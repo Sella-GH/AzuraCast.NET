@@ -4,7 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 namespace AzuraCast.NET.Tests.Http;
 

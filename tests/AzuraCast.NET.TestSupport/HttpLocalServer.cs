@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// A minimal HTTP/1.1 server on the loopback address with real sockets, for the tests that need the real primary handler of the library: redirects, decompression and connection reuse.

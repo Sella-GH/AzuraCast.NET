@@ -1487,7 +1487,7 @@ dotnet_diagnostic.MA0136.severity = none
 dotnet_diagnostic.CA1716.severity = none
 
 # The shared test helpers
-[tests/AzuraCast.NET.Testing/**.cs]
+[tests/AzuraCast.NET.TestSupport/**.cs]
 ## MA0182: Internal type is apparently never used
 ## Off: the loopback server and its request and answer types are internal and used by the two test projects through InternalsVisibleTo, which the analyser does not see.
 dotnet_diagnostic.MA0182.severity = none

@@ -5,7 +5,7 @@ using System.Net.Mime;
 using System.Text;
 
 using AzuraCast.Api.Errors;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Logging.Abstractions;
 

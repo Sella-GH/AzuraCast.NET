@@ -32,7 +32,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AzuraCast.NET.Recorder\AzuraCast.NET.Recorder.csproj" />
-    <ProjectReference Include="..\AzuraCast.NET.Testing\AzuraCast.NET.Testing.csproj" />
+    <ProjectReference Include="..\AzuraCast.NET.TestSupport\AzuraCast.NET.TestSupport.csproj" />
   </ItemGroup>
 
 </Project>

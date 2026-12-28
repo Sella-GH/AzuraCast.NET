@@ -13,8 +13,8 @@
     <Project Path="tests/AzuraCast.NET.ModelGenerator.Tests/AzuraCast.NET.ModelGenerator.Tests.csproj" />
     <Project Path="tests/AzuraCast.NET.Recorder/AzuraCast.NET.Recorder.csproj" />
     <Project Path="tests/AzuraCast.NET.Recorder.Tests/AzuraCast.NET.Recorder.Tests.csproj" />
-    <Project Path="tests/AzuraCast.NET.Testing/AzuraCast.NET.Testing.csproj" />
     <Project Path="tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj" />
+    <Project Path="tests/AzuraCast.NET.TestSupport/AzuraCast.NET.TestSupport.csproj" />
     <Project Path="tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj" />
     <Project Path="tests/CodeRules.GuideBlocks/CodeRules.GuideBlocks.csproj" />
     <Project Path="tests/CodeRules.GuideBlocks.Tests/CodeRules.GuideBlocks.Tests.csproj" />

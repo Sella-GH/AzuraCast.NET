@@ -2,7 +2,7 @@ using System;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// Plugs a <see cref="RecordedResponseHandler"/> into an <see cref="IHttpClientBuilder"/>.

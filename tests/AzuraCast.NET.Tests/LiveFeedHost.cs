@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Public.NowPlaying;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

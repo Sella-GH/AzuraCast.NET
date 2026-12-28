@@ -14,7 +14,7 @@ using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
 using AzuraCast.Api.Public;
 using AzuraCast.Api.Stations.Media;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Http.Resilience;
 
