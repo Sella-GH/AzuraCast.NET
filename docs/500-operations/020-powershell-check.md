@@ -4,7 +4,7 @@ type: reference
 summary: What Test-PowerShell.ps1 checks and formats, its parameters and exit codes, our own rules, the pinned modules and the rules that are off.
 audience: [agent, human]
 covers: [scripts/Test-PowerShell.ps1, scripts/PowerShellCheckScope.psm1, scripts/PowerShellRule*.psm1, scripts/PowerShellParameterName.psm1, scripts/PinnedModule.psm1, scripts/tool-pins.json, PSScriptAnalyzerSettings.psd1]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -162,6 +162,10 @@ PSScriptAnalyzer 1.25 runs its rules on parallel tasks that share state, so a ru
 The script therefore works in child processes of `pwsh`, each with `DOTNET_PROCESSOR_COUNT=1` and a limit of five minutes.
 It tries each of them up to five times while it crashes or hangs.
 A finding is a result and never repeated.
+The rule `PSUseCorrectCasing` runs on its own after the others, because it reads the parameters of commands from a cache that they share, and crashes when another rule uses it at the same time ([issue 1708](https://github.com/PowerShell/PSScriptAnalyzer/issues/1708)).
+
+[Pull request 2206](https://github.com/PowerShell/PSScriptAnalyzer/pull/2206) of PSScriptAnalyzer corrects the fault, and no release has it yet (2026-12-26).
+The pull request that brings the first release with it removes the variable, the time limit, the repeats and the run of its own for `PSUseCorrectCasing`.
 A check that could not run has rewritten no file, unless only the second analysis of `-Fix` failed, and the output then names each rewritten file.
 
 The analyser loads our own rules again for each file, which more than doubles the time of a run.

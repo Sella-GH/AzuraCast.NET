@@ -4,13 +4,14 @@ type: reference
 summary: What each of the analysers RUL0001 to RUL0027 in src/CodeRules.Analyzers reports and skips, how a project gets them, and how one is switched off.
 audience: [agent, human]
 covers: [src/CodeRules.Analyzers/**, Shared.Build.targets]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
 # The RUL analysers for C#
 
-The analysers in [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) check rules of the [C# coding rules](110-csharp-coding.md), of [JSON, trimming and analysers](120-csharp-json-aot-and-analysers.md), of [asynchronous C# code](250-csharp-async.md), of [errors and resources](260-csharp-errors.md) and of [tests](270-csharp-tests.md) that no package checks.
+The analysers in [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) check rules that no package checks.
+They belong to the [C# coding rules](110-csharp-coding.md), [JSON, trimming and analysers](120-csharp-json-aot-and-analysers.md), [asynchronous C# code](250-csharp-async.md), [errors and resources](260-csharp-errors.md), [unsafe code](500-csharp-native-code.md) and [tests](270-csharp-tests.md).
 This page says what each one reports and skips, and those pages give the reasons.
 
 ## How a project gets them
@@ -20,7 +21,7 @@ This page says what each one reports and skips, and those pages give the reasons
 - They have the category `Style` and the severity warning, and the [.editorconfig](../../.editorconfig) makes RUL0007 an error.
 - They skip generated code, that is the output of source generators and of the SDK and every file that the `.editorconfig` marks as generated.
 - They run in the compiler of every SDK from 11.0.100 on.
-- The solution lists the project and its tests, `tests/CodeRules.Analyzers.Tests`, so the checks run both.
+- The solution has to list the project and its tests, `tests/CodeRules.Analyzers.Tests`, because the checks build and test only what it lists.
 - The two projects take only `Shared.Build.props` from the root folder.
   Their packages and versions stand in their own project files, and a central list of versions does not apply to them.
 
@@ -70,8 +71,9 @@ Two members keep their mutable type:
 
 ## Types
 
-RUL0005 reports a method that is not private, also a `private protected` one, and returns a tuple, also a nullable one and one inside `Task<T>`, `ValueTask<T>` and `IAsyncEnumerable<T>`.
-It skips test projects, overrides and interface implementations.
+RUL0005 reports a `public`, `protected` or `protected internal` method that returns a tuple, also a nullable one and one inside `Task<T>`, `ValueTask<T>` and `IAsyncEnumerable<T>`.
+The word at the method counts and not the visibility of its type, so a `public` method of an `internal` class is reported.
+It skips `internal`, `private protected` and `private` methods, those of a file-local type, test projects, overrides and interface implementations.
 
 ## Asynchronous methods
 
@@ -120,7 +122,7 @@ It skips the whole function in these cases:
 | Rule | Reports | Skips |
 |---|---|---|
 | RUL0021 | A `#pragma warning disable` or a `SuppressMessage` for a trim or AOT warning (`IL2xxx`, `IL3xxx`) | `UnconditionalSuppressMessage`, which the publish sees, and a `#pragma` without an ID |
-| RUL0022 | A `stackalloc` with which its method takes more than 1024 bytes, and one whose length nothing compares with a constant first | The size of a structure, which counts as one byte for each element |
+| RUL0022 | A `stackalloc` of more than 1024 bytes, and one whose length nothing compares with a constant first | The size of a structure, which counts as one byte for each element |
 
 RUL0022 accepts a comparison with a constant above zero, a throw helper such as `ThrowIfGreaterThan`, and `Min` or `Clamp` with a constant, all of them before the `stackalloc` in the same member.
 It checks neither the direction of the comparison nor the height of the limit, so the review looks at both.
@@ -131,7 +133,7 @@ It checks neither the direction of the comparison nor the height of the limit, s
 |---|---|---|
 | RUL0013 | The filter of a `catch` of `Exception` or `SystemException` that only leaves types out, in every form of `is not` and `!(... is ...)` | A `catch` that throws, because the failure goes on, and a filter with any other condition, such as a token that was cancelled |
 | RUL0014 | `TaskCanceledException` in a `catch` or in its filter | Every other place, such as a test that expects the type |
-| RUL0015 | `Dispose(bool)` and `GC.SuppressFinalize` in a sealed class | An override, an implementation of an interface, a struct, and the call in a class that has or inherits a finalizer |
+| RUL0015 | `Dispose(bool)` and `GC.SuppressFinalize(this)` in a sealed class | An override, an implementation of an interface, a struct, the call in a class that has or inherits a finalizer, and the call for another object |
 | RUL0016 | An exception type that adds a property and does not override `ToString()` itself, also when its base type does | A property that is private, static, an override or an explicit implementation of an interface |
 | RUL0017 | The message of a new exception, or of a call of its base constructor, that stands in the code as text and does not end with `.`, `!` or `?`, also one that ends with a value | Test projects, an empty message, one from a constant or a variable, and one that ends with the `Message` of something else, which has its own full stop |
 

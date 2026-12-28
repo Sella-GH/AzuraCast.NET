@@ -3,7 +3,7 @@
 
 BeforeAll {
     . (Join-Path $PSScriptRoot '../TestHelpers.ps1')
-    Import-ScriptModule 'LocalCheckTestGraph'
+    Import-ScriptModule 'LocalCheckTestGraph', 'LocalCheckRecord'
 
     # A repository with the files, each given as one line of text
     function script:New-GraphRepository
@@ -294,6 +294,24 @@ Describe 'Get-LocalCheckTestFolder' {
         ) | Should-BeCollection @('tests/scripts/Base', 'tests/scripts/Middle', 'tests/scripts/Other')
     }
 
+    It 'gives the folders that read the repository, directly or through a helper, for a path outside the graph and the module of the project' {
+        $repository = New-GraphRepository ($script:Layout + @{
+                'scripts/LocalCheckProject.psm1' = 'x'
+                'tests/scripts/Module/Module.Tests.ps1' = 'Import-ScriptModule ''LocalCheckProject'''
+                'tests/scripts/Reader.ps1' = 'Get-Content (Join-Path $Root ''a.txt'')'
+                'tests/scripts/Direct/Direct.Tests.ps1' = 'Get-ChildItem $Root'
+                'tests/scripts/Through/Through.Tests.ps1' = '. (Join-Path $PSScriptRoot ''../Reader.ps1'')'
+            })
+        Get-Folder $repository @('.gitignore') | Should-BeCollection @('tests/scripts/Direct', 'tests/scripts/Through')
+        Get-Folder $repository @('scripts/LocalCheckProject.psm1') |
+            Should-BeCollection @('tests/scripts/Direct', 'tests/scripts/Module', 'tests/scripts/Through')
+        Get-Folder $repository @('scripts/Gone.psm1') | Should-BeCollection -Count 0
+    }
+
+    It 'gives no folder for a path outside the graph when no test reads the repository' {
+        Get-Folder (New-GraphRepository $script:Layout) @('.gitignore') | Should-BeCollection -Count 0
+    }
+
     It 'leaves out a folder that does not exist any more' {
         $repository = New-GraphRepository $script:Layout
         Remove-Item -Recurse (Join-Path $repository 'tests/scripts/Other')
@@ -355,6 +373,8 @@ Describe 'Find-LocalCheckHiddenName' {
                 'scripts/Lib.psm1' = 'x'
                 'scripts/pins.json' = '{ }'
                 'scripts/licences/spdx/Example.txt' = 'x'
+                'scripts/apps/Example.props' = 'x'
+                'scripts/apps/Deep.ps1' = 'x'
                 'tests/scripts/Helper.ps1' = 'x'
                 'tests/scripts/A/A.Tests.ps1' = $Text
             }
@@ -383,6 +403,7 @@ Describe 'Find-LocalCheckHiddenName' {
             Expected = '$name.psm1'
         }
         @{ Case = 'a built path elsewhere'; Text = '$path = "$folder/$name.json"'; Expected = '$folder/$name.json' }
+        @{ Case = 'a script in a subfolder'; Text = '$name = ''Deep.ps1'''; Expected = 'Deep.ps1' }
     ) {
         $hidden = Find-Hidden $Text
         $hidden | Should-BeCollection -Count 1 -ErrorAction Stop
@@ -405,8 +426,8 @@ Describe 'Find-LocalCheckHiddenName' {
         @{ Case = 'a file that the test writes with Set-RepositoryFile'; Text = 'Set-RepositoryFile $repository ''scripts/Tool.ps1'' ''x''' }
         @{ Case = 'a built path with an extension of no file of scripts'; Text = '$path = "$folder/$name.git"' }
         @{ Case = 'a string with a variable and no extension'; Text = '$path = "$TestDrive/$name"' }
-        @{ Case = 'the name of a licence text'; Text = '$path = ''Example.txt''' }
-        @{ Case = 'a built path with the extension of a licence text'; Text = '$path = "$TestDrive/$name.txt"' }
+        @{ Case = 'the name of another file in a subfolder'; Text = '$path = ''Example.props''' }
+        @{ Case = 'a built path with the extension of another file in a subfolder'; Text = '$path = "$TestDrive/$name.txt"' }
     ) {
         Find-Hidden $Text | Should-BeCollection -Count 0
     }
@@ -421,6 +442,26 @@ Describe 'Find-LocalCheckHiddenName' {
         $hidden = @(Find-LocalCheckHiddenName -Graph (Get-LocalCheckScriptGraph -Root $repository))
         @($hidden | ForEach-Object { "$($_.File):$($_.Line)" }) |
             Should-BeCollection @('tests/scripts/A/A.Tests.ps1:2', 'tests/scripts/A/A.Tests.ps1:3', 'tests/scripts/B/B.Tests.ps1:1')
+    }
+
+    It 'says that a recorded test has the name of <Case> by chance' -ForEach @(
+        @{ Case = 'a file that is not recorded'; Text = '$page = ''docs/README.md'''; Expected = $true }
+        @{ Case = 'a file with an extension that is not recorded'; Text = '$page = "$folder/$name.md"'; Expected = $true }
+        @{ Case = 'a recorded file, which is wrong'; Text = '$name = ''Tool.ps1'''; Expected = $false }
+        @{ Case = 'a file with a recorded extension, which is wrong'; Text = '$name = "$folder/$name.ps1"'; Expected = $false }
+    ) {
+        $repository = New-GraphRepository @{
+            'scripts/Tool.ps1' = 'x'
+            'scripts/README.md' = 'x'
+            'tests/scripts/A/A.Tests.ps1' = $Text
+            'tests/scripts/B/B.Tests.ps1' = $Text
+        }
+        $recorded = 'scripts/Tool.ps1', 'tests/scripts/A/A.Tests.ps1'
+        $hidden = @(Find-LocalCheckHiddenName -Graph (Get-LocalCheckScriptGraph -Root $repository) -Recorded $recorded)
+        $hidden | Should-BeCollection -Count 2 -ErrorAction Stop
+        $hidden[0].IsChance | Should-Be $Expected
+        # The test of the repository itself can mean every file
+        $hidden[1].IsChance | Should-BeFalse
     }
 }
 
@@ -479,6 +520,20 @@ Describe 'Get-LocalCheckGraphProblem' {
         Find-Problem @(
             '$a = ''Tool.ps1'' # test-graph: allow-data - The name is an argument.', '$x = 1', '$b = ''Tool.ps1'''
         ) | Should-BeLikeString '*:3: Tool.ps1 is out of sight*'
+    }
+
+    It 'accepts a name that a recorded test has by chance, with and without a waiver, and reports it in another test' {
+        $line = '$page = ''README.md'''
+        $repository = New-GraphRepository @{
+            'scripts/README.md' = 'x'
+            'tests/scripts/A/A.Tests.ps1' = $line
+            'tests/scripts/B/B.Tests.ps1' = "$line # test-graph: allow-data - The page is in a repository of the test."
+            'tests/scripts/C/C.Tests.ps1' = $line
+        }
+        $problem = @(Get-LocalCheckGraphProblem -Graph (Get-LocalCheckScriptGraph -Root $repository) -Recorded @(
+                'tests/scripts/A/A.Tests.ps1', 'tests/scripts/B/B.Tests.ps1'))
+        $problem | Should-BeCollection -Count 1 -ErrorAction Stop
+        $problem[0] | Should-BeLikeString 'tests/scripts/C/C.Tests.ps1:1: README.md is out of sight*'
     }
 }
 
@@ -548,7 +603,8 @@ Describe 'the graph of this repository' {
     It 'has no test that hides the name of a script from the graph, and no waiver that nothing needs' {
         # The record can be missing, and a test that names it has to pass with it too
         $null = $script:Graph.Node.TryAdd('scripts/checked-files.sha256', @())
-        $problem = @(Get-LocalCheckGraphProblem -Graph $script:Graph)
+        $recorded = @((Read-CheckedFileRecord -Root $script:Root).Keys)
+        $problem = @(Get-LocalCheckGraphProblem -Graph $script:Graph -Recorded $recorded)
         $problem | Should-BeCollection -Count 0 -Because ($problem -join "`n")
     }
 }

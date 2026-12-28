@@ -32,8 +32,7 @@ public sealed class StackAllocationAnalyzerTests
     [InlineData("public static unsafe void Run() { long* buffer = {|RUL0022:stackalloc long[129]|}; }")]
     [InlineData("public static void Run() { Span<Entry> buffer = {|RUL0022:stackalloc Entry[2000]|}; }")]
     [InlineData("public static void Run() { Span<DayOfWeek> days = {|RUL0022:stackalloc DayOfWeek[257]|}; }")]
-    [InlineData("public static void Run() { Span<byte> first = stackalloc byte[1000]; Span<byte> second = {|RUL0022:stackalloc byte[25]|}; }")]
-    [InlineData("public static void Run() { Span<byte> first = stackalloc byte[1022]; Span<int> second = {|RUL0022:stackalloc[] { 1, 2 }|}; }")]
+    [InlineData("public static void Run() { Span<byte> first = stackalloc byte[1000]; Span<byte> second = {|RUL0022:stackalloc byte[1025]|}; }")]
     public async Task ReportsMoreThan1024BytesAsync(string code)
         => await RunAsync(code);
 
@@ -54,7 +53,8 @@ public sealed class StackAllocationAnalyzerTests
     [InlineData("public static void Run() { Span<byte> buffer = stackalloc byte[1024]; }")]
     [InlineData("public static void Run() { Span<char> buffer = stackalloc char[Limit]; }")]
     [InlineData("public static void Run() { Span<int> buffer = stackalloc[] { 1, 2, 3 }; }")]
-    [InlineData("public static void Run() { Span<byte> buffer = stackalloc byte[1000]; void Inner() { Span<byte> other = stackalloc byte[1000]; } }")]
+    [InlineData("public static void Run() { Span<byte> first = stackalloc byte[1024]; Span<byte> second = stackalloc byte[1024]; }")]
+    [InlineData("public static void Run(bool text) { if (text) { Span<char> buffer = stackalloc char[Limit]; } else { Span<byte> buffer = stackalloc byte[1024]; } }")]
     public async Task DoesNotReportUpTo1024BytesAsync(string code)
         => await RunAsync(code);
 

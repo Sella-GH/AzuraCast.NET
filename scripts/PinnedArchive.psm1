@@ -62,9 +62,9 @@ function Expand-PinnedArchive
 {
     <#
     .SYNOPSIS
-    Unpacks a zip completely, and of a tar.gz only the member, or everything with -WholeArchive, and copies any other download.
+    Unpacks a zip completely, and of a tar.gz or tgz only the member, or everything with -WholeArchive, and copies any other download.
     .DESCRIPTION
-    A download that is neither a zip nor a tar.gz is the program itself.
+    A download that is no such archive is the program itself.
     It is copied into Destination under the name of Member, and gets the executable bit where the system has one.
     #>
     [CmdletBinding()]
@@ -88,7 +88,7 @@ function Expand-PinnedArchive
         Expand-Archive -LiteralPath $Path -DestinationPath $Destination -Force
         return
     }
-    if ($Path -cnotmatch '\.tar\.gz\z')
+    if ($Path -cnotmatch '\.(tar\.gz|tgz)\z')
     {
         $program = Join-Path $Destination $Member
         $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $program)
@@ -151,8 +151,8 @@ function Install-PinnedFolder
     .SYNOPSIS
     The path of a file in a folder of a pinned download, downloading, checking the SHA-256 and unpacking the archive when the folder lacks that file.
     .DESCRIPTION
-    A zip is unpacked completely, and from a tar.gz only the member Executable is taken, or the whole archive with -WholeArchive.
-    A download that is neither is copied into the folder as Executable.
+    A zip is unpacked completely, and from a tar.gz or tgz only the member Executable is taken, or the whole archive with -WholeArchive.
+    A download that is no such archive is copied into the folder as Executable.
     The archive is unpacked into a folder of its own beside Destination, which it becomes when the unpacking is complete, so a failed run leaves no half-filled folder.
     When another run has filled Destination in the meantime, its copy is used.
     Executable is the file that a complete folder holds, such as the program of a tool or the manifest of a module.
@@ -192,7 +192,8 @@ function Install-PinnedFolder
     $installed = Join-Path $Destination $Executable
     if (Test-Path -LiteralPath $installed -PathType Leaf) { return $installed }
 
-    $download = Join-Path $DownloadDirectory $Archive
+    # The name can stand in a folder of the publisher, such as win-x64/node.exe
+    $download = Join-Path $DownloadDirectory (Split-Path -Leaf $Archive)
     Save-PinnedArchive -Uri $Uri -Path $download -Sha256 $Sha256 -DisplayName $DisplayName
 
     $staging = "$Destination.partial-$([guid]::NewGuid().ToString('N'))"

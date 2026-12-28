@@ -46,15 +46,14 @@ internal sealed class TestLogicAnalyzer : DiagnosticAnalyzer
         if (context.ContainingSymbol is not IMethodSymbol method || !TestTypes.IsTest(method))
             return;
 
-        foreach (StatementSyntax statement in context.Node.DescendantNodes(static node => !IsLogic(node)).OfType<StatementSyntax>().Where(IsLogic))
+        foreach (SyntaxToken keyword in context.Node.DescendantNodes(static node => !IsLogic(node)).OfType<StatementSyntax>().Where(IsLogic).Select(GetKeyword))
         {
-            SyntaxToken keyword = (statement is CommonForEachStatementSyntax loop)
-                ? loop.ForEachKeyword
-                : statement.GetFirstToken();
-
             context.ReportDiagnostic(Diagnostic.Create(Rule, keyword.GetLocation(), keyword.ValueText));
         }
     }
+
+    private static SyntaxToken GetKeyword(StatementSyntax statement)
+        => (statement is CommonForEachStatementSyntax loop) ? loop.ForEachKeyword : statement.GetFirstToken();
 
     private static bool IsLogic(SyntaxNode node)
         => node is IfStatementSyntax or SwitchStatementSyntax or CommonForEachStatementSyntax or ForStatementSyntax or WhileStatementSyntax or DoStatementSyntax;

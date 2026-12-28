@@ -6,10 +6,10 @@
 Moves the pin of a tool to a release, or lists the pins that are out of date.
 
 .DESCRIPTION
-The pins of the project are in scripts/tool-pins-project.json, and the general ones are in scripts/tool-pins.json.
-A general pin moves only with -General.
+The pins of the project are in scripts/tool-pins-project.json, the general ones in scripts/tool-pins.json, and those of a profile in scripts/tool-pins-<profile>.json.
+A general pin and one of a profile move only with -General.
 The release is read with gh api, or without a login when gh cannot.
-Each archive of the tool is downloaded and compared with the SHA-256 that the release publishes for it, and the version and the hashes are written only when every archive matches.
+Each archive of the tool is downloaded and compared with the SHA-256 that the release or the list of its publisher has for it, and the version and the hashes are written only when every archive matches.
 One archive at a time is on the disk.
 A PowerShell module has no archive on its release, so its package is downloaded from the PowerShell Gallery, compared with the SHA-512 that the Gallery publishes, and its SHA-256 is written.
 A pin without repository, such as the pin of a Docker image, is changed by hand.
@@ -23,10 +23,10 @@ The version to pin, for example `8.30.1`. The default is the version that is due
 A version that is already pinned is downloaded and checked again.
 
 .PARAMETER General
-Moves a pin of scripts/tool-pins.json.
+Moves a pin of scripts/tool-pins.json or of a profile.
 
 .PARAMETER Check
-Changes nothing and lists the pins of both files that differ from the default of -Version, and those that cannot be checked.
+Changes nothing and lists the pins of all files that differ from the default of -Version, and those that cannot be checked.
 The exit code is 0 whether or not a pin is out of date.
 
 .EXAMPLE
@@ -79,7 +79,7 @@ try
         $outdated = @(Get-OutdatedToolPin)
         foreach ($pin in $outdated)
         {
-            $mark = if ($pin.General) { ' (general)' } else { '' }
+            $mark = if ($pin.Shared) { ' (general)' } else { '' }
             Write-Host "$($pin.Tool)${mark}: $($pin.Pinned) is pinned, $($pin.Target) is due ($($pin.Uri))"
         }
         $checked = 0
@@ -91,7 +91,7 @@ try
                 $checked++
                 continue
             }
-            $mark = if ((Get-ToolPinLocation -Name $name).General) { ' (general)' } else { '' }
+            $mark = if ((Get-ToolPinLocation -Name $name).Shared) { ' (general)' } else { '' }
             Write-Host "${name}${mark}: $($pin.version) is pinned, not checked, because the pin names no repository"
         }
         Write-Host "$($outdated.Count) of $checked checked pins out of date."
@@ -100,9 +100,9 @@ try
 
     $location = Get-ToolPinLocation -Name $Tool
     $name = $location.Name
-    if ($location.General -and -not $General)
+    if ($location.Shared -and -not $General)
     {
-        Write-Host "Failed: the pin of $name is in scripts/tool-pins.json. It moves only with -General."
+        Write-Host "Failed: the pin of $name is in scripts/$(Split-Path -Leaf $location.Path). It moves only with -General."
         exit 1
     }
 

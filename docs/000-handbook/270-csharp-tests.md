@@ -3,7 +3,7 @@ title: Tests in C#
 type: rules
 summary: Where C# tests stand and what they are named, what a test may not hold, doubles and set-up, waiting, the state of the process, the database of a test and when a test may be skipped.
 audience: [agent, human]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -17,8 +17,11 @@ An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`
 1. **The tests of a project are in `tests/<Project>.Tests`,** which has the folders of the project that it tests.
 2. **Tests that need a database or a running server are in `tests/<Project>.IntegrationTests`,** because [the others stay fast](https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-best-practices) and need no package of the infrastructure.
    Both projects run in every check.
+   The shared build settings know a test project by these two endings of its name, so another ending makes an ordinary library of it.
 3. **Tests use xunit v3 on Microsoft.Testing.Platform,** switched on in `global.json`, so one runner serves the command line, the editor and the checks.
+   A test project references neither `Microsoft.NET.Test.Sdk` nor an adapter for VSTest, because both belong to the older runner, and templates add them out of habit.
 4. **A helper that several test projects need goes into a class library of its own** that is no test project, instead of being copied.
+   It is called `<Product>.TestSupport`, so that nobody takes it for a test project or for a part of the product.
 5. **The rules on tuples, read-only collections and the split of an asynchronous method that checks an argument do not bind test projects,** because nobody else calls them.
 6. **A test has a `PascalCase` name without underscores that says what is expected and when,** such as `ParseRejectsAnEmptyName` (CA1707).
    One form for every method needs no exception for tests, and the name still says what broke.

@@ -28,7 +28,7 @@ public interface IAzuraCastStationMountPointsApi
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// Only a key with the station permission <c language="text">manage station broadcasting</c> reads or changes the custom listen URL and the frontend configuration.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationMount>> ListAsync(AzuraCastStationMountPointsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationMount>> ListAsync(AzuraCastStationMountPointsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the mount points of the station.
@@ -46,7 +46,7 @@ public interface IAzuraCastStationMountPointsApi
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// Only a key with the station permission <c language="text">manage station broadcasting</c> reads or changes the custom listen URL and the frontend configuration.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationMount>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMountPointsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationMount>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationMountPointsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one mount point of the station.
@@ -64,7 +64,7 @@ public interface IAzuraCastStationMountPointsApi
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// Only a key with the station permission <c language="text">manage station broadcasting</c> reads or changes the custom listen URL and the frontend configuration.
     /// </remarks>
-    Task<AzuraCastStationMount> GetAsync(long mountId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationMount> GetAsync(long mountId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a mount point of the station.
@@ -83,7 +83,7 @@ public interface IAzuraCastStationMountPointsApi
     /// The server then marks the station as one that needs a restart.
     /// Only a key with the station permission <c language="text">manage station broadcasting</c> reads or changes the custom listen URL and the frontend configuration.
     /// </remarks>
-    Task<AzuraCastStationMount> CreateAsync(AzuraCastStationMountCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationMount> CreateAsync(AzuraCastStationMountCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the properties of a mount point that the request sets.
@@ -105,7 +105,7 @@ public interface IAzuraCastStationMountPointsApi
     /// The server then marks the station as one that needs a restart.
     /// Only a key with the station permission <c language="text">manage station broadcasting</c> reads or changes the custom listen URL and the frontend configuration.
     /// </remarks>
-    Task UpdateAsync(long mountId, AzuraCastStationMountUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long mountId, AzuraCastStationMountUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a mount point of the station.
@@ -123,7 +123,7 @@ public interface IAzuraCastStationMountPointsApi
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task DeleteAsync(long mountId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long mountId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the intro track of a mount point, which the server plays to each listener who connects.
@@ -140,7 +140,7 @@ public interface IAzuraCastStationMountPointsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// </remarks>
-    Task<AzuraCastDownload> DownloadIntroAsync(long mountId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> DownloadIntroAsync(long mountId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Uploads the intro track of a mount point, which replaces the one that exists.
@@ -167,7 +167,7 @@ public interface IAzuraCastStationMountPointsApi
     /// The server then marks the station as one that needs a restart, unless the file replaces an intro with the same file name extension.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadIntroAsync(long mountId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadIntroAsync(long mountId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the intro track of a mount point.
@@ -185,5 +185,5 @@ public interface IAzuraCastStationMountPointsApi
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task DeleteIntroAsync(long mountId, CancellationToken cancellationToken = default);
+    public Task DeleteIntroAsync(long mountId, CancellationToken cancellationToken = default);
 }

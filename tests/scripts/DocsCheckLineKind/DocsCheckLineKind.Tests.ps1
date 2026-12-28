@@ -185,12 +185,23 @@ Describe 'Get-DocsCheckLineKind' {
     }
 
     It 'reads a long list item without searching it again for every line' {
-        $line = @('- a') + @(1..2000 | ForEach-Object { '', "  Paragraph $_.", '', '      code' })
-        # The time of the processor, because the tests that run beside this one lengthen the time on the clock
-        $before = [System.Diagnostics.Process]::GetCurrentProcess().TotalProcessorTime
-        $kind = (Get-DocsCheckLineKind -Lines $line).Kind
-        $used = [System.Diagnostics.Process]::GetCurrentProcess().TotalProcessorTime - $before
-        $kind[-3, -1] | Should-BeCollection @('text', 'fence')
-        $used.TotalSeconds | Should-BeLessThan 15
+        # The calls of the search are counted, because a time depends on what else the computer does
+        $script:Calls = 0
+        Mock -ModuleName DocsCheckLineKind Get-IndentationWidth {
+            $script:Calls++
+            $Text.Length - $Text.TrimStart().Length
+        }
+        $calls = foreach ($count in 50, 100)
+        {
+            $script:Calls = 0
+            $line = @('- a') + @(1..$count | ForEach-Object { '', "  Paragraph $_.", '', '      code' })
+            $kind = (Get-DocsCheckLineKind -Lines $line).Kind
+            $kind[-3, -1] | Should-BeCollection @('text', 'fence')
+            $script:Calls
+        }
+
+        $calls[0] | Should-BeGreaterThan 50
+        # An item of twice the length takes twice the calls, and a search from the start each time would take four times as many
+        $calls[1] | Should-BeLessThan ($calls[0] * 2.5)
     }
 }

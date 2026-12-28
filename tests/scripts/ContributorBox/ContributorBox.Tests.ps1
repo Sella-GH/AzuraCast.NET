@@ -32,7 +32,6 @@ Describe 'Get-ContributorBoxProvisionArgument' {
         $box = @{ Stage = 'user'; UserName = 'contrib'; Repository = 'https://example.test/r.git'; WebPort = 18080 }
         $argument = Get-ContributorBoxProvisionArgument -FolderPath '/mnt/c/repo/scripts/contributor-box' @box
         $argument | Should-BeCollection @(
-            # test-graph: allow-data - The path is an argument for the box, and the test does not read the file.
             'bash', '/mnt/c/repo/scripts/contributor-box/provision.sh', '--wsl', '--stage', 'user', '--user', 'contrib',
             '--repository', 'https://example.test/r.git', '--web-port', '18080')
     }

@@ -76,6 +76,14 @@ git commit --no-veri -m text
 git commit -n -m text
 git commit -anm "text"
 git commit -sn
+git commit "--no-verify" -m text
+git commit '--no-verify' -m text
+git commit --amend "--no-verify"
+git commit -m "a text" '-n'
+git commit --message "a text" "--no-verify"
+git push "--no-verify" origin main
+git rebase -m "--no-verify" main
+git merge -m "a text" "--no-verify" other
 git -C ../other commit --no-verify
 git --git-dir .git commit -n
 /usr/bin/git commit --no-verify
@@ -127,6 +135,12 @@ while IFS= read -r command; do
 done << 'EOF'
 git commit -m "a text"
 git commit -m "never use --no-verify"
+git commit -m "--no-verify"
+git commit -m '-n is --no-verify'
+git commit -am "-n is --no-verify"
+git commit --message "--no-verify"
+git commit --trailer "-n: text" -m text
+git merge -m "--no-verify" other
 git commit -m 'git commit --no-verify is refused'
 git commit -m text # not with --no-verify
 git commit -mnote

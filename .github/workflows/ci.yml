@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# A newer merge into main replaces the run of the older one.
+# Every other run has a group of its own, so a merge never cancels one that the release workflow or a person started.
+concurrency:
+  group: ci-${{ case(github.event_name == 'push', github.ref, github.run_id) }}
+  cancel-in-progress: true
+
 jobs:
   local-check:
     name: Local check (${{ matrix.name }})

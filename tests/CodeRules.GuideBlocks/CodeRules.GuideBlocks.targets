@@ -1,0 +1,23 @@
+<Project>
+  <!-- What a test project needs that compiles the code blocks of the guides. Its project file imports this file. -->
+
+  <!-- The compiler of the blocks adds the implicit usings of Microsoft.NET.Sdk.Web, which name namespaces of ASP.NET Core, so no block compiles without its shared framework. The framework also brings Microsoft.Extensions.Hosting and the rest in the version of each target framework. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <!-- The guides are read from the output folder under their repository paths, so the tests need no repository path. -->
+  <ItemGroup>
+    <Content Include="$(MSBuildThisFileDirectory)../../docs/300-guides/*.md" Link="docs/300-guides/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The compiler of the tests runs the System.Text.Json source generator of the target framework, which the SDK resolves as an analyser from its targeting pack, so a JSON context of a guide compiles. -->
+  <Target Name="CopyJsonSourceGenerator" AfterTargets="CopyFilesToOutputDirectory">
+    <ItemGroup>
+      <JsonSourceGenerator Include="@(Analyzer)" Condition="'%(Filename)' == 'System.Text.Json.SourceGeneration'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(JsonSourceGenerator)" DestinationFolder="$(OutDir)Generators" SkipUnchangedFiles="true">
+      <Output TaskParameter="DestinationFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
+</Project>

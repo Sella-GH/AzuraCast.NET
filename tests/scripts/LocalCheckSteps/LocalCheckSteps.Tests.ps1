@@ -41,6 +41,19 @@ Describe 'Invoke-GitleaksStep' {
         }
     }
 
+    It 'fails on a shallow clone, whose history is not whole' {
+        Mock -ModuleName LocalCheckSteps Install-PinnedTool { 'the-gitleaks' }
+        Mock -ModuleName LocalCheckSteps Invoke-Logged { 0 }
+        $own = New-RepositoryContext
+        $head = git -C $own.Root rev-parse HEAD
+        # Git takes a repository with this file for a shallow one
+        Set-Content -LiteralPath (Join-Path $own.Root '.git/shallow') -Value $head
+        $result = Invoke-GitleaksStep $own (New-LogFile)
+        $result.Status | Should-BeString 'FAIL'
+        $result.Detail | Should-BeLikeString '*shallow*'
+        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckSteps
+    }
+
     It 'finds a planted secret' -Tag 'Network' {
         # In two halves, so that the scan of this repository does not find it here
         $secret = 'ghp_' + 'x9Kq2Lw7Rt5Yb3Nm8Vc1Zs6Df4Gh0JpQaWeR'
@@ -66,6 +79,18 @@ Describe 'Invoke-DocsCheckStep' {
         }
         Mock -ModuleName LocalCheckSteps Invoke-Logged { 1 }
         (Invoke-DocsCheckStep $Context (New-LogFile)).Status | Should-BeString 'FAIL'
+    }
+
+    It 'passes with a notice and shows it' {
+        Mock -ModuleName LocalCheckSteps Invoke-Logged {
+            Add-Content -Path $Log -Value '> pwsh', 'docs/a.md:1: [size] notice: 23204 of 25600 bytes', 'docs-check: OK, 3 files checked'
+            0
+        }
+        $output = @(Invoke-DocsCheckStep $Context (New-LogFile) 6>&1)
+        $output.Count | Should-Be 2
+        "$($output[0])" | Should-BeString '    | docs/a.md:1: [size] notice: 23204 of 25600 bytes'
+        $output[1].Status | Should-BeString 'PASS'
+        $output[1].Detail | Should-BeString '1 page(s) to split soon'
     }
 }
 
@@ -457,7 +482,7 @@ Describe 'the general steps in a run' {
         $own = New-RepositoryContext @{} @{ LeaveOut = @{ 'Script tests on Linux' = 'a required check runs them' } }
         $own.Pester = [pscustomobject]@{ Linux = @('tests/scripts') }
         $entry = $own.Definition.Step | Where-Object Name -EQ 'Script tests on Linux'
-        Mock -ModuleName LocalCheckLinux Get-LocalDocker { throw 'docker was looked for' }
+        Mock -ModuleName LocalCheckLinux Invoke-CommitContainer { throw 'docker was looked for' }
         $row = Invoke-LocalCheckStep -Context $own -Step $entry 6> $null
         $row.Status | Should-BeString 'SKIP'
         $row.MaySkip | Should-BeString 'a required check runs them'

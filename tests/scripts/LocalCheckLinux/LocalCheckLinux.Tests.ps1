@@ -39,20 +39,20 @@ Describe 'Invoke-LocalCheckLinuxStep' {
         Mock -ModuleName LocalCheckDocker Get-Command { [pscustomobject]@{ Source = 'the-docker' } } -ParameterFilter {
             $Name -eq 'docker'
         }
-        Mock -ModuleName LocalCheckLinux Invoke-Process { New-Answer }
+        Mock -ModuleName LocalCheckContainer Invoke-Process { New-Answer }
         Mock -ModuleName LocalCheckDocker Invoke-Process { New-Answer -Output "linux 16`n" } -ParameterFilter {
             $ArgumentList[0] -eq 'info'
         }
-        Mock -ModuleName LocalCheckLinux Invoke-Logged { $script:Run = $Arguments; 0 }
+        Mock -ModuleName LocalCheckContainer Invoke-Logged { $script:Run = $Arguments; 0 }
     }
 
     It 'passes without a folder and asks Docker nothing' {
         $result = Invoke-LocalCheckLinuxStep (New-LinuxContext -Folders @()) (New-LogFile)
         $result.Status | Should-BeString 'PASS'
         $result.Detail | Should-BeString 'no test'
-        Should-NotInvoke Invoke-Process -ModuleName LocalCheckLinux
+        Should-NotInvoke Invoke-Process -ModuleName LocalCheckContainer
         Should-NotInvoke Invoke-Process -ModuleName LocalCheckDocker
-        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckLinux
+        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckContainer
     }
 
     It 'passes on Linux, where the tests of the run ran already' {
@@ -60,9 +60,9 @@ Describe 'Invoke-LocalCheckLinuxStep' {
         $result = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
         $result.Status | Should-BeString 'PASS'
         $result.Detail | Should-BeString 'the tests of this run ran on Linux already'
-        Should-NotInvoke Invoke-Process -ModuleName LocalCheckLinux
+        Should-NotInvoke Invoke-Process -ModuleName LocalCheckContainer
         Should-NotInvoke Invoke-Process -ModuleName LocalCheckDocker
-        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckLinux
+        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckContainer
     }
 
     It 'throws for a skip without docker on PATH' {
@@ -86,7 +86,7 @@ Describe 'Invoke-LocalCheckLinuxStep' {
         Mock -ModuleName LocalCheckDocker Invoke-Process { $script:Info } -ParameterFilter { $ArgumentList[0] -eq 'info' }
         { Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile) } |
             Should-Throw -ExceptionType ([System.NotSupportedException]) -ExceptionMessage $Message
-        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckLinux
+        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckContainer
     }
 
     It 'throws for a skip when the daemon hangs' {
@@ -95,7 +95,7 @@ Describe 'Invoke-LocalCheckLinuxStep' {
         }
         { Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile) } |
             Should-Throw -ExceptionType ([System.NotSupportedException]) -ExceptionMessage 'the Docker daemon does not answer within 60 seconds'
-        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckLinux
+        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckContainer
     }
 
     It 'runs the script in a container of the pinned image, which sees the Git directory alone and leaves nothing behind' {
@@ -103,23 +103,23 @@ Describe 'Invoke-LocalCheckLinuxStep' {
 
         $result.Status | Should-BeString 'PASS'
         $result.Detail | Should-BeLikeString 'in the image *'
-        Should-Invoke Invoke-Logged -ModuleName LocalCheckLinux -Times 1 -Exactly
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckContainer -Times 1 -Exactly
         $git = git -C $Repository rev-parse --path-format=absolute --git-common-dir
         $Run[0..3] | Should-BeCollection @('run', '--rm', '--init', '--name')
         $Run[4] | Should-MatchString '^local-check-script-test-[0-9a-f]{32}$'
         $Run[5..12] |
             Should-BeCollection @(
                 '--cpus', '8', '--mount', "type=bind,source=$git,target=/source,readonly", '--mount',
-                'type=volume,source=local-check-script-test-tools,target=/root/.cache/local-check/tools', '--mount',
-                'type=volume,source=local-check-script-test-modules,target=/root/.local/share/powershell/Modules'
+                'type=volume,source=local-check-script-test-modules,target=/root/.local/share/powershell/Modules', '--mount',
+                'type=volume,source=local-check-script-test-tools,target=/root/.cache/local-check/tools'
             )
         $Run[13..15] | Should-BeCollection @($Image, 'bash', '-c')
-        $Run[16] | Should-BeLikeString '*git clone -q --shared --no-checkout /source /work && *git checkout -q -B script-test "$1" && exec pwsh *scripts/Invoke-ScriptTest.ps1 -Folders "$2" -ThrottleLimit "$3" -OldestPowerShell'
+        $Run[16] | Should-BeLikeString '*git clone -q --shared --no-checkout /source /work && *git checkout -q -B script-test "$1" && exec pwsh *scripts/Invoke-ScriptTest.ps1 -Folders "$3" -ThrottleLimit "$2" -OldestPowerShell'
         $Run[16] | Should-NotMatchString '[\r\n]'
         $Run[17..20] |
-            Should-BeCollection @('bash', (git -C $Repository rev-parse HEAD), 'tests/scripts/A,tests/scripts/B', '8')
+            Should-BeCollection @('bash', (git -C $Repository rev-parse HEAD), '8', 'tests/scripts/A,tests/scripts/B')
         $name = $Run[4]
-        Should-Invoke Invoke-Process -ModuleName LocalCheckLinux -Times 1 -Exactly -ParameterFilter {
+        Should-Invoke Invoke-Process -ModuleName LocalCheckContainer -Times 1 -Exactly -ParameterFilter {
             $ArgumentList[0] -eq 'rm' -and $ArgumentList[1] -eq '--force' -and $ArgumentList[2] -ceq $name
         }
     }
@@ -130,7 +130,7 @@ Describe 'Invoke-LocalCheckLinuxStep' {
         }
         $null = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
         $Run[6] | Should-BeString '2'
-        $Run[-1] | Should-BeString '2'
+        $Run[-2] | Should-BeString '2'
     }
 
     It 'mounts the shared Git directory of a worktree, and quotes a path with a comma' {
@@ -143,19 +143,19 @@ Describe 'Invoke-LocalCheckLinuxStep' {
     }
 
     It 'removes the container also when the run stops' {
-        Mock -ModuleName LocalCheckLinux Invoke-Logged { throw 'stopped' }
+        Mock -ModuleName LocalCheckContainer Invoke-Logged { throw 'stopped' }
         { Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile) } | Should-Throw -ExceptionMessage 'stopped'
-        Should-Invoke Invoke-Process -ModuleName LocalCheckLinux -Times 1 -Exactly -ParameterFilter {
+        Should-Invoke Invoke-Process -ModuleName LocalCheckContainer -Times 1 -Exactly -ParameterFilter {
             $ArgumentList[0] -eq 'rm'
         }
     }
 
     It 'pulls the image only when it is missing' {
         $null = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
-        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckLinux -ParameterFilter { $Arguments[0] -eq 'pull' }
-        Mock -ModuleName LocalCheckLinux Invoke-Process { New-Answer 1 } -ParameterFilter { $ArgumentList[0] -eq 'image' }
+        Should-NotInvoke Invoke-Logged -ModuleName LocalCheckContainer -ParameterFilter { $Arguments[0] -eq 'pull' }
+        Mock -ModuleName LocalCheckContainer Invoke-Process { New-Answer 1 } -ParameterFilter { $ArgumentList[0] -eq 'image' }
         $null = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
-        Should-Invoke Invoke-Logged -ModuleName LocalCheckLinux -Times 1 -Exactly -ParameterFilter {
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckContainer -Times 1 -Exactly -ParameterFilter {
             $Arguments[0] -eq 'pull' -and $Arguments[-1] -ceq $script:Image
         }
     }
@@ -165,27 +165,27 @@ Describe 'Invoke-LocalCheckLinuxStep' {
         @{ Case = 'a timeout'; Line = 'Error response from daemon: Get "https://x/v2/": net/http: TLS handshake timeout' }
     ) {
         $script:Line = $Line
-        Mock -ModuleName LocalCheckLinux Invoke-Process { New-Answer 1 } -ParameterFilter { $ArgumentList[0] -eq 'image' }
-        Mock -ModuleName LocalCheckLinux Invoke-Logged { Add-Content -LiteralPath $Log -Value $script:Line; 1 }
+        Mock -ModuleName LocalCheckContainer Invoke-Process { New-Answer 1 } -ParameterFilter { $ArgumentList[0] -eq 'image' }
+        Mock -ModuleName LocalCheckContainer Invoke-Logged { Add-Content -LiteralPath $Log -Value $script:Line; 1 }
         { Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile) } |
             Should-Throw -ExceptionType ([System.Net.WebException]) -ExceptionMessage 'the pull of the image failed: *'
-        Should-Invoke Invoke-Logged -ModuleName LocalCheckLinux -Times 1 -Exactly
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckContainer -Times 1 -Exactly
     }
 
     It 'fails when the registry does not have the image' {
-        Mock -ModuleName LocalCheckLinux Invoke-Process { New-Answer 1 } -ParameterFilter { $ArgumentList[0] -eq 'image' }
-        Mock -ModuleName LocalCheckLinux Invoke-Logged {
+        Mock -ModuleName LocalCheckContainer Invoke-Process { New-Answer 1 } -ParameterFilter { $ArgumentList[0] -eq 'image' }
+        Mock -ModuleName LocalCheckContainer Invoke-Logged {
             Add-Content -LiteralPath $Log -Value 'Error response from daemon: failed to resolve reference "x": x: not found'
             1
         }
         $result = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
         $result.Status | Should-BeString 'FAIL'
         $result.Detail | Should-BeString 'docker pull ended with exit code 1'
-        Should-Invoke Invoke-Logged -ModuleName LocalCheckLinux -Times 1 -Exactly
+        Should-Invoke Invoke-Logged -ModuleName LocalCheckContainer -Times 1 -Exactly
     }
 
     It 'skips and names what the container could not download' {
-        Mock -ModuleName LocalCheckLinux Invoke-Logged {
+        Mock -ModuleName LocalCheckContainer Invoke-Logged {
             Add-Content -LiteralPath $Log -Value 'Download failed: download of gitleaks 1.0.0 failed: offline'
             3
         }
@@ -201,7 +201,7 @@ Describe 'Invoke-LocalCheckLinuxStep' {
         @{ Code = 128 }
     ) {
         $script:Code = $Code
-        Mock -ModuleName LocalCheckLinux Invoke-Logged { $script:Code }
+        Mock -ModuleName LocalCheckContainer Invoke-Logged { $script:Code }
         $result = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
         $result.Status | Should-BeString 'FAIL'
         $result.Detail | Should-BeString "exit code $Code in the container"
@@ -219,7 +219,7 @@ Describe 'Invoke-LocalCheckLinuxStep' {
             $Total
             'Failed: a.fails - x'
         )
-        Mock -ModuleName LocalCheckLinux Invoke-Logged { Add-Content -LiteralPath $Log -Value $script:Line; 1 }
+        Mock -ModuleName LocalCheckContainer Invoke-Logged { Add-Content -LiteralPath $Log -Value $script:Line; 1 }
         $result = Invoke-LocalCheckLinuxStep (New-LinuxContext) (New-LogFile)
         @($result.FailedFile | Where-Object { $_ }) | Should-BeCollection $Expected
     }

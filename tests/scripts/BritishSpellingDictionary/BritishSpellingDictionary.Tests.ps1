@@ -52,8 +52,10 @@ Describe 'Find-SpellingWord' {
         @{ Extension = '.cs'; Kind = 'string'; Word = 'color'; Found = $true }
         @{ Extension = '.json'; Kind = 'string'; Word = 'color'; Found = $true }
         @{ Extension = '.resw'; Kind = 'string'; Word = 'color'; Found = $true }
+        @{ Extension = '.resx'; Kind = 'string'; Word = 'color'; Found = $true }
         @{ Extension = '.css'; Kind = 'comment'; Word = 'color'; Found = $true }
         @{ Extension = '.xaml'; Kind = 'attribute'; Word = 'color'; Found = $false }
+        @{ Extension = '.axaml'; Kind = 'attribute'; Word = 'color'; Found = $false }
         @{ Extension = '.vue'; Kind = 'text'; Word = 'color'; Found = $false }
         @{ Extension = '.ps1'; Kind = 'message'; Word = 'color'; Found = $true }
         @{ Extension = '.md'; Kind = 'text'; Word = 'dialog'; Found = $true }

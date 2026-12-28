@@ -1,10 +1,10 @@
 ---
 title: The checks of the texts
 type: reference
-summary: The rules, parameters and exit codes of the documentation, conventions and spelling checks and of the pull request text, and the configuration of a project.
+summary: The rules, parameters and exit codes of the conventions and spelling checks and of the pull request text, and the configuration of a project.
 audience: [agent, human]
-covers: [scripts/Test-Documentation.ps1, scripts/DocsCheck*.psm1, scripts/DocsCoverageCheck.psm1, scripts/Test-Conventions.ps1, scripts/Convention*.psm1, scripts/*Rule.psm1, scripts/CommentText.psm1, scripts/CSharpCodeView.psm1, scripts/CheckConfiguration.psm1, scripts/PathGlob.psm1, scripts/Test-BritishSpelling.ps1, scripts/BritishSpelling*.psm1, scripts/british-spelling.json, scripts/PullRequestCheck.psm1, scripts/AttributionCheck.psm1, scripts/FrameworkFirstCheck.psm1, scripts/TitleLengthCheck.psm1, scripts/Test-Attribution.ps1, scripts/Test-FrameworkFirst.ps1, scripts/Test-TitleLength.ps1, scripts/Test-DocumentationCoverage.ps1]
-last_reviewed: 2026-12-25
+covers: [scripts/DocsCoverageCheck.psm1, scripts/Test-Conventions.ps1, scripts/Convention*.psm1, scripts/*Rule.psm1, scripts/JavaScriptLexeme.psm1, scripts/LanguageFile.psm1, scripts/SiteLabel.psm1, scripts/SiteMarkup.psm1, scripts/SiteScript.psm1, scripts/SiteText.psm1, scripts/CommentText.psm1, scripts/CSharpCodeView.psm1, scripts/CheckConfiguration.psm1, scripts/PathGlob.psm1, scripts/Test-BritishSpelling.ps1, scripts/BritishSpelling*.psm1, scripts/british-spelling.json, scripts/PullRequestCheck.psm1, scripts/AttributionCheck.psm1, scripts/FrameworkFirstCheck.psm1, scripts/TitleLengthCheck.psm1, scripts/Test-Attribution.ps1, scripts/Test-FrameworkFirst.ps1, scripts/Test-TitleLength.ps1, scripts/Test-DocumentationCoverage.ps1]
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -17,7 +17,7 @@ A parameter that the conventions check or the spelling check does not know ends 
 
 | Check | Reads | Command |
 |---|---|---|
-| [Documentation](#the-documentation-check) | Every Markdown file | `pwsh scripts/Test-Documentation.ps1` |
+| [Documentation](160-documentation-check.md) | Every Markdown file | `pwsh scripts/Test-Documentation.ps1` |
 | [Conventions](#the-conventions-check) | The changed lines of every text file | `pwsh scripts/Test-Conventions.ps1` |
 | [Spelling](#the-spelling-check) | The prose of every changed file | `pwsh scripts/Test-BritishSpelling.ps1` |
 | [Pull request text](#the-checks-of-the-pull-request-text) | The title, the text and the commits of a pull request | Four scripts |
@@ -33,50 +33,6 @@ pwsh -NoProfile -NonInteractive -Command "Invoke-Pester tests/scripts"
 bash tests/githooks/test.sh
 ```
 
-## The documentation check
-
-[scripts/Test-Documentation.ps1](../../scripts/Test-Documentation.ps1) enforces the [documentation standard](../000-handbook/030-documentation.md) on every tracked or untracked, not ignored Markdown file.
-A finding is printed as `<path>:<line>: [<rule>] <message>`.
-
-| Parameter | Meaning |
-|---|---|
-| `-Root` | The root of a checkout, by default the current directory |
-| `-WriteIndex` | Writes the generated part of the [index](../README.md) instead of checking |
-| `-FixSentences` | Puts each sentence of a reported line on its own line instead of checking |
-
-| Rule | Finds |
-|---|---|
-| `links` | A relative link to a missing file or folder, a link in the wrong letter case, one that leaves the repository, or an anchor that no heading has. Links to the web are not opened, and links with another scheme (`mailto:`, `xref:`) and the tabs of DocFX (`#tab/<id>`) are skipped |
-| `front-matter` | A document under `docs/` without its front matter, with a missing, unknown or repeated key, with a value outside the standard, with a title unlike its heading, or with a review date in the future. Front matter in a file of the root |
-| `numbering` | A folder of `docs/` that is not named `NNN-name` or has another name than its fixed number, a page of a numbered folder that is not named `NNN-name.md`, a number that two pages of a folder share, and a document that lies directly in `docs/` |
-| `sentences` | A line of prose with more than one sentence, and a waiver without a reason or without a line that needs it |
-| `line-length` | A line over 400 characters, except in tables, code and the `covers` line of the front matter |
-| `size` | [AGENTS.md](../../AGENTS.md) over 8192 bytes or any other file over 25600 bytes. The generated part of the index does not count |
-| `dash` | An em dash or an en dash |
-| `hard-rules` | More than twelve hard rules in `AGENTS.md` |
-| `index` | A generated part of `docs/README.md` that is missing or out of date |
-
-Some files are treated differently:
-
-- The pages of `300-guides/`, `800-plans/` and `900-templates/` need no number.
-- A document of the type `history` stays as it was written, so its dashes, sentences, lines and size are not checked.
-- A translated Markdown file keeps the dashes of its language only when `documentation.exclude` of the [configuration](#the-configuration) names it, which takes it out of the whole documentation check.
-- The front matter of a template is checked for its form and its required keys, and not for its values.
-- The pages of a site in `docs/site/` may add the key `uid` and keys that start with an underscore, and they need no number.
-
-A line that must hold two sentences, such as a quotation, has a waiver above it:
-
-```text
-<!-- docs-check: allow-sentences - <reason> -->
-```
-
-The index lists each document with its title and summary between these two lines, and everything outside them is written by hand:
-
-```text
-<!-- docs-index:start -->
-<!-- docs-index:end -->
-```
-
 ## The conventions check
 
 [scripts/Test-Conventions.ps1](../../scripts/Test-Conventions.ps1) reports the lines that a change adds or modifies and that break a rule of the [handbook](../000-handbook/000-overview.md).
@@ -87,13 +43,13 @@ Older lines are left alone, so a repository can switch the check on before it ha
 | `-Path` | A checkout, by default the current directory |
 | `-Base` | The commit or branch to compare with, by default `origin/main`, or `main` in a [repository without a remote](030-local-check.md#the-base) |
 | `-Staged` | The staged lines against `HEAD`, as the [hook](050-hooks.md#the-pre-commit-hook) needs them |
-| `-File` | Only these files |
+| `-File` | Only these files, as a list with commas and without spaces |
 | `-All` | Every line of every file |
 
 | Rule | Finds | In |
 |---|---|---|
 | `plan-rationale` | A comment that names a step of a plan as its reason | The files in the list at the top of [CommentText.psm1](../../scripts/CommentText.psm1): code, scripts, styles, the files of a build and the settings files of Git and the editors |
-| `user-text-semicolon` | A semicolon in a text that a person reads: the message of an exception, of a log method or of an analyser, the [messages of a script or a hook](#the-messages-that-the-semicolon-rule-reads), and the [unreleased section](#the-unreleased-section-of-the-changelog) of the changelog outside code blocks, code spans and entities | The code that [UserTextSemicolonRule.psm1](../../scripts/UserTextSemicolonRule.psm1) reads, scripts, `.githooks/`, `CHANGELOG.md` |
+| `user-text-semicolon` | A semicolon in a text that a person reads: the message of an exception, of a log method or of an analyser, the [messages of a script or a hook](#the-messages-that-the-semicolon-rule-reads), a text of an [English language file](#the-language-files-that-the-semicolon-rule-reads), and the [unreleased section](#the-unreleased-section-of-the-changelog) of the changelog outside code blocks, code spans and entities | The code that [UserTextSemicolonRule.psm1](../../scripts/UserTextSemicolonRule.psm1) reads, scripts, `.githooks/`, the English `.resw`, `.resx` and `.json` files with texts, `CHANGELOG.md` |
 | `comment-semicolon` | A semicolon in a comment and code that is commented out, except inside backticks, entities, code tags and examples. The reason in the attribute of a suppression, in a `.cs` file and a PowerShell script, counts as a comment | The files that `plan-rationale` reads |
 | `editorconfig-reason` | A diagnostic or a category of diagnostics with the severity `none` without a comment that gives the reason, and a reason that calls the rule doubled without naming the rule that stays on | `.editorconfig` |
 | `dash` | An em dash or an en dash, except in licence texts and in the Russian, Ukrainian and Chinese [message files](#the-message-files-that-may-hold-dashes) | Every text file except Markdown, which the documentation check covers |
@@ -105,9 +61,9 @@ These rules are off until the [configuration](#the-configuration) switches them 
 |---|---|---|
 | `xml-remarks` | A `<remarks>` tag | Code with XML documentation |
 | `xml-param-restates` | `<param>` and `<typeparam>` tags that only repeat the name | Code with XML documentation |
-| `sentence-case` | A label of the interface with a capital after its first word, or without one at its start. An abbreviation, a name of `conventions.names` and the first word after a colon or a bracket are not reported | The English texts and the views of an interface |
+| `sentence-case` | A label of the interface with a capital after its first word, or without one at its start. An abbreviation, a name of `conventions.names`, the first word after a colon or a bracket, and a text of the menu bar of the Mac, whose key starts with `MacMenu`, are not reported | [The English texts, the views and the files of a website](#the-labels-that-sentence-case-reads) |
 | `project-file` | A build event, a target that replaces one of the build tools, a name with an underscore at its start that another build file owns, and an embedded file without its culture | The project files and the files that they import |
-| `view-style` | A binding that is resolved only at run time, a set of themes without the one for high contrast, a style of a control that drops its default look, bold, italic or too small text, and the radius of a corner as a number | The views of a Windows application |
+| `view-style` | A binding that is resolved only at run time, a style of a control that drops its default look, bold, italic or too small text, the radius of a corner as a number, and where the toolkit has one for it, a set of themes without high contrast | The views of an application whose toolkit has a page that names this rule |
 | `link-first-mention` | The first mention of a file or folder of the repository without a link | Markdown except `CHANGELOG.md` |
 
 A line that must break a rule carries a waiver, on the line itself or the one above it:
@@ -117,6 +73,7 @@ conventions-check: allow <rule> - <reason>
 ```
 
 A waiver without a reason silences nothing.
+In a `.resw` or `.resx` file it can also stand on the line where the entry starts or the one above it, because the text can be some lines below.
 
 Build output, generated designer files, lock files, minified files, binary files and files over 5 MB are skipped.
 
@@ -133,6 +90,19 @@ Of a script or a hook the rule reads these texts and no other output:
 - Of a text that `-f` puts together, the format and no value, and of a text that `+` puts together, every part.
 - In a hook under `.githooks/`, every quoted text of `printf` and `echo`.
 
+### The language files that the semicolon rule reads
+
+The rule reads every text of the English files, whatever its key:
+
+- a `.resw` file in a folder `en`, `en-gb` or `en-us`, or with such a suffix
+- a `.resx` file without a language in its name, or with an English one
+- a `.json` file in a folder `en`, `en-gb` or `en-us`, or with such a name or suffix, such as `locales/en-gb.json`
+
+A semicolon of an entity, of code (`<c>`, `<code>`, a backtick span) or inside a tag does not count, and neither does an entry with a type, which holds a file.
+An entry with the comment `no-translate` keeps its form, also in the English files beside the one that carries the comment.
+That one is the `en-gb` file of a `.resw` file, and the file without a language of a `.resx` file.
+A `.json` file has no comment for a waiver, so one whose texts need a semicolon goes into `conventions.exempt`.
+
 ### The unreleased section of the changelog
 
 The section starts with a heading of any level that holds the word "Unreleased", such as `## [Unreleased]`, `## Unreleased` or `# 1.2.0 (Unreleased)`.
@@ -147,6 +117,26 @@ The locale can carry a region or a script, as in `zh-cn/Controls.resw`, `message
 The files of another language that needs dashes are named under `conventions.exempt.dash` in the [configuration](#the-configuration), so that a dash in every other translation is still found.
 
 A licence text keeps the dashes of its authors: every `.txt` file in a folder whose name ends with `licences` or `licenses`.
+
+### The labels that sentence-case reads
+
+| File | What counts as a label |
+|---|---|
+| An English `.resw` file, by its folder or its suffix (`en`, `en-GB` or `en-US`) | A key that ends with `.Content`, `.Header`, `.Title`, `.Label`, `.OnContent` or `.OffContent` |
+| A `.resx` file without a language in its name, or with an English one | Every text on one line, because its key is only a name for the code. An entry with a type, such as a picture, is no text |
+| A view of an interface | The same six properties when the view writes the text itself, and `Text` and `Placeholder` too with a toolkit whose buttons have `Text` in the place of `Content` |
+| A page of HTML (`.html`, `.htm`) and a component of a website that holds its markup, style and script in one file | The text between the tags, and the attributes that show a text, such as `label`, `title`, `alt`, `placeholder` and `aria-label`. In a component also the strings of an expression, and members of the script such as `title: '...'` |
+| An English `.json` file of a website, by its folder, its name or its suffix, such as `locales/en-gb.json` | Every text, because its key is only a name for the code |
+
+An entry with the comment `no-translate` keeps its form, and so does an element of a website with `translate="no"` or in another language, and code.
+A `.resx`, `.json` or `.html` file that holds no text of an interface goes into `conventions.exempt`.
+
+On a website a text can be a part of another one.
+So a small letter at its start is reported only in an attribute other than `placeholder`, and in an element that holds a label, such as a heading, a button or the header of a column.
+The number of a heading and a dash between two parts of a title start the text anew.
+A JSON file has no comment for a waiver, so its names go into `conventions.names`.
+
+The rule does not read the texts in a `.js` or `.ts` file, those that a script assigns later, the `content` of a `meta` element and a block with translations inside a component, so a reviewer looks at them.
 
 ## The spelling check
 
@@ -174,6 +164,7 @@ Some count only in some kinds of files or only in comments, because elsewhere th
 | A single-file component of the web | The comments, the text of the template and its plain `label`, `title`, `description`, `placeholder`, `help` and `alt` attributes, and each string of a script that holds two words |
 | A view of an interface | The comments and the attributes that hold a text for people |
 | `.resw` in a folder `en` or `en-gb`, or with the suffix `.en-gb` | Each `<value>` and `<comment>` of a text entry |
+| `.resx` without a language in its name, or with the suffix `.en` or `.en-GB` | The same, and the comments |
 | `en.json` and `en-gb.json` or `en_gb.json` below a folder `locales` | The string values, never the keys |
 | Every other file whose [comments are read](../../scripts/CommentText.psm1) | The comments |
 
@@ -241,12 +232,14 @@ The project can exempt further bots from single checks with `pullRequest.exempt`
 
 `scripts/checks.json` belongs to the project and holds what is particular to it.
 The file and every key may be missing, a key that starts with `$` is a comment, and an unknown key is an error.
-A list holds globs relative to the root, in which `*` stays inside a folder, `**` crosses folders and `?` stands for one character.
+A list of files holds globs relative to the root, in which `*` stays inside a folder, `**` crosses folders and `?` stands for one character.
 
 | Key | Holds | Without it |
 |---|---|---|
 | `documentation.exclude` | The Markdown files that the documentation check skips | None |
 | `documentation.unnumbered` | The documents that need no number, such as the pages of a published site | None |
+| `documentation.folders` | The [further folders of documents](160-documentation-check.md#further-folders-of-documents) beside `docs/`, each as a path without a wildcard | None |
+| `documentation.neighbours` | The repositories, each as `<owner>/<name>`, whose links the documentation check [follows on request](160-documentation-check.md#the-links-into-neighbouring-repositories) | None |
 | `documentation.commit` | `true` when [a commit](050-hooks.md#the-commit-msg-hook) has to hold the documents that cover its files | `false` |
 | `conventions.rules` | The optional rules that are on | None |
 | `conventions.exempt` | An object from a rule, or `*` for every rule, to the files that it skips | None |
@@ -262,7 +255,8 @@ A list holds globs relative to the root, in which `*` stays inside a folder, `**
 ```json
 {
   "documentation": {
-    "unnumbered": ["docs/300-guides/*.md"]
+    "unnumbered": ["docs/300-guides/*.md"],
+    "neighbours": ["example/shop-api"]
   },
   "conventions": {
     "$rules": "The labels of the interface are in sentence case",

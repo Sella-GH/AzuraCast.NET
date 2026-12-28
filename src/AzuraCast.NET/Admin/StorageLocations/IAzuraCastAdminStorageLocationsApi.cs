@@ -21,7 +21,7 @@ public interface IAzuraCastAdminStorageLocationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer storage locations</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStorageLocation>> ListAsync(AzuraCastAdminStorageLocationsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStorageLocation>> ListAsync(AzuraCastAdminStorageLocationsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the storage locations.
@@ -37,7 +37,7 @@ public interface IAzuraCastAdminStorageLocationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer storage locations</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStorageLocation>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminStorageLocationsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStorageLocation>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminStorageLocationsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one storage location.
@@ -53,7 +53,7 @@ public interface IAzuraCastAdminStorageLocationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer storage locations</c>.
     /// </remarks>
-    Task<AzuraCastStorageLocation> GetAsync(long storageLocationId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStorageLocation> GetAsync(long storageLocationId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a storage location.
@@ -69,7 +69,7 @@ public interface IAzuraCastAdminStorageLocationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer storage locations</c>.
     /// </remarks>
-    Task<AzuraCastStorageLocation> CreateAsync(AzuraCastStorageLocationCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStorageLocation> CreateAsync(AzuraCastStorageLocationCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a storage location.
@@ -88,7 +88,7 @@ public interface IAzuraCastAdminStorageLocationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer storage locations</c>.
     /// </remarks>
-    Task UpdateAsync(long storageLocationId, AzuraCastStorageLocationUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long storageLocationId, AzuraCastStorageLocationUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a storage location.
@@ -105,5 +105,5 @@ public interface IAzuraCastAdminStorageLocationsApi
     /// <remarks>
     /// Needs the permission <c language="text">administer storage locations</c>.
     /// </remarks>
-    Task DeleteAsync(long storageLocationId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long storageLocationId, CancellationToken cancellationToken = default);
 }

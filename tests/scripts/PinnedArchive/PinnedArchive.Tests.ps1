@@ -166,6 +166,18 @@ Describe 'Install-PinnedArchive' {
         Test-Path (Join-Path $script:Cache 'bundle/library') | Should-BeTrue
     }
 
+    It 'unpacks a tgz as a tar.gz' {
+        $null = Install-SampleTool -Archive 'bundle.tgz' -WholeArchive
+        Test-Path (Join-Path $script:Cache 'bundle/library') | Should-BeTrue
+    }
+
+    It 'takes a download that stands in a folder of the publisher' {
+        $script:Served = Join-Path $TestDrive 'source-archive/tool_v1_linux_amd64'
+        [System.IO.File]::WriteAllText($script:Served, 'program')
+        $path = Install-SampleTool -Executable 'tool.exe' -Archive 'win-x64/tool.exe'
+        Get-Content -Raw -LiteralPath $path | Should-BeString 'program' -CaseSensitive
+    }
+
     It 'unpacks the whole of a zip' {
         $script:Served = $script:ZipArchive
         $script:Cache = Join-Path $env:LOCAL_CHECK_ROOT "tools/x/$(Get-CacheFolderName)"

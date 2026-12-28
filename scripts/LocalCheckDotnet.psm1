@@ -241,6 +241,7 @@ function Invoke-DotnetBuildStep
     Builds one configuration after the step that restores, and fails on every warning.
     .DESCRIPTION
     A project that an earlier build compiled is up to date for MSBuild and hides its warnings, so every project is compiled again.
+    A file-based app takes the two properties behind -warnaserror, because dotnet build refuses the switch itself for a .cs file with MSB4025.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Status and Detail.
     #>
@@ -270,8 +271,13 @@ function Invoke-DotnetBuildStep
         [System.Collections.IDictionary]$Environment = @{}
     )
 
+    $warningArguments = if ([System.IO.Path]::GetExtension($Project) -eq '.cs')
+    {
+        '-p:TreatWarningsAsErrors=true', '-p:MSBuildTreatWarningsAsErrors=true'
+    }
+    else { '-warnaserror' }
     $dotnetArguments = @('build', (Split-Path -Leaf $Project), '-c', $Configuration) +
-    @(Get-PlatformArgument -Platform $Platform) + @('--no-restore', '--no-incremental', '-warnaserror') + $Arguments
+    @(Get-PlatformArgument -Platform $Platform) + @('--no-restore', '--no-incremental') + $warningArguments + $Arguments
 
     $request = @{
         Context = $Context

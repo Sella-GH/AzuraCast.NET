@@ -6,7 +6,7 @@
 Runs the Pester tests of the scripts, each test file in a process of its own and several at once.
 
 .DESCRIPTION
-It first installs the pinned modules Pester and PSScriptAnalyzer, and the downloaded tools of scripts/tool-pins.json, so that no test downloads them.
+It first installs the pinned modules Pester and PSScriptAnalyzer, and the downloaded tools of scripts/tool-pins.json and of the profiles, so that no test downloads them.
 The pins of scripts/tool-pins-project.json are left out, because they can be very large.
 Only a file that failed prints its output, and the last lines give the number of tests and files and the names of the failed tests, ten at most.
 A file that ends without a result, takes longer than ten minutes or runs no test has failed.
@@ -54,7 +54,7 @@ try
     Install-PinnedModule -Name PSScriptAnalyzer
     foreach ($name in Get-ToolPinName)
     {
-        if ($name -ne 'oldest-powershell' -and (Get-ToolPinLocation -Name $name).General -and
+        if ($name -ne 'oldest-powershell' -and (Get-ToolPinLocation -Name $name).Shared -and
             (Get-ToolPin -Name $name).PSObject.Properties['archives'])
         {
             $null = Install-PinnedTool -Name $name

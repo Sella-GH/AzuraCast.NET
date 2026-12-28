@@ -29,11 +29,8 @@ internal static class SourceComments
         int nextLine = 0;
 
         // The comment of a directive line is part of the directive, which this walk does not enter.
-        foreach (SyntaxTrivia trivia in root.DescendantTrivia())
+        foreach (SyntaxTrivia trivia in root.DescendantTrivia().Where(static trivia => IsForReader(in trivia)))
         {
-            if (!IsForReader(in trivia))
-                continue;
-
             int line = text.Lines.GetLineFromPosition(trivia.SpanStart).LineNumber;
             bool isOwnLine = trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) && IsAlone(in trivia, text);
             if (lines.Count is > 0 && (!isOwnLine || line != nextLine))

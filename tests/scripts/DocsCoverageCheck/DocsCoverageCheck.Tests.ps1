@@ -141,6 +141,16 @@ Describe 'a document that covers a changed file' {
         Get-CoverageFinding $repository | Should-BeCollection @()
     }
 
+    It 'needs a review in a further folder of the configuration, and in no other one' {
+        $repository = New-CoverageRepository @{
+            'scripts/checks.json' = '{ "documentation": { "exclude": ["docs/guide.md"], "folders": ["guides"] } }'
+            'guides/a.md' = Get-Page
+            'other/a.md' = Get-Page
+        }
+        Add-RepositoryCommit $repository @('src/a.txt')
+        @(Get-CoverageFinding $repository) | Should-BeLikeString 'guides/a.md: covered files changed (src/a.txt).*'
+    }
+
     It 'needs a review when it was only renamed' {
         $repository = New-CoverageRepository
         git -C $repository mv docs/guide.md docs/renamed.md

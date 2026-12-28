@@ -21,7 +21,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastSftpUser>> ListAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastSftpUser>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the SFTP users of the station.
@@ -37,7 +37,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastSftpUser>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastSftpUser>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one SFTP user of the station.
@@ -54,7 +54,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastSftpUser> GetAsync(long sftpUserId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastSftpUser> GetAsync(long sftpUserId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates an SFTP user of the station.
@@ -71,7 +71,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastSftpUser> CreateAsync(AzuraCastSftpUserCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastSftpUser> CreateAsync(AzuraCastSftpUserCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the properties of an SFTP user that the request sets.
@@ -91,7 +91,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task UpdateAsync(long sftpUserId, AzuraCastSftpUserUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long sftpUserId, AzuraCastSftpUserUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes an SFTP user of the station.
@@ -108,5 +108,5 @@ public interface IAzuraCastStationSftpUsersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task DeleteAsync(long sftpUserId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long sftpUserId, CancellationToken cancellationToken = default);
 }

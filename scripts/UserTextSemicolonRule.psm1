@@ -1,11 +1,13 @@
 # The rule user-text-semicolon: no semicolon in text that a person reads, that is the message of an exception, a log message, a diagnostic of the analysers,
-# the messages of PowerShell scripts and hooks and the unreleased changelog.
+# the messages of PowerShell scripts and hooks, the English language files and the unreleased changelog.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'ConventionFinding.psm1')
+Import-Module (Join-Path $PSScriptRoot 'UserTextLanguageRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'UserTextScriptRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CSharpCodeView.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LanguageFile.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PathGlob.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CommentSemicolonRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'DocsCheckLineKind.psm1')
@@ -298,11 +300,11 @@ function Find-UserTextSemicolonFinding
 {
     <#
     .SYNOPSIS
-    The semicolons in the user-facing text of one file, chosen by its path: C# files, the messages of the scripts and the CHANGELOG.md of the root.
+    The semicolons in the user-facing text of one file, chosen by its path: C# files, the messages of the scripts, the English language files and the CHANGELOG.md of the root.
     .DESCRIPTION
-    Diagnostics is the matcher of New-PathGlobMatcher for the analyser sources, in which the strings of a DiagnosticDescriptor count.
+    Diagnostics is the matcher of New-PathGlobMatcher for the analyser sources, in which the strings of a DiagnosticDescriptor count, and VerbatimName the result of Get-SourceVerbatimName.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, which is 0.
+    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, the line of the entry in a .resw or .resx file and otherwise 0.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -316,7 +318,10 @@ function Find-UserTextSemicolonFinding
         [string]$RelativePath,
 
         [AllowEmptyCollection()]
-        [regex[]]$Diagnostics = @()
+        [regex[]]$Diagnostics = @(),
+
+        [AllowEmptyCollection()]
+        [string[]]$VerbatimName = @()
     )
 
     if ($RelativePath -eq 'CHANGELOG.md')
@@ -327,6 +332,11 @@ function Find-UserTextSemicolonFinding
     {
         $analyzer = Test-PathGlob -Matcher $Diagnostics -Path $RelativePath
         return Find-CSharpUserTextFinding -Lines $Lines -Analyzer:$analyzer
+    }
+    if (Test-LanguageFile -RelativePath $RelativePath)
+    {
+        $extension = [System.IO.Path]::GetExtension($RelativePath)
+        return Find-LanguageUserTextFinding -Lines $Lines -Extension $extension -VerbatimName $VerbatimName
     }
 
     return Find-ScriptUserTextFinding -Lines $Lines -RelativePath $RelativePath

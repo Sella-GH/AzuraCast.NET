@@ -14,5 +14,5 @@ internal interface IAzuraCastRequestBody
     /// </summary>
     /// <param name="jsonPropertyName">The name of the property in the JSON.</param>
     /// <returns><see langword="true"/> when the property is written.</returns>
-    bool IsPropertySet(string jsonPropertyName);
+    public bool IsPropertySet(string jsonPropertyName);
 }

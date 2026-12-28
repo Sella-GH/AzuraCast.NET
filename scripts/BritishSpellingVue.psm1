@@ -6,6 +6,7 @@ Import-Module (Join-Path $PSScriptRoot 'BritishSpellingCode.psm1')
 Import-Module (Join-Path $PSScriptRoot 'BritishSpellingSpan.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CommentText.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CSharpCodeView.psm1')
+Import-Module (Join-Path $PSScriptRoot 'JavaScriptLexeme.psm1')
 
 $script:Script = [regex]::new('<script[^>]*>(?<body>[\s\S]*?)</script>', 'CultureInvariant')
 $script:Style = [regex]::new('<style[^>]*>(?<body>[\s\S]*?)</style>', 'CultureInvariant')
@@ -14,16 +15,7 @@ $script:Tag = [regex]::new('<!--[\s\S]*?-->|</?[A-Za-z](?:[^<>"'']|"[^"]*"|''[^'
 $script:Interpolation = [regex]::new('\{\{[\s\S]*?\}\}', 'CultureInvariant')
 # A plain attribute only, never one that is bound to an expression (:title, v-bind:title, @title) and no other one that ends alike (data-title)
 $script:TemplateText = [regex]::new('(?<![\w:.@#-])(?:label|title|description|placeholder|help|alt)="(?<value>[^"]*)"', 'CultureInvariant')
-# The comments, the strings, the template literals and the regular expressions of JavaScript and TypeScript, found leftmost first.
-# A slash starts a regular expression where no name, number, ) or ] ends before it, or after a keyword that takes an expression
-$script:Lexeme = [regex]::new(
-    '(?<comment>//[^\n]*|/\*[\s\S]*?(?:\*/|\z))' +
-    '|(?<string>''(?:[^''\\\n]|\\[\s\S])*''?|"(?:[^"\\\n]|\\[\s\S])*"?)' +
-    '|(?<template>`(?:[^`\\$]|\\[\s\S]|\$(?!\{)|' +
-    '(?<hole>\$\{(?>[^{}`''"]+|''(?:[^''\\\n]|\\.)*''|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`|' +
-    '\{(?<deep>)|\}(?<-deep>))*(?(deep)(?!))\}))*`)' +
-    '|(?<regex>(?:(?<![\w$)\]]\s*)|(?<=(?<![\w$.])(?:await|case|delete|do|else|in|instanceof|new|of|return|throw|typeof|void|yield)\s*))/(?![/*])(?:[^/\\\[\n]|\\.|\[(?:[^\]\\\n]|\\.)*\])+/[A-Za-z]*)',
-    'CultureInvariant')
+$script:Lexeme = [regex]::new((Get-JavaScriptLexemePattern), 'CultureInvariant')
 $script:Sentence = [regex]::new('\S\s+\S', 'CultureInvariant')
 $script:Escape = [regex]::new('\\\\|\\[bfnrtv]', 'CultureInvariant')
 $script:BlankEscape = [System.Text.RegularExpressions.MatchEvaluator] {

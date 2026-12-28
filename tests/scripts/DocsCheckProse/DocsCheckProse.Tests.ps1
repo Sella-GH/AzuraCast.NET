@@ -27,6 +27,11 @@ Describe 'size' {
         Get-DocsFindingKey (Get-DocsFile @{ 'NOTES.md' = Get-PaddedText 25610 }) | Should-BeString 'NOTES.md:1: [size]'
     }
 
+    It 'has no limit for the changelog in the root' {
+        Get-DocsFindingKey (Get-DocsFile @{ 'CHANGELOG.md' = Get-PaddedText 60000 }) | Should-BeCollection @()
+        Get-DocsFindingKey (Get-DocsFile @{ 'src/CHANGELOG.md' = Get-PaddedText 25610 }) | Should-BeString 'src/CHANGELOG.md:1: [size]'
+    }
+
     It 'counts the bytes of the file and not the characters' {
         $text = "# T`n" + ("a $($script:EmDash)`n" * 5000)
         $finding = Get-DocsFinding (Get-DocsFile @{ 'NOTES.md' = $text }) | Where-Object { $_.Rule -ceq 'size' }
@@ -49,6 +54,49 @@ Describe 'size' {
         [System.IO.File]::WriteAllBytes((Join-Path $root 'AGENTS.md'), [byte[]]$bytes)
         $finding = (Get-DocsCheckResult -Root $root -Today $script:Today).Findings
         $finding.Message | Should-BeString '8193 bytes exceed the limit of 8192'
+    }
+}
+
+Describe 'the notice for a long page' {
+    BeforeAll {
+        # The notices of a check of one file
+        function script:Get-NoticeOf
+        {
+            [CmdletBinding()]
+            [OutputType([pscustomobject])]
+            param([string]$Path, [string]$Text)
+
+            return (Get-DocsCheckResult -Root (New-DocsRepository @{ $Path = $Text }) -Today $script:Today).Notices
+        }
+    }
+
+    It 'comes for <Path> from <First> bytes on and not before' -ForEach @(
+        @{ Path = 'NOTES.md'; First = 23040; Limit = 25600 }
+        @{ Path = 'AGENTS.md'; First = 7374; Limit = 8192 }
+    ) {
+        Get-NoticeOf $Path (Get-PaddedText ($First - 2)) | Should-BeCollection @()
+        $notice = Get-NoticeOf $Path (Get-PaddedText $First)
+        "$($notice.Path):$($notice.Line): [$($notice.Rule)] $($notice.Message)" |
+            Should-BeString "${Path}:1: [size] notice: $First of $Limit bytes, so split the page by subject"
+        @(Get-NoticeOf $Path (Get-PaddedText $Limit)).Count | Should-Be 1
+    }
+
+    It 'gives way to the finding over the limit' {
+        Get-NoticeOf 'NOTES.md' (Get-PaddedText 25602) | Should-BeCollection @()
+    }
+
+    It 'does not count the generated part of the index' {
+        $block = "<!-- docs-index:start -->`n$(Get-PaddedText 23040)<!-- docs-index:end -->`n"
+        Get-NoticeOf 'docs/README.md' "# Index`n`n$block" | Should-BeCollection @()
+    }
+
+    It 'does not come for the changelog' {
+        Get-NoticeOf 'CHANGELOG.md' (Get-PaddedText 25600) | Should-BeCollection @()
+    }
+
+    It 'leaves out a history document' {
+        $record = Get-FrontMatterText @{ type = 'history' } (Get-PaddedText 23040)
+        Get-NoticeOf "$script:Guides/a.md" $record | Should-BeCollection @()
     }
 }
 

@@ -3,8 +3,8 @@ title: The script tests on Linux
 type: reference
 summary: What the step Script tests on Linux runs in its container, what it needs, sees and keeps, and how Invoke-ScriptTest.ps1 runs the script tests by hand.
 audience: [agent, human]
-covers: [scripts/Invoke-ScriptTest.ps1, scripts/LocalCheckLinux.psm1]
-last_reviewed: 2026-12-25
+covers: [scripts/Invoke-ScriptTest.ps1, scripts/LocalCheckContainer.psm1, scripts/LocalCheckLinux.psm1]
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -17,6 +17,8 @@ A script, a test, a setting or a list in the same change starts it for all folde
 [A repeat](100-repeat-of-the-local-check.md#the-test-folders) takes only the folders that have no result on Linux yet, which can be others than those of the Pester steps.
 
 ## The container
+
+[LocalCheckContainer.psm1](../../scripts/LocalCheckContainer.psm1) starts it, also for a step of another language, which then names its own image, volumes and command.
 
 | Subject | Fact |
 |---|---|
@@ -58,4 +60,4 @@ The script runs by hand on any system, and without `-Folders` it takes all of th
 pwsh scripts/Invoke-ScriptTest.ps1 -Folders tests/scripts/<folder>,tests/scripts/<other folder>
 ```
 
-It installs the pinned modules and the downloaded tools of `scripts/tool-pins.json`, and then runs the test files [as the local check does](090-choice-of-the-script-tests.md#how-the-tests-run).
+It installs the pinned modules and the downloaded tools of `scripts/tool-pins.json` and of [the profiles](170-pinned-tools.md), and then runs the test files [as the local check does](090-choice-of-the-script-tests.md#how-the-tests-run).

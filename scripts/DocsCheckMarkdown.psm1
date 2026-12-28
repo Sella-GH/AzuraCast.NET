@@ -84,6 +84,33 @@ function Measure-DocsCheckCharacter
     return $count
 }
 
+function Get-DocsCheckDocumentFolder
+{
+    <#
+    .SYNOPSIS
+    The folder of documents that holds a root-relative path: docs, one of Folders, or an empty text for a file outside all of them.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [AllowEmptyCollection()]
+        [string[]]$Folders = @()
+    )
+
+    foreach ($folder in @('docs') + $Folders)
+    {
+        if ($Path -cmatch "^$([regex]::Escape($folder))/")
+        {
+            return $folder
+        }
+    }
+
+    return ''
+}
+
 function ConvertTo-DocsCheckDocument
 {
     <#
@@ -91,8 +118,10 @@ function ConvertTo-DocsCheckDocument
     Parses the text of a Markdown file into its lines, front matter bounds, headings and anchors.
     .DESCRIPTION
     ByteCount is the size of the file, and the size of the text in UTF-8 when omitted.
+    Folders are the folders of documents beside docs/.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Path, Lines, Kind, Html, BodyStart, HasFrontMatter, FrontMatterEnd, Headings, Anchors and Bytes.
+    System.Management.Automation.PSCustomObject with Path, Folder, Lines, Kind, Html, BodyStart, HasFrontMatter, FrontMatterEnd, Headings, Anchors and Bytes.
+    Folder is the folder of documents that holds the file, or an empty text.
     Kind and Html are the arrays of Get-DocsCheckLineKind, one entry for each line.
     FrontMatterEnd is the index of the closing line, and -1 when the front matter is absent or not closed.
     Headings have Line, Level and Text, and Bytes is the size of the file.
@@ -107,7 +136,10 @@ function ConvertTo-DocsCheckDocument
         [AllowEmptyString()]
         [string]$Text,
 
-        [int]$ByteCount = -1
+        [int]$ByteCount = -1,
+
+        [AllowEmptyCollection()]
+        [string[]]$Folders = @()
     )
 
     if ($ByteCount -lt 0)
@@ -175,6 +207,7 @@ function ConvertTo-DocsCheckDocument
 
     return [pscustomobject]@{
         Path = $Path
+        Folder = Get-DocsCheckDocumentFolder -Path $Path -Folders $Folders
         Lines = $lines
         Kind = $scanned.Kind
         Html = $scanned.Html
@@ -187,4 +220,5 @@ function ConvertTo-DocsCheckDocument
     }
 }
 
-Export-ModuleMember -Function ConvertTo-DocsCheckSlug, Measure-DocsCheckCharacter, ConvertTo-DocsCheckDocument
+Export-ModuleMember -Function ConvertTo-DocsCheckSlug, Measure-DocsCheckCharacter, Get-DocsCheckDocumentFolder,
+ConvertTo-DocsCheckDocument

@@ -34,6 +34,18 @@ Describe 'Test-Documentation.ps1' {
         $run.Line | Should-BeString 'docs-check: 1 line(s) rewritten in 1 file(s)'
     }
 
+    It 'passes the neighbours and their folders on, two of them as one string' {
+        $root = New-DocsRepository (Get-DocsFile @{
+                'scripts/checks.json' = '{ "documentation": { "neighbours": ["example/shop-api", "example/shop-web"] } }'
+                'NOTES.md' = "# T`n`n``../shop-api/a.md`` ``../shop-web/b.md```n"
+            })
+        $api = New-DocsRepository @{ 'a.md' = '# A' }
+        $web = New-DocsRepository @{ 'a.md' = '# A' }
+        $run = Invoke-ChildScript $script:DocsScript @('-Root', $root, '-Neighbours', '-NeighbourPath', "shop-api=$api,shop-web=$web")
+        $run.ExitCode | Should-Be 1
+        ($run.Line -join "`n") | Should-MatchString '(?m)^NOTES\.md:3: \[neighbours\] "\.\./shop-web/b\.md" .*\ndocs-check: 1 finding\(s\)$'
+    }
+
     It 'exits with 2 when the index cannot be written' {
         $root = New-DocsRepository @{ 'NOTES.md' = "# T`n" }
         $run = Invoke-ChildScript $script:DocsScript @('-Root', $root, '-WriteIndex')

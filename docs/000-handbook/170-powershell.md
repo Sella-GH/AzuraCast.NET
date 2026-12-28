@@ -4,7 +4,7 @@ type: rules
 summary: The PowerShell version, the form of a script, names, parameters, help texts, modules, and the analyser and formatter with one settings file and its suppressions.
 audience: [agent, human]
 covers: [PSScriptAnalyzerSettings.psd1, scripts/Test-PowerShell.ps1]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -114,7 +114,9 @@ What the code inside them does is in [PowerShell code](300-powershell-code.md), 
 5. **Double quotes stand only around a text that needs them,** so that they always announce a value that is filled in.
 6. **The analyser runs only through the script of the repository.**
    Version 1.25 of PSScriptAnalyzer shares state between parallel rules without a lock and now and then hangs or crashes, so the script runs it in a child process and repeats a crashed run ([issue 2229](https://github.com/PowerShell/PSScriptAnalyzer/issues/2229)).
-7. **A finding is fixed in the code,** because a suppression also hides the next finding in its scope.
+7. **A changed style rule changes the matching setting of the editor in the same pull request,** which stands under `powershell.codeFormatting` in `.vscode/settings.json`.
+   The editor formats a file when it saves it, and the check would then refuse the result.
+8. **A finding is fixed in the code,** because a suppression also hides the next finding in its scope.
    A suppression covers one function or one name, and its `Justification` holds what [every suppression carries](050-writing-style.md#comments):
 
    ```powershell

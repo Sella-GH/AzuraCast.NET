@@ -21,17 +21,17 @@ public interface IAzuraCastClient
     /// Gets the public API, which needs no key.
     /// </summary>
     [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Public is the name of the area in the API's own tags (2026-12-13).")]
-    IAzuraCastPublicApi Public { get; }
+    public IAzuraCastPublicApi Public { get; }
 
     /// <summary>
     /// Gets the account of the user that the API key belongs to.
     /// </summary>
-    IAzuraCastAccountApi Account { get; }
+    public IAzuraCastAccountApi Account { get; }
 
     /// <summary>
     /// Gets the administration of the installation.
     /// </summary>
-    IAzuraCastAdminApi Admin { get; }
+    public IAzuraCastAdminApi Admin { get; }
 
     /// <summary>
     /// Gets the API of one station.
@@ -39,5 +39,5 @@ public interface IAzuraCastClient
     /// <param name="station">The station, by its ID or its short name.</param>
     /// <returns>The station scope, which is cheap to get again.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="station"/> is <see langword="null"/>.</exception>
-    IAzuraCastStation Station(AzuraCastStationRef station);
+    public IAzuraCastStation Station(AzuraCastStationRef station);
 }

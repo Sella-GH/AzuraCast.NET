@@ -21,7 +21,7 @@ public interface IAzuraCastStationHlsStreamsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationHlsStream>> ListAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationHlsStream>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the HLS streams of the station.
@@ -37,7 +37,7 @@ public interface IAzuraCastStationHlsStreamsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationHlsStream>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationHlsStream>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one HLS stream of the station.
@@ -54,7 +54,7 @@ public interface IAzuraCastStationHlsStreamsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// </remarks>
-    Task<AzuraCastStationHlsStream> GetAsync(long hlsStreamId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationHlsStream> GetAsync(long hlsStreamId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates an HLS stream of the station.
@@ -72,7 +72,7 @@ public interface IAzuraCastStationHlsStreamsApi
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task<AzuraCastStationHlsStream> CreateAsync(AzuraCastStationHlsStreamCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationHlsStream> CreateAsync(AzuraCastStationHlsStreamCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the properties of an HLS stream that the request sets.
@@ -93,7 +93,7 @@ public interface IAzuraCastStationHlsStreamsApi
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task UpdateAsync(long hlsStreamId, AzuraCastStationHlsStreamUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long hlsStreamId, AzuraCastStationHlsStreamUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes an HLS stream of the station.
@@ -111,5 +111,5 @@ public interface IAzuraCastStationHlsStreamsApi
     /// Needs the station permission <c language="text">manage station mounts</c>.
     /// The server then marks the station as one that needs a restart.
     /// </remarks>
-    Task DeleteAsync(long hlsStreamId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long hlsStreamId, CancellationToken cancellationToken = default);
 }

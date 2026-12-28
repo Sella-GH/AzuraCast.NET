@@ -112,6 +112,7 @@ function Repair-DocsCheckSentence
     .DESCRIPTION
     Line endings, a byte order mark and every other byte stay, and a new line takes the ending of the line that it comes from.
     A file with a line to rewrite that is not valid UTF-8 throws, because it could not be written back unchanged.
+    Folders are the folders of documents beside docs/, whose records stay as they are.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Lines and Files, the numbers of those that changed.
     #>
@@ -123,7 +124,10 @@ function Repair-DocsCheckSentence
 
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
-        [string[]]$Paths
+        [string[]]$Paths,
+
+        [AllowEmptyCollection()]
+        [string[]]$Folders = @()
     )
 
     $strict = [System.Text.UTF8Encoding]::new($false, $true)
@@ -132,7 +136,7 @@ function Repair-DocsCheckSentence
     foreach ($relative in $Paths)
     {
         $file = Read-DocsCheckFile -Root $Root -RelativePath $relative
-        $doc = ConvertTo-DocsCheckDocument -Path $relative -Text $file.Text -ByteCount $file.ByteCount
+        $doc = ConvertTo-DocsCheckDocument -Path $relative -Text $file.Text -ByteCount $file.ByteCount -Folders $Folders
         $sentences = Get-DocsCheckSentenceRead -Document $doc
         if ($null -eq $sentences -or $sentences.Count.Count -eq 0)
         {

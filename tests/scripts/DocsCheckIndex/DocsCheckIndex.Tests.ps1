@@ -78,6 +78,29 @@ Describe 'Get-DocsCheckIndexText' {
         ) | Should-BeEmptyString
     }
 
+    It 'lists a further folder behind those of docs/, by title, with links that lead out of docs/' {
+        $page = { param($path, $title) ConvertTo-DocsCheckDocument -Path $path -Text (Get-FrontMatterText @{ title = $title }) -Folders 'guides' }
+        $text = Get-DocsCheckIndexText @(
+            & $page 'guides/a.md' 'Zebra'
+            & $page 'guides/deep/b.md' 'Apple'
+            & $page 'docs/site/x.md' 'Site page'
+        )
+        $text | Should-BeString (@(
+                '## Site'
+                ''
+                '| Document | Summary |'
+                '|---|---|'
+                '| [Site page](site/x.md) | A summary. |'
+                ''
+                '## Guides'
+                ''
+                '| Document | Summary |'
+                '|---|---|'
+                '| [Apple](../guides/deep/b.md) | A summary. |'
+                '| [Zebra](../guides/a.md) | A summary. |'
+            ) -join "`n") -CaseSensitive
+    }
+
     It 'names a template with placeholders by its file name and says that it is one' {
         $template = @{ title = '<Do one task>'; summary = '<One sentence.>' }
         $text = Get-DocsCheckIndexText @(Get-TextDocument 'docs/900-templates/how-to.md' $template "# <Do one task>`n")

@@ -17,6 +17,8 @@ Describe 'Get-SpellingFileKind' {
         @{ Path = 'Resources.en-GB.resw'; Kind = 'resource' }
         @{ Path = 'a.ts'; Kind = 'code' }
         @{ Path = 'a.xaml'; Kind = 'code' }
+        @{ Path = 'a.axaml'; Kind = 'code' }
+        @{ Path = 'a.resx'; Kind = 'code' }
         @{ Path = '.githooks/pre-commit'; Kind = 'code' }
     ) {
         Get-SpellingFileKind -RelativePath $Path | Should-Be $Kind
@@ -29,10 +31,23 @@ Describe 'Get-SpellingFileKind' {
 }
 
 Describe 'Get-SpellingSpan' {
-    It 'reads the comments and the text attributes of a view' {
-        $span = @(Get-SpellingSpan -RelativePath 'a.xaml' -Lines '<!-- one -->', '<TextBlock Text="two" />')
+    It 'reads the comments and the text attributes of a view (<_>)' -ForEach 'a.xaml', 'a.axaml' {
+        $span = @(Get-SpellingSpan -RelativePath $_ -Lines '<!-- one -->', '<TextBlock Text="two" />')
 
         $span.Kind | Should-BeCollection @('comment', 'attribute')
+    }
+
+    It 'reads the comments and the texts of <_>' -ForEach 'Texts.resx', 'Texts.App.resx', 'Texts.en.resx', 'Texts.en-GB.resx' {
+        $span = @(Get-SpellingSpan -RelativePath $_ -Lines '<!-- one -->', '<data name="A"><value>two</value></data>')
+
+        $span.Kind | Should-BeCollection @('comment', 'string')
+    }
+
+    It 'reads only the comments of <_>, which is no British English' -ForEach 'Texts.de.resx', 'Texts.en-US.resx',
+    'Texts.zh-Hans.resx' {
+        $span = @(Get-SpellingSpan -RelativePath $_ -Lines '<!-- one -->', '<data name="A"><value>two</value></data>')
+
+        $span.Kind | Should-BeCollection @('comment')
     }
 
     It 'reads plain text as it is' {

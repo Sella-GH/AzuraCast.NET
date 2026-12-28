@@ -35,9 +35,9 @@ internal static class AwaitSupport
     internal static bool IsInBlockThatEndsEarly(IOperation value, IOperation function)
     {
         IOperation child = value;
-        for (IOperation? current = value.Parent; current is not null && current != function; current = current.Parent)
+        for (IOperation? current = value.Parent; current is not null && !ReferenceEquals(current, function); current = current.Parent)
         {
-            if (current is ITryOperation or IUsingOperation or ILockOperation || (current is IBlockOperation block && block.Operations.TakeWhile(operation => operation != child).Any(static operation => operation is IUsingDeclarationOperation)))
+            if (current is ITryOperation or IUsingOperation or ILockOperation || (current is IBlockOperation block && block.Operations.TakeWhile(operation => !ReferenceEquals(operation, child)).Any(static operation => operation is IUsingDeclarationOperation)))
                 return true;
 
             child = current;

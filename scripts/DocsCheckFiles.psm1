@@ -1,4 +1,4 @@
-# The files of the documentation check: the Markdown files of a repository, those of them that are checked, and their bytes.
+# The files of the documentation check: the files of a repository, its Markdown files, those of them that are checked, and their bytes.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -41,7 +41,7 @@ function Add-DocsCheckWalkedFile
 {
     <#
     .SYNOPSIS
-    Adds the Markdown files below a directory to the set, without the generated directories and without links.
+    Adds the files below a directory whose names match the pattern to the set, without the generated directories and without links.
     #>
     [CmdletBinding()]
     param(
@@ -51,6 +51,9 @@ function Add-DocsCheckWalkedFile
         [Parameter(Mandatory)]
         [AllowEmptyString()]
         [string]$Relative,
+
+        [Parameter(Mandatory)]
+        [string]$NamePattern,
 
         [Parameter(Mandatory)]
         [AllowEmptyCollection()]
@@ -69,21 +72,21 @@ function Add-DocsCheckWalkedFile
         {
             if (-not $script:SkippedDirectory.Contains($entry.Name) -and -not $script:SkippedPath.Contains($path))
             {
-                Add-DocsCheckWalkedFile -Root $Root -Relative $path -FoundPaths $FoundPaths
+                Add-DocsCheckWalkedFile -Root $Root -Relative $path -NamePattern $NamePattern -FoundPaths $FoundPaths
             }
         }
-        elseif ($entry.Name -cmatch '\.md\z')
+        elseif ($entry.Name -cmatch $NamePattern)
         {
             $null = $FoundPaths.Add($path)
         }
     }
 }
 
-function Get-DocsCheckMarkdownFile
+function Get-DocsCheckRepositoryFile
 {
     <#
     .SYNOPSIS
-    The Markdown files of a repository as unique root-relative paths with forward slashes, in ordinal order.
+    The files of a repository as unique root-relative paths with forward slashes, in ordinal order, or with MarkdownOnly its Markdown files.
     .DESCRIPTION
     Inside a git work tree the tracked and the untracked, not ignored files count, and a tracked file that is deleted in the work tree does not.
     Elsewhere the directories .git, node_modules, artifacts, bin, obj and .local and docs/site/_site are skipped.
@@ -92,7 +95,9 @@ function Get-DocsCheckMarkdownFile
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Root
+        [string]$Root,
+
+        [switch]$MarkdownOnly
     )
 
     # .NET and a started program do not know the location of PowerShell
@@ -100,8 +105,9 @@ function Get-DocsCheckMarkdownFile
     $found = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
     if (Test-DocsCheckGitWorkTree -Root $Root)
     {
+        $pathspec = $MarkdownOnly ? '*.md' : '.'
         $listed = Invoke-Git -Path $Root -ArgumentList @(
-            'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md') -OnFailure Result
+            'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', $pathspec) -OnFailure Result
         if ($listed.ExitCode -ne 0)
         {
             throw "git ls-files failed (exit code $($listed.ExitCode)): $($listed.Error.Trim())"
@@ -117,13 +123,30 @@ function Get-DocsCheckMarkdownFile
     }
     else
     {
-        Add-DocsCheckWalkedFile -Root $Root -Relative '' -FoundPaths $found
+        $pattern = $MarkdownOnly ? '\.md\z' : '.'
+        Add-DocsCheckWalkedFile -Root $Root -Relative '' -NamePattern $pattern -FoundPaths $found
     }
 
     $files = [string[]]::new($found.Count)
     $found.CopyTo($files)
 
     return $files
+}
+
+function Get-DocsCheckMarkdownFile
+{
+    <#
+    .SYNOPSIS
+    The Markdown files of a repository, as Get-DocsCheckRepositoryFile lists them.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Root
+    )
+
+    return Get-DocsCheckRepositoryFile -Root $Root -MarkdownOnly
 }
 
 function Get-DocsCheckDocumentFile
@@ -177,4 +200,5 @@ function Read-DocsCheckFile
     return [pscustomobject]@{ Text = [System.Text.Encoding]::UTF8.GetString($bytes); ByteCount = $bytes.Length }
 }
 
-Export-ModuleMember -Function Get-DocsCheckMarkdownFile, Get-DocsCheckDocumentFile, Read-DocsCheckFile
+Export-ModuleMember -Function Get-DocsCheckRepositoryFile, Get-DocsCheckMarkdownFile, Get-DocsCheckDocumentFile,
+Read-DocsCheckFile

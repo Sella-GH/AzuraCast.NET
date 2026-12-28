@@ -22,7 +22,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station reports</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastDetailedSongHistory>> ListHistoryAsync(AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastDetailedSongHistory>> ListHistoryAsync(AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the songs that the station played.
@@ -39,7 +39,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station reports</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastDetailedSongHistory>> ListHistoryPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastDetailedSongHistory>> ListHistoryPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListHistoryQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the listeners that are connected to the station now, or the visits of a range of dates.
@@ -54,7 +54,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station reports</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastListener>> ListListenersAsync(AzuraCastStationReportsListListenersQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastListener>> ListListenersAsync(AzuraCastStationReportsListListenersQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the song requests that listeners made.
@@ -68,7 +68,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permissions <c language="text">view station reports</c> and <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationReportSongRequest>> ListRequestsAsync(AzuraCastStationReportsListRequestsQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationReportSongRequest>> ListRequestsAsync(AzuraCastStationReportsListRequestsQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the song requests that listeners made.
@@ -84,7 +84,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permissions <c language="text">view station reports</c> and <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationReportSongRequest>> ListRequestsPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListRequestsQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationReportSongRequest>> ListRequestsPageAsync(AzuraCastPageRequest page, AzuraCastStationReportsListRequestsQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Asks the server to remove one song request.
@@ -101,7 +101,7 @@ public interface IAzuraCastStationReportsApi
     /// AzuraCast 0.24.3 looks only for requests with a played time of zero, which no pending request has, so the call succeeds and removes nothing.
     /// <see cref="ClearRequestsAsync"/> removes every pending request.
     /// </remarks>
-    Task DeleteRequestAsync(long requestId, CancellationToken cancellationToken = default);
+    public Task DeleteRequestAsync(long requestId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes every pending song request.
@@ -114,7 +114,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permissions <c language="text">view station reports</c> and <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task ClearRequestsAsync(CancellationToken cancellationToken = default);
+    public Task ClearRequestsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the charts of the listeners by day, by day of the week and by hour.
@@ -132,7 +132,7 @@ public interface IAzuraCastStationReportsApi
     /// The server reads the local time of the station as if it were UTC when it picks the days and the hours, so on a station in another time zone the charts are shifted by its offset.
     /// The server keeps the numbers by hour for 14 days, so the charts by hour are zero for an older range.
     /// </remarks>
-    Task<AzuraCastStationReportCharts> GetChartsAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationReportCharts> GetChartsAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the songs with the most and the fewest listeners.
@@ -148,7 +148,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station reports</c>.
     /// </remarks>
-    Task<AzuraCastStationReportBestAndWorst> GetBestAndWorstAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationReportBestAndWorst> GetBestAndWorstAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the listeners of the station by browser.
@@ -164,7 +164,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station reports</c>.
     /// </remarks>
-    Task<AzuraCastStationReportByBrowser> GetByBrowserAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationReportByBrowser> GetByBrowserAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the listeners of the station by client.
@@ -180,7 +180,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station reports</c>.
     /// </remarks>
-    Task<AzuraCastStationReportByClient> GetByClientAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationReportByClient> GetByClientAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the listeners of the station by country.
@@ -196,7 +196,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station reports</c>.
     /// </remarks>
-    Task<AzuraCastStationReportByCountry> GetByCountryAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationReportByCountry> GetByCountryAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the listeners of the station by the time they listened.
@@ -212,7 +212,7 @@ public interface IAzuraCastStationReportsApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station reports</c>.
     /// </remarks>
-    Task<AzuraCastStationReportByListeningTime> GetByListeningTimeAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationReportByListeningTime> GetByListeningTimeAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the listeners of the station by stream.
@@ -229,7 +229,7 @@ public interface IAzuraCastStationReportsApi
     /// Needs the station permission <c language="text">view station reports</c>.
     /// AzuraCast loses the name of a stream that is a whole number, such as 128, so the charts name such streams 0, 1 and so on in their order.
     /// </remarks>
-    Task<AzuraCastStationReportByStream> GetByStreamAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationReportByStream> GetByStreamAsync(AzuraCastStationReportsOverviewQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the SoundExchange royalty report of the station as text.
@@ -245,5 +245,5 @@ public interface IAzuraCastStationReportsApi
     /// The ISRC of a song is empty in the report when the song has no media file or that file has none.
     /// <see cref="AzuraCastStationReportsSoundExchangeQuery.FetchIsrc"/> lets the server look up the second kind, which takes long.
     /// </remarks>
-    Task<string> GetSoundExchangeAsync(AzuraCastStationReportsSoundExchangeQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<string> GetSoundExchangeAsync(AzuraCastStationReportsSoundExchangeQuery? query = null, CancellationToken cancellationToken = default);
 }

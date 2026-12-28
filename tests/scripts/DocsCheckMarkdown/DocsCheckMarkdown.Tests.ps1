@@ -109,3 +109,22 @@ Describe 'ConvertTo-DocsCheckDocument' {
         $document.Headings[1].Text | Should-BeString 'Three'
     }
 }
+
+Describe 'Get-DocsCheckDocumentFolder' {
+    It 'gives <Folder> for <Path>' -ForEach @(
+        @{ Path = 'docs/a.md'; Folder = 'docs' }
+        @{ Path = 'docs/site/a.md'; Folder = 'docs' }
+        @{ Path = 'guides/a.md'; Folder = 'guides' }
+        @{ Path = 'server/guides/deep/a.md'; Folder = 'server/guides' }
+        @{ Path = 'a.md'; Folder = '' }
+        @{ Path = 'Docs/a.md'; Folder = '' }
+        @{ Path = 'guides-old/a.md'; Folder = '' }
+        @{ Path = 'server/a.md'; Folder = '' }
+    ) {
+        Get-DocsCheckDocumentFolder -Path $Path -Folders 'guides', 'server/guides' | Should-BeString $Folder -CaseSensitive
+    }
+
+    It 'knows only docs without further folders' {
+        Get-DocsCheckDocumentFolder -Path 'guides/a.md' | Should-BeEmptyString
+    }
+}

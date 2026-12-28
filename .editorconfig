@@ -174,7 +174,7 @@ dotnet_style_prefer_foreach_explicit_cast_in_source = always:warning
 dotnet_style_prefer_simplified_boolean_expressions = true:warning
 dotnet_style_prefer_simplified_interpolation = true:warning
 dotnet_style_readonly_field = true:warning
-dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+dotnet_style_require_accessibility_modifiers = always:warning
 
 # Expression-level preferences
 csharp_prefer_simple_default_expression = true:warning
@@ -617,7 +617,7 @@ dotnet_diagnostic.rcs0027.severity = warning
 ## Place new line after/before '?:' operator
 dotnet_diagnostic.rcs0028.severity = warning
 
-## Put constructor initializer on its own line
+## Put constructor initialiser on its own line
 dotnet_diagnostic.rcs0029.severity = warning
 
 ## Put embedded statement on its own line
@@ -639,7 +639,8 @@ dotnet_diagnostic.rcs0034.severity = warning
 dotnet_diagnostic.rcs0036.severity = warning
 
 ## Remove new line before base list
-dotnet_diagnostic.rcs0039.severity = warning
+## Off: a parameter list over several lines has its parentheses on their own lines (RUL0006), and this rule reports the new line before the list when the class also has a base list.
+dotnet_diagnostic.rcs0039.severity = none
 
 ## Remove new line between 'if' keyword and 'else' keyword
 dotnet_diagnostic.rcs0041.severity = warning
@@ -657,7 +658,7 @@ dotnet_diagnostic.rcs0045.severity = none
 ## Use spaces instead of tab
 dotnet_diagnostic.rcs0046.severity = warning
 
-## Put initializer on a single line
+## Put initialiser on a single line
 ## Off: an object initialiser puts every member on its own line (csharp_new_line_before_members_in_object_initializers = true).
 dotnet_diagnostic.rcs0048.severity = none
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests the hooks of .githooks/ in throwaway repositories, through real git commit calls:
-# pre-commit refuses a staged comment that records a plan step, a semicolon in an exception message, a dash in a text file and a Markdown file with a finding of the documentation check,
+# pre-commit refuses a staged comment that records a plan step, a semicolon in an exception message, a dash in a text file, a Markdown file with a finding of the documentation check and an ignored file that was added by force,
 # passes a clean file and a merge in progress, runs the project part and runs from a worktree.
 # commit-msg refuses an AI attribution and a commit without the document that covers a file, and passes the reason for it.
 # The tests of the other hooks, *.test.sh beside this file, run at the end.
@@ -127,6 +127,25 @@ printf '# Read me\n\nOne, two.\n' > README.md
 git add README.md
 run git commit --message readme
 check 'pre-commit passes a clean staged Markdown file' 0 "${status}"
+
+printf 'private/\n' > .gitignore
+mkdir private
+printf '// Kept for later, as the plan says: %s.\n' 'per step 3' > private/plan.cs
+printf '# Notes\n\nOne \342\200\224 two.\n' > private/notes.md
+git add .gitignore
+run git commit --message ignore
+check 'pre-commit does not read an ignored file that is not staged' 0 "${status}"
+git add --force private/plan.cs
+run git commit --message private
+check 'pre-commit refuses an ignored file that was added by force' 1 "${status}"
+expect_output 'private/plan.cs:1: plan-rationale' 'the output does not name the ignored file'
+git rm --quiet --cached private/plan.cs
+git add --force private/notes.md
+run git commit --message private
+check 'pre-commit refuses an ignored Markdown file that was added by force' 1 "${status}"
+expect_output 'private/notes.md:3: \[dash\]' 'the output does not name the ignored Markdown file'
+git rm --quiet --cached private/notes.md
+rm -r private
 
 printf 'printf "from the project\\n"\nexit 3\n' > "${hooks}/pre-commit-project"
 printf 'two\n' > two.txt

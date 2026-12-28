@@ -39,6 +39,7 @@ public sealed class SealedDisposeAnalyzerTests
     [InlineData("public sealed class Log : IDisposable { public void Dispose() { {|RUL0015:GC.SuppressFinalize(this)|}; } }")]
     [InlineData("public sealed class Log : IDisposable { public void Dispose() => {|RUL0015:GC.SuppressFinalize(this)|}; }")]
     [InlineData("public sealed record class Log : IDisposable { public void Dispose() => {|RUL0015:GC.SuppressFinalize(this)|}; }")]
+    [InlineData("public sealed class Log : IDisposable { public void Dispose() => {|RUL0015:GC.SuppressFinalize((object)this)|}; }")]
     public async Task ReportsThePatternInASealedClassAsync(string source)
         => await RunAsync(source);
 
@@ -48,6 +49,7 @@ public sealed class SealedDisposeAnalyzerTests
     [InlineData("public class Log : IDisposable { public void Dispose() { Dispose(true); GC.SuppressFinalize(this); } protected virtual void Dispose(bool disposing) { } }")]
     [InlineData("public sealed class Log : IDisposable { public void Dispose() => GC.SuppressFinalize(this); ~Log() { } }")]
     [InlineData("public sealed class Log : Owner, IDisposable { public void Dispose() => GC.SuppressFinalize(this); }")]
+    [InlineData("public sealed class Log(Owner owner) : IDisposable { public void Dispose() => GC.SuppressFinalize(owner); }")]
     [InlineData("public sealed class Log : ISwitch { public void Dispose(bool disposing) { } }")]
     [InlineData("public sealed class Log { public void Dispose(string reason) { } public static void Dispose(bool all) { } }")]
     [InlineData("public readonly struct Log : IDisposable { public void Dispose() => Dispose(true); private void Dispose(bool disposing) { } }")]

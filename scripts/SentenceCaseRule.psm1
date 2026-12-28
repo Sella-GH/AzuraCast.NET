@@ -3,9 +3,18 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'ConventionFinding.psm1')
-Import-Module (Join-Path $PSScriptRoot 'ConventionRepository.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LanguageFile.psm1')
+Import-Module (Join-Path $PSScriptRoot 'SiteLabel.psm1')
 
-$script:LabelNameSuffix = [regex]::new('\.(?:Content|Header|Title|Label|OnContent|OffContent)$')
+# The properties that hold a label. The controls of MAUI have Text where those of the other toolkits have Content
+$script:LabelProperty = 'Content|Header|Title|Label|OnContent|OffContent'
+$script:MauiProperty = "$script:LabelProperty|Text|Placeholder"
+$script:MauiNamespace = 'http://schemas.microsoft.com/dotnet/2021/maui'
+# The menu bar of the Mac has Title Case, so a key that starts with MacMenu names no label of this rule
+$script:MacMenuName = [regex]::new('^MacMenu')
+$script:LabelName = [regex]::new("\.(?:$script:LabelProperty)$")
+# What starts anew inside a text of a website: a numbered heading, and the parts of a title such as "Settings - Example"
+$script:SitePart = [regex]::new('^(?:\d+\.)+\d*\s+|\s[-\u2013\u2014|\u00B7\u2022]\s+')
 $script:Message = '{0} is a label and needs sentence case: "{1}". A name keeps its capitals when conventions.names in scripts/checks.json lists it.'
 
 function Get-KeptPosition
@@ -46,6 +55,7 @@ function Get-SentenceCaseForm
     .DESCRIPTION
     A word with a capital, a digit or a symbol behind its first letter is an abbreviation or an identifier and stays as it is.
     So does a word of KeptName, and the first word after a colon, an opening bracket or an opening quotation mark, where both forms are right.
+    With OpenStart both forms are right for the first word too.
     #>
     [OutputType([string])]
     [CmdletBinding()]
@@ -55,7 +65,9 @@ function Get-SentenceCaseForm
         [string]$Text,
 
         [AllowEmptyCollection()]
-        [string[]]$KeptName = @()
+        [string[]]$KeptName = @(),
+
+        [switch]$OpenStart
     )
 
     $label = $Text.Trim()
@@ -63,8 +75,8 @@ function Get-SentenceCaseForm
     $characters = $label.ToCharArray()
     $changed = $false
     # What the next word may be: the start of a sentence needs a capital, and a word that is free may have one
-    $starts = $true
-    $free = $false
+    $starts = -not $OpenStart
+    $free = [bool]$OpenStart
     foreach ($token in [regex]::Matches($label, '\S+'))
     {
         $word = [regex]::Match($token.Value, '[\p{L}\p{N}{].*?(?=[^\p{L}\p{N}}]*\z)')
@@ -105,7 +117,9 @@ function Get-SentenceCaseForm
             $free = $false
         }
 
-        $starts = $starts -or $token.Value -match '[.!?]["'')\]\u201D\u2019]*\z'
+        # These abbreviations stand inside a sentence
+        $isInside = $token.Value -match '^[(\["'']*(?:e\.g|i\.e|vs)\.\z'
+        $starts = $starts -or (-not $isInside -and $token.Value -match '[.!?]["'')\]\u201D\u2019]*\z')
         $free = $free -or $token.Value -match '(?::|^\|)\z'
     }
 
@@ -117,83 +131,56 @@ function Get-SentenceCaseForm
     return $null
 }
 
-function Get-SourceVerbatimName
+function Test-SentenceCaseFile
 {
     <#
     .SYNOPSIS
-    The names that the en-gb source of another English .resw file marks no-translate, and none for any other file.
-    .DESCRIPTION
-    Only the en-gb source carries the marker, and such a value is the same in every locale.
+    Whether the rule reads a file: an English .resw or .resx file, a view (.xaml or .axaml), or a file of a website with English texts.
     #>
-    [OutputType([string[]])]
+    [OutputType([bool])]
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [string]$Root,
-
-        [Parameter(Mandatory)]
-        [string]$RelativePath,
-
-        [switch]$Staged
+        [string]$RelativePath
     )
 
-    $source = $null
-    $folder = [regex]::Match($RelativePath, '^(?<prefix>(?:.*/)?)(?<locale>en(?:[-_]us)?)/(?<file>[^/]+\.resw)\z', 'IgnoreCase')
-    $suffix = [regex]::Match($RelativePath, '^(?<stem>.+)\.(?<locale>en(?:[-_]us)?)\.resw\z', 'IgnoreCase')
-    if ($folder.Success)
+    if ([System.IO.Path]::GetExtension($RelativePath) -in '.xaml', '.axaml')
     {
-        $source = "$($folder.Groups['prefix'].Value)en-gb/$($folder.Groups['file'].Value)"
-    }
-    elseif ($suffix.Success)
-    {
-        $source = "$($suffix.Groups['stem'].Value).en-gb.resw"
+        return $true
     }
 
-    $names = [System.Collections.Generic.List[string]]::new()
-    if (-not $source)
-    {
-        return $names.ToArray()
-    }
-
-    # The folder may be spelt en-GB on a case-sensitive file system. With -Staged the source comes from the index, like the file it serves
-    $read = $null
-    foreach ($candidate in @($source, ($source -creplace 'en-gb', 'en-GB')))
-    {
-        $read = Read-ConventionLine -Root $Root -RelativePath $candidate -Staged:$Staged
-        if ($null -ne $read)
-        {
-            break
-        }
-    }
-    if ($null -eq $read)
-    {
-        return $names.ToArray()
-    }
-
-    $name = ''
-    foreach ($text in $read.Line)
-    {
-        $data = [regex]::Match($text, '<data\s+name="(?<name>[^"]+)"')
-        if ($data.Success)
-        {
-            $name = [System.Net.WebUtility]::HtmlDecode($data.Groups['name'].Value)
-        }
-        if ($name -and $text -match '<comment>\s*no-translate\s*</comment>')
-        {
-            $names.Add($name)
-        }
-    }
-
-    return $names.ToArray()
+    return (Test-SiteFile -RelativePath $RelativePath) -or (Test-LanguageFile -RelativePath $RelativePath)
 }
 
-function Find-SentenceCaseFinding
+function Test-LabelName
 {
     <#
     .SYNOPSIS
-    The labels of an English .resw file or a .xaml file that are not in sentence case.
-    .OUTPUTS
-    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, the line of the <data> in a .resw file and 0 in a .xaml file.
+    Whether a text of a .resw or .resx file is a label, by its key.
+    .DESCRIPTION
+    The key of a .resw file ends with the property that shows the text.
+    The key of a .resx file is a name for the code, so each of its texts counts.
+    #>
+    [OutputType([bool])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Name,
+
+        [Parameter(Mandatory)]
+        [string]$Extension
+    )
+
+    return -not $script:MacMenuName.IsMatch($Name) -and ($Extension -eq '.resx' -or $script:LabelName.IsMatch($Name))
+}
+
+function Find-TextFinding
+{
+    <#
+    .SYNOPSIS
+    The labels of an English .resw or .resx file that are not in sentence case.
+    .DESCRIPTION
+    A text over several lines is no label.
     #>
     [OutputType([object[]])]
     [CmdletBinding()]
@@ -212,73 +199,56 @@ function Find-SentenceCaseFinding
         [string[]]$KeptName = @()
     )
 
-    $found = [System.Collections.Generic.List[object]]::new()
-    if ($Extension -eq '.resw')
+    foreach ($entry in Get-LanguageText -Lines $Lines -Extension $Extension)
     {
-        $name = ''
-        $dataLine = 0
-        # A finding waits for the end of its <data>, because a <comment>no-translate</comment> after the value keeps it verbatim (a name, a unit)
-        $pending = $null
-        $verbatim = $false
-        for ($n = 0; $n -lt $Lines.Count; $n++)
+        if ($entry.KeepsForm -or $entry.Part.Count -ne 1 -or $VerbatimName -ccontains $entry.Name -or
+            -not (Test-LabelName -Name $entry.Name -Extension $Extension))
         {
-            $data = [regex]::Match($Lines[$n], '<data\s+name="(?<name>[^"]+)"')
-            if ($data.Success)
-            {
-                $name = [System.Net.WebUtility]::HtmlDecode($data.Groups['name'].Value)
-                $dataLine = $n + 1
-                $pending = $null
-                $verbatim = $false
-            }
-
-            $value = [regex]::Match($Lines[$n], '<value>(?<value>.*)</value>')
-            if ($value.Success -and $name -and $script:LabelNameSuffix.IsMatch($name))
-            {
-                $text = [System.Net.WebUtility]::HtmlDecode($value.Groups['value'].Value)
-                $expected = Get-SentenceCaseForm -Text $text -KeptName $KeptName
-                if ($expected)
-                {
-                    $caseFinding = @{
-                        LineNumber = $n + 1
-                        AlsoLine = $dataLine
-                        Rule = 'sentence-case'
-                        Message = $script:Message -f $name, $expected
-                    }
-                    $pending = New-ConventionFinding @caseFinding
-                }
-            }
-
-            if ($Lines[$n] -match '<comment>\s*no-translate\s*</comment>')
-            {
-                $verbatim = $true
-            }
-
-            if ($Lines[$n] -match '</data>')
-            {
-                if ($pending -and -not $verbatim -and $VerbatimName -notcontains $name)
-                {
-                    $found.Add($pending)
-                }
-                $pending = $null
-                $name = ''
-            }
+            continue
         }
-
-        if ($pending -and -not $verbatim -and $VerbatimName -notcontains $name)
+        $expected = Get-SentenceCaseForm -Text $entry.Part[0].Text -KeptName $KeptName
+        if ($expected)
         {
-            $found.Add($pending)
+            $caseFinding = @{
+                LineNumber = $entry.Part[0].Line
+                AlsoLine = $entry.AlsoLine
+                Rule = 'sentence-case'
+                Message = $script:Message -f $entry.Name, $expected
+            }
+            New-ConventionFinding @caseFinding
         }
-
-        return $found.ToArray()
     }
+}
 
+function Find-ViewFinding
+{
+    <#
+    .SYNOPSIS
+    The labels that a view writes itself and that are not in sentence case.
+    #>
+    [OutputType([object[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [AllowEmptyString()]
+        [string[]]$Lines,
+
+        [AllowEmptyCollection()]
+        [string[]]$KeptName = @()
+    )
+
+    $found = [System.Collections.Generic.List[object]]::new()
+    $isMaui = @($Lines -match [regex]::Escape($script:MauiNamespace)).Count -gt 0
+    $property = $isMaui ? $script:MauiProperty : $script:LabelProperty
+    $label = [regex]::new("(?<![\w.:-])(?<name>$property)\s*=\s*""(?<value>[^""{]*)""")
     for ($n = 0; $n -lt $Lines.Count; $n++)
     {
         if ($Lines[$n] -match '^\s*<!--')
         {
             continue
         }
-        foreach ($attribute in [regex]::Matches($Lines[$n], '(?<![\w.:-])(?<name>Content|Header|Title|Label)\s*=\s*"(?<value>[^"{]*)"'))
+        foreach ($attribute in $label.Matches($Lines[$n]))
         {
             $text = [System.Net.WebUtility]::HtmlDecode($attribute.Groups['value'].Value)
             $expected = Get-SentenceCaseForm -Text $text -KeptName $KeptName
@@ -293,4 +263,113 @@ function Find-SentenceCaseFinding
     return $found.ToArray()
 }
 
-Export-ModuleMember -Function Find-SentenceCaseFinding, Get-SourceVerbatimName, Get-SentenceCaseForm
+function Find-SiteFinding
+{
+    <#
+    .SYNOPSIS
+    The texts of a website that are not in sentence case, one finding for each line with a wrong word.
+    #>
+    [OutputType([object[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [AllowEmptyString()]
+        [string[]]$Lines,
+
+        [Parameter(Mandatory)]
+        [string]$Extension,
+
+        [AllowEmptyCollection()]
+        [string[]]$KeptName = @()
+    )
+
+    $found = [System.Collections.Generic.List[object]]::new()
+    foreach ($label in @(Get-SiteLabel -Lines $Lines -Extension $Extension))
+    {
+        $expected = [System.Text.StringBuilder]::new()
+        $from = 0
+        $isOpen = $label.OpenStart
+        foreach ($part in @($script:SitePart.Matches($label.Text)) + $null)
+        {
+            $text = $label.Text.Substring($from, ($part ? $part.Index : $label.Text.Length) - $from)
+            $form = Get-SentenceCaseForm -Text $text -KeptName $KeptName -OpenStart:$isOpen
+            # The form has no protected space at its ends, and every word has to keep its position
+            $null = $expected.Append($form ? $text.Replace($text.Trim(), $form) : $text)
+            if ($part)
+            {
+                $null = $expected.Append($part.Value)
+                $from = $part.Index + $part.Length
+                $isOpen = $isOpen -or $part.Index -gt 0
+            }
+        }
+
+        foreach ($line in @($label.Word | Group-Object -Property Line))
+        {
+            $start = $line.Group[0].Index
+            $next = $label.Word | Where-Object { $_.Index -gt $line.Group[-1].Index } | Select-Object -First 1
+            $length = ($next ? $next.Index : $label.Text.Length) - $start
+            $form = $expected.ToString($start, $length)
+            if ($form -cne $label.Text.Substring($start, $length))
+            {
+                $caseFinding = @{
+                    LineNumber = $line.Group[0].Line
+                    AlsoLine = $label.AlsoLine
+                    Rule = 'sentence-case'
+                    Message = $script:Message -f $label.Name, $form.Trim()
+                }
+                $found.Add((New-ConventionFinding @caseFinding))
+            }
+        }
+    }
+
+    return $found.ToArray()
+}
+
+function Find-SentenceCaseFinding
+{
+    <#
+    .SYNOPSIS
+    The labels of an English file with texts, of a view or of a file of a website that are not in sentence case.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Path, which is empty, Line, Rule, Message and AlsoLine, the line of the <data> in a file with texts, of the tag in a website and otherwise 0.
+    #>
+    [OutputType([object[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [AllowEmptyString()]
+        [string[]]$Lines,
+
+        [Parameter(Mandatory)]
+        [string]$Extension,
+
+        [string[]]$VerbatimName = @(),
+
+        [AllowEmptyCollection()]
+        [string[]]$KeptName = @()
+    )
+
+    if ($Extension -in '.resw', '.resx')
+    {
+        $textCheck = @{
+            Lines = $Lines
+            Extension = $Extension
+            VerbatimName = $VerbatimName
+            KeptName = $KeptName
+        }
+
+        return Find-TextFinding @textCheck
+    }
+
+    if ($Extension -notin '.xaml', '.axaml')
+    {
+        return Find-SiteFinding -Lines $Lines -Extension $Extension -KeptName $KeptName
+    }
+
+    return Find-ViewFinding -Lines $Lines -KeptName $KeptName
+}
+
+Export-ModuleMember -Function @(
+    'Find-SentenceCaseFinding', 'Get-SentenceCaseForm', 'Test-SentenceCaseFile')

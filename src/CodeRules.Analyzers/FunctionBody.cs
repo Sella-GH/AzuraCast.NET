@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
@@ -17,11 +18,8 @@ internal static class FunctionBody
     /// <returns>The operations below the function, without a nested function and its body.</returns>
     internal static IEnumerable<IOperation> GetOperations(IOperation function)
     {
-        foreach (IOperation child in function.ChildOperations)
+        foreach (IOperation child in function.ChildOperations.Where(static operation => !IsNestedFunction(operation)))
         {
-            if (IsNestedFunction(child))
-                continue;
-
             yield return child;
 
             foreach (IOperation operation in GetOperations(child))

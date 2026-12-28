@@ -21,7 +21,7 @@ public interface IAzuraCastAdminUsersApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAdminUserWithDetails>> ListAsync(AzuraCastAdminUsersListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAdminUserWithDetails>> ListAsync(AzuraCastAdminUsersListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the users.
@@ -37,7 +37,7 @@ public interface IAzuraCastAdminUsersApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastAdminUserWithDetails>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminUsersListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastAdminUserWithDetails>> ListPageAsync(AzuraCastPageRequest page, AzuraCastAdminUsersListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one user.
@@ -53,7 +53,7 @@ public interface IAzuraCastAdminUsersApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAdminUserWithDetails> GetAsync(long userId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminUserWithDetails> GetAsync(long userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a user.
@@ -69,7 +69,7 @@ public interface IAzuraCastAdminUsersApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAdminUserWithDetails> CreateAsync(AzuraCastUserCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminUserWithDetails> CreateAsync(AzuraCastUserCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Updates a user.
@@ -88,7 +88,7 @@ public interface IAzuraCastAdminUsersApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task UpdateAsync(long userId, AzuraCastUserUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long userId, AzuraCastUserUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a user.
@@ -104,7 +104,7 @@ public interface IAzuraCastAdminUsersApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task DeleteAsync(long userId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the login tokens.
@@ -118,7 +118,7 @@ public interface IAzuraCastAdminUsersApi
     /// Needs the permission <c language="text">administer all</c>.
     /// An expired token stays in the list until the hourly clean-up of the server removes it.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastUserLoginTokenWithLinks>> ListLoginTokensAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastUserLoginTokenWithLinks>> ListLoginTokensAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the login tokens.
@@ -134,7 +134,7 @@ public interface IAzuraCastAdminUsersApi
     /// Needs the permission <c language="text">administer all</c>.
     /// An expired token stays in the list until the hourly clean-up of the server removes it.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastUserLoginTokenWithLinks>> ListLoginTokensPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastUserLoginTokenWithLinks>> ListLoginTokensPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one login token.
@@ -150,7 +150,7 @@ public interface IAzuraCastAdminUsersApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastUserLoginTokenWithLinks> GetLoginTokenAsync(string loginTokenId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastUserLoginTokenWithLinks> GetLoginTokenAsync(string loginTokenId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a login token for a user.
@@ -168,7 +168,7 @@ public interface IAzuraCastAdminUsersApi
     /// Needs the permission <c language="text">administer all</c>.
     /// The login link in the answer holds the secret of the token, so the caller treats it as a password.
     /// </remarks>
-    Task<AzuraCastAdminNewLoginTokenResponse> CreateLoginTokenAsync(AzuraCastLoginTokenCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminNewLoginTokenResponse> CreateLoginTokenAsync(AzuraCastLoginTokenCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a login token.
@@ -184,5 +184,5 @@ public interface IAzuraCastAdminUsersApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task DeleteLoginTokenAsync(string loginTokenId, CancellationToken cancellationToken = default);
+    public Task DeleteLoginTokenAsync(string loginTokenId, CancellationToken cancellationToken = default);
 }

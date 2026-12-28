@@ -8,7 +8,8 @@ $script:CommentExtension = @(
     '.ts', '.tsx', '.cts', '.mts', '.vue', '.css', '.scss', '.uss', '.sql'
     '.ps1', '.psm1', '.psd1', '.py', '.sh', '.yml', '.yaml', '.toml', '.env', '.editorconfig', '.gitignore',
     '.gitattributes', '.gitleaksignore', '.dockerignore', '.npmignore', '.prettierignore', '.eslintignore'
-    '.csproj', '.props', '.targets', '.slnx', '.xml', '.xaml', '.uxml', '.config', '.nuspec', '.resx'
+    '.csproj', '.props', '.targets', '.slnx', '.xml', '.xaml', '.axaml', '.uxml', '.config', '.nuspec',
+    '.resx'
 )
 $script:ShellFolder = '.githooks/'
 
@@ -98,7 +99,7 @@ function Get-CommentText
     .SYNOPSIS
     The comment text of every line of a code file, $null for a line without a comment.
     .DESCRIPTION
-    Knows // and /* */ (C, C++, JavaScript, TypeScript, Vue and SCSS), /* */ alone (CSS and USS), -- and /* */ (SQL), # (PowerShell, shell, YAML, TOML, Python, EditorConfig, .env and the ignore files) with block comments in PowerShell, the docstrings of Python, and HTML comments (XAML, UXML, Vue, MSBuild and other XML).
+    Knows // and /* */ (C, C++, JavaScript, TypeScript, Vue and SCSS), /* */ alone (CSS and USS), -- and /* */ (SQL), # (PowerShell, shell, YAML, TOML, Python, EditorConfig, .env and the ignore files) with block comments in PowerShell, the docstrings of Python, and HTML comments (the views of WinUI, MAUI and Avalonia, UXML, Vue, MSBuild and other XML).
     In SCSS, // starts a comment only at the start of a line and after white space, a semicolon or a brace, so that the address of an unquoted url() is no comment.
     A docstring is a triple-quoted string that starts a line at the start of the file or after a line of code that ends with a colon.
     In C++, a raw string runs over lines to its own end, and an apostrophe between the digits of a number starts no string.
@@ -129,7 +130,8 @@ function Get-CommentText
     $sql = $Extension -eq '.sql'
     $python = $Extension -eq '.py'
     $slashBlock = $javaScript -or $cpp -or $scss -or $sql -or $Extension -in '.css', '.uss'
-    $html = $xml -or $Extension -in '.xaml', '.vue'
+    $view = $Extension -in '.xaml', '.axaml'
+    $html = $xml -or $view -or $Extension -eq '.vue'
     $yaml = $Extension -in '.yml', '.yaml'
     $plain = $Extension -in '.editorconfig', '.env', '.gitignore', '.gitattributes', '.gitleaksignore', '.dockerignore',
     '.npmignore', '.prettierignore', '.eslintignore'
@@ -137,7 +139,7 @@ function Get-CommentText
     # In these languages a backslash keeps the next character of a string from ending it
     $escape = $javaScript -or $cpp -or $scss -or $python -or $Extension -in '.css', '.uss'
     # A text file without strings has no quote that could hide a comment marker
-    $quotes = if ($javaScript) { '"''`' } elseif ($xml -or $plain -or $Extension -eq '.xaml') { '' } else { '"''' }
+    $quotes = if ($javaScript) { '"''`' } elseif ($xml -or $plain -or $view) { '' } else { '"''' }
     $closers = @{ c = '*/'; html = '-->'; doubleDoc = '"""'; singleDoc = "'''"; doubleText = '"""'; singleText = "'''" }
 
     $result = [string[]]::new($Lines.Count)

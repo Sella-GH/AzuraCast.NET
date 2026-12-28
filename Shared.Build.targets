@@ -44,9 +44,9 @@
     <Error Condition="'@(_BannedSymbolAnalyser)' == ''" Text="BannedSymbols.txt applies to this project, but its analyser is missing. Add the package Microsoft.CodeAnalysis.BannedApiAnalyzers." />
   </Target>
 
-  <!-- The analysers in src/CodeRules.Analyzers run in every project that imports this file. RUL0003, RUL0005 and RUL0010 skip a test project themselves, and a project reference delivers no props file, so the property that they read is made visible here. A project that must build without them sets UseCodeRules to false. -->
+  <!-- The analysers in src/CodeRules.Analyzers run in every project that imports this file. RUL0003, RUL0005 and RUL0010 skip a test project themselves, and a project reference delivers no props file, so the property that they read is made visible here. The analysers run in the compiler of this machine, so they are built for AnyCPU and not for the platform of the project: the compiler of an x64 machine cannot load an assembly for Arm64 (CS8034), and a publish then runs without the rules. The value is the one that a solution builds them with, so a build of the solution compiles them once. A project that must build without them sets UseCodeRules to false. -->
   <ItemGroup Condition="'$(UseCodeRules)' != 'false'">
-    <ProjectReference Include="$(MSBuildThisFileDirectory)src/CodeRules.Analyzers/CodeRules.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/CodeRules.Analyzers/CodeRules.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetPlatform="Platform=AnyCPU" PrivateAssets="all" />
     <CompilerVisibleProperty Include="IsTestProject" />
   </ItemGroup>
 
@@ -67,8 +67,8 @@
   <!-- The compiler writes the XML documentation only for its own checks (see GenerateDocumentationFile), so nothing but a package keeps the file in its output folder. IsPackable is read before the SDK sets its default, which is true for a program too. -->
   <PropertyGroup Condition="'$(IsPackable)' == 'false' Or ('$(IsPackable)' == '' And ('$(OutputType)' == 'Exe' Or '$(OutputType)' == 'WinExe'))">
     <RemoveDocumentationFile>true</RemoveDocumentationFile>
-    <!-- The documentation of a referenced project is not copied beside its library -->
-    <AllowedReferenceRelatedFileExtensions>$(AllowedReferenceRelatedFileExtensions.Replace('.xml;', ''))</AllowedReferenceRelatedFileExtensions>
+    <!-- The documentation of a referenced project is not copied beside its library. Replace returns the list with escaped semicolons, which makes it one entry that matches no file, so Unescape turns it back into a list. Without it a WinUI application loses the .pri files of its packages, and their controls appear without a template. -->
+    <AllowedReferenceRelatedFileExtensions>$([MSBuild]::Unescape($(AllowedReferenceRelatedFileExtensions.Replace('.xml;', ''))))</AllowedReferenceRelatedFileExtensions>
   </PropertyGroup>
   <Target Name="RemoveDocumentationFileFromOutput" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(RemoveDocumentationFile)' == 'true'">
     <Delete Files="@(FinalDocFile)" />

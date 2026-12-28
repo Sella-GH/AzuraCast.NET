@@ -4,10 +4,12 @@ BeforeAll {
     . (Join-Path $PSScriptRoot '../TestHelpers.ps1')
     Import-ScriptModule 'LocalCheckTools'
     $script:SavedRoot = $env:LOCAL_CHECK_ROOT
-    $script:GeneralFile = Join-Path $script:Scripts 'tool-pins.json'
+    # A copy, because the pin files of the profiles stand beside the real one and differ between repositories
+    $script:GeneralFile = Join-Path $TestDrive 'tool-pins.json'
+    Copy-Item -LiteralPath (Join-Path $script:Scripts 'tool-pins.json') -Destination $script:GeneralFile
     $script:PinPaths = InModuleScope LocalCheckTools { $script:GeneralPinPath, $script:ProjectPinPath }
 
-    # The pin files that the module reads, $null for the general file of the repository
+    # The pin files that the module reads, $null for the copy of the general file of the repository
     function script:Set-PinFile
     {
         [CmdletBinding()]
@@ -98,14 +100,43 @@ Describe 'The pins of a project' {
             )
         (Get-ToolPin -Name 'mine').image | Should-BeString 'example/mine'
         (Get-ToolPinLocation -Name 'MINE').Name | Should-BeString 'mine' -CaseSensitive
-        (Get-ToolPinLocation -Name 'mine').General | Should-BeFalse
-        (Get-ToolPinLocation -Name 'gitleaks').General | Should-BeTrue
+        (Get-ToolPinLocation -Name 'mine').Shared | Should-BeFalse
+        (Get-ToolPinLocation -Name 'gitleaks').Shared | Should-BeTrue
     }
 
     It 'refuses a tool that both files pin and names it' {
         Set-PinFile -Project (New-PinFile 'project' @{ GitLeaks = @{ version = '1.0.0' } })
         { Get-ToolPinName } | Should-Throw -FullyQualifiedErrorId 'ToolPinDuplicate' -ExceptionMessage '*GitLeaks is pinned in both*'
         { Get-ToolPin -Name 'pester' } | Should-Throw -FullyQualifiedErrorId 'ToolPinDuplicate'
+    }
+}
+
+Describe 'The pins of a profile' {
+    BeforeAll {
+        $script:Folder = Join-Path $TestDrive 'profile'
+        $null = New-Item -ItemType Directory -Path $script:Folder
+        Copy-Item -LiteralPath $script:GeneralFile -Destination $script:Folder
+        $script:ProfileFile = Join-Path $script:Folder 'tool-pins-sample.json'
+        $script:ProjectFile = Join-Path $script:Folder 'tool-pins-project.json'
+    }
+
+    BeforeEach {
+        Set-Content -LiteralPath $script:ProfileFile -Value '{ "$comment": "x", "theirs": { "version": "1.0.0", "image": "example/theirs" } }'
+        Set-Content -LiteralPath $script:ProjectFile -Value '{ "mine": { "version": "2.0.0", "image": "example/mine" } }'
+        Set-PinFile -General (Join-Path $script:Folder 'tool-pins.json') -Project $script:ProjectFile
+    }
+
+    It 'stand beside the general ones and are shared, but not general' {
+        @(Get-ToolPinName) | Should-ContainCollection @('mine')
+        $location = Get-ToolPinLocation -Name 'theirs'
+        $location.Path | Should-BeString $script:ProfileFile
+        $location.Shared | Should-BeTrue
+    }
+
+    It 'refuses a tool that the project pins too and names both files' {
+        Set-Content -LiteralPath $script:ProjectFile -Value '{ "theirs": { "version": "2.0.0" } }'
+        { Get-ToolPinName } |
+            Should-Throw -FullyQualifiedErrorId 'ToolPinDuplicate' -ExceptionMessage '*theirs is pinned in both tool-pins-sample.json and tool-pins-project.json*'
     }
 }
 
@@ -118,6 +149,17 @@ Describe 'Get-ToolArchive' {
         $archive = Get-ToolArchive -Tool 'gitleaks' -Version '1.2.3' | Where-Object { $_.Platform -eq 'linux-x64' }
         $archive.Name | Should-BeString 'gitleaks_1.2.3_linux_x64.tar.gz'
         $archive.Uri | Should-BeString 'https://github.com/gitleaks/gitleaks/releases/download/v1.2.3/gitleaks_1.2.3_linux_x64.tar.gz'
+    }
+
+    It 'takes the server of the publisher where the pin names one' {
+        Set-PinFile -Project (New-PinFile 'project' @{
+                mine = @{
+                    version = '1.0.0'; repository = 'example/mine'; tag = 'v{0}'; download = 'https://example.test/dist/v{0}'
+                    archives = @{ 'win-x64' = @{ name = 'win-x64/mine.exe' } }
+                }
+            })
+        (Get-ToolArchive -Tool 'mine' -Version '1.2.3').Uri | Should-BeString 'https://example.test/dist/v1.2.3/win-x64/mine.exe'
+        Set-PinFile
     }
 
     It 'gives none for a PowerShell module' {
@@ -182,6 +224,23 @@ Describe 'Install-PinnedTool with a tool on PATH' {
         }
 
         Install-PinnedTool -Name 'shellcheck' | Should-BeString 'the-download'
+    }
+}
+
+Describe 'Install-PinnedTool with a pin that PATH does not satisfy' {
+    It 'never looks for the program there and needs no version arguments' {
+        Set-PinFile -Project (New-PinFile 'project' @{
+                mine = @{
+                    version = '1.0.0'; repository = 'example/mine'; tag = 'v{0}'; onPath = $false
+                    archives = @{ 'linux-x64' = @{ name = 'mine.tgz'; member = 'package/index.js'; sha256 = '0' * 64 } }
+                }
+            })
+        $env:LOCAL_CHECK_ROOT = Join-Path $TestDrive "root-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+        Mock -ModuleName LocalCheckTools Get-ToolPlatform { 'linux-x64' }
+        Mock -ModuleName LocalCheckTools Get-Command { throw 'PATH was searched' } -ParameterFilter { $Name -eq 'mine' }
+        Mock -ModuleName LocalCheckTools Install-PinnedArchive { 'the-download' }
+
+        Install-PinnedTool -Name 'mine' | Should-BeString 'the-download'
     }
 }
 

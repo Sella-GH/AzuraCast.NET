@@ -56,7 +56,7 @@ The check for an AI author reads the comments too, so a hint there never names o
 
 ## The code of conduct and the security policy
 
-1. **[CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) is the Contributor Covenant 2.1 word for word,** and its contact is the GitHub profile of the maintainer, `Sella-GH`.
+1. **[CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md) is the Contributor Covenant 2.1 word for word,** and its contact is the private report form of the Security tab, as in [every public repository](090-community-files.md).
 2. **A vulnerability is reported in private with Report a vulnerability on the Security tab,** as [SECURITY.md](../../SECURITY.md) says ([reporting a vulnerability](080-security.md#reporting-a-vulnerability)).
 
 ## The credits

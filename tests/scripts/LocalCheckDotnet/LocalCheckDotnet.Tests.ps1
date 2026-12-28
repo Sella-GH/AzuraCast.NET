@@ -58,6 +58,7 @@ Describe 'the steps' {
         $script:Context.Root = Join-Path $TestDrive 'repository'
         Set-RepositoryFile $script:Context.Root 'App.slnx' '<Solution />'
         Set-RepositoryFile $script:Context.Root 'tool/Tool.slnx' '<Solution />'
+        Set-RepositoryFile $script:Context.Root 'tool/App.cs' 'return;'
         Set-RepositoryFile $script:Context.Root 'tests/App.Tests/App.Tests.csproj' '<Project />'
 
         function script:Get-Call
@@ -92,6 +93,11 @@ Describe 'the steps' {
     It 'compile every project again and fail on a warning' {
         (Invoke-DotnetBuildStep $Context 'x.log' 'App.slnx' -Configuration Debug).Status | Should-BeString 'PASS'
         Get-Call | Should-BeString '.> dotnet build App.slnx -c Debug --no-restore --no-incremental -warnaserror'
+    }
+
+    It 'fail on a warning of a file-based app through the properties, because dotnet refuses the switch there' {
+        (Invoke-DotnetBuildStep $Context 'x.log' 'tool/App.cs' -Configuration Release).Status | Should-BeString 'PASS'
+        Get-Call | Should-BeString 'tool> dotnet build App.cs -c Release --no-restore --no-incremental -p:TreatWarningsAsErrors=true -p:MSBuildTreatWarningsAsErrors=true'
     }
 
     It 'run the tests of <Project> with <Option>' -ForEach @(

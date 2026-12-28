@@ -198,4 +198,4 @@ function Select-OpenTestFolder
             Sort-Object -Culture 'en-US' -CaseSensitive -Unique)
 }
 
-Export-ModuleMember -Function Get-CheckedFileHash, Select-OpenTestFolder
+Export-ModuleMember -Function Get-CheckedFileHash, Read-CheckedFileRecord, Select-OpenTestFolder

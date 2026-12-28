@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Globalization;
-using System.Linq;
 using System.Threading;
 
 using Microsoft.CodeAnalysis;
@@ -11,7 +10,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace CodeRules.Analyzers;
 
 /// <summary>
-/// RUL0022: reports a <see langword="stackalloc"/> with which its function takes more than 1024 bytes, and one whose length no limit bounds, because a full stack ends the process.
+/// RUL0022: reports a <see langword="stackalloc"/> of more than 1024 bytes, and one whose length no limit bounds, because a full stack ends the process.
 /// </summary>
 /// <remarks>
 /// What a limit is, <see cref="LengthLimits"/> says.
@@ -30,7 +29,7 @@ internal sealed class StackAllocationAnalyzer : DiagnosticAnalyzer
         DiagnosticIds.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A full stack ends the process and no catch helps, so one method takes at most 1024 bytes and compares a length from a variable with a constant first."
+        description: "A full stack ends the process and no catch helps, so one stackalloc takes at most 1024 bytes, and a length from a variable is compared with a constant first."
     );
 
     /// <inheritdoc/>
@@ -61,15 +60,10 @@ internal sealed class StackAllocationAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        SyntaxNode function = GetFunction(allocation);
-        long bytes = function
-            .DescendantNodes(node => node == function || !IsFunction(node))
-            .OfType<ExpressionSyntax>()
-            .Where(node => IsAllocation(node) && node.SpanStart <= allocation.SpanStart)
-            .Sum(node => GetBytes(node, model, context.CancellationToken));
+        long bytes = GetBytes(allocation, model, context.CancellationToken);
 
         if (bytes is > MaximumBytes)
-            context.ReportDiagnostic(Diagnostic.Create(Rule, allocation.GetLocation(), $"This method takes {bytes.ToString(CultureInfo.InvariantCulture)} bytes of the stack up to here"));
+            context.ReportDiagnostic(Diagnostic.Create(Rule, allocation.GetLocation(), $"This takes {bytes.ToString(CultureInfo.InvariantCulture)} bytes of the stack"));
     }
 
     private static long GetBytes(ExpressionSyntax allocation, SemanticModel model, CancellationToken cancellationToken)
@@ -120,13 +114,4 @@ internal sealed class StackAllocationAnalyzer : DiagnosticAnalyzer
             ImplicitStackAllocArrayCreationExpressionSyntax creation => creation.Initializer,
             _ => null
         };
-
-    private static bool IsAllocation(SyntaxNode node)
-        => node is StackAllocArrayCreationExpressionSyntax or ImplicitStackAllocArrayCreationExpressionSyntax;
-
-    private static SyntaxNode GetFunction(SyntaxNode node)
-        => node.Ancestors().FirstOrDefault(IsFunction) ?? node.AncestorsAndSelf().Last();
-
-    private static bool IsFunction(SyntaxNode node)
-        => node is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or AccessorDeclarationSyntax or BaseMethodDeclarationSyntax or BasePropertyDeclarationSyntax or BaseFieldDeclarationSyntax;
 }

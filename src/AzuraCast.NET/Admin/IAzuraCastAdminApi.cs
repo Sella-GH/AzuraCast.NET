@@ -27,42 +27,42 @@ public interface IAzuraCastAdminApi
     /// <summary>
     /// Gets the system settings.
     /// </summary>
-    IAzuraCastAdminSettingsApi Settings { get; }
+    public IAzuraCastAdminSettingsApi Settings { get; }
 
     /// <summary>
     /// Gets the debugging tools of the installation.
     /// </summary>
-    IAzuraCastAdminDebuggingApi Debugging { get; }
+    public IAzuraCastAdminDebuggingApi Debugging { get; }
 
     /// <summary>
     /// Gets the users and their login tokens.
     /// </summary>
-    IAzuraCastAdminUsersApi Users { get; }
+    public IAzuraCastAdminUsersApi Users { get; }
 
     /// <summary>
     /// Gets the roles and the permissions that they grant.
     /// </summary>
-    IAzuraCastAdminRolesApi Roles { get; }
+    public IAzuraCastAdminRolesApi Roles { get; }
 
     /// <summary>
     /// Gets the stations of the installation, which the administration creates, changes, clones and deletes.
     /// </summary>
-    IAzuraCastAdminStationsApi Stations { get; }
+    public IAzuraCastAdminStationsApi Stations { get; }
 
     /// <summary>
     /// Gets the storage locations.
     /// </summary>
-    IAzuraCastAdminStorageLocationsApi StorageLocations { get; }
+    public IAzuraCastAdminStorageLocationsApi StorageLocations { get; }
 
     /// <summary>
     /// Gets the custom fields of the media.
     /// </summary>
-    IAzuraCastAdminCustomFieldsApi CustomFields { get; }
+    public IAzuraCastAdminCustomFieldsApi CustomFields { get; }
 
     /// <summary>
     /// Gets the backups.
     /// </summary>
-    IAzuraCastAdminBackupsApi Backups { get; }
+    public IAzuraCastAdminBackupsApi Backups { get; }
 
     /// <summary>
     /// Lists the API keys of all users.
@@ -75,7 +75,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer api keys</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastApiKey>> ListApiKeysAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastApiKey>> ListApiKeysAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the API keys of all users.
@@ -90,7 +90,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer api keys</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastApiKey>> ListApiKeysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates an API key for a user.
@@ -107,7 +107,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permissions <c language="text">administer api keys</c> and <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAccountNewApiKey> CreateApiKeyAsync(AzuraCastAdminApiKeyCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAccountNewApiKey> CreateApiKeyAsync(AzuraCastAdminApiKeyCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes an API key.
@@ -123,7 +123,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer api keys</c>.
     /// </remarks>
-    Task DeleteApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default);
+    public Task DeleteApiKeyAsync(string apiKeyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the logs that the installation and its stations offer for viewing.
@@ -137,7 +137,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">view system logs</c>.
     /// The logs of a station appear only with the station permission <c language="text">view station logs</c>.
     /// </remarks>
-    Task<AzuraCastAdminLogList> ListLogsAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminLogList> ListLogsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the contents of one global log.
@@ -157,7 +157,7 @@ public interface IAzuraCastAdminApi
     /// The logs <c language="text">azuracast_log</c>, <c language="text">azuracast_nowplaying_log</c>, <c language="text">azuracast_sync_log</c> and <c language="text">azuracast_worker_log</c> start in a new file each day (UTC), and a position belongs to the file of its day.
     /// When the day has changed since the earlier answer, read such a log without a position.
     /// </remarks>
-    Task<AzuraCastLogContents> GetLogAsync(string logKey, long? position = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastLogContents> GetLogAsync(string logKey, long? position = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the actions that the audit log recorded on the installation.
@@ -172,7 +172,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">view system logs</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAuditLog>> ListAuditLogAsync(AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAuditLog>> ListAuditLogAsync(AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the actions that the audit log recorded on the installation.
@@ -189,7 +189,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">view system logs</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastAuditLog>> ListAuditLogPageAsync(AzuraCastPageRequest page, AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastAuditLog>> ListAuditLogPageAsync(AzuraCastPageRequest page, AzuraCastAdminListAuditLogQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the essential services of the installation and whether each runs.
@@ -202,7 +202,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">view administration</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAdminServiceData>> ListServicesAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAdminServiceData>> ListServicesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Restarts one service of the installation.
@@ -218,7 +218,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task RestartServiceAsync(string service, CancellationToken cancellationToken = default);
+    public Task RestartServiceAsync(string service, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the load of the CPU, the memory, the network and the storage of the server.
@@ -231,7 +231,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">view administration</c>.
     /// </remarks>
-    Task<AzuraCastAdminServerStats> GetServerStatsAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminServerStats> GetServerStatsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the version of the installation and whether an update is available.
@@ -244,7 +244,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
     /// </remarks>
-    Task<AzuraCastAdminUpdateDetails> GetUpdateStatusAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminUpdateDetails> GetUpdateStatusAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Asks the installation to update itself through the web updater.
@@ -259,7 +259,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer all</c>.
     /// The server restarts its services while it updates.
     /// </remarks>
-    Task StartWebUpdateAsync(CancellationToken cancellationToken = default);
+    public Task StartWebUpdateAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the AzuraRelay instances that report to the installation.
@@ -272,7 +272,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer stations</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastRelay>> ListRelaysAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastRelay>> ListRelaysAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the AzuraRelay instances that report to the installation.
@@ -287,7 +287,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer stations</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastRelay>> ListRelaysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastRelay>> ListRelaysPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the stations with the passwords and the mount points that a relay needs to connect to them.
@@ -300,7 +300,7 @@ public interface IAzuraCastAdminApi
     /// Needs the key of a user and no permission beyond that.
     /// The list holds only the enabled stations with a frontend of their own and a mount point, where the key has the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastAdminRelay>> ListRelayStationsAsync(CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastAdminRelay>> ListRelayStationsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends a test e-mail to check the mail delivery settings.
@@ -318,7 +318,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// The server reports no delivery that fails, and it discards the message while the mail delivery is off or lacks the host or the port of the mail server.
     /// </remarks>
-    Task SendTestEmailAsync(AzuraCastAdminTestMessageCreateRequest request, CancellationToken cancellationToken = default);
+    public Task SendTestEmailAsync(AzuraCastAdminTestMessageCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts the generation or the renewal of the ACME certificate, which runs in the background.
@@ -332,7 +332,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// The last segment of the log address is the file name that <see cref="GetAcmeLogAsync"/> takes.
     /// </remarks>
-    Task<AzuraCastTaskWithLog> GenerateAcmeCertificateAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastTaskWithLog> GenerateAcmeCertificateAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the log of a run of the ACME certificate generation.
@@ -349,7 +349,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task<AzuraCastLogContents> GetAcmeLogAsync(string logFile, long? position = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastLogContents> GetAcmeLogAsync(string logFile, long? position = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the status of the GeoLite database, which maps listeners to countries.
@@ -362,7 +362,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task<AzuraCastAdminGeoLiteStatus> GetGeoLiteAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminGeoLiteStatus> GetGeoLiteAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the MaxMind licence key of the GeoLite database, which downloads the database, and removes the database when the key is empty.
@@ -379,7 +379,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// The server saves the key before the download, so the key stays saved when the download fails.
     /// </remarks>
-    Task<AzuraCastAdminGeoLiteStatus> UpdateGeoLiteAsync(AzuraCastGeoLiteUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminGeoLiteStatus> UpdateGeoLiteAsync(AzuraCastGeoLiteUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the version of the installed Shoutcast binary.
@@ -392,7 +392,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task<AzuraCastAdminShoutcastStatus> GetShoutcastAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminShoutcastStatus> GetShoutcastAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Installs Shoutcast from an uploaded archive.
@@ -415,7 +415,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadShoutcastAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadShoutcastAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the installed Shoutcast binary.
@@ -428,7 +428,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task DeleteShoutcastAsync(CancellationToken cancellationToken = default);
+    public Task DeleteShoutcastAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the version and the licence state of the Rocket Streaming Audio Server (RSAS).
@@ -441,7 +441,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task<AzuraCastAdminRsasStatus> GetRsasAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminRsasStatus> GetRsasAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Installs the Rocket Streaming Audio Server (RSAS) from an uploaded archive.
@@ -463,7 +463,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadRsasAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadRsasAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the Rocket Streaming Audio Server (RSAS) installation.
@@ -477,7 +477,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// The server removes the licence too.
     /// </remarks>
-    Task DeleteRsasAsync(CancellationToken cancellationToken = default);
+    public Task DeleteRsasAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Uploads the licence file of the Rocket Streaming Audio Server (RSAS).
@@ -499,7 +499,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadRsasLicenseAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadRsasLicenseAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the licence of the Rocket Streaming Audio Server (RSAS).
@@ -512,7 +512,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task DeleteRsasLicenseAsync(CancellationToken cancellationToken = default);
+    public Task DeleteRsasLicenseAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the version of the installed Stereo Tool.
@@ -525,7 +525,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task<AzuraCastAdminStereoToolStatus> GetStereoToolAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastAdminStereoToolStatus> GetStereoToolAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Installs Stereo Tool from an uploaded file.
@@ -547,7 +547,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadStereoToolAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadStereoToolAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the installed Stereo Tool.
@@ -560,7 +560,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task DeleteStereoToolAsync(CancellationToken cancellationToken = default);
+    public Task DeleteStereoToolAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads whether a custom asset of one type is set and where it is served from.
@@ -576,7 +576,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task<AzuraCastUploadedRecordStatus> GetCustomAssetAsync(string assetType, CancellationToken cancellationToken = default);
+    public Task<AzuraCastUploadedRecordStatus> GetCustomAssetAsync(string assetType, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the custom asset of one type from an uploaded image.
@@ -601,7 +601,7 @@ public interface IAzuraCastAdminApi
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadCustomAssetAsync(string assetType, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadCustomAssetAsync(string assetType, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the custom asset of one type, which restores the default asset.
@@ -617,7 +617,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    Task DeleteCustomAssetAsync(string assetType, CancellationToken cancellationToken = default);
+    public Task DeleteCustomAssetAsync(string assetType, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the measurements of the installation in the text format of Prometheus.
@@ -630,5 +630,5 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">view administration</c>.
     /// </remarks>
-    Task<string> GetPrometheusMetricsAsync(CancellationToken cancellationToken = default);
+    public Task<string> GetPrometheusMetricsAsync(CancellationToken cancellationToken = default);
 }

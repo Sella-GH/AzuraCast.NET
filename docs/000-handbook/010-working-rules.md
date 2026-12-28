@@ -4,7 +4,7 @@ type: rules
 summary: Scope, the gate, pushes and merges, follow-ups, owner's rules, the running program, framework first, shared code, dependencies and releases.
 audience: [agent, human]
 covers: [scripts/Invoke-LocalCheck.ps1, scripts/LocalCheckPush.psm1, scripts/LocalCheckStamp.psm1, scripts/FrameworkFirstCheck.psm1]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -18,7 +18,8 @@ How a language is written stands on the page of that language, such as [shell sc
 
 1. **Ask before a change of scope.**
    The task, issue or plan names what changes.
-   A change beyond it, such as a rename of public types or a new dependency, needs the owner's answer first, because the review and the plan were sized for the task as written.
+   A change beyond it, such as a rename of public types, needs the owner's answer first, because the review and the plan were sized for the task as written.
+   A new dependency needs it too, except [a package that the owner's other repositories use](#dependencies).
 2. **Report an unrelated problem instead of fixing it in the same change.**
    A second subject hides the first one in the diff.
    A document that disagrees with its source is the exception and is corrected on the spot ([a found inconsistency is fixed](030-documentation.md#principles)).
@@ -80,6 +81,8 @@ How a language is written stands on the page of that language, such as [shell sc
    gh stack merge <top pull request> --yes --squash
    ```
 
+7. **Work in another repository is a pull request of its own, and a pull request that waits for another one merges only after it,** because a stack covers one repository, and `main` would otherwise need something that does not exist yet.
+
 ## The running program
 
 These rules apply where the project has a program that is tried or measured on somebody's machine.
@@ -102,8 +105,12 @@ These rules apply where the project has a program that is tried or measured on s
 
    1. this repository: the product, the tools and the tests may already hold one
    2. the platform and the framework: the standard library, the web framework, the browser, the tools of the system
-   3. the packages already in use
+   3. the packages already in use, here or [in another repository of the owner](#dependencies)
    4. a widely used, actively maintained package, which is then a call-out of the pull request
+
+   The call-out for a new package, tool or action names what was compared with it and why this one was chosen, so that nobody has to compare the same ones again.
+   For a package it also says how many packages come with it, whether one of them runs a script during its installation, and for a page how many kilobytes a visitor loads.
+   Each package can take over the product, and numbers are quicker to judge than the word "risk".
 
 2. **Extend a framework at its extension points** (options, filters, middleware, events, decorators) instead of replacing a part of it.
    A replacement needs a reason that no extension point meets, written down next to the code or in its document, so that the next reader does not have to find out again.
@@ -120,12 +127,16 @@ These rules apply where the project has a program that is tried or measured on s
    ```
 
    Where the check of the pull request text runs, it refuses a change of code without the line, and a line that says `checked` without naming the search of the repository.
+   It also refuses a placeholder such as `<reason>`, `…` or `TBD`, because the line has to give the real reason.
+   A line in a code block or in an HTML comment does not count, because the template of the pull request carries its hint in such a comment.
    Whether the search was real is for the reviewer to judge.
 
 ## Shared code
 
 1. **Code that one product uses stays in that product.**
    A shared library, package or action takes only what a second product already uses, or an extension of what it already holds, because every addition there has to be released and taken over everywhere.
+   A product without a test project is no reason to move its code there, because it can get one.
+   A project that only splits a product for its tests is no shared place, because no second product uses it.
 2. **A breaking change of a shared package takes three steps:** add the new member and release, move the consumers, remove the old member in a later release.
    A consumer then never meets a version that it cannot build against.
    A JSON property name and its nullability count as such a member.
@@ -137,6 +148,16 @@ These rules apply where the project has a program that is tried or measured on s
    A change of the minor or major version is a task of its own, because it can change behaviour.
 2. **Review every release between the version in use and the new one,** not only the new one, so that a breaking change, a deprecation or a fix in between is found too.
 3. **Pin exact versions in one central place** for each ecosystem, so that two projects never build against different versions.
+   A range also accepts the next version of a package that somebody has taken over, while an exact version changes only through a change that somebody reads.
+   A lock file is committed where the page of the language asks for one, because an exact version does not fix the packages below it.
+   A range stays where it says what the code works with: the version of the program that runs it, and the dependencies of a package that the repository publishes.
+4. **A package that nothing uses any more is removed,** because it can still bring a weakness.
+5. **A package that another repository of the owner already uses needs no question,** because it has proved itself there.
+   The pull request names it as a call-out.
+   Two kinds still need the owner's answer:
+
+   - a package that sends data off the computer by itself, such as reports of errors, because the owner decides what leaves it
+   - a new dependency of a package that the repository publishes, because everyone who installs that package gets it too
 
 ## Releases
 
@@ -148,6 +169,7 @@ These rules apply where the project has a program that is tried or measured on s
    A run that fails before the tag leaves nothing behind.
 3. **Publish the files that were tested.**
    A second build can give other files, so a run hands the tested ones from job to job and never builds them again.
+   Where the tests need a build of their own, because they cannot run on a program in native code for example, they pass on the same commit in the same run, and the released file is built once and checked before the tag.
 4. **Create a release as a draft and publish it last.**
    People and programs fetch a release as soon as it is public, so upload every file first and compare the files of the draft with the tested ones.
 5. **The release page of the project says whether a release has a dry run.**

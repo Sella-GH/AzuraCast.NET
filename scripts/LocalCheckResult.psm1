@@ -16,7 +16,8 @@ $script:Key = @{
     Step = @('step', 'status', 'detail')
 }
 # The programs of the machine that a step can start and that no file of the repository pins
-$script:Program = @('git', 'dotnet', 'node', 'python', 'python3', 'docker', 'gh')
+# On Windows a script for Git Bash with the plain name npm lies beside the batch file
+$script:Program = @('git', 'dotnet', 'node', ($IsWindows ? 'npm.cmd' : 'npm'), 'python', 'python3', 'docker', 'gh')
 if (-not $IsWindows)
 {
     # On Windows the Bash of Git runs the hook tests, and a bash on PATH can be that of another system

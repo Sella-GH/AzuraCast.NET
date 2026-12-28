@@ -1,9 +1,10 @@
 ---
 title: Code review
 type: rules
-summary: The baseline that every pull request is checked against before it merges, the four review guidelines that always apply, the automatic review loop, and how a finding is reported.
+summary: The baseline that every pull request is checked against before it merges, the five review guidelines that always apply, the automatic review loop, and how a finding is reported.
 audience: [agent, human]
-last_reviewed: 2026-12-24
+covers: [scripts/Test-PullRequestReady.ps1, scripts/PullRequestReady.psm1, scripts/PullRequestRead.psm1]
+last_reviewed: 2026-12-28
 status: current
 ---
 
@@ -19,8 +20,9 @@ A green build proves nothing for the rules that no analyser enforces.
 2. **Evidence, not claims.**
    The *Validation* section lists the commands that ran and says what was not verified.
    Run a check again when the diff gives a reason to doubt a summary.
-3. **Tests that can fail.**
+3. **Tests that can fail, and no more than needed.**
    New behaviour comes with a test that fails without the change.
+   The review compares the new tests with those that were there, and one that finds no mistake of its own is merged into another or goes ([only the tests that are needed](070-code-layout.md#only-the-tests-that-are-needed)).
    Where a part has no tests, the pull request says how the change was tried.
    A test that was weakened, skipped or deleted to get green is a defect.
 4. **A changed screen that somebody has looked at.**
@@ -49,12 +51,13 @@ A green build proves nothing for the rules that no analyser enforces.
 The section `## Review guidelines` of [AGENTS.md](../../AGENTS.md#review-guidelines) lists the rules that no analyser or check enforces, each in one line with a link to the page that owns it.
 An automatic reviewer reads that section and reports a breach as a finding, and every other reviewer checks the same lines.
 
-1. **These four guidelines come first:**
+1. **These five guidelines come first:**
 
    - A file does one job ([one job per file](070-code-layout.md#one-job-per-file)).
    - A comment says only what the code cannot ([comments](050-writing-style.md#comments)).
    - A resource that must be released before the code after it gets a block of its own ([resources](070-code-layout.md#resources)).
    - No code rebuilds what the framework, a package in use or this repository already offers ([framework first](010-working-rules.md#framework-first)).
+   - A test finds a mistake that no other test finds ([only the tests that are needed](070-code-layout.md#only-the-tests-that-are-needed)).
 
 2. **The guidelines of the project follow them,** each for a rule of its own pages.
 3. **A rule moves out of the section when a check starts to enforce it, and into it when a check is removed,** so the section stays a list of what only a reader can see.
@@ -85,24 +88,22 @@ It carries a hidden line `<!-- codex-review-state:v1 {...} -->` that changes as 
 |---|---|
 | No summary comment, or `commit_sha` is not the head commit | The review of the head commit has not started: comment `@codex review` after a push |
 | `status` `running` | Keep waiting, usually 5 to 10 minutes |
+| `status` `failed` | The review ended without a result, for example at a usage limit, so its other fields say nothing: comment `@codex review` again. The state stays `failed` until the new review starts |
 | `status` `completed`, `has_any_findings` `false` | Done without findings |
 | `status` `completed`, `has_any_findings` `true` | Done with findings as comments on the diff, and `has_unresolved_findings` says whether one is still open |
 
-Wait with this command in the background.
-It checks every 30 seconds and gives up after about 15 minutes:
+[Test-PullRequestReady.ps1](../../scripts/Test-PullRequestReady.ps1) reads this state with everything else that a merge waits for: an open pull request without a conflict, the checks and the commit statuses of its head, and the status `local-check`.
+It only reads, and prints each reason against the merge and the head commit.
+Run it in the background, where `-Wait` reads every 30 seconds until waiting cannot change the answer, for about 15 minutes at most:
 
-```sh
-pr=<number> repo=<owner>/<repository>
-head=$(gh pr view "$pr" -R "$repo" --json headRefOid -q .headRefOid)
-for i in $(seq 1 30); do
-  state=$(gh api "repos/$repo/issues/$pr/comments" --paginate --jq '.[] | select(.user.login == "chatgpt-codex-connector[bot]") | .body | select(contains("codex-review-state:v1 ")) | split("codex-review-state:v1 ")[1] | split(" -->")[0] | fromjson | .code_review | select(.commit_sha == "'"$head"'") | "\(.status) findings=\(.has_any_findings)"' | tail -n 1)
-  case "$state" in completed*) break ;; esac
-  sleep 30
-done < /dev/null
-echo "Review of $head: ${state:-not started}"
+```bash
+pwsh scripts/Test-PullRequestReady.ps1 -PullRequest <number> -Wait
 ```
 
-The filter uses `split` and no backslash escape in a regular expression, because `gh` called from Git Bash on Windows rejects `\\{` as a parse error.
+It ends with 0 when the pull request is ready, 1 when it is not and 2 when the check itself failed, because an answer that nobody could read is no pass.
+Give the head that it prints to `gh pr merge --match-head-commit`, so that a later push is not merged unseen.
+`-WithoutCheckRuns`, `-WithoutCodex` and `-WithoutLocalCheck` are for a project where no workflow runs on a pull request, where Codex does not review or where no status is posted.
+A ready pull request still waits for [the owner's decision](010-working-rules.md#reviews-and-merges).
 
 ## Reporting a finding
 

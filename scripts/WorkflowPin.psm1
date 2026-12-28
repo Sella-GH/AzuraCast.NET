@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'GhCommand.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
-Import-Module (Join-Path $PSScriptRoot 'LocalCheckStatus.psm1')
+Import-Module (Join-Path $PSScriptRoot 'GitOrigin.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckWorkflowReader.psm1')
 
 $script:PinFile = '(?:^|/)\.github/(?:workflows/[^/]+|actions/(?:.+/)?action)\.ya?ml\z'

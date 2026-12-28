@@ -25,7 +25,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationPlaylist>> ListAsync(AzuraCastStationPlaylistsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationPlaylist>> ListAsync(AzuraCastStationPlaylistsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the playlists of the station.
@@ -42,7 +42,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationPlaylist>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPlaylistsListQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationPlaylist>> ListPageAsync(AzuraCastPageRequest page, AzuraCastStationPlaylistsListQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets one playlist.
@@ -59,7 +59,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastStationPlaylist> GetAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationPlaylist> GetAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates a playlist.
@@ -77,7 +77,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// The server saves the schedule items of the request, but its answer lists none, so read the playlist with <see cref="GetAsync"/> for their IDs.
     /// </remarks>
-    Task<AzuraCastStationPlaylist> CreateAsync(AzuraCastStationPlaylistCreateRequest request, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationPlaylist> CreateAsync(AzuraCastStationPlaylistCreateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Changes the settings of a playlist.
@@ -97,7 +97,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task UpdateAsync(long playlistId, AzuraCastStationPlaylistUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateAsync(long playlistId, AzuraCastStationPlaylistUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes a playlist, which leaves its media files in the library.
@@ -114,7 +114,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task DeleteAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task DeleteAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes every media file from a playlist, which leaves the playlist and the files.
@@ -132,7 +132,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task ClearAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task ClearAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reshuffles a playlist, which resets its queue.
@@ -150,7 +150,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task ReshuffleAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task ReshuffleAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Switches a playlist on when it is off and off when it is on.
@@ -167,7 +167,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task ToggleAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task ToggleAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Clones a playlist with the parts that the body names.
@@ -186,7 +186,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task CloneAsync(long playlistId, AzuraCastPlaylistCloneRequest request, CancellationToken cancellationToken = default);
+    public Task CloneAsync(long playlistId, AzuraCastPlaylistCloneRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the directories of the media library that a playlist can be applied to.
@@ -203,7 +203,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastStationPlaylistApplyTo> GetApplyToAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationPlaylistApplyTo> GetApplyToAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Applies a playlist to directories of the media library, so the media files in them play in the playlist.
@@ -223,7 +223,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task UpdateApplyToAsync(long playlistId, AzuraCastStationPlaylistApplyToUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateApplyToAsync(long playlistId, AzuraCastStationPlaylistApplyToUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the media files of a sequential playlist in their order.
@@ -241,7 +241,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationPlaylistOrderItem>> ListOrderAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationPlaylistOrderItem>> ListOrderAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the order of the media files of a sequential playlist.
@@ -261,7 +261,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<IReadOnlyDictionary<string, long>> UpdateOrderAsync(long playlistId, AzuraCastStationPlaylistOrderUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyDictionary<string, long>> UpdateOrderAsync(long playlistId, AzuraCastStationPlaylistOrderUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sets the member playlists of a group playlist.
@@ -281,7 +281,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task UpdateMembersAsync(long playlistId, AzuraCastStationPlaylistMembersUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateMembersAsync(long playlistId, AzuraCastStationPlaylistMembersUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the media files that a playlist has queued to play next.
@@ -299,7 +299,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationPlaylistQueue>> ListQueueAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationPlaylistQueue>> ListQueueAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists one page of the media files that a playlist has queued to play next.
@@ -319,7 +319,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastPage<AzuraCastStationPlaylistQueue>> ListQueuePageAsync(long playlistId, AzuraCastPageRequest page, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPage<AzuraCastStationPlaylistQueue>> ListQueuePageAsync(long playlistId, AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Empties the queue of a playlist, so the playlist starts a new cycle.
@@ -337,7 +337,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task ClearQueueAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task ClearQueueAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lists the scheduled runs of the playlists of the station.
@@ -354,7 +354,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// The list leaves out disabled playlists, jingle playlists and items that play only through a group.
     /// </remarks>
-    Task<IReadOnlyList<AzuraCastStationSchedulePlaylistEvent>> ListScheduleAsync(AzuraCastStationPlaylistsListScheduleQuery? query = null, CancellationToken cancellationToken = default);
+    public Task<IReadOnlyList<AzuraCastStationSchedulePlaylistEvent>> ListScheduleAsync(AzuraCastStationPlaylistsListScheduleQuery? query = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Exports a playlist as a PLS or M3U file.
@@ -374,7 +374,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastDownload> ExportAsync(long playlistId, string format, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> ExportAsync(long playlistId, string format, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Imports the entries of a PLS or M3U file into a playlist, which adds the media files that match them.
@@ -399,7 +399,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastStationPlaylistImportResult> ImportAsync(long playlistId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationPlaylistImportResult> ImportAsync(long playlistId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Exports the settings of one playlist, with its media references and schedule, as a JSON file.
@@ -416,7 +416,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastDownload> ExportConfigurationAsync(long playlistId, CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> ExportConfigurationAsync(long playlistId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Exports the settings of every playlist of the station as a JSON file.
@@ -430,7 +430,7 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastDownload> ExportAllConfigurationsAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> ExportAllConfigurationsAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Imports playlists from a JSON file that an export made.
@@ -453,5 +453,5 @@ public interface IAzuraCastStationPlaylistsApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    Task<AzuraCastPlaylistConfigurationImportResult> ImportConfigurationAsync(Stream content, string fileName, string? namePrefix = null, string? mediaType = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastPlaylistConfigurationImportResult> ImportConfigurationAsync(Stream content, string fileName, string? namePrefix = null, string? mediaType = null, CancellationToken cancellationToken = default);
 }

@@ -27,18 +27,18 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Repository map](000-handbook/005-repository-map.md) | What each folder of the repository holds, what to read for the tasks that only this project has, and which file or document owns each fact of the project. |
 | [Working rules](000-handbook/010-working-rules.md) | Scope, the gate, pushes and merges, follow-ups, owner's rules, the running program, framework first, shared code, dependencies and releases. |
 | [The gate and AzuraCast upstream](000-handbook/015-gate-and-upstream.md) | What gates main and what the local check runs here, how workflows start, where package versions stand, what framework first searches, and how to deal with the AzuraCast project. |
-| [Issues and labels](000-handbook/020-issues-and-labels.md) | The six issue types, the four general area labels, and the GitHub relationships that link related issues. |
+| [Issues and labels](000-handbook/020-issues-and-labels.md) | The six issue types, the four general area labels, and the GitHub relationships that link related issues, with their commands. |
 | [Area labels](000-handbook/025-area-labels.md) | The labels for the parts of this product and who applies them, next to the four general area labels. |
 | [Documentation standard](000-handbook/030-documentation.md) | Where each kind of document lives, the document types, the front matter and writing rules, the size limits, the entry points and the documentation pass after every change. |
 | [Guides and the site](000-handbook/035-guides-and-the-site.md) | How the guides and the pages of the DocFX site differ from other documents, with their links, alerts and tabs, and how their C# code is compiled in the tests. |
 | [Commits and pull requests](000-handbook/040-commits-and-prs.md) | How commit subjects and pull request descriptions are written, which prefixes are left to bots, how pull requests merge, and why no text names a coding assistant. |
 | [Writing style and comments](000-handbook/050-writing-style.md) | British English, no em or en dashes, no semicolons in user texts and comments, the capitals of interface text, the spellings an identifier keeps, and when to comment. |
 | [XML documentation of the library](000-handbook/055-xml-documentation.md) | The texts copied from the API document, examples, remarks and links to the guides, and the one form with standard texts in which every client method is documented. |
-| [Code review](000-handbook/060-code-review.md) | The baseline that every pull request is checked against before it merges, the four review guidelines that always apply, the automatic review loop, and how a finding is reported. |
+| [Code review](000-handbook/060-code-review.md) | The baseline that every pull request is checked against before it merges, the five review guidelines that always apply, the automatic review loop, and how a finding is reported. |
 | [Review of the library](000-handbook/065-review-of-the-library.md) | What a review of this repository checks besides the general baseline - the AzuraCast API, the public API, Native AOT, serialisation and the reference site - and who asks for the automatic review. |
-| [Code layout](000-handbook/070-code-layout.md) | What one file holds and that it does one job, how folders and files are named, where tests and shared helpers live, and how a resource is released. |
+| [Code layout](000-handbook/070-code-layout.md) | What one file holds and that it does one job, how folders and files are named, where tests and shared helpers live, how many tests a behaviour has, and how a resource is released. |
 | [Layout of the library](000-handbook/075-library-layout.md) | The prefix of the public types, the area folders of the library and what goes into each, the root namespace, and how the samples are laid out. |
-| [Security](000-handbook/080-security.md) | Secrets, logs, connections and encryption, how outside input is treated, which permissions a token gets, what telemetry needs, and how a vulnerability is reported. |
+| [Security](000-handbook/080-security.md) | Secrets, logs, connections and encryption, how outside input is treated, which permissions a token gets, what telemetry and personal data need, and how a vulnerability is reported. |
 | [The API key and the logs](000-handbook/085-api-key-and-logs.md) | How the library sends the API key, which addresses it connects to, what its log records, spans and exceptions may hold, the one exception for Trace records, and the anonymised fixtures. |
 | [Community files](000-handbook/090-community-files.md) | Which community files a public repository keeps, who reads each, what each holds, and the rules of the readme, the issue forms, the security policy and the credits. |
 | [Community files of the project](000-handbook/095-community-files-of-the-project.md) | What the readmes, the issue forms, the code of conduct, the security policy and the credits of this repository hold, and the exceptions to the general rules. |
@@ -54,7 +54,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Move the library to a new .NET major version](000-handbook/155-dotnet-major-move-of-the-library.md) | What each phase of a move to a new .NET major version changes in this repository, which release branches stay as they are, and how to check the package afterwards. |
 | [PowerShell rules](000-handbook/170-powershell.md) | The PowerShell version, the form of a script, names, parameters, help texts, modules, and the analyser and formatter with one settings file and its suppressions. |
 | [Working on Windows](000-handbook/200-windows-tooling.md) | Pitfalls of a Windows workstation and their solutions - line endings, Git Bash paths, the executable bit, signed commits, texts for GitHub, containers and screenshots. |
-| [GitHub Actions](000-handbook/230-github-actions.md) | Pitfalls of GitHub Actions and the gh command line and their solutions - what starts a run, files and artifacts, steps, Dependabot, releases and the cost of a job. |
+| [GitHub Actions](000-handbook/230-github-actions.md) | Pitfalls of GitHub Actions and the gh command line and their solutions - what starts a run, files and artifacts, steps, Dependabot, stacks, releases and the cost of a job. |
 | [The RUL analysers for C#](000-handbook/240-rul-analysers.md) | What each of the analysers RUL0001 to RUL0027 in src/CodeRules.Analyzers reports and skips, how a project gets them, and how one is switched off. |
 | [Asynchronous C# code](000-handbook/250-csharp-async.md) | What an asynchronous method returns, takes and is called, waiting, argument checks, work that nobody awaits, time limits, locks, queues, threads and parallel work in C#. |
 | [Errors and resources in C#](000-handbook/260-csharp-errors.md) | What a catch names, how a cancellation is caught, when a failure is a return value, what a failed method leaves behind, exception types and messages, Dispose and unmanaged handles in C#. |
@@ -68,6 +68,9 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Workflows](000-handbook/340-workflows.md) | Rules for GitHub Actions - what starts a workflow, names, limits and waiting, the pins, permissions and secrets, values and scripts, caches, the runner and the choice of an action. |
 | [Containers](000-handbook/420-containers.md) | How a Dockerfile chooses, pins and builds its images, which user and rights a container gets, how a published image is kept up to date, and what a Compose file for users holds. |
 | [Security in C#](000-handbook/460-csharp-security.md) | The types and calls with which C# code keeps the security rules - secrets in memory and in records, encryption, comparisons, named pipes, paths, sizes, enums, patterns, strict decoding and metrics. |
+| [Unsafe code and native functions in C#](000-handbook/500-csharp-native-code.md) | When unsafe code is allowed, the limit for stackalloc, how long a method may use borrowed memory, and how a native function is declared and its error code read. |
+| [Guides and the site](000-handbook/510-guides-and-the-site.md) | How the guides and the hand-written pages of the DocFX site differ from other documents, with their addresses, versions, links, images, alerts, tabs and code blocks. |
+| [Guides of a library](000-handbook/520-guides-of-a-library.md) | How the guides of a .NET library link its API reference, how its readme and XML documentation link the guides, and how the C# blocks of the guides are compiled in the tests. |
 
 ## Architecture
 
@@ -86,6 +89,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | Document | Summary |
 |---|---|
 | [Set up the development environment](200-development/005-setup.md) | Install the .NET SDK that global.json selects and the runtime of the samples, choose an editor, and check that the solution restores. |
+| [Build the documentation site](200-development/010-documentation-site.md) | Build the DocFX site from docs/site/ and the guides on this machine, and view it in a browser before a change is merged. |
 | [Open the dev container](200-development/015-dev-container.md) | Open the repository in a container that holds every tool of the setup, on macOS, Linux, Windows or GitHub Codespaces, and run the local check in it. |
 | [Build, pack and test](200-development/025-build-and-test.md) | Restore, build, pack and test the solution from the command line, run every check at once with the local check, measure the coverage of the library, and list what to check before a pull request. |
 | [Run the sample against your own AzuraCast instance](200-development/035-run-the-sample.md) | Store the base address and API key of your instance in user secrets or environment variables, run the console sample, and turn on the Trace log of the library. |
@@ -146,11 +150,11 @@ Change the title or the summary in the document and never here ([the index](000-
 | Document | Summary |
 |---|---|
 | [CI and the local check](500-operations/005-ci.md) | What this repository adds to the local check, which are its modules, steps and tools, the AOT check and CodeQL, where the check runs, and the checks that gate main. |
-| [The checks of the texts](500-operations/010-text-checks.md) | The rules, parameters and exit codes of the documentation, conventions and spelling checks and of the pull request text, and the configuration of a project. |
+| [The checks of the texts](500-operations/010-text-checks.md) | The rules, parameters and exit codes of the conventions and spelling checks and of the pull request text, and the configuration of a project. |
 | [Workflows and Dependabot](500-operations/015-workflows-and-dependabot.md) | Each workflow with its trigger, jobs and permissions, its concurrency group, the pinned actions, and the Dependabot schedule and groups. |
 | [The check of the PowerShell scripts](500-operations/020-powershell-check.md) | What Test-PowerShell.ps1 checks and formats, its parameters and exit codes, our own rules, the pinned modules and the rules that are off. |
 | [Releases and backports](500-operations/025-releases.md) | Try a release, cut a release branch, publish the package and its site, publish the site again, backport a fix and deprecate a version with a serious fault. |
-| [The local check](500-operations/030-local-check.md) | The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the stamp, the push, the commit status, the pinned tools and the folders. |
+| [The local check](500-operations/030-local-check.md) | The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the stamp, the push, the commit status and the folders. |
 | [Review a dependency bump](500-operations/035-review-a-dependency-bump.md) | The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check. |
 | [The .NET steps of the local check](500-operations/040-dotnet-local-check.md) | The ready-made steps that restore, build, test and measure the coverage of a .NET solution in the local check, their parameters, and how a script reads a property of MSBuild. |
 | [Local check tooling](500-operations/045-local-check-tooling.md) | Lookup tables for the secret scan, the check of the shell scripts, the Pester tests, the shared helpers and the folders that the local check of this repository uses. |
@@ -167,6 +171,10 @@ Change the title or the summary in the document and never here ([the index](000-
 | [The OpenAPI snapshot](500-operations/105-openapi-snapshot.md) | The files of the OpenAPI snapshot, the tests that read it, and what the script that updates it does with which parameters. |
 | [The form of a workflow](500-operations/110-form-of-a-workflow.md) | What the step Workflow form of the local check refuses in a workflow and in an action of the repository, each with its reason, and how a comment waives a rule. |
 | [The pins of the actions](500-operations/120-pins-of-the-actions.md) | What the local check and Test-WorkflowPin.ps1 ask GitHub about each pinned action, what each finding means, and the exception for an advisory without a fix. |
+| [The documentation check](500-operations/160-documentation-check.md) | The parameters, rules and notices of Test-Documentation.ps1, the links into neighbouring repositories, the files that it treats differently, the waiver for a line and the markers of the index. |
+| [The pinned tools](500-operations/170-pinned-tools.md) | What the pin of a tool holds, in which file it stands, where the local check takes the tool from, and what to look at when a pin moves. |
+| [The documentation site](500-operations/180-documentation-site.md) | The files and settings of the DocFX site, its icon, its steps in the local check with the project module, the workflows that publish it, and the tests that compile the C# blocks of a library. |
+| [Publish the documentation site](500-operations/190-publish-the-documentation-site.md) | What the owner sets once on GitHub and at the DNS provider before the first publication of the documentation site, in order, and how to publish the site again by hand. |
 
 ## Templates
 

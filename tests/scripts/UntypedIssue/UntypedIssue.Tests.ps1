@@ -53,7 +53,7 @@ Describe 'Get-UntypedIssue' {
     BeforeEach {
         $script:Open = @(, @())
         $script:Closed = @(, @())
-        Mock -ModuleName UntypedIssue Invoke-Gh {
+        Mock -ModuleName GhCommand Invoke-Gh {
             $page = if ($ArgumentList[-1] -like '*state=open*') { $script:Open } else { $script:Closed }
 
             return ConvertTo-Answer $page
@@ -101,10 +101,10 @@ Describe 'Get-UntypedIssue' {
     It 'asks for every page of the open and of the closed issues since the time that the days give' {
         $null = Get-Found @{ ClosedDays = 10 }
 
-        Should-Invoke Invoke-Gh -ModuleName UntypedIssue -Times 1 -Exactly -ParameterFilter {
+        Should-Invoke Invoke-Gh -ModuleName GhCommand -Times 1 -Exactly -ParameterFilter {
             ($ArgumentList -join ' ') -ceq 'api --paginate --slurp repos/example/project/issues?state=open&per_page=100'
         }
-        Should-Invoke Invoke-Gh -ModuleName UntypedIssue -Times 1 -Exactly -ParameterFilter {
+        Should-Invoke Invoke-Gh -ModuleName GhCommand -Times 1 -Exactly -ParameterFilter {
             ($ArgumentList -join ' ') -ceq 'api --paginate --slurp repos/example/project/issues?state=closed&since=2001-03-21T12:00:00Z&per_page=100'
         }
     }
@@ -113,20 +113,20 @@ Describe 'Get-UntypedIssue' {
         $script:Closed = @(, @(New-Issue 1 @{ state = 'closed'; closed_at = '2001-03-31T11:00:00Z' }))
 
         (Get-Found @{ ClosedDays = 0 }).Issue | Should-BeCollection @()
-        Should-Invoke Invoke-Gh -ModuleName UntypedIssue -Times 1 -Exactly
+        Should-Invoke Invoke-Gh -ModuleName GhCommand -Times 1 -Exactly
     }
 
     It 'takes the repository of the checkout from gh without one' {
-        Mock -ModuleName UntypedIssue Invoke-Gh {
+        Mock -ModuleName GhCommand Invoke-Gh {
             [pscustomobject]@{ ExitCode = 0; Output = 'example/checkout'; Error = ''; Lines = @() }
         } -ParameterFilter { $ArgumentList[0] -eq 'repo' }
 
         (Get-UntypedIssue -Path $TestDrive -Now $script:Now).Repository | Should-BeString 'example/checkout'
-        Should-Invoke Invoke-Gh -ModuleName UntypedIssue -Times 2 -Exactly -ParameterFilter { $ArgumentList[-1] -like 'repos/example/checkout/issues*' }
+        Should-Invoke Invoke-Gh -ModuleName GhCommand -Times 2 -Exactly -ParameterFilter { $ArgumentList[-1] -like 'repos/example/checkout/issues*' }
     }
 
     It 'throws for a failed request and never gives an empty list' {
-        Mock -ModuleName UntypedIssue Invoke-Gh {
+        Mock -ModuleName GhCommand Invoke-Gh {
             [pscustomobject]@{ ExitCode = 1; Output = ''; Error = 'HTTP 502'; Lines = @('HTTP 502') }
         } -ParameterFilter { $ArgumentList[-1] -like '*state=closed*' }
 
@@ -139,7 +139,7 @@ Describe 'Get-UntypedIssue' {
         @{ Case = 'a list behind a character without width'; Output = "$([char]0x200B)[[]]" }
     ) {
         $script:Answer = $Output
-        Mock -ModuleName UntypedIssue Invoke-Gh {
+        Mock -ModuleName GhCommand Invoke-Gh {
             [pscustomobject]@{ ExitCode = 0; Output = $script:Answer; Error = ''; Lines = @() }
         }
 

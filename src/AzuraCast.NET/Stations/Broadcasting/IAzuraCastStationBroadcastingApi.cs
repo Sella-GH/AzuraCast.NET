@@ -24,7 +24,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">view station management</c>.
     /// </remarks>
-    Task<AzuraCastStationServiceStatus> GetServiceStatusAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationServiceStatus> GetServiceStatusAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Restarts all services of the station, which interrupts the broadcast.
@@ -38,7 +38,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task RestartServicesAsync(CancellationToken cancellationToken = default);
+    public Task RestartServicesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts the backend of the station, which is Liquidsoap.
@@ -53,7 +53,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task StartBackendAsync(CancellationToken cancellationToken = default);
+    public Task StartBackendAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stops the backend of the station, which is Liquidsoap, and so interrupts the broadcast.
@@ -68,7 +68,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task StopBackendAsync(CancellationToken cancellationToken = default);
+    public Task StopBackendAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Restarts the backend of the station, which is Liquidsoap, and so interrupts the broadcast.
@@ -83,7 +83,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task RestartBackendAsync(CancellationToken cancellationToken = default);
+    public Task RestartBackendAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reloads the configuration of the backend of the station, which is Liquidsoap.
@@ -99,7 +99,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// AzuraCast restarts Liquidsoap to reload it, which interrupts the broadcast.
     /// </remarks>
-    Task ReloadBackendAsync(CancellationToken cancellationToken = default);
+    public Task ReloadBackendAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Skips the song that the station plays now.
@@ -114,7 +114,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task SkipSongAsync(CancellationToken cancellationToken = default);
+    public Task SkipSongAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Disconnects the streamer who is connected to the station now.
@@ -130,7 +130,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// When the station sets a time for which a disconnected streamer stays deactivated, the server also deactivates the streamer for that time.
     /// </remarks>
-    Task DisconnectStreamerAsync(CancellationToken cancellationToken = default);
+    public Task DisconnectStreamerAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Starts the frontend of the station, such as Icecast or Shoutcast.
@@ -145,7 +145,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task StartFrontendAsync(CancellationToken cancellationToken = default);
+    public Task StartFrontendAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Stops the frontend of the station, such as Icecast or Shoutcast, and so interrupts the broadcast.
@@ -160,7 +160,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task StopFrontendAsync(CancellationToken cancellationToken = default);
+    public Task StopFrontendAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Restarts the frontend of the station, such as Icecast or Shoutcast, and so interrupts the broadcast.
@@ -175,7 +175,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task RestartFrontendAsync(CancellationToken cancellationToken = default);
+    public Task RestartFrontendAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reloads the configuration of the frontend of the station, such as Icecast or Shoutcast.
@@ -191,7 +191,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// A frontend other than Icecast is restarted to reload it, which interrupts the broadcast.
     /// </remarks>
-    Task ReloadFrontendAsync(CancellationToken cancellationToken = default);
+    public Task ReloadFrontendAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the custom Liquidsoap configuration of the station.
@@ -204,7 +204,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<AzuraCastStationLiquidsoapConfig> GetLiquidsoapConfigAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationLiquidsoapConfig> GetLiquidsoapConfigAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Saves the custom Liquidsoap configuration of the station.
@@ -222,7 +222,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// The server saves the configuration before it checks it, so a configuration that Liquidsoap rejects stays saved.
     /// A section that is not set or is <see langword="null"/> keeps its text, and an empty text clears it.
     /// </remarks>
-    Task UpdateLiquidsoapConfigAsync(AzuraCastStationLiquidsoapConfigUpdateRequest request, CancellationToken cancellationToken = default);
+    public Task UpdateLiquidsoapConfigAsync(AzuraCastStationLiquidsoapConfigUpdateRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Downloads the whole Liquidsoap configuration of the station as a file, with <c language="text">(PASSWORD)</c> in place of each password.
@@ -235,7 +235,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<AzuraCastDownload> ExportLiquidsoapConfigAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastDownload> ExportLiquidsoapConfigAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Uploads a Liquidsoap configuration file, whose marked custom sections replace those of the station.
@@ -259,7 +259,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// A file without such a section changes nothing and succeeds.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task ImportLiquidsoapConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task ImportLiquidsoapConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets whether the station has a Stereo Tool configuration file, and where it is.
@@ -272,7 +272,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task<AzuraCastUploadedRecordStatus> GetStereoToolConfigAsync(CancellationToken cancellationToken = default);
+    public Task<AzuraCastUploadedRecordStatus> GetStereoToolConfigAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Uploads the Stereo Tool configuration file, which replaces the one that exists.
@@ -294,7 +294,7 @@ public interface IAzuraCastStationBroadcastingApi
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
     [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    Task UploadStereoToolConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadStereoToolConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the Stereo Tool configuration file.
@@ -307,5 +307,5 @@ public interface IAzuraCastStationBroadcastingApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station broadcasting</c>.
     /// </remarks>
-    Task DeleteStereoToolConfigAsync(CancellationToken cancellationToken = default);
+    public Task DeleteStereoToolConfigAsync(CancellationToken cancellationToken = default);
 }

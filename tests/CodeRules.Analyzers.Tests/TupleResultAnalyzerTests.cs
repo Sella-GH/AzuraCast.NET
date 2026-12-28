@@ -7,13 +7,13 @@ namespace CodeRules.Analyzers.Tests;
 public sealed class TupleResultAnalyzerTests
 {
     [Fact]
-    public async Task ReportsPublicAndInternalMethodsThatReturnTuplesAsync()
+    public async Task ReportsPublicAndProtectedMethodsThatReturnTuplesAsync()
         => await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>("""
             public class C
             {
                 public (int Id, string Name) {|RUL0005:Get|}() => default;
 
-                internal (int, int) {|RUL0005:Pair|}() => default;
+                protected (int, int) {|RUL0005:Pair|}() => default;
 
                 protected internal static (int, int, int) {|RUL0005:Triple|}() => default;
 
@@ -51,7 +51,7 @@ public sealed class TupleResultAnalyzerTests
 
             public partial class Outer<T>
             {
-                internal (int, int) {|RUL0005:More|}() => default;
+                public (int, int) {|RUL0005:More|}() => default;
             }
             """);
 
@@ -70,20 +70,43 @@ public sealed class TupleResultAnalyzerTests
 
                 private (int, int) Hidden() => default;
 
-                private protected (int, int) {|RUL0005:Shared|}() => default;
+                internal (int, int) Internal() => default;
 
-                protected (int, int) {|RUL0005:Derived|}() => default;
-
-                private class Inner
-                {
-                    public (int, int) {|RUL0005:Get|}() => default;
-                }
+                private protected (int, int) Shared() => default;
 
                 public int Local()
                 {
                     (int, int) Pair() => default;
 
                     return Pair().Item1;
+                }
+            }
+            """);
+
+    [Fact]
+    public async Task ReportsAPublicMethodOfATypeThatIsNotPublicAsync()
+        => await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>("""
+            internal class C
+            {
+                public (int, int) {|RUL0005:Get|}() => default;
+
+                private class Inner
+                {
+                    public (int, int) {|RUL0005:Get|}() => default;
+                }
+            }
+            """);
+
+    [Fact]
+    public async Task DoesNotReportMethodsOfAFileLocalTypeAsync()
+        => await AnalyzerRunner.VerifyAsync<TupleResultAnalyzer>("""
+            file class C
+            {
+                public (int, int) Get() => default;
+
+                public class Inner
+                {
+                    public (int, int) Get() => default;
                 }
             }
             """);

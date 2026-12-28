@@ -21,5 +21,5 @@ public interface IAzuraCastConnectionResolver
     /// <param name="context">What the call is about.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The connection to call.</returns>
-    ValueTask<AzuraCastConnection> ResolveAsync(AzuraCastCallContext context, CancellationToken cancellationToken = default);
+    public ValueTask<AzuraCastConnection> ResolveAsync(AzuraCastCallContext context, CancellationToken cancellationToken = default);
 }

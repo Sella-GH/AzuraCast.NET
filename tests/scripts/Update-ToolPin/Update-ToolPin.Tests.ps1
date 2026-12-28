@@ -7,9 +7,16 @@ BeforeAll {
     $script:Pinned = (Get-ToolPin -Name 'gitleaks').version
 
     $script:PinPaths = InModuleScope LocalCheckTools { $script:GeneralPinPath, $script:ProjectPinPath }
+    # A copy, because the pin files of the profiles stand beside the real one and differ between repositories
+    $general = Join-Path $TestDrive 'tool-pins.json'
+    Copy-Item -LiteralPath (Join-Path $script:Scripts 'tool-pins.json') -Destination $general
+    Set-Content -Path (Join-Path $TestDrive 'tool-pins-sample.json') -Value '{ "theirs": { "version": "1.0.0", "repository": "example/theirs", "tag": "v{0}" } }'
     $project = Join-Path $TestDrive 'tool-pins-project.json'
     Set-Content -Path $project -Value '{ "own": { "version": "1.0.0", "repository": "example/own", "tag": "v{0}" }, "server": { "version": "3.0.0", "image": "example/server" } }'
-    InModuleScope LocalCheckTools -Parameters @{ ProjectPath = $project } { $script:ProjectPinPath = $ProjectPath }
+    InModuleScope LocalCheckTools -Parameters @{ GeneralPath = $general; ProjectPath = $project } {
+        $script:GeneralPinPath = $GeneralPath
+        $script:ProjectPinPath = $ProjectPath
+    }
 }
 
 AfterAll {
@@ -33,14 +40,14 @@ Describe 'Update-ToolPin.ps1' {
                 Pinned = '1.0.0'
                 Target = '1.1.0'
                 Uri = 'https://example.test/v1.1.0'
-                General = $true
+                Shared = $true
             }
             [pscustomobject]@{
                 Tool = 'own'
                 Pinned = '1.0.0'
                 Target = '2.0.0'
                 Uri = 'https://example.test/v2.0.0'
-                General = $false
+                Shared = $false
             }
         }
         $output = @(& $script:Command -Check 6>&1 | ForEach-Object { "$_" })
@@ -49,7 +56,7 @@ Describe 'Update-ToolPin.ps1' {
         $output[1] | Should-BeLikeString 'own: 1.0.0*2.0.0*'
         $output[2] | Should-BeLikeString 'script-test-image (general): *is pinned, not checked*'
         $output[3] | Should-BeLikeString 'server: 3.0.0 is pinned, not checked*'
-        $output[4] | Should-BeLikeString '2 of 9 checked pins out of date.'
+        $output[4] | Should-BeLikeString '2 of 10 checked pins out of date.'
         $output.Count | Should-Be 5
         Should-NotInvoke Set-ToolPin
     }
@@ -82,6 +89,13 @@ Describe 'Update-ToolPin.ps1' {
         $output | Should-BeLikeString 'Failed: the pin of gitleaks is in scripts/tool-pins.json. It moves only with -General.'
         Should-NotInvoke Set-ToolPin
         Should-NotInvoke Get-ToolPinTarget
+    }
+
+    It 'refuses the pin of a profile without -General and names its file' {
+        $output = @(& $script:Command -Tool 'theirs' 6>&1 | ForEach-Object { "$_" })
+        $LASTEXITCODE | Should-Be 1
+        $output | Should-BeLikeString 'Failed: the pin of theirs is in scripts/tool-pins-sample.json. It moves only with -General.'
+        Should-NotInvoke Set-ToolPin
     }
 
     It 'moves a general pin with -General' {

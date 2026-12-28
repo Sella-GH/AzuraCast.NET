@@ -6,6 +6,7 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'GhCommand.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitBase.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
+Import-Module (Join-Path $PSScriptRoot 'GitOrigin.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckStamp.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckStorage.psm1')
@@ -17,43 +18,6 @@ $script:DescriptionLength = 140
 
 # A plain list and no Join-Path, so that the test graph does not run the tests of this module for each change to a check
 $script:TextCheck = @('Test-Attribution.ps1', 'Test-DocumentationCoverage.ps1', 'Test-FrameworkFirst.ps1', 'Test-TitleLength.ps1')
-
-function ConvertFrom-GitHubRemoteUrl
-{
-    <#
-    .SYNOPSIS
-    The owner/name of the address of a remote on github.com (https, ssh:// or git@github.com:owner/name.git), or an empty text for any other address.
-    #>
-    [OutputType([string])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [AllowEmptyString()]
-        [string]$Url
-    )
-
-    $match = [regex]::Match($Url.Trim(), '^(?:https?://(?:[^@/]+@)?github\.com/|ssh://(?:[^@/]+@)?github\.com(?::[0-9]+)?/|[^@/\s]+@github\.com:)(?<owner>[A-Za-z0-9._-]+)/(?<name>[A-Za-z0-9._-]+?)(?:\.git)?/?\z')
-
-    return $match.Success ? "$($match.Groups['owner'].Value)/$($match.Groups['name'].Value)" : ''
-}
-
-function Get-OriginRepository
-{
-    <#
-    .SYNOPSIS
-    The owner/name of the repository behind the remote origin, or an empty text without one on GitHub.
-    #>
-    [OutputType([string])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Root
-    )
-
-    $addresses = @(Invoke-Git -Path $Root -ArgumentList @('remote', 'get-url', 'origin') -OnFailure Null)
-
-    return ConvertFrom-GitHubRemoteUrl -Url "$($addresses | Select-Object -First 1)"
-}
 
 function Get-OpenPullRequest
 {
@@ -290,5 +254,5 @@ function Invoke-LocalCheckPostStatus
     return 0
 }
 
-Export-ModuleMember -Function ConvertFrom-GitHubRemoteUrl, Get-OriginRepository, Get-OpenPullRequest,
-Format-StatusDescription, Get-PullRequestTextProblem, Invoke-LocalCheckPostStatus
+Export-ModuleMember -Function Get-OpenPullRequest, Format-StatusDescription, Get-PullRequestTextProblem,
+Invoke-LocalCheckPostStatus

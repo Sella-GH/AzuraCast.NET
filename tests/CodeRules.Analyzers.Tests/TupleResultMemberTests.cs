@@ -25,11 +25,8 @@ public sealed class TupleResultMemberTests
     [Theory]
     [InlineData("""public (int, string) {|RUL0005:Get|}() => (1, "a");""")]
     [InlineData("""public (int Id, string Name) {|RUL0005:Get|}() => (1, "a");""")]
-    [InlineData("internal (int, int) {|RUL0005:Get|}() => (1, 2);")]
     [InlineData("protected (int, int) {|RUL0005:Get|}() => (1, 2);")]
     [InlineData("protected internal (int, int) {|RUL0005:Get|}() => (1, 2);")]
-    [InlineData("private protected (int, int) {|RUL0005:Get|}() => (1, 2);")]
-    [InlineData("internal static (int, int) {|RUL0005:Get|}() => (1, 2);")]
     [InlineData("public static (int, int) {|RUL0005:Get|}() => (1, 2);")]
     [InlineData("public ValueTuple<int, int> {|RUL0005:Get|}() => (1, 2);")]
     [InlineData("public (int, int)? {|RUL0005:Get|}() => null;")]
@@ -37,7 +34,7 @@ public sealed class TupleResultMemberTests
     [InlineData("public ValueTask<(int, int)> {|RUL0005:GetAsync|}() => new((1, 2));")]
     [InlineData("public IAsyncEnumerable<(int, int)> {|RUL0005:Stream|}() => throw new NotSupportedException();")]
     [InlineData("""public async Task<(int Id, string Name)> {|RUL0005:GetAsync|}() => await Task.FromResult((1, "a"));""")]
-    public async Task ReportsATupleReturnedByAMethodThatIsNotPrivateAsync(string member)
+    public async Task ReportsATupleReturnedByAPublicOrProtectedMethodAsync(string member)
         => await RunAsync(member);
 
     [Theory]
@@ -45,7 +42,11 @@ public sealed class TupleResultMemberTests
     [InlineData("(int, int) Get() => (1, 2);")]
     [InlineData("private static (int, int) Get() => (1, 2);")]
     [InlineData("private Task<(int, int)> GetAsync() => Task.FromResult((1, 2));")]
-    public async Task DoesNotReportAPrivateMethodAsync(string member)
+    [InlineData("private protected (int, int) Get() => (1, 2);")]
+    [InlineData("internal (int, int) Get() => (1, 2);")]
+    [InlineData("internal static (int, int) Get() => (1, 2);")]
+    [InlineData("internal Task<(int, int)> GetAsync() => Task.FromResult((1, 2));")]
+    public async Task DoesNotReportAPrivateOrInternalMethodAsync(string member)
         => await RunAsync(member);
 
     [Theory]
@@ -126,7 +127,7 @@ public sealed class TupleResultMemberTests
 
     [Theory]
     [InlineData("public (int, int) Get() => (1, 2);")]
-    [InlineData("internal Task<(int, int)> GetAsync() => Task.FromResult((1, 2));")]
+    [InlineData("protected Task<(int, int)> GetAsync() => Task.FromResult((1, 2));")]
     public async Task DoesNotReportInATestProjectAsync(string member)
         => await RunAsync(member, isTestProject: true);
 

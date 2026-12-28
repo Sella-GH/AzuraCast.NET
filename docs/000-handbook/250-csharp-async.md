@@ -27,6 +27,7 @@ An ID that starts with RUL belongs to the analysers in `src/CodeRules.Analyzers`
    The whole body of the handler is in a `try` whose `catch` takes every exception and reports it, because one that leaves the handler ends the process.
 5. **A method that returns nothing to await has no suffix `Async`, an `async void` handler included,** because [the suffix promises a task](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/task-asynchronous-programming-model) that the caller can await.
    RCS1047 reports it, and RUL0020 does on `async void`.
+   RCS1046 asks for the suffix on `async void` too, so the shared settings replace it with MA0137 in the code behind a view, and a handler in another file suppresses it.
    A name that an interface, a base class or an event dictates stays.
 
 ## Waiting for a task

@@ -1,4 +1,4 @@
-# The index rule of the documentation check: docs/README.md holds a generated list of every document under docs/ between two markers.
+# The index rule of the documentation check: docs/README.md holds a generated list of every document between two markers, those under docs/ and those of the further folders.
 # docs/000-handbook/030-documentation.md owns the rule.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -46,7 +46,8 @@ function Get-DocsCheckIndexEntry
     .SYNOPSIS
     What the index says about a document, as Folder, Path, Title, Summary and Status, or $null for a document that it does not list.
     .DESCRIPTION
-    A document is listed when it lies in a folder of docs/ and its front matter has a title, a type and a summary.
+    A document is listed when it lies in a folder of docs/ or in a further folder of documents, and its front matter has a title, a type and a summary.
+    Path is relative to docs/, and Folder is the folder of docs/, or the path from docs/ to the further folder.
     A template holds placeholders, so its title is its heading or, when that is one too, its file name, and its summary says that it is a template.
     #>
     [OutputType([pscustomobject])]
@@ -57,7 +58,8 @@ function Get-DocsCheckIndexEntry
     )
 
     $segments = $Document.Path.Split('/')
-    if ($segments.Length -lt 3 -or $segments[0] -cne 'docs')
+    $further = $Document.Folder -cne 'docs'
+    if ($Document.Folder -ceq '' -or (-not $further -and $segments.Length -lt 3))
     {
         return
     }
@@ -98,8 +100,8 @@ function Get-DocsCheckIndexEntry
     }
 
     return [pscustomobject]@{
-        Folder = $segments[1]
-        Path = $Document.Path.Substring(5)
+        Folder = $further ? "../$($Document.Folder)" : $segments[1]
+        Path = $further ? "../$($Document.Path)" : $Document.Path.Substring(5)
         Title = $title
         Summary = $summary
         Status = $value.status
@@ -112,8 +114,8 @@ function Get-DocsCheckIndexText
     .SYNOPSIS
     The generated part of the index, its lines joined with LF, and an empty string when there is nothing to list.
     .DESCRIPTION
-    One heading and table per folder of docs/, in ordinal order of the folders, and the rows in ordinal order of the path.
-    In 300-guides and site the pages without a number come after the numbered ones, in the order of their titles.
+    One heading and table per folder of docs/, in ordinal order of the folders, then per further folder, and the rows in ordinal order of the path.
+    In 300-guides, site and a further folder the pages without a number come after the numbered ones, in the order of their titles.
     #>
     [OutputType([string])]
     [CmdletBinding()]
@@ -132,22 +134,26 @@ function Get-DocsCheckIndexText
         {
             continue
         }
-        if (-not $groups.ContainsKey($entry.Folder))
+        $further = $entry.Folder -cmatch '^\.\./'
+        # U+0001 puts the folders of docs/ first, U+0002 the further ones behind them
+        $group = "$($further ? [char]2 : [char]1)$($entry.Folder)"
+        if (-not $groups.ContainsKey($group))
         {
-            $groups[$entry.Folder] = [System.Collections.Generic.SortedDictionary[string, object]]::new(
+            $groups[$group] = [System.Collections.Generic.SortedDictionary[string, object]]::new(
                 [System.StringComparer]::Ordinal)
         }
-        $byTitle = ($entry.Folder -ceq '300-guides' -or $entry.Folder -ceq 'site') -and
+        $byTitle = ($further -or $entry.Folder -ceq '300-guides' -or $entry.Folder -ceq 'site') -and
         -not $script:Number.IsMatch(
             $entry.Path.Substring($entry.Path.LastIndexOf('/', [System.StringComparison]::Ordinal) + 1))
         # U+0001 and U+0002 put the numbered pages first and end the title before the path
         $key = if ($byTitle) { "$([char]2)$($entry.Title.ToUpperInvariant())$([char]1)$($entry.Path)" } else { "$([char]1)$($entry.Path)" }
-        $groups[$entry.Folder][$key] = $entry
+        $groups[$group][$key] = $entry
     }
 
-    $blocks = foreach ($folder in $groups.Keys)
+    $blocks = foreach ($group in $groups.Keys)
     {
-        $rows = foreach ($entry in $groups[$folder].Values)
+        $folder = $group.Substring($group.LastIndexOf('/', [System.StringComparison]::Ordinal) + 1).TrimStart([char]1)
+        $rows = foreach ($entry in $groups[$group].Values)
         {
             $target = $entry.Path.Replace(' ', '%20').Replace('(', '%28').Replace(')', '%29')
             $suffix = if ($entry.Status -cin 'deprecated', 'superseded', 'draft') { " ($($entry.Status))" } else { '' }
@@ -304,7 +310,7 @@ function Get-DocsCheckIndexFinding
     $index = $Documents | Where-Object { $_.Path -ceq $script:IndexPath } | Select-Object -First 1
     if ($null -eq $index)
     {
-        $pages = @($Documents | Where-Object { Test-DocsCheckDocsFile -Path $_.Path })
+        $pages = @($Documents | Where-Object { $_.Folder -cne '' })
         if ($pages.Count -gt 0 -and -not [System.IO.File]::Exists([System.IO.Path]::Combine($Root, $script:IndexPath)))
         {
             New-DocsCheckFinding -Path $script:IndexPath -LineNumber 1 -Rule 'index' -Message "$script:IndexPath is missing"

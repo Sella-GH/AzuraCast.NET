@@ -74,30 +74,6 @@ BeforeAll {
     }
 }
 
-Describe 'ConvertFrom-GitHubRemoteUrl' {
-    It 'reads <Url> as <Expected>' -ForEach @(
-        @{ Url = 'https://github.com/owner/name.git'; Expected = 'owner/name' }
-        @{ Url = 'https://github.com/owner/name.dotted/'; Expected = 'owner/name.dotted' }
-        @{ Url = 'https://token@github.com/owner/name'; Expected = 'owner/name' }
-        @{ Url = 'git@github.com:owner/name.git'; Expected = 'owner/name' }
-        @{ Url = 'ssh://git@github.com:22/owner/name.git'; Expected = 'owner/name' }
-        @{ Url = 'https://example.test/owner/name.git'; Expected = '' }
-        @{ Url = 'https://example.test/github.com/owner/name'; Expected = '' }
-        @{ Url = ''; Expected = '' }
-    ) {
-        ConvertFrom-GitHubRemoteUrl -Url $Url | Should-BeString $Expected
-    }
-}
-
-Describe 'Get-OriginRepository' {
-    It 'reads the name from origin and is empty without one' {
-        $repository = New-Repository 'origin'
-        Get-OriginRepository -Root $repository | Should-BeString ''
-        git -C $repository remote add origin https://github.com/owner/name.git
-        Get-OriginRepository -Root $repository | Should-BeString 'owner/name'
-    }
-}
-
 Describe 'Get-OpenPullRequest' {
     It 'asks for the branch of the repository itself and reads the answer' {
         Mock -ModuleName LocalCheckStatus Invoke-Gh {
@@ -160,7 +136,7 @@ Describe 'Format-StatusDescription' {
 Describe 'Invoke-LocalCheckPostStatus' {
     BeforeAll {
         Mock -ModuleName LocalCheckStatus Find-Gh { 'gh' }
-        Mock -ModuleName LocalCheckStatus ConvertFrom-GitHubRemoteUrl { 'owner/name' }
+        Mock -ModuleName LocalCheckStatus Get-OriginRepository { 'owner/name' }
         Mock -ModuleName LocalCheckStatus Invoke-Gh { [pscustomobject]@{ ExitCode = 0; Output = ''; Error = '' } }
     }
 
@@ -230,7 +206,7 @@ Describe 'Invoke-LocalCheckPostStatus' {
         $repository = New-StatusRepository
         Mock -ModuleName LocalCheckStatus Find-Gh { $null }
         (Invoke-PostStatus $repository).Text | Should-BeLikeString '*gh is not installed*'
-        Mock -ModuleName LocalCheckStatus ConvertFrom-GitHubRemoteUrl { '' }
+        Mock -ModuleName LocalCheckStatus Get-OriginRepository { '' }
         (Invoke-PostStatus $repository).Text | Should-BeLikeString '*origin is no repository on GitHub*'
     }
 

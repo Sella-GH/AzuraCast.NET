@@ -23,9 +23,6 @@
 # The loop stops at the first member without a kind and reports why, which a projection cannot (2026-12-19).
 -tools/AzuraCast.NET.ModelGenerator/UnionBuilder.cs:cs/linq/missed-select =1
 
-# The first loop walks each handler down to its primary handler, and the second owns each client it creates and releases it at the end of the pass, which a projection would hide (2026-12-19).
--tests/AzuraCast.NET.Tests/Http/HttpRegistrationTests.cs:cs/linq/missed-select =2
-
 # An exhaustive switch over a nullable bool ends with an arm that always matches once it is reached (2026-12-19).
 -src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs:cs/constant-condition =1
 

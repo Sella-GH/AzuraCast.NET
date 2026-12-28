@@ -25,6 +25,7 @@ The script therefore does its work in child processes with DOTNET_PROCESSOR_COUN
 Up to eight of them run at once, each with a part of the files to analyse, because the analyser loads our own rules again for each file.
 A part is tried up to five times while it crashes or hangs, and a finding is a result, never a reason to repeat.
 With -Fix the script writes the files only after every part has succeeded, so a check that could not run has changed no file, unless only the second analysis failed.
+The variable, the time limit, the repeats and the pass of its own for PSUseCorrectCasing go with the first release that holds https://github.com/PowerShell/PSScriptAnalyzer/pull/2206.
 
 .PARAMETER Fix
 Rewrite the files that the formatter would change, instead of failing on them.
@@ -328,7 +329,7 @@ try
 {
     Import-Module PSScriptAnalyzer -RequiredVersion (Get-PinnedModuleVersion -Name PSScriptAnalyzer)
 
-    # PSUseCorrectCasing runs in a pass of its own, with the same settings file, so that the analysis of a file stays small
+    # PSUseCorrectCasing runs in a pass of its own, with the same settings file, because it crashes when another rule uses the shared cache of commands at the same time (https://github.com/PowerShell/PSScriptAnalyzer/issues/1708)
     $data = Import-PowerShellDataFile -LiteralPath $settings
     $mainSettings = @{} + $data
     $excluded = @(if ($data.ContainsKey('ExcludeRules')) { $data.ExcludeRules })

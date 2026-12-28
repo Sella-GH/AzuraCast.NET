@@ -184,13 +184,13 @@ Describe 'The tool pins' {
     }
 
     Context 'Get-OutdatedToolPin' {
-        It 'lists the pins of both files with another version than the target, and no pin without repository' {
+        It 'lists the pins of all files with another version than the target, and no pin without repository' {
             Mock -ModuleName ToolPin Get-ToolPinTarget {
                 if ($Tool -in 'gitleaks', 'codeql') { '99.0.0' } else { (Get-ToolPin -Name $Tool).version }
             }
             $outdated = @(Get-OutdatedToolPin)
             $outdated.Tool | Should-BeCollection @('codeql', 'gitleaks')
-            $outdated.General | Should-BeCollection @($false, $true)
+            $outdated.Shared | Should-BeCollection @($false, $true)
             $outdated[1].Pinned | Should-BeString (Get-ToolPin -Name 'gitleaks').version
             $outdated[1].Target | Should-BeString '99.0.0'
             $outdated[1].Uri | Should-BeString 'https://github.com/gitleaks/gitleaks/releases/tag/v99.0.0'
@@ -234,6 +234,33 @@ Describe 'The tool pins' {
             [System.IO.File]::ReadAllText($script:Project) | Should-BeString $expected -CaseSensitive
             [System.IO.File]::ReadAllText($script:General) | Should-BeString $script:Before -CaseSensitive
             Should-Invoke Invoke-WebRequest -ModuleName PinnedArchive -Times 2 -Exactly
+        }
+
+        It 'takes the hashes of a publisher with a server of its own from its list' {
+            [System.IO.File]::WriteAllText($script:Project, "{ `"own`": { `"version`": `"1.0.0`", `"repository`": `"example/own`", `"tag`": `"v{0}`", `"download`": `"https://example.test/v{0}`", `"checksums`": `"SUMS.txt`", `"archives`": { `"win-x64`": { `"name`": `"win-x64/own.exe`", `"sha256`": `"$('0' * 64)`" } } } }")
+            Mock -ModuleName ToolPin Invoke-GitHubApi { throw 'GitHub was asked' }
+            Mock -ModuleName ToolPin Invoke-RestMethod { "$('1' * 64)  other.zip`n$(Get-NameHash 'own.exe')  win-x64/own.exe`n" }
+
+            Set-ToolPin -Tool 'own' -Version '9.8.7' -DownloadDirectory $script:Downloads
+
+            (Get-ToolPin -Name 'own').archives.'win-x64'.sha256 | Should-BeString (Get-NameHash 'own.exe') -CaseSensitive
+            Should-Invoke Invoke-RestMethod -ModuleName ToolPin -Times 1 -Exactly -ParameterFilter { $Uri -eq 'https://example.test/v9.8.7/SUMS.txt' }
+            Should-Invoke Invoke-WebRequest -ModuleName PinnedArchive -Times 1 -Exactly -ParameterFilter { $Uri -eq 'https://example.test/v9.8.7/win-x64/own.exe' }
+        }
+
+        It 'writes nothing when that list <Case>' -ForEach @(
+            @{ Case = 'lacks the archive'; Text = "$('1' * 64)  other.zip"; ErrorId = 'ToolArchiveNotFound' }
+            @{ Case = 'cannot be read'; Text = $null; ErrorId = 'ToolReleaseNotFound' }
+        ) {
+            $content = "{ `"own`": { `"version`": `"1.0.0`", `"repository`": `"example/own`", `"tag`": `"v{0}`", `"download`": `"https://example.test/v{0}`", `"checksums`": `"SUMS.txt`", `"archives`": { `"win-x64`": { `"name`": `"own.exe`", `"sha256`": `"$('0' * 64)`" } } } }"
+            [System.IO.File]::WriteAllText($script:Project, $content)
+            $script:Listed = $Text
+            Mock -ModuleName ToolPin Invoke-RestMethod { $script:Listed ?? $(throw 'offline') }
+
+            { Set-ToolPin -Tool 'own' -Version '9.8.7' -DownloadDirectory $script:Downloads } |
+                Should-Throw -FullyQualifiedErrorId $ErrorId
+            Should-NotInvoke Invoke-WebRequest -ModuleName PinnedArchive
+            [System.IO.File]::ReadAllText($script:Project) | Should-BeString $content -CaseSensitive
         }
 
         It 'keeps two archives apart whose names differ only in capital letters' {

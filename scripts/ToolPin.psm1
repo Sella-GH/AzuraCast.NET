@@ -132,11 +132,11 @@ function Get-OutdatedToolPin
 {
     <#
     .SYNOPSIS
-    The pins of both files whose version is not the one that Get-ToolPinTarget gives.
+    The pins of all files whose version is not the one that Get-ToolPinTarget gives.
     .DESCRIPTION
     A pin without repository has no target and is left out.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Tool, Pinned, the pinned version, Target, the version it should have, Uri, the page of that release, and General, which is true for a pin of the general file.
+    System.Management.Automation.PSCustomObject with Tool, Pinned, the pinned version, Target, the version it should have, Uri, the page of that release, and Shared, which is true for a pin of the general file or of a profile.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -155,17 +155,71 @@ function Get-OutdatedToolPin
                 Pinned = $pin.version
                 Target = $target
                 Uri = "https://github.com/$($pin.repository)/releases/tag/$($pin.tag -f $target)"
-                General = (Get-ToolPinLocation -Name $name).General
+                Shared = (Get-ToolPinLocation -Name $name).Shared
             }
         }
     }
+}
+
+function Get-ListedHash
+{
+    <#
+    .SYNOPSIS
+    The SHA-256 of each archive name from the list of checksums that the publisher has beside its downloads.
+    .DESCRIPTION
+    A list that cannot be read, and one without an archive, throw, each with an error ID of its own.
+    #>
+    [OutputType([System.Collections.Generic.Dictionary[string, string]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Pin,
+
+        [Parameter(Mandatory)]
+        [string]$Version,
+
+        [AllowEmptyCollection()]
+        [string[]]$ArchiveName = @()
+    )
+
+    $uri = "$($Pin.download -f $Version)/$($Pin.checksums)"
+    try
+    {
+        $text = Invoke-RestMethod -Uri $uri -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 30
+    }
+    catch
+    {
+        $failure = @{
+            Id = 'ToolReleaseNotFound'
+            Message = "the checksums at $uri cannot be read: $($_.Exception.Message)"
+            InnerException = $_.Exception
+        }
+        throw (New-ToolPinError @failure)
+    }
+
+    $listed = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    foreach ($match in [regex]::Matches($text, '(?m)^(?<hash>[0-9a-f]{64}) [ *](?<name>[^\r\n]+)'))
+    {
+        $listed[$match.Groups['name'].Value] = $match.Groups['hash'].Value
+    }
+    $hashes = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    foreach ($name in $ArchiveName)
+    {
+        if (-not $listed.ContainsKey($name))
+        {
+            throw (New-ToolPinError -Id 'ToolArchiveNotFound' -Message "$uri has no $name")
+        }
+        $hashes[$name] = $listed[$name]
+    }
+
+    return $hashes
 }
 
 function Get-ReleaseHash
 {
     <#
     .SYNOPSIS
-    The SHA-256 of each archive name of a release, as GitHub publishes it in the digest of the asset.
+    The SHA-256 of each archive name of a release, as GitHub publishes it in the digest of the asset, or for a pin with checksums as that list has it.
     .DESCRIPTION
     A release that does not exist, an archive that it lacks and an archive without a SHA-256 digest throw, each with an error ID of its own.
     #>
@@ -181,6 +235,11 @@ function Get-ReleaseHash
         [AllowEmptyCollection()]
         [string[]]$ArchiveName = @()
     )
+
+    if ($Pin.PSObject.Properties['checksums'])
+    {
+        return Get-ListedHash -Pin $Pin -Version $Version -ArchiveName $ArchiveName
+    }
 
     $tag = $Pin.tag -f $Version
     try
@@ -314,7 +373,7 @@ function Set-ToolPin
     foreach ($download in $downloads)
     {
         Write-Host "Checking $($download.Name)"
-        $file = Join-Path $DownloadDirectory $download.Name
+        $file = Join-Path $DownloadDirectory (Split-Path -Leaf $download.Name)
         Save-PinnedArchive -Uri $download.Uri -Path $file -Sha256 $hashes[$download.Name] -DisplayName "$($location.Name) $Version"
         Remove-Item -LiteralPath $file
     }

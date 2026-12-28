@@ -25,6 +25,8 @@ Describe 'Get-CheckConfiguration' {
 
         $configuration.Documentation.Exclude | Should-BeCollection @()
         $configuration.Documentation.Unnumbered | Should-BeCollection @()
+        $configuration.Documentation.Folders | Should-BeCollection @()
+        $configuration.Documentation.Neighbours | Should-BeCollection @()
         $configuration.Documentation.Commit | Should-BeFalse
         $configuration.Conventions.Rules | Should-BeCollection @()
         $configuration.Conventions.Exempt.Count | Should-Be 0
@@ -42,7 +44,7 @@ Describe 'Get-CheckConfiguration' {
     It 'reads every key' {
         $configuration = Read-Configuration @'
 {
-    "documentation": { "exclude": ["docs/old/**"], "unnumbered": ["docs/site/**"], "commit": true },
+    "documentation": { "exclude": ["docs/old/**"], "unnumbered": ["docs/site/**"], "folders": ["guides", "server/guides"], "neighbours": ["example/shop-api"], "commit": true },
     "conventions": { "rules": ["xml-remarks"], "exempt": { "*": ["data/**"], "dash": ["a.md", "b.md"] }, "diagnostics": ["src/Analyzers/**"], "names": ["Visual Studio"] },
     "frameworkFirst": { "code": ["app/**"] },
     "pullRequest": { "exempt": { "$comment": "why", "*": ["sync[bot]"], "framework-first-check": ["release[bot]"] } },
@@ -54,6 +56,8 @@ Describe 'Get-CheckConfiguration' {
 
         $configuration.Documentation.Exclude | Should-BeCollection @('docs/old/**')
         $configuration.Documentation.Unnumbered | Should-BeCollection @('docs/site/**')
+        $configuration.Documentation.Folders | Should-BeCollection @('guides', 'server/guides')
+        $configuration.Documentation.Neighbours | Should-BeCollection @('example/shop-api')
         $configuration.Documentation.Commit | Should-BeTrue
         $configuration.Conventions.Rules | Should-BeCollection @('xml-remarks')
         $configuration.Conventions.Exempt['*'] | Should-BeCollection @('data/**')
@@ -79,6 +83,32 @@ Describe 'Get-CheckConfiguration' {
         $configuration = Read-Configuration '{ "$comment": "text", "documentation": { "$comment": "text", "commit": true } }'
 
         $configuration.Documentation.Commit | Should-BeTrue
+    }
+
+    It 'refuses the further folder <Folder>' -ForEach @(
+        @{ Folder = 'docs' }, @{ Folder = 'docs/guides' }, @{ Folder = 'guides/' }, @{ Folder = '/guides' }, @{ Folder = '.' }
+        @{ Folder = '../guides' }, @{ Folder = 'a/../guides' }, @{ Folder = 'guides/**' }, @{ Folder = 'a//b' }, @{ Folder = 'C:guides' }
+    ) {
+        { Read-Configuration "{ `"documentation`": { `"folders`": [`"$Folder`"] } }" } |
+            Should-Throw -ExceptionType ([System.IO.InvalidDataException]) -ExceptionMessage '*in documentation.folders*'
+    }
+
+    It 'takes a further folder whose name starts like docs or with a dot' {
+        (Read-Configuration '{ "documentation": { "folders": ["docs-old", ".guides"] } }').Documentation.Folders |
+            Should-BeCollection @('docs-old', '.guides')
+    }
+
+    It 'refuses the neighbour <Neighbour>' -ForEach @(
+        @{ Neighbour = 'shop-api' }, @{ Neighbour = 'example/..' }, @{ Neighbour = 'example/shop/api' }
+        @{ Neighbour = 'https://github.com/example/shop-api' }
+    ) {
+        { Read-Configuration "{ `"documentation`": { `"neighbours`": [`"$Neighbour`"] } }" } |
+            Should-Throw -ExceptionType ([System.IO.InvalidDataException]) -ExceptionMessage '*repository as owner/name*'
+    }
+
+    It 'refuses two neighbours of one name, because both would lie in the same folder' {
+        { Read-Configuration '{ "documentation": { "neighbours": ["example/shop-api", "other/Shop-Api"] } }' } |
+            Should-Throw -ExceptionType ([System.IO.InvalidDataException]) -ExceptionMessage '*two repositories Shop-Api*'
     }
 
     It 'takes such a key of the exemptions for a comment, not for a rule' {

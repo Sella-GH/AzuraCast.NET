@@ -49,7 +49,7 @@ The scripts share these helpers for programs, git, gh, the GitHub API and MSBuil
 |---|---|
 | [ProcessRunner.psm1](../../scripts/ProcessRunner.psm1) | `Invoke-Process` runs a program and returns its exit code, output and error; a nonzero exit code is the caller's to judge |
 | [GitCommand.psm1](../../scripts/GitCommand.psm1) | `Invoke-Git` runs git in a folder, and `-OnFailure` chooses whether a nonzero exit code throws, returns `$null` or returns the result; `-UnquotedPaths` sets `core.quotepath=false`, and `-NoPrompt` sets `GIT_TERMINAL_PROMPT=0` and `GCM_INTERACTIVE=never` for the call, so that a missing HTTPS login fails at once, although ssh still asks for the passphrase of a key, and restores them afterwards; `Get-GitCurrentBranch` returns the branch, or an empty string for a detached `HEAD` |
-| [GhCommand.psm1](../../scripts/GhCommand.psm1) | `Invoke-Gh` runs gh in a folder and returns the exit code with the trimmed output and error, and `Find-Gh` returns its path or `$null` |
+| [GhCommand.psm1](../../scripts/GhCommand.psm1) | `Invoke-Gh` runs gh in a folder and returns the exit code with the trimmed output and error, and `Invoke-GhOrThrow` returns the output and throws on an error; `Find-Gh` returns the path of gh or `$null`, and `Get-GhRepository` the repository as `owner/name` |
 | [GitHubApi.psm1](../../scripts/GitHubApi.psm1) | `Invoke-GitHubApi` returns the parsed answer of a GET, from gh or, when gh is missing or fails, from the GitHub API without a login, and `Select-NewestStableTag` returns the highest version of three numbers among tag names |
 | [DotnetCommand.psm1](../../scripts/DotnetCommand.psm1) | `Get-MSBuildProperty` reads a property that MSBuild evaluates for a project with `dotnet msbuild -getProperty` |
 

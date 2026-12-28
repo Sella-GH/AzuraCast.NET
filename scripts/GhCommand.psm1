@@ -1,4 +1,4 @@
-# The one way the scripts run gh: Invoke-Process with the output trimmed, and the lookup of the executable.
+# The one way the scripts run gh: Invoke-Process with the output trimmed, the lookup of the executable and of the repository.
 # docs/500-operations/030-local-check.md describes the local check that uses it.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -51,4 +51,61 @@ function Invoke-Gh
     }
 }
 
-Export-ModuleMember -Function Find-Gh, Invoke-Gh
+function Invoke-GhOrThrow
+{
+    <#
+    .SYNOPSIS
+    Runs gh in a folder and returns what it wrote to its output, and throws when it ends with an error.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [Parameter(Mandatory)]
+        [string[]]$ArgumentList
+    )
+
+    $result = Invoke-Gh -Path $Path -ArgumentList $ArgumentList
+    if ($result.ExitCode -ne 0)
+    {
+        $message = "gh $($ArgumentList -join ' ') failed (exit code $($result.ExitCode)): $($result.Lines -join ' | ')"
+        throw [System.InvalidOperationException]::new($message)
+    }
+
+    return $result.Output
+}
+
+function Get-GhRepository
+{
+    <#
+    .SYNOPSIS
+    The repository as owner/name: the given one, or else the one of the checkout in Path, as gh reads it.
+    .DESCRIPTION
+    Throws for any other form, because the name becomes a part of an address of the GitHub API.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [AllowEmptyString()]
+        [string]$Repository = ''
+    )
+
+    if (-not $Repository)
+    {
+        $view = @('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner')
+        $Repository = Invoke-GhOrThrow -Path $Path -ArgumentList $view
+    }
+    if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\z')
+    {
+        throw [System.InvalidOperationException]::new("The repository '$Repository' is not of the form owner/name.")
+    }
+
+    return $Repository
+}
+
+Export-ModuleMember -Function Find-Gh, Invoke-Gh, Invoke-GhOrThrow, Get-GhRepository

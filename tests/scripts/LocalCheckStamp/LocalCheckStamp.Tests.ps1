@@ -299,7 +299,7 @@ Describe 'Remove-LocalCheckStamp' {
 Describe 'Get-LocalCheckStamp' {
     BeforeEach {
         $script:Repository = New-ChangedRepository
-        $null = Write-Stamp $Repository
+        Write-Stamp $Repository | Should-BeLikeString 'Stamp written: *'
         $script:File = Get-LocalCheckStampPath -Root $Repository -Commit (git -C $Repository rev-parse HEAD)
     }
 

@@ -10,9 +10,11 @@ Import-Module (Join-Path $PSScriptRoot 'BritishSpellingVue.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CommentText.psm1')
 
 # Only the message files of British English are prose: en.json or en-gb.json below a folder locales, and the resources of a folder en or en-gb or with the suffix .en-gb.
+# A .resx file without a language is the English source, so it counts too.
 # Every other language is no English, and en-us is American on purpose
 $script:MessageFile = [regex]::new('(?:^|/)locales/(?:[^/]+/)*en(?:[-_]gb)?\.json$', 'IgnoreCase, CultureInvariant')
 $script:ResourceFile = [regex]::new('(?:(?:^|/)en(?:[-_]gb)?/[^/]+|\.en(?:[-_]gb)?)\.resw$', 'IgnoreCase, CultureInvariant')
+$script:SourceText = [regex]::new('(?:(?<!\.[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*)|\.en(?:-[Gg][Bb])?)\.resx$', 'CultureInvariant')
 
 function Get-SpellingFileKind
 {
@@ -76,9 +78,13 @@ function Get-SpellingSpan
         {
             $extension = Get-CommentExtension -RelativePath $RelativePath
             Get-CodeSpellingSpan -RelativePath $RelativePath -Lines $Lines -Extension $extension
-            if ($extension -eq '.xaml')
+            if ($extension -in '.xaml', '.axaml')
             {
                 Get-ViewSpellingSpan -Lines $Lines
+            }
+            elseif ($script:SourceText.IsMatch($RelativePath))
+            {
+                Get-ResourceSpellingSpan -Lines $Lines
             }
         }
     }

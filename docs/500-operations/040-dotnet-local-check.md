@@ -17,7 +17,7 @@ status: current
 | Function | Command | Runs after |
 |---|---|---|
 | `Invoke-DotnetRestoreStep` | `dotnet restore` | Nothing |
-| `Invoke-DotnetBuildStep` | `dotnet build` with `--no-restore --no-incremental -warnaserror`. A project that is up to date would hide its warnings, so every project is compiled again | The restore |
+| `Invoke-DotnetBuildStep` | `dotnet build` with `--no-restore --no-incremental -warnaserror`. A project that is up to date would hide its warnings, so every project is compiled again. [A file-based app](#a-file-based-app) takes two properties in place of the last switch | The restore |
 | `Invoke-DotnetTestStep` | `dotnet test` with `--no-build` and [the hang limit](#the-hang-limit) | The build of the same configuration |
 | `Invoke-CoverageStep` | `dotnet test` with `--no-build`, [the hang limit](#the-hang-limit) and [the coverage](#the-coverage) | The build of the same configuration |
 
@@ -38,6 +38,11 @@ Each one takes the context and the log of the action and these parameters:
 - A step is [skipped](030-local-check.md#skipped-steps) when the SDK of `global.json` is not installed, or on another operating system than `-OperatingSystem` names.
 - A step that passes names its SDK in the table.
 
+## A file-based app
+
+`dotnet build` refuses `-warnaserror` for a `.cs` file with the error MSB4025.
+The build step therefore passes `-p:TreatWarningsAsErrors=true` for the warnings of the compiler and `-p:MSBuildTreatWarningsAsErrors=true` for those of MSBuild, so a warning fails there too.
+
 ## The project module for .NET
 
 This is `scripts/LocalCheckProject.psm1` for one solution with two configurations and coverage:
@@ -54,6 +59,11 @@ $script:Build = @{ Project = 'Sample.slnx'; Platform = 'x64' }
 
 function Get-LocalCheckProject
 {
+    <#
+    .SYNOPSIS
+    The parts, path rules and steps of this repository.
+    #>
+    [OutputType([hashtable])]
     [CmdletBinding()]
     param()
 
@@ -65,14 +75,54 @@ function Get-LocalCheckProject
         )
         Path = @(
             @{ Pattern = 'src/*', 'tests/*'; Exclude = 'tests/scripts/*', 'tests/githooks/*'; Part = 'build' }
-            @{ Pattern = '*.slnx', '*.props', '*.targets', 'global.json', 'NuGet.config', 'BannedSymbols*.txt', '*.editorconfig'; Part = 'build' }
+            @{
+                Pattern = @(
+                    '*.slnx', '*.props', '*.targets', '*.editorconfig', 'global.json', 'NuGet.config',
+                    'BannedSymbols*.txt')
+                Part = 'build'
+            }
         )
         Step = @(
-            @{ Name = 'Restore'; Part = 'build'; Action = { param($Context, $Log) Invoke-DotnetRestoreStep $Context $Log @script:Build } }
-            @{ Name = 'Build Debug'; Part = 'build'; Action = { param($Context, $Log) Invoke-DotnetBuildStep $Context $Log @script:Build -Configuration Debug } }
-            @{ Name = 'Build Release'; Part = 'build'; Action = { param($Context, $Log) Invoke-DotnetBuildStep $Context $Log @script:Build -Configuration Release } }
-            @{ Name = 'Test Release'; Part = 'build'; Action = { param($Context, $Log) Invoke-DotnetTestStep $Context $Log @script:Build -Configuration Release -HangTimeout 2m } }
-            @{ Name = 'Coverage'; Part = 'coverage'; Action = { param($Context, $Log) Invoke-CoverageStep $Context $Log @script:Build -Configuration Release -HangTimeout 2m } }
+            @{
+                Name = 'Restore'
+                Part = 'build'
+                Action = {
+                    param($Context, $Log)
+                    Invoke-DotnetRestoreStep $Context $Log @script:Build
+                }
+            }
+            @{
+                Name = 'Build Debug'
+                Part = 'build'
+                Action = {
+                    param($Context, $Log)
+                    Invoke-DotnetBuildStep $Context $Log @script:Build -Configuration Debug
+                }
+            }
+            @{
+                Name = 'Build Release'
+                Part = 'build'
+                Action = {
+                    param($Context, $Log)
+                    Invoke-DotnetBuildStep $Context $Log @script:Build -Configuration Release
+                }
+            }
+            @{
+                Name = 'Test Release'
+                Part = 'build'
+                Action = {
+                    param($Context, $Log)
+                    Invoke-DotnetTestStep $Context $Log @script:Build -Configuration Release -HangTimeout 2m
+                }
+            }
+            @{
+                Name = 'Coverage'
+                Part = 'coverage'
+                Action = {
+                    param($Context, $Log)
+                    Invoke-CoverageStep $Context $Log @script:Build -Configuration Release -HangTimeout 2m
+                }
+            }
         )
     }
 }
