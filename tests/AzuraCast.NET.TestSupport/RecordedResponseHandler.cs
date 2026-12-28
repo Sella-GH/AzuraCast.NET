@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// Serves recorded responses by method and path and records every request it receives, so a test needs no server.

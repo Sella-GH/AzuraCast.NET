@@ -4,7 +4,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Public;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Xunit;
 

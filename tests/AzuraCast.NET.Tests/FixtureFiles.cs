@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 namespace AzuraCast.NET.Tests;
 

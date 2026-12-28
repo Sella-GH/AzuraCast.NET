@@ -10,7 +10,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Stations;
 using AzuraCast.Api.Stations.Broadcasting;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Xunit;
 

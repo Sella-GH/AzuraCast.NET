@@ -9,7 +9,7 @@ using AzuraCast.Api.Logging;
 using AzuraCast.Api.Operations;
 using AzuraCast.Api.Stations.Media;
 using AzuraCast.Api.Stations.Playlists;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;

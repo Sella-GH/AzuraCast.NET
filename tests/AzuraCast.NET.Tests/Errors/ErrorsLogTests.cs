@@ -11,7 +11,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Logging;
 using AzuraCast.Api.Serialization;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;

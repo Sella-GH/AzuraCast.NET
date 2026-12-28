@@ -2,7 +2,7 @@ using System;
 using System.Net;
 using System.Text.RegularExpressions;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// What counts as a placeholder in a fixture: the addresses that RFC 5737 and RFC 3849 reserve for documentation and the domains that RFC 2606 reserves for examples, and the patterns that find an address in a text.

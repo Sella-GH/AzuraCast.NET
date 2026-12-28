@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

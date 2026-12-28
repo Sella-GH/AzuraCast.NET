@@ -110,4 +110,4 @@ The test projects pass the versions the same way, from properties in their own p
 | `Microsoft.Extensions.Diagnostics.Testing` | [AzuraCast.NET.Recorder.Tests.csproj](../../tests/AzuraCast.NET.Recorder.Tests/AzuraCast.NET.Recorder.Tests.csproj) | | 11.1.0 | `FakeLogger`, which the recorder tests read; the project targets only net11.0 |
 | `Microsoft.Extensions.Configuration` | [AzuraCast.NET.AotCheck.csproj](../../tests/AzuraCast.NET.AotCheck/AzuraCast.NET.AotCheck.csproj) | 10.0.16 | 11.0.1 | Builds a configuration in memory, as a host does from its files, so the AOT publish covers the binding |
 
-[AzuraCast.NET.Testing](../../tests/AzuraCast.NET.Testing/) references only the library, and the other test projects reference only the packages of the first table and of this one.
+[AzuraCast.NET.TestSupport](../../tests/AzuraCast.NET.TestSupport/) references only the library, and the other test projects reference only the packages of the first table and of this one.

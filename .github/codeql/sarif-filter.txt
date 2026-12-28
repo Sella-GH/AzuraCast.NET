@@ -40,7 +40,7 @@
 
 # The <param> of a C# 14 extension block documents the receiver, and the block is no member that a summary describes (2026-12-19).
 -src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs:cs/xmldoc/missing-summary =1
--tests/AzuraCast.NET.Testing/RecordedResponseHandlerExtensions.cs:cs/xmldoc/missing-summary =1
+-tests/AzuraCast.NET.TestSupport/RecordedResponseHandlerExtensions.cs:cs/xmldoc/missing-summary =1
 
 # The response is released only when the download that owns it was not handed to the caller, which a using statement cannot express (2026-12-19).
 -src/AzuraCast.NET/Http/AzuraCastHttpSender.cs:cs/missed-using-statement =2

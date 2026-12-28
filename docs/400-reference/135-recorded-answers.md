@@ -3,7 +3,7 @@ title: Recorded error and success answers
 type: reference
 summary: The kinds of error answers that the fixtures take from the server, the writes whose success answers the recorder keeps, and the success answers that it cannot cause.
 audience: [agent, human]
-covers: [tests/AzuraCast.NET.Recorder/operations.json, tests/AzuraCast.NET.Tests/RecordedAzuraCastClient.cs, tests/AzuraCast.NET.Testing/ResponseAnonymiser.cs]
+covers: [tests/AzuraCast.NET.Recorder/operations.json, tests/AzuraCast.NET.Tests/RecordedAzuraCastClient.cs, tests/AzuraCast.NET.TestSupport/ResponseAnonymiser.cs]
 last_reviewed: 2026-12-24
 status: current
 ---

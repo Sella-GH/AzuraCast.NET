@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// One recorded call: the request that selects it and the response it serves.

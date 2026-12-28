@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Xunit;
 using Xunit.Sdk;

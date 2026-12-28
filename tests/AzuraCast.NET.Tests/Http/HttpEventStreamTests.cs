@@ -10,7 +10,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Public.NowPlaying.Live;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Xunit;
 

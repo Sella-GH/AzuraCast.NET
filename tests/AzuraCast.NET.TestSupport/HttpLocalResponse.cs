@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace AzuraCast.NET.Testing;
+namespace AzuraCast.NET.TestSupport;
 
 /// <summary>
 /// An answer of the <see cref="HttpLocalServer"/>: a status line, headers and a body, always with a length so the connection stays open.

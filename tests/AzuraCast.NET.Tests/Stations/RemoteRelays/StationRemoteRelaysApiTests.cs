@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Stations.RemoteRelays;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Xunit;
 

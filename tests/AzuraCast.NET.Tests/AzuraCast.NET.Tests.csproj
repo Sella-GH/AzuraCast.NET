@@ -43,7 +43,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
-    <ProjectReference Include="..\AzuraCast.NET.Testing\AzuraCast.NET.Testing.csproj" />
+    <ProjectReference Include="..\AzuraCast.NET.TestSupport\AzuraCast.NET.TestSupport.csproj" />
   </ItemGroup>
 
   <!-- The text of every record is checked against the table of secrets of the model generator, so the tests compile the one file that holds it. -->

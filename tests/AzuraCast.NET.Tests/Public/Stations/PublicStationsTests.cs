@@ -11,7 +11,7 @@ using AzuraCast.Api.Http;
 using AzuraCast.Api.Public.NowPlaying;
 using AzuraCast.Api.Public.Stations;
 using AzuraCast.Api.Stations.Podcasts;
-using AzuraCast.NET.Testing;
+using AzuraCast.NET.TestSupport;
 
 using Xunit;
 
