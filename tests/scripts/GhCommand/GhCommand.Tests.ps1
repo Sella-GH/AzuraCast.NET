@@ -8,7 +8,7 @@ BeforeAll {
 Describe 'Invoke-Gh' {
     It 'runs gh in the folder with the arguments and trims the output and the error' {
         Mock -ModuleName GhCommand Invoke-Process {
-            [pscustomobject]@{ ExitCode = 0; Output = " out`n"; Error = " err`n"; Lines = @('out', 'err') }
+            [pscustomobject]@{ ExitCode = 0; Output = " out`n"; Error = " err`n"; Lines = @('out', 'err'); TimedOut = $false }
         }
 
         $result = Invoke-Gh -Path $TestDrive -ArgumentList @('pr', 'list')
@@ -24,10 +24,24 @@ Describe 'Invoke-Gh' {
 
     It 'returns a nonzero exit code to the caller instead of throwing' {
         Mock -ModuleName GhCommand Invoke-Process {
-            [pscustomobject]@{ ExitCode = 4; Output = ''; Error = 'not logged in'; Lines = @('not logged in') }
+            [pscustomobject]@{ ExitCode = 4; Output = ''; Error = 'not logged in'; Lines = @('not logged in'); TimedOut = $false }
         }
 
         (Invoke-Gh -Path $TestDrive -ArgumentList @('api', 'user')).ExitCode | Should-Be 4
+    }
+
+    It 'reports a gh that ran out of time as a failure without the part of the answer that it gave' {
+        Mock -ModuleName GhCommand Invoke-Process {
+            [pscustomobject]@{ ExitCode = 0; Output = '[1'; Error = ''; Lines = @('[1'); TimedOut = $true }
+        }
+
+        $result = Invoke-Gh -Path $TestDrive -ArgumentList @('api', 'user')
+
+        $result.ExitCode | Should-NotBe 0
+        $result.Output | Should-BeString ''
+        $result.Error | Should-BeString 'gh did not end within 120 seconds and was stopped'
+        $result.Lines | Should-BeCollection @('gh did not end within 120 seconds and was stopped')
+        Should-Invoke Invoke-Process -ModuleName GhCommand -Times 1 -Exactly -ParameterFilter { $TimeoutSeconds -eq 120 }
     }
 }
 
@@ -43,13 +57,13 @@ Describe 'Find-Gh' {
 
 Describe 'Invoke-GhOrThrow' {
     It 'returns the output of a gh that succeeds' {
-        Mock -ModuleName GhCommand Invoke-Process { [pscustomobject]@{ ExitCode = 0; Output = " out`n"; Error = ''; Lines = @('out') } }
+        Mock -ModuleName GhCommand Invoke-Process { [pscustomobject]@{ ExitCode = 0; Output = " out`n"; Error = ''; Lines = @('out'); TimedOut = $false } }
 
         Invoke-GhOrThrow -Path $TestDrive -ArgumentList @('api', 'user') | Should-BeString 'out'
     }
 
     It 'throws with the arguments, the exit code and what gh wrote' {
-        Mock -ModuleName GhCommand Invoke-Process { [pscustomobject]@{ ExitCode = 1; Output = ''; Error = 'HTTP 502'; Lines = @('HTTP 502') } }
+        Mock -ModuleName GhCommand Invoke-Process { [pscustomobject]@{ ExitCode = 1; Output = ''; Error = 'HTTP 502'; Lines = @('HTTP 502'); TimedOut = $false } }
 
         { Invoke-GhOrThrow -Path $TestDrive -ArgumentList @('api', 'user') } |
             Should-Throw -ExceptionType ([System.InvalidOperationException]) -ExceptionMessage 'gh api user failed (exit code 1): HTTP 502'
@@ -64,7 +78,7 @@ Describe 'Get-GhRepository' {
     }
 
     It 'takes the repository of the checkout from gh without a name' {
-        Mock -ModuleName GhCommand Invoke-Process { [pscustomobject]@{ ExitCode = 0; Output = "example/checkout`n"; Error = ''; Lines = @() } }
+        Mock -ModuleName GhCommand Invoke-Process { [pscustomobject]@{ ExitCode = 0; Output = "example/checkout`n"; Error = ''; Lines = @(); TimedOut = $false } }
 
         Get-GhRepository -Path $TestDrive | Should-BeString 'example/checkout'
         Should-Invoke Invoke-Process -ModuleName GhCommand -Times 1 -Exactly -ParameterFilter {
