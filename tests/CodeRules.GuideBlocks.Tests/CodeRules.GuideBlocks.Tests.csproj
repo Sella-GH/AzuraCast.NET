@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- The runtime of SDK 11. A machine that has only a newer one runs the tests on that. -->
+    <TargetFramework>net11.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+    <!-- The name of a test says what it checks -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The local check ends a run that hangs and leaves a dump of it, and one of a crash -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" Version="2.5.3" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CodeRules.GuideBlocks/CodeRules.GuideBlocks.csproj" />
+  </ItemGroup>
+
+  <Import Project="../CodeRules.GuideBlocks/CodeRules.GuideBlocks.targets" />
+
+</Project>

@@ -4,7 +4,7 @@ type: rules
 summary: Where each kind of document lives, the document types, the front matter and writing rules, the size limits, the entry points and the documentation pass after every change.
 audience: [agent, human]
 covers: [scripts/Test-Documentation.ps1, scripts/DocsCheck*.psm1, scripts/DocsCoverageCheck.psm1, docs/900-templates/**]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -62,7 +62,9 @@ Only `docs/site/`, the pages and settings of a published site, has no number, an
 3. **A page in `300-guides/`, `800-plans/` or `900-templates/` needs no number,** because nobody reads these pages in order.
    A guide that is published on a site has none: it is `300-guides/<name>.md`, and the menu of the site sets the order, because a released package links its address and cannot be edited afterwards.
 4. **File names are lower case with hyphens,** except the fixed names that tools expect: `README.md`, `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `PULL_REQUEST_TEMPLATE.md` and `SKILL.md`.
-5. **A plan is deleted when it is done.**
+5. **`100-architecture/` begins with an overview, `005-overview.md`, and then has one page for each subsystem,** so a new reader finds the start at once.
+   The subject of the first page counts, so one that gives the overview under another name keeps it.
+6. **A plan is deleted when it is done.**
    What still guides future work moves into the document that owns the fact, and Git keeps the rest.
 
 ### Files outside docs
@@ -100,7 +102,7 @@ Start a new document from the template of its type in [docs/900-templates/](../9
 
 ## Front matter
 
-Every Markdown file under `docs/` starts with YAML front matter.
+Every Markdown file under `docs/` starts with YAML front matter, and so does one in a [further folder of documents](../500-operations/160-documentation-check.md#further-folders-of-documents).
 The files in the root and under `.github/` carry none, because the tools that read them expect plain Markdown.
 
 ```yaml
@@ -136,7 +138,9 @@ status: current
    A document that was only moved, split or rewrapped keeps the date of its source, or the date on which the source last changed when it had none.
 4. **`covers` names the files that a document states facts about,** not every file that it mentions and not a whole tree.
    A glob that matches almost every change makes people move the date without reading, so name exact paths before wide globs.
+   In a glob `*` stands for any characters inside one folder, `?` for one character and `**` for any number of folders, and nothing excludes a file again.
    Every document that describes particular files has the key, and only one that describes none leaves it out.
+   A moved, renamed or deleted file changes the entry in the same pull request, because an entry that matches no file asks for no review any more.
 5. **A change of a covered file changes the document too.**
    Where the check of the pull request text runs, it fails when a pull request changes a file in `covers` and not the document, unless the document was reviewed today, the change only moves the pin of an action, or the pull request says why ([after every change](#after-every-change)).
 
@@ -170,6 +174,7 @@ status: current
     The one exception is a link to a file that moved.
 12. **Headings are stable.**
     A heading is a link anchor, so renaming one means correcting every link to it.
+    A heading that another repository links to stays, with a pointer to the new place, until that link is corrected, because a pull request here cannot correct it.
 13. **Mark a hazard with an alert, and nothing else.**
     A hazard is a step whose mistake leaks a secret or loses what cannot be got back.
     A guide marks it with `> [!WARNING]`, and the first sentence of the alert names the hazard.
@@ -182,8 +187,10 @@ status: current
 [AGENTS.md](../../AGENTS.md) has at most 8 KB (8192 bytes), and any other document at most 25 KB (25600 bytes).
 All of `AGENTS.md` is loaded into every session, and a long page is not read to the end.
 A page that reaches 90% of its limit is split by subject in the same pull request or the next, because the next change would otherwise be squeezed in: move a whole section to a page of its own and correct the links, and never compress the text to make it fit.
+The documentation check gives [a notice](../500-operations/160-documentation-check.md#the-notice-for-a-long-page) for such a page, which fails nothing.
 The generated part of the [index](#the-index) does not count, because nobody can shorten it.
 A document of the type `history` has no size limit, because it stays as it was written.
+`CHANGELOG.md` in the root has none either, because it grows with every release and its published entries stay as they were written.
 
 ## Entry points
 
@@ -204,6 +211,7 @@ A document of the type `history` has no size limit, because it stays as it was w
    Which rules qualify is a [working rule](010-working-rules.md#scope-and-decisions), and a thirteenth means that one of the twelve moves into its page or becomes a check.
 3. **The skills are listed in `.agents/skills/README.md`, and `AGENTS.md` links only that index,** so a new skill does not make `AGENTS.md` longer.
 4. **`README.md` is for people:** what the project is, how to start in a few commands, and links into `docs/`.
+   In a project that makes releases, it also links the page that says how one is made, because that page is needed rarely and nobody remembers where it is.
 5. **`CLAUDE.md` holds the line `@AGENTS.md` and no guidance of its own,** because that line loads the guide into the session and a link loads nothing.
    `.github/copilot-instructions.md` only points to `AGENTS.md`.
    Every assistant then reads the same text.
@@ -213,10 +221,12 @@ A document of the type `history` has no size limit, because it stays as it was w
 1. **A skill has its home in `.agents/skills/<name>/SKILL.md`,** where most coding agents look.
    A file of the same name in `.claude/skills/<name>/` repeats its front matter and only points there, because that agent looks nowhere else.
    Edit only the first one.
-2. **A general skill holds nothing that is particular to the project.**
+2. **`SKILL.md` begins with a `name` and a `description`, and `agents/openai.yaml` beside it holds the name and the short text that Codex shows,** because an assistant decides from the description whether it needs the skill.
+3. **A part of a skill that keeps growing goes into `notes/`,** one file for each subject, and `SKILL.md` says when to read which, so that a run loads only what it needs.
+4. **A general skill holds nothing that is particular to the project.**
    That stands in a document that the skill reads.
    The skill can then be replaced as a whole.
-3. **A new skill adds its line to the index of the skills,** because an agent that does not find it does the work without it.
+5. **A new skill adds its line to the index of the skills,** because an agent that does not find it does the work without it.
 
 ## After every change
 

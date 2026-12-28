@@ -42,7 +42,7 @@ The facts it relies on (what is covered, where versions are pinned, what the rep
 
 ## Move a pin of a tool
 
-The pins of CodeQL and oasdiff are in [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and those of actionlint, gitleaks, ShellCheck, shfmt, zizmor, PSScriptAnalyzer and Pester in [scripts/tool-pins.json](../../scripts/tool-pins.json), and [the pinned tools](030-local-check.md#the-pinned-tools) describes both files.
+The pins of CodeQL and oasdiff are in [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and those of actionlint, gitleaks, ShellCheck, shfmt, zizmor, PSScriptAnalyzer and Pester in [scripts/tool-pins.json](../../scripts/tool-pins.json), and [the pinned tools](170-pinned-tools.md) describes both files.
 A pin of the second file moves only with `-General`, which its maintainer uses.
 
 [scripts/Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) reads the releases with `gh api` and writes the pins; never copy a hash by hand.
@@ -65,7 +65,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
 
    The script downloads the archive of every platform, compares it with the SHA-256 digest that GitHub publishes for it, and writes the version and all hashes only when every archive matches.
    For CodeQL it downloads about 3.3 GB (2026-12-22), one archive at a time.
-   For Pester and PSScriptAnalyzer it writes the SHA-256 of their package, as [the pinned tools](030-local-check.md#the-pinned-tools) says.
+   For Pester and PSScriptAnalyzer it writes the SHA-256 of their package, as [the pinned tools](170-pinned-tools.md#move-a-pin) says.
 
    **Expect:** `<tool>: <old version> to <new version> in scripts/<file>.`
    **Otherwise:** nothing is written.

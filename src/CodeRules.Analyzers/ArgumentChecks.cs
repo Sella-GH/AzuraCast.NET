@@ -49,7 +49,15 @@ internal sealed class ArgumentChecks(Compilation compilation)
     }
 
     private bool IsCheck(IOperation operation)
-        => ((operation is IInvocationOperation call && IsThrowHelper(call)) || (operation is IThrowOperation thrown && ThrowsArgumentException(thrown))) && !IsCaught(operation);
+        => ThrowsForArgument(operation) && !IsCaught(operation);
+
+    private bool ThrowsForArgument(IOperation operation)
+        => operation switch
+        {
+            IInvocationOperation call => IsThrowHelper(call),
+            IThrowOperation thrown => ThrowsArgumentException(thrown),
+            _ => false
+        };
 
     private static bool IsThrowHelper(IInvocationOperation call)
         => call.TargetMethod is { IsStatic: true, ReturnsVoid: true } method
@@ -79,7 +87,7 @@ internal sealed class ArgumentChecks(Compilation compilation)
         IOperation child = operation;
         for (IOperation? current = operation.Parent; current is not null && !FunctionBody.IsNestedFunction(current); current = current.Parent)
         {
-            if (current is ITryOperation { Catches.Length: > 0 } attempt && attempt.Body == child)
+            if (current is ITryOperation { Catches.Length: > 0 } attempt && ReferenceEquals(attempt.Body, child))
                 return true;
 
             child = current;

@@ -8,7 +8,7 @@ Import-Module (Join-Path $PSScriptRoot 'CSharpCodeView.psm1')
 $script:XmlComment = [regex]::new('<!--[\s\S]*?-->', 'CultureInvariant')
 # The attributes of a view whose value a person reads
 $script:ViewText = [regex]::new(
-    '\b(?:Text|Content|Header|Title|Description|PlaceholderText|ToolTipService\.ToolTip|AutomationProperties\.Name)="(?<value>[^"]*)"',
+    '\b(?:Text|Content|OnContent|OffContent|Header|Title|Description|PlaceholderText|ToolTipService\.ToolTip|ToolTip\.Tip|AutomationProperties\.(?:Name|HelpText))="(?<value>[^"]*)"',
     'CultureInvariant')
 $script:Data = [regex]::new('<data\b(?<attributes>[^>]*)>(?<body>[\s\S]*?)</data>', 'CultureInvariant')
 $script:DataText = [regex]::new('<(?<name>value|comment)>(?<text>[\s\S]*?)</\k<name>>', 'CultureInvariant')
@@ -26,7 +26,7 @@ function Get-ViewSpellingSpan
 {
     <#
     .SYNOPSIS
-    The spans of the attributes of a XAML file that hold a text for people, without the markup extensions such as {Binding}.
+    The spans of the attributes of a view that hold a text for people, without the markup extensions such as {Binding}.
     .DESCRIPTION
     The comments of the file are read like those of any other code.
     .OUTPUTS
@@ -60,7 +60,7 @@ function Get-ResourceSpellingSpan
     .SYNOPSIS
     The spans of the <value> and the <comment> of every text entry of a string resource file.
     .DESCRIPTION
-    A <data> with a type is an image or another resource that is no text, and the <resheader> values name types.
+    A <data> with a type is an image or another resource that is no text, the <resheader> values name types, and an entry inside an XML comment is an example.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Line, Text, Kind and Hyphenated.
     #>
@@ -73,7 +73,7 @@ function Get-ResourceSpellingSpan
         [string[]]$Lines
     )
 
-    $text = $Lines -join "`n"
+    $text = Clear-SpellingPattern -Text ($Lines -join "`n") -Pattern $script:XmlComment
     [int[]]$lineStart = @(Get-LineStart -Lines $Lines)
     foreach ($data in $script:Data.Matches($text))
     {

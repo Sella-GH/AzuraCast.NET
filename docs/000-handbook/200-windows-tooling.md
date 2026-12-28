@@ -3,7 +3,7 @@ title: Working on Windows
 type: reference
 summary: Pitfalls of a Windows workstation and their solutions - line endings, Git Bash paths, the executable bit, signed commits, texts for GitHub, containers and screenshots.
 audience: [agent, human]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -55,4 +55,5 @@ Each entry names what goes wrong and what to do instead.
 - **A commit in GitHub Desktop fails with `execvpe(/bin/bash) failed`,** because the Git inside it has no `bash`, and Windows then starts the one of WSL.
   [Put the one of Git for Windows in front of it](../500-operations/050-hooks.md#what-a-computer-needs).
 - **A screenshot of a window is cut off on a scaled display** when the program that takes it does not know about the scaling.
-  Call `SetProcessDpiAwarenessContext(-4)` in it first.
+  Call `SetProcessDpiAwarenessContext(-4)` in it first, because Windows otherwise tells it scaled numbers.
+  Then set the size of the window in device-independent pixels times `GetDpiForWindow / 96`, because an aware program counts in real pixels, and capture the rectangle that `GetWindowRect` returns.

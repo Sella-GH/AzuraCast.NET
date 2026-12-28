@@ -8,7 +8,7 @@ Checks the lines that a change adds or modifies against the handbook rules that 
 .DESCRIPTION
 Reports, one line per finding as path:line: rule-id: message:
 a comment that records a plan step (plan-rationale),
-a semicolon in the text that a person reads, that is the message of an exception, of a [LoggerMessage] and of a diagnostic of the analysers, the messages of PowerShell scripts and hooks, and the unreleased section of CHANGELOG.md (user-text-semicolon),
+a semicolon in the text that a person reads, that is the message of an exception, of a [LoggerMessage] and of a diagnostic of the analysers, the messages of PowerShell scripts and hooks, the texts of the English language files, and the unreleased section of CHANGELOG.md (user-text-semicolon),
 a semicolon in a comment or in the Justification of a [SuppressMessage] (comment-semicolon),
 a rule that .editorconfig turns off without a reason (editorconfig-reason),
 and an em dash or an en dash in a text file that is not Markdown, except in the Russian, Ukrainian and Chinese message files (dash).

@@ -231,7 +231,7 @@ function Get-DocumentationCoverageFinding
 {
     <#
     .SYNOPSIS
-    The findings of the documents under docs/ for a pull request.
+    The findings of the documents under docs/ and the further folders of documentation.folders for a pull request.
     .DESCRIPTION
     CheckArgument is what Read-PullRequestCheckArgument returns, and Now the instant that decides which date is today.
     A document whose covers globs match a changed file, and that is not changed itself, needs a review.
@@ -262,27 +262,28 @@ function Get-DocumentationCoverageFinding
     $change = Get-DocumentationCoverageChange -Root $root -Base $from -Head $CheckArgument.Head
     $changed = [System.Collections.Generic.HashSet[string]]::new([string[]]$change.All, [System.StringComparer]::Ordinal)
     $waived = Get-DocumentationCoverageWaiver -Body $CheckArgument.Body
-    $exclude = (Get-CheckConfiguration -Root $root).Documentation.Exclude
+    $configuration = (Get-CheckConfiguration -Root $root).Documentation
+    $folders = [string[]]@(@('docs') + $configuration.Folders)
     # A workflow checks out the merge of the pull request with its base, whose documents can hold a date or a name that only the base gained
     $merged = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
     if ($CheckArgument.Head)
     {
-        $status = Invoke-PullRequestCheckGit -Root $root -ArgumentList @(
-            'diff', '--name-status', '-M', '-z', $CheckArgument.Head, '--', 'docs')
+        $status = Invoke-PullRequestCheckGit -Root $root -ArgumentList (
+            @('diff', '--name-status', '-M', '-z', $CheckArgument.Head, '--') + $folders)
         foreach ($entry in ConvertFrom-PullRequestCheckNameStatus -Output $status)
         {
             $merged[$entry.Path[-1]] = $entry.Path[0]
         }
-        foreach ($untracked in (Invoke-PullRequestCheckGit -Root $root -ArgumentList @(
-                    'ls-files', '--others', '--exclude-standard', '-z', '--', 'docs')).Split([char]0))
+        foreach ($untracked in (Invoke-PullRequestCheckGit -Root $root -ArgumentList (
+                    @('ls-files', '--others', '--exclude-standard', '-z', '--') + $folders)).Split([char]0))
         {
             $merged[$untracked] = $untracked
         }
     }
 
-    foreach ($path in Get-DocsCheckDocumentFile -Root $root -Exclude $exclude)
+    foreach ($path in Get-DocsCheckDocumentFile -Root $root -Exclude $configuration.Exclude)
     {
-        if (-not (Test-DocsCheckDocsFile -Path $path) -or
+        if ((Get-DocsCheckDocumentFolder -Path $path -Folders $configuration.Folders) -ceq '' -or
             -not [System.IO.File]::Exists([System.IO.Path]::Combine($root, $path)))
         {
             continue

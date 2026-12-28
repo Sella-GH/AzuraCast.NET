@@ -3,7 +3,7 @@ title: PowerShell pitfalls
 type: rules
 summary: Where PowerShell gives a wrong result without an error, in values, lists, hashtables, errors, programs and files, and what to write instead.
 audience: [agent, human]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -19,6 +19,7 @@ The rules for the code are in [PowerShell code](300-powershell-code.md).
 3. **Compare with `$null` where `0`, an empty text or an empty list is a valid value,** because `if ($value)` is false for each of them.
    The texts `'0'` and `'false'` count as true, and so does an environment variable that was set to `$false`.
 4. **Ask `$PSBoundParameters.ContainsKey` whether a parameter was given,** because a `[string]` parameter is never `$null`.
+   Copy the table into a variable first where a script block reads it that a function or `&` runs, because such a block has a `$PSBoundParameters` of its own, which is empty.
 5. **Put brackets around what belongs together where `-f`, `??`, `-band`, `-bor`, `-join`, `-split` or a comma stands beside another operator,** because the order differs from other languages: `@('a', 'b' + 'c')` has three elements.
 6. **Never write `-is [pscustomobject]`,** which is true for nearly every value that comes out of a command.
    `[System.Management.Automation.PSCustomObject]` tells an object of our own or of JSON from a text, a number and a list.

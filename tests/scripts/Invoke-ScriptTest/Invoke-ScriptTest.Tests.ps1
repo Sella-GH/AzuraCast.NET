@@ -8,7 +8,13 @@ BeforeAll {
     $script:PinPaths = InModuleScope LocalCheckTools { $script:GeneralPinPath, $script:ProjectPinPath }
     $project = Join-Path $TestDrive 'tool-pins-project.json'
     Set-Content -Path $project -Value '{ "own": { "version": "1.0.0", "repository": "example/own", "tag": "v{0}", "archives": { } } }'
-    InModuleScope LocalCheckTools -Parameters @{ ProjectPath = $project } { $script:ProjectPinPath = $ProjectPath }
+    # A copy, so that only the profile of this test stands beside it
+    $general = Join-Path $TestDrive 'tool-pins.json'
+    Copy-Item -LiteralPath $script:PinPaths[0] -Destination $general
+    Set-Content -Path (Join-Path $TestDrive 'tool-pins-sample.json') -Value '{ "extra": { "version": "1.0.0", "repository": "example/extra", "tag": "v{0}", "archives": { } } }'
+    InModuleScope LocalCheckTools -Parameters @{ GeneralPath = $general; ProjectPath = $project } {
+        $script:GeneralPinPath, $script:ProjectPinPath = $GeneralPath, $ProjectPath
+    }
 
     # A folder of test files, one for each name, with the given examples
     function script:New-TestFolder
@@ -56,7 +62,7 @@ Describe 'Invoke-ScriptTest.ps1' {
         Mock Install-PinnedTool { }
     }
 
-    It 'installs the modules and the downloaded tools of the general pins, and runs every file of the folders' {
+    It 'installs the modules and the downloaded tools of the general pins and of a profile, and runs every file of the folders' {
         $first = New-TestFolder @{ A = "It 'passes' { }" }
         $second = New-TestFolder @{ B = "It 'passes' { }; It 'waits' -Skip { }" }
 
@@ -66,8 +72,8 @@ Describe 'Invoke-ScriptTest.ps1' {
         $run.Line | Should-BeCollection @('2 tests passed, 0 failed and 1 skipped. 2 of 2 test files passed.')
         Should-Invoke Install-PinnedModule -Times 1 -Exactly -ParameterFilter { $Name -eq 'Pester' }
         Should-Invoke Install-PinnedModule -Times 1 -Exactly -ParameterFilter { $Name -eq 'PSScriptAnalyzer' }
-        Should-Invoke Install-PinnedTool -Times 5 -Exactly
-        foreach ($tool in 'actionlint', 'gitleaks', 'shellcheck', 'shfmt', 'zizmor')
+        Should-Invoke Install-PinnedTool -Times 6 -Exactly
+        foreach ($tool in 'actionlint', 'extra', 'gitleaks', 'shellcheck', 'shfmt', 'zizmor')
         {
             Should-Invoke Install-PinnedTool -Times 1 -Exactly -ParameterFilter { $Name -eq $tool }
         }

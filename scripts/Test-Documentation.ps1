@@ -7,7 +7,9 @@ Checks the Markdown files of the repository against docs/000-handbook/030-docume
 
 .DESCRIPTION
 Prints one line per finding as path:line: [rule] message, then the number of findings, or docs-check: OK and the number of files.
-docs/500-operations/010-text-checks.md describes every rule.
+A notice for a page from 90 % of its size limit on stands before that last line and is no finding.
+With -Neighbours a notice also names each neighbour that is missing, and the last line then says how many links were not checked instead of OK.
+docs/500-operations/160-documentation-check.md describes every rule.
 Takes the Markdown files that git lists, tracked and untracked but not ignored, and walks the directories when the root is no git work tree.
 Documents that documentation.exclude of scripts/checks.json names are not checked.
 Exit code 0 for no findings, 1 for findings, 2 for a usage error or a failure of the check.
@@ -21,6 +23,13 @@ Writes the generated index into docs/README.md and checks nothing.
 .PARAMETER FixSentences
 Puts every sentence of a line of prose on its own line and checks nothing.
 
+.PARAMETER Neighbours
+Also follows the links and the paths in code into the repositories that documentation.neighbours of scripts/checks.json names, which lie beside this one.
+
+.PARAMETER NeighbourPath
+Reads a neighbour from another folder, such as a worktree, as <name>=<folder>.
+Several are a list without spaces, because pwsh -File passes the list as one string.
+
 .PARAMETER ArgumentList
 What no other parameter takes, which ends the run as an unknown argument.
 
@@ -29,6 +38,9 @@ pwsh scripts/Test-Documentation.ps1
 
 .EXAMPLE
 pwsh scripts/Test-Documentation.ps1 -FixSentences -WriteIndex
+
+.EXAMPLE
+pwsh scripts/Test-Documentation.ps1 -Neighbours -NeighbourPath shop-api=../worktrees/shop-api
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -37,6 +49,10 @@ param(
     [switch]$WriteIndex,
 
     [switch]$FixSentences,
+
+    [switch]$Neighbours,
+
+    [string[]]$NeighbourPath = @(),
 
     [Parameter(ValueFromRemainingArguments)]
     [string[]]$ArgumentList = @()
@@ -54,7 +70,14 @@ if ($ArgumentList.Count -gt 0)
 try
 {
     Import-Module (Join-Path $PSScriptRoot 'DocsCheck.psm1') -Force
-    $result = Invoke-DocsCheck -Root $Root -WriteIndex:$WriteIndex -FixSentences:$FixSentences
+    $run = @{
+        Root = $Root
+        WriteIndex = $WriteIndex
+        FixSentences = $FixSentences
+        Neighbours = $Neighbours
+        NeighbourPath = $NeighbourPath
+    }
+    $result = Invoke-DocsCheck @run
 }
 catch
 {

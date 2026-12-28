@@ -116,7 +116,7 @@ internal static class DiagnosticIds
     internal const string TrimSuppression = "RUL0021";
 
     /// <summary>
-    /// A function takes at most 1024 bytes of the stack, see <see cref="StackAllocationAnalyzer"/>.
+    /// One <see langword="stackalloc"/> takes at most 1024 bytes, see <see cref="StackAllocationAnalyzer"/>.
     /// </summary>
     internal const string StackAllocation = "RUL0022";
 

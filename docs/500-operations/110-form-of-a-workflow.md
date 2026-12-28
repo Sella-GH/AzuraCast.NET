@@ -4,7 +4,7 @@ type: reference
 summary: What the step Workflow form of the local check refuses in a workflow and in an action of the repository, each with its reason, and how a comment waives a rule.
 audience: [agent, human]
 covers: [scripts/LocalCheckWorkflow*.psm1, scripts/LocalCheckZizmor.psm1, .github/zizmor.yml]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -19,7 +19,7 @@ The step *Workflow form* of [the local check](030-local-check.md) reads the file
 | `credentials` | `actions/checkout` without `persist-credentials: false` | The token stays in the clone, where every later step can read it |
 | `permissions` | A job without `permissions`, when the workflow has none either | The token gets the default permissions of the repository |
 | `timeout` | A job on a runner without `timeout-minutes` | A stuck job runs for six hours |
-| `concurrency` | A workflow without `concurrency`, unless other workflows can call it | An outdated run goes on beside the new one. In a called workflow the group of the caller holds |
+| `concurrency` | A workflow without `concurrency`, unless other workflows can call it | An outdated run goes on beside the new one. In a called workflow the group of the caller holds, and only one that also starts by hand or has several callers needs its own, as the page *Workflows* of the handbook says |
 | `own` | An action or a workflow of this repository at `./`. Write `$/` | `./` is whatever lies in the folder of the runner, and `$/` is the commit that runs |
 | `queue` | A concurrency group that waits (`cancel-in-progress` is `false` or missing) without `queue: max` or `queue: single`, another value, and `queue: max` beside `cancel-in-progress: true` | Without the key the third run cancels the second one while it waits, and nobody decided that |
 | `group` | Two workflows whose groups have the same name, whatever the capital letters. A name with `github.workflow` differs by itself | One would cancel the other |
@@ -72,4 +72,11 @@ on:
   issue_comment:
 ```
 
-zizmor reads no comment inside the script of a step, so a waiver for a script stands above its `run`.
+zizmor reads no comment inside the script of a step, so a waiver for a script stands on the line of its `run`, behind the `|`:
+
+```yaml
+- run: | # zizmor: ignore[github-env] the version comes from a file of this repository
+    printf 'VERSION=%s\n' "$(cat version.txt)" >> "${GITHUB_ENV}"
+```
+
+Above the `run` it has no effect on some audits, such as `github-env` (tried with 1.33.1 on 2026-12-26).

@@ -9,6 +9,7 @@ Describe 'Get-CommentExtension' {
     It 'gives <Extension> for <Path>' -ForEach @(
         @{ Path = 'src/A.CS'; Extension = '.cs' }
         @{ Path = 'web/a.tsx'; Extension = '.tsx' }
+        @{ Path = 'Views/Main.axaml'; Extension = '.axaml' }
         @{ Path = '.editorconfig'; Extension = '.editorconfig' }
         @{ Path = '.githooks/pre-commit'; Extension = '.sh' }
     ) {
@@ -61,7 +62,7 @@ Describe 'Get-CommentText' {
         $text[0] | Should-BeString ' note '
     }
 
-    It 'reads an HTML comment after an apostrophe in the text of a <_> file' -ForEach '.xaml', '.vue' {
+    It 'reads an HTML comment after an apostrophe in the text of a <_> file' -ForEach '.xaml', '.axaml', '.vue' {
         $text = @(Get-CommentText -Lines @('<A>Don''t</A> <!-- note -->') -Extension $_)
         $text[0] | Should-BeString ' note '
     }

@@ -4,7 +4,7 @@ type: rules
 summary: Types and names, one type per file, braces, patterns, collections, expressions, texts, events, comments, constants, points in time, files, argument validation, logging and tests.
 audience: [agent, human]
 covers: [.editorconfig]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -35,8 +35,10 @@ Where a project does not have them, the review checks these rules.
    | Parameter and local variable | `camelCase` |
    | Type parameter | `T`, or `T` and a word in `PascalCase` |
 5. **Four spaces, CRLF, UTF-8, a final newline and no trailing white space,** as the `.editorconfig` sets, because a mixed file shows up as a change of every line.
-6. **Return a named type, never a tuple, from every method that is not private** (RUL0005).
+6. **A `public`, `protected` or `protected internal` method returns a named type, never a tuple** (RUL0005).
    A tuple carries no documentation, cannot gain a member without breaking its callers, and a JSON serialiser writes it without its elements.
+   The word at the method counts, also in an internal type, because the method then stays right when the type becomes public.
+   An `internal`, `private protected` or `private` method and one of a file-local type may return a tuple, because its callers are in the same project and change with it.
    Overrides, interface implementations and test projects are exempt.
 7. **A name is made of whole words that say what the thing is, and a Boolean is affirmative** (`HasLegalNotice`, never `NoLegals`), because an abbreviation has to be guessed and a negated name is read twice in a condition.
    A single letter is only for the counter of a loop, `e` in an event handler and the parameter of a lambda on one line.
@@ -52,6 +54,15 @@ Where a project does not have them, the review checks these rules.
 13. **A method whose complexity is above 25 is split,** because every branch is a path that a reader follows and a test covers (CA1502).
     Where it reads better in one piece, such as a flat `switch`, a suppression says so.
     CA1501, CA1505 and CA1506 report a deep inheritance, a method that is hard to maintain and one that uses many types in the same way.
+14. **The code names a type by its short name, with a `using` directive at the top of the file,** because the directives then show what the file depends on and a line stays short.
+    The full name stands only where the short one means something else, such as `System.IO.Path` in a class with a property `Path`.
+    A `cref` follows [a rule of its own](#xml-documentation).
+15. **A type gets a name that neither the framework nor this repository uses already,** such as `GameWindow` instead of `Window`, because every file that uses both otherwise needs full names or an alias.
+    A more specific noun solves it.
+16. **Every declaration has its accessibility modifier, also a member of an interface** (`public`, IDE0040), because a reader then sees who can use it without knowing the default of each kind of declaration.
+    It is missing only where the language allows none, such as at an explicit interface implementation, a static constructor or a local function, and at a partial method that a generator declares without one.
+17. **What CA1716 reports gets another name, and the rule is never switched off or suppressed,** in a test project neither.
+    It reports a visible namespace or type, or a virtual or interface member, that is named with a reserved word of a .NET language, such as `Shared` or `Stop` in Visual Basic, because a program in that language can use it only with extra marks around the name.
 
 ## Braces, patterns and collections
 
@@ -129,7 +140,8 @@ Where a project does not have them, the review checks these rules.
 ## Texts
 
 1. **A text with a value in it is interpolated,** never joined with `+` and never built with `string.Format`, because the value then stands where it appears.
-   Joined constants are one interpolated constant.
+   Strings with no fixed text between them are the exception: `path + Extension` is joined with `+` (RCS1217), because an interpolation would add only its signs.
+   Constants with fixed text between them are one interpolated constant.
    `string.Format` stays for a format that is read at run time, such as a translated text, because interpolation exists only for a text in the code.
 2. **A raw string literal (`"""`) replaces `\"`, `\\` and `@"..."`** (RUL0024), because it looks like its result.
    A text on one line that starts or ends with a quote keeps its escapes, because the quotes of a raw literal and its own run together: `""""text""""` compiles and means the text without quotes.
@@ -153,7 +165,7 @@ These rules are for `//` comments, on top of what [a comment says](050-writing-s
 
 1. **A value that more than one type needs is one constant and never a repeated literal,** because one of two literals is forgotten at the next change.
    Two values that are equal and mean different things stay two constants, because they change at different times.
-2. **A constant is a `const` in `PascalCase` and as private as possible,** so that nobody depends on a value that was meant for one place.
+2. **A constant is a `const` in `PascalCase` and private only when nothing else could reasonably need it,** so that nobody depends on a value that was meant for one place and nobody repeats one that others need.
    Where shared constants live is in the page for the kind of project.
 
 ## Points in time
@@ -185,23 +197,9 @@ A file that the program can make again, such as a cache or a log, needs none of 
 2. **Do not write `x ?? throw new ArgumentNullException(nameof(x))`,** because it is a second form for the same check.
 3. **A bad argument is an `ArgumentException` or one of its subclasses, and `InvalidOperationException` is only for the state of an object,** so a `catch` for expected failures never swallows a programming error.
 
-## Unsafe code and borrowed memory
+## Unsafe code and native functions
 
-1. **`unsafe`, `Unsafe`, `MemoryMarshal` and `CollectionsMarshal` stand only where a native call needs them or a measurement shows the gain, and a comment says which,** because [neither the compiler nor the runtime](https://learn.microsoft.com/en-us/dotnet/standard/unsafe-code/best-practices) checks this code, and a fault shows far from its cause.
-2. **One method takes at most 1024 bytes with `stackalloc`, and a length from a variable is checked first** (RUL0022), because a full stack ends the process and no `catch` helps.
-   A larger buffer comes from `ArrayPool`.
-3. **A method keeps no `Span` or `Memory` that it was given after it returns or its task ends,** because the owner may then use the buffer for [the data of somebody else](https://learn.microsoft.com/en-us/dotnet/standard/memory-and-spans/memory-t-usage-guidelines).
-   The method that rents a buffer returns it, and only when nothing uses it any more.
-   A parameter that is only read is a `ReadOnlySpan<T>` or a `ReadOnlyMemory<T>`.
-
-## Native functions
-
-1. **A native function or type of Windows is a line in `NativeMethods.txt`, and CsWin32 generates the code,** because nothing warns about a mistake in a signature that is written by hand.
-   `NativeMethods.json` turns on the source generators of COM, which Native AOT needs.
-   Only a function that the metadata of Windows does not hold, or one of another system, is declared by hand, with `LibraryImport`.
-2. **A declaration by hand has the native names and [the closest types](https://learn.microsoft.com/en-us/dotnet/standard/native-interop/best-practices),** because a signature that differs from the native one breaks memory.
-   Its structures are blittable and measured with `sizeof`, a callback is a function pointer, and a C `long` is a `CLong`.
-3. **A function that sets an error code is declared with `SetLastError = true`, and the code is read directly after the failed call,** with `Marshal.GetLastPInvokeError`, because the next call overwrites it.
+Unsafe code, borrowed memory and the declaration of a native function are on a page of their own, [Unsafe code and native functions in C#](500-csharp-native-code.md).
 
 ## Errors and resources
 

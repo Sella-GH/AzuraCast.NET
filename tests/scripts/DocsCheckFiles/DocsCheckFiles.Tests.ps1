@@ -40,6 +40,21 @@ Describe 'Get-DocsCheckMarkdownFile without git' {
     }
 }
 
+Describe 'Get-DocsCheckRepositoryFile' {
+    It 'lists every file without git, without the generated directories' {
+        $root = New-DocsRepository @{ 'a.md' = 'x'; 'src/b.cs' = 'x'; '.github/c.yml' = 'x'; 'src/obj/d.cs' = 'x' }
+        Get-DocsCheckRepositoryFile -Root $root | Should-BeCollection @('.github/c.yml', 'a.md', 'src/b.cs')
+    }
+
+    It 'lists tracked and untracked files of a git work tree, without ignored and deleted ones' {
+        $root = New-Repository 'every' @{ 'a.md' = 'x'; 'src/b.cs' = 'x'; 'src/gone.cs' = 'x'; '.gitignore' = "*.log`n" }
+        Remove-Item -LiteralPath (Join-Path $root 'src/gone.cs')
+        Set-RepositoryFile $root 'new.txt' 'x'
+        Set-RepositoryFile $root 'run.log' 'x'
+        Get-DocsCheckRepositoryFile -Root $root | Should-BeCollection @('.gitignore', 'a.md', 'keep.txt', 'new.txt', 'src/b.cs')
+    }
+}
+
 Describe 'Get-DocsCheckMarkdownFile when git cannot be started' {
     It 'walks the folders' {
         $root = New-Repository 'nogit' @{ 'a.md' = 'x' }

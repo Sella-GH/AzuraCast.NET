@@ -3,7 +3,7 @@ title: Handbook overview
 type: reference
 summary: Which page of the handbook to read for which task, which document owns which kind of fact, and how the pages are numbered.
 audience: [agent, human]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-27
 status: current
 ---
 
@@ -41,6 +41,9 @@ The [documentation index](../README.md) lists every page, so it shows which lang
 | Write a shell script or a Git hook | [Shell scripts](330-shell.md) |
 | Write SQL, a migration or a call of sqlcmd | The page *SQL and databases*, in a project with a database |
 | Write a Dockerfile, a Compose file or a workflow that builds an image | The page *Containers*, in a project with a Dockerfile |
+| Change a page, a form or a style of a website | The pages *Web rules* and *Style sheets* and the page of the framework, in a project with a website |
+| Change a window, its texts or its settings | The page *Interface rules* and the page of the toolkit, in a project with a window |
+| Write a guide or change the documentation site | The page *Guides and the site*, in a project with a documentation site |
 | Change the configuration of a server | The page *Servers*, in a project with a server |
 
 A page that the table names without a link may be missing here, because the project does not need it.

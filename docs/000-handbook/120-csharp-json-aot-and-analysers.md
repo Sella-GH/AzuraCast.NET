@@ -19,6 +19,7 @@ A rule that the build enforces is named with its diagnostic ID, and its severity
    Every serialised type is registered in a `JsonSerializerContext` of the project, because reflection-based JSON fails in a trimmed or AOT-compiled application.
    Every executable turns it off (`JsonSerializerIsReflectionEnabledByDefault` is `False`), so a type that nobody registered fails at its first use in a test and not only in the published application.
    The one exception is a package that has no support for source generation, for its own types only.
+   An executable that needs such a package keeps reflection on with the reason beside the property, and its own types stay source-generated.
 2. **Every call passes a `JsonTypeInfo<T>` property of the context,** never `GetTypeInfo(typeof(T))`, so a missing registration fails the build and not the call.
    An open generic type cannot have such a property, so `GetTypeInfo<T>()` of the options is the way there.
 3. **Look for a converter of the framework before writing one,** and put a converter of our own on the property that needs it, where the generator and the trimmer see it.
@@ -26,6 +27,8 @@ A rule that the build enforces is named with its diagnostic ID, and its severity
    The shared build files switch that on for every context of an executable.
    A library cannot rely on them, because the setting belongs to the program that loads it, so each of its contexts sets `RespectNullableAnnotations` and `RespectRequiredConstructorParameters` to `true`.
    A context that sets one to `false` says why beside it.
+   The switches of an executable also bind every package in its process that reads JSON, and a package whose types do not fit the answers that it gets then fails.
+   Such an executable removes the two switches with the reason beside them, and sets both properties in each of its contexts and in every `JsonSerializerOptions` that it configures itself, such as those of ASP.NET Core, which do not take them from the context.
    Neither covers the elements of a collection, so code checks those.
 5. **`UnsafeRelaxedJsonEscaping` is only for output that no HTML page takes,** such as a report in a file, because [it leaves characters unescaped](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/character-encoding) that are dangerous there.
    The banned-symbol list holds it, and the suppression names the output.

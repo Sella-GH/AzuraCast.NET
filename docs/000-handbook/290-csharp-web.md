@@ -25,7 +25,8 @@ What holds for SQL and for migrations is in the page *SQL and databases*, in a p
    ```
 
    No analyser reports a missing policy, so a test lists the public endpoints.
-   An address without an endpoint then answers 401 as well.
+   An address without an endpoint then answers 401 as well, and so does a file that `UseStaticFiles` serves behind the authorisation.
+   A service whose clients take a 401 for an expired session keeps the 404: a middleware before `UseAuthorization` answers it when `GetEndpoint()` finds nothing, and the public files are served before that middleware.
 2. **A request that changes something and is signed in with a cookie is checked for antiforgery,** because [the browser sends the cookie](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery) also with a request that another site started.
    `DisableAntiforgery` stands only at an endpoint without a cookie, or where a check of our own with a test takes its place.
 3. **A public endpoint that signs in, sends a message, stores data or does costly work has a rate limit,** in the program or in the proxy that always stands in front of it, because one caller can otherwise use up the server or try passwords without end.

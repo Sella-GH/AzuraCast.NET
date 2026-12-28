@@ -3,8 +3,7 @@ title: Workflows
 type: rules
 summary: Rules for GitHub Actions - what starts a workflow, names, limits and waiting, the pins, permissions and secrets, values and scripts, caches, the runner and the choice of an action.
 audience: [agent, human]
-covers: [.github/workflows/**, .github/actions/**]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -32,6 +31,7 @@ The local check refuses what breaks the [form](../500-operations/110-form-of-a-w
    A new name therefore goes into the settings of the repository at the same moment, because the merge otherwise waits for a check that never comes.
 2. **Give each job a time limit and each workflow a concurrency group,** because a stuck job runs for hours and an outdated run goes on beside the new one.
    A called workflow has no group of its own, because that of its caller holds.
+   One that also starts by hand or has several callers keeps its own, under another name than theirs, because two of its runs could otherwise overlap.
 3. **A run that publishes or deploys is never cancelled while it runs,** because it would leave half of its work behind, and it says what happens to the runs that wait:
 
    | The run | Key | Reason |
@@ -97,5 +97,14 @@ The local check refuses what breaks the [form](../500-operations/110-form-of-a-w
 1. **A job runs on `ubuntu-slim`** unless it needs Docker, Windows, more speed or more than its limit of 15 minutes, because the small runner costs least.
 2. **Look for an existing action before writing one,** in this order: the `gh` command line and the official actions, the actions of the vendor of the tool, other widely used and maintained actions.
    For an action of a third party, the pull request names who maintains it and which token it receives, because its code runs with that token.
+   What was compared with a new action is a [call-out](010-working-rules.md#framework-first) too.
 3. **Delete the runs of a workflow whose file was deleted,** so the list of the *Actions* tab shows only what exists.
+   The first command lists their numbers, and the second one deletes one run:
+
+   ```bash
+   gh api --paginate repos/<owner>/<repository>/actions/runs --jq '.workflow_runs[] | select(.path == ".github/workflows/<file>") | .id'
+   gh api -X DELETE repos/<owner>/<repository>/actions/runs/<run id>
+   ```
+
+   The runs of GitHub's own workflows, such as those of Dependabot and Copilot, stay, although they have no file either: their `path` starts with `dynamic/`.
    A workflow that was changed or switched off keeps its runs, because they record what ran.

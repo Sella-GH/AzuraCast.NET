@@ -100,15 +100,6 @@ d: What''s
     }
 }
 
-Describe 'Test-DocsCheckDocsFile' {
-    It 'covers docs/ with docs/site/' {
-        Test-DocsCheckDocsFile 'docs/a.md' | Should-BeTrue
-        Test-DocsCheckDocsFile 'docs/site/a.md' | Should-BeTrue
-        Test-DocsCheckDocsFile 'a.md' | Should-BeFalse
-        Test-DocsCheckDocsFile 'Docs/a.md' | Should-BeFalse
-    }
-}
-
 Describe 'Test-DocsCheckRecord' {
     It 'tells which document is a record' {
         $record = ConvertTo-DocsCheckDocument -Path 'docs/a.md' -Text (Get-FrontMatterText @{ type = 'history' })
@@ -117,5 +108,11 @@ Describe 'Test-DocsCheckRecord' {
             Should-BeFalse
         Test-DocsCheckRecord (ConvertTo-DocsCheckDocument -Path 'a.md' -Text (Get-FrontMatterText @{ type = 'history' })) |
             Should-BeFalse
+    }
+
+    It 'knows a record in a further folder of documents' {
+        $text = Get-FrontMatterText @{ type = 'history' }
+        Test-DocsCheckRecord (ConvertTo-DocsCheckDocument -Path 'guides/a.md' -Text $text -Folders 'guides') | Should-BeTrue
+        Test-DocsCheckRecord (ConvertTo-DocsCheckDocument -Path 'guides/a.md' -Text $text) | Should-BeFalse
     }
 }

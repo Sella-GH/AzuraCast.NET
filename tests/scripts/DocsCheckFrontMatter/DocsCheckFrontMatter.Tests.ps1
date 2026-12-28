@@ -44,7 +44,7 @@ Describe 'Get-DocsCheckFrontMatterFinding' {
 
     It 'accepts the optional key covers' {
         Get-DocsFindingKey (Get-DocsFile @{
-                "$script:Guides/a.md" = Get-FrontMatterText @{ covers = '[src/**, AGENTS.md]' }
+                "$script:Guides/a.md" = Get-FrontMatterText @{ covers = '[docs/**, docs/README.md]' }
             }) | Should-BeCollection @()
     }
 

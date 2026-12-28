@@ -23,5 +23,5 @@ Documentation: not reviewed - <reason> -->
 
 ## Call-outs
 
-<!-- What a reviewer must not miss: a change of a public API, a contract or a database, a new dependency or setting, a security effect, a limit of a platform.
+<!-- What a reviewer must not miss: a change of a public API, a contract or a database, a new dependency or setting, generated files, a security effect, a limit of a platform.
 Delete this section when nothing applies. -->

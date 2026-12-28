@@ -3,7 +3,7 @@ title: Move to a new .NET major version
 type: guide
 summary: How a repository moves to a new .NET major version - readiness, six phases in a fixed order, the release freeze, rules for every phase, the close-out and how to check the result.
 audience: [agent, human]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -30,6 +30,8 @@ Check this again for every open point when the phase that needs it starts.
 - **Compare the dates of support** of the old and the new version, and decide with them which target frameworks stay.
 - **Read the [release notes](https://github.com/dotnet/core/tree/main/release-notes)** of the `dotnet/core` repository, with the known issues and the supported systems, and the lists of breaking changes on Microsoft Learn.
   Where the two disagree, `dotnet/core` wins, because it is written with the release.
+- **Read there also the notes for each area** (libraries, runtime, SDK, ASP.NET Core, EF Core), the package versions and the list of API changes in `api-diff/`, because the summary does not repeat their details.
+  A later preview can take back what an earlier one announced, so the notes of the release count, and in doubt the installed SDK decides.
 - **Check the tools:** the runner images, the action that sets up the SDK, the editors and every tool that loads the compiler.
 - **List every package whose version follows .NET** and find out whether it works on the new version.
   For one that does not, take a release that fixes it, then a small replacement, then wait, in this order.
@@ -38,6 +40,8 @@ Check this again for every open point when the phase that needs it starts.
 ### Move in phases
 
 Each phase starts after the one before has merged, and each branch starts from the current `main`.
+No phase is skipped, and no branch is carried over into the next phase, because a fault can then be traced to one phase.
+The branch is named `dotnet-<major>/<phase>-<slug>`, such as `dotnet-12/2-packages`, instead of the form in [commits and pull requests](040-commits-and-prs.md), because the list of branches then shows how far the move is.
 
 | Phase | What changes |
 |---|---|
@@ -86,10 +90,11 @@ A consumer on the new version can use the old package, and a consumer on the old
 - Search the repository for what the move left behind, and fix it:
 
   ```bash
-  git grep -n -i -E "net<old>\.0|NET<old>_0|\.NET <old>|<old>\.0\.[0-9]+|C# <old language version>" -- ':!CHANGELOG.md'
+  git grep -n -i -E "net<old>\.0|NET<old>_0|\.NET <old>|<old>\.0\.[0-9]+|C# <old language version>|dotnet-<new>/" -- ':!CHANGELOG.md' ':!**/Migrations/**'
   ```
 
   Changelogs and other history stay as they are.
+  So do old migrations of EF Core, because each records the version that made it, and the model snapshot gets the new version with the next migration.
   Expect false hits, such as versions of the Windows SDK and address ranges.
 - Check that the documents, the skills and the dev container name the new version.
 - Write what the move taught into this guide or, where it concerns only the project, into a page of the project.

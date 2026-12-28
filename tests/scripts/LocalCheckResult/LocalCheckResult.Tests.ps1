@@ -53,6 +53,19 @@ Describe 'Get-LocalCheckVersion' {
         Get-LocalCheckVersion -Root $TestDrive | Should-BeCollection $versions
     }
 
+    It 'changes with the version of npm' {
+        Mock -ModuleName LocalCheckResult Get-Command { [pscustomobject]@{ Source = "$Name" } }
+        Mock -ModuleName LocalCheckResult Invoke-Process {
+            [pscustomobject]@{ Lines = @($FilePath -like 'npm*' ? $script:Npm : '1.0.0') }
+        }
+        $script:Npm = '12.0.0'
+        $before = Get-LocalCheckVersion -Root $TestDrive
+        $script:Npm = '12.0.1'
+        $after = Get-LocalCheckVersion -Root $TestDrive
+
+        @($after | Where-Object { $_ -cnotin $before }) | Should-BeCollection @($IsWindows ? 'npm.cmd 12.0.1' : 'npm 12.0.1')
+    }
+
     It 'leaves out a program that the machine does not have' {
         Mock -ModuleName LocalCheckResult Get-Command { }
         Get-LocalCheckVersion -Root $TestDrive | Should-BeCollection -Count 2

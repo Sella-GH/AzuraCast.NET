@@ -250,7 +250,7 @@ function Get-DocsCheckFrontMatterFinding
             }
             continue
         }
-        if (-not (Test-DocsCheckDocsFile -Path $doc.Path))
+        if ($doc.Folder -ceq '')
         {
             continue
         }

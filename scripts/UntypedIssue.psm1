@@ -5,21 +5,6 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'GhCommand.psm1')
 
-function Invoke-GhOrThrow
-{
-    [CmdletBinding()]
-    [OutputType([string])]
-    param([string]$Path, [string[]]$ArgumentList)
-
-    $result = Invoke-Gh -Path $Path -ArgumentList $ArgumentList
-    if ($result.ExitCode -ne 0)
-    {
-        throw "gh $($ArgumentList -join ' ') failed (exit code $($result.ExitCode)): $($result.Lines -join ' | ')"
-    }
-
-    return $result.Output
-}
-
 function Read-IssueList
 {
     [CmdletBinding()]
@@ -70,14 +55,7 @@ function Get-UntypedIssue
         [System.DateTimeOffset]$Now = [System.TimeProvider]::System.GetUtcNow()
     )
 
-    if (-not $Repository)
-    {
-        $Repository = Invoke-GhOrThrow -Path $Path -ArgumentList @('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner')
-    }
-    if ($Repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\z')
-    {
-        throw "The repository '$Repository' is not of the form owner/name."
-    }
+    $Repository = Get-GhRepository -Path $Path -Repository $Repository
 
     $cutoff = $Now.AddDays(-$ClosedDays)
     $issues = @(

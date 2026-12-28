@@ -11,7 +11,7 @@ namespace CodeRules.Analyzers;
 /// RUL0015: reports <c language="csharp">Dispose(bool)</c> and <c language="csharp">GC.SuppressFinalize</c> in a sealed class, because the dispose pattern exists for finalizers and derived classes and such a class has neither.
 /// </summary>
 /// <remarks>
-/// Skipped: an override and an implementation of an interface, whose signature another type dictates, and a call in a class that has or inherits a finalizer.
+/// Skipped: an override and an implementation of an interface, whose signature another type dictates, a call in a class that has or inherits a finalizer, and a call for another object, which can have one.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 internal sealed class SealedDisposeAnalyzer : DiagnosticAnalyzer
@@ -58,11 +58,14 @@ internal sealed class SealedDisposeAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeCall(in OperationAnalysisContext context, INamedTypeSymbol collector)
     {
         INamedTypeSymbol type = context.ContainingSymbol.ContainingType;
-        if (context.Operation is not IInvocationOperation { TargetMethod.Name: "SuppressFinalize" } call || !SymbolEqualityComparer.Default.Equals(call.TargetMethod.ContainingType, collector) || !IsSealedClass(type) || HasFinalizer(type))
+        if (context.Operation is not IInvocationOperation { TargetMethod.Name: "SuppressFinalize" } call || !SymbolEqualityComparer.Default.Equals(call.TargetMethod.ContainingType, collector) || !IsForThisInstance(call) || !IsSealedClass(type) || HasFinalizer(type))
             return;
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, call.Syntax.GetLocation(), type.Name, "GC.SuppressFinalize"));
     }
+
+    private static bool IsForThisInstance(IInvocationOperation call)
+        => call.Arguments is [{ Value: { } value }] && FunctionBody.RemoveConversions(value) is IInstanceReferenceOperation;
 
     private static bool IsSealedClass(INamedTypeSymbol? type)
         => type is { TypeKind: TypeKind.Class, IsSealed: true };

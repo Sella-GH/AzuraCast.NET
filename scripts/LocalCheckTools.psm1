@@ -1,4 +1,4 @@
-# The pinned tools: the pins of the general and the project file, and each tool resolved from PATH, the cache or a verified download.
+# The pinned tools: the pins of the general file, of the profiles and of the project, and each tool resolved from PATH, the cache or a verified download.
 # docs/500-operations/030-local-check.md describes the files and the tools.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -11,24 +11,41 @@ Import-Module (Join-Path $PSScriptRoot 'PinnedArchive.psm1')
 $script:GeneralPinPath = Join-Path $PSScriptRoot 'tool-pins.json'
 $script:ProjectPinPath = Join-Path $PSScriptRoot 'tool-pins-project.json'
 
+function Get-ProfilePinPath
+{
+    <#
+    .SYNOPSIS
+    The pin files of the profiles, tool-pins-<profile>.json beside the general file, sorted. A repository without such a profile has none.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param()
+
+    return [string[]]@(
+        Get-ChildItem -LiteralPath (Split-Path -Parent $script:GeneralPinPath) -Filter 'tool-pins-*.json' -File |
+            Where-Object { $_.Name -cne 'tool-pins-project.json' -and $_.FullName -cne $script:GeneralPinPath } |
+            Sort-Object -Property Name -Culture 'en-US' |
+            ForEach-Object { $_.FullName })
+}
+
 function Get-ToolPinTable
 {
     <#
     .SYNOPSIS
-    Every pin of both files by the name of its tool: Name, Path of the file that holds it, General and Pin, the entry as the file has it.
+    Every pin of all files by the name of its tool: Name, Path of the file that holds it, Shared and Pin, the entry as the file has it.
     .DESCRIPTION
     A key that starts with $ is a comment.
-    A tool in both files throws the error ID ToolPinDuplicate, because neither file overrides the other.
+    A tool in two files throws the error ID ToolPinDuplicate, because no file overrides another.
     #>
     [OutputType([System.Collections.Specialized.OrderedDictionary])]
     [CmdletBinding()]
     param()
 
     $table = [ordered]@{}
-    foreach ($path in $script:GeneralPinPath, $script:ProjectPinPath)
+    foreach ($path in @($script:GeneralPinPath) + @(Get-ProfilePinPath) + @($script:ProjectPinPath))
     {
-        $general = $path -eq $script:GeneralPinPath
-        if (-not $general -and -not (Test-Path -LiteralPath $path)) { continue }
+        $own = $path -eq $script:ProjectPinPath
+        if ($own -and -not (Test-Path -LiteralPath $path)) { continue }
 
         $data = [System.IO.File]::ReadAllText($path) | ConvertFrom-Json
         foreach ($property in $data.PSObject.Properties)
@@ -37,12 +54,17 @@ function Get-ToolPinTable
             if ($name -cmatch '^\$') { continue }
             if ($table.Contains($name))
             {
-                $message = "the tool $name is pinned in both $(Split-Path -Leaf $script:GeneralPinPath) and $(Split-Path -Leaf $script:ProjectPinPath). Remove one of the two pins"
+                $message = "the tool $name is pinned in both $(Split-Path -Leaf $table[$name].Path) and $(Split-Path -Leaf $path). Remove one of the two pins"
                 throw [System.Management.Automation.ErrorRecord]::new(
                     [System.IO.InvalidDataException]::new($message), 'ToolPinDuplicate',
                     [System.Management.Automation.ErrorCategory]::InvalidData, $name)
             }
-            $table[$name] = [pscustomobject]@{ Name = $name; Path = $path; General = $general; Pin = $property.Value }
+            $table[$name] = [pscustomobject]@{
+                Name = $name
+                Path = $path
+                Shared = -not $own
+                Pin = $property.Value
+            }
         }
     }
 
@@ -53,7 +75,7 @@ function Get-ToolPinName
 {
     <#
     .SYNOPSIS
-    The names of all pinned tools of both files, sorted.
+    The names of all pinned tools of all files, sorted.
     #>
     [OutputType([string[]])]
     [CmdletBinding()]
@@ -70,7 +92,7 @@ function Get-ToolPinLocation
     .DESCRIPTION
     A name that is no pinned tool throws the error ID ToolUnknown.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with Name as the file spells it, Path of the file and General, which is true for the general file.
+    System.Management.Automation.PSCustomObject with Name as the file spells it, Path of the file and Shared, which is false only for the file of the project.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -87,7 +109,7 @@ function Get-ToolPinLocation
             $exception, 'ToolUnknown', [System.Management.Automation.ErrorCategory]::InvalidArgument, $Name)
     }
 
-    return $table[$Name] | Select-Object -Property Name, Path, General
+    return $table[$Name] | Select-Object -Property Name, Path, Shared
 }
 
 function Get-ToolPin
@@ -98,7 +120,7 @@ function Get-ToolPin
     .DESCRIPTION
     A name that is no pinned tool throws the error ID ToolUnknown.
     .OUTPUTS
-    System.Management.Automation.PSCustomObject with version and, as the tool needs them, repository, tag, versionArguments, versionPattern, archives, wholeArchive and module.
+    System.Management.Automation.PSCustomObject with version and, as the tool needs them, repository, tag, line, download, checksums, onPath, versionArguments, versionPattern, archives, wholeArchive and module.
     #>
     [OutputType([pscustomobject])]
     [CmdletBinding()]
@@ -119,6 +141,7 @@ function Get-ToolArchive
     The archives of a version of a tool, one for each platform that the pin has.
     .DESCRIPTION
     A pin without archives gives none.
+    The archives come from the release on GitHub, or from the address under download where the publisher has a server of its own.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Platform, Name, the file name of the archive, and Uri, the address of the download.
     #>
@@ -135,10 +158,12 @@ function Get-ToolArchive
     $pin = Get-ToolPin -Name $Tool
     if (-not $pin.PSObject.Properties['archives']) { return }
 
+    $source = if ($pin.PSObject.Properties['download']) { $pin.download -f $Version }
+    else { "https://github.com/$($pin.repository)/releases/download/$($pin.tag -f $Version)" }
     foreach ($entry in $pin.archives.PSObject.Properties)
     {
         $name = $entry.Value.name -f $Version
-        [pscustomobject]@{ Platform = $entry.Name; Name = $name; Uri = "https://github.com/$($pin.repository)/releases/download/$($pin.tag -f $Version)/$name" }
+        [pscustomobject]@{ Platform = $entry.Name; Name = $name; Uri = "$source/$name" }
     }
 }
 
@@ -188,6 +213,7 @@ function Install-PinnedTool
     .SYNOPSIS
     The path of a pinned tool: from PATH when a line of its version output matches, else from the cache, else a verified download of the archive of this platform.
     .DESCRIPTION
+    A pin with onPath false is never looked for on PATH, because a program of that name there can be something else, such as a wrapper that downloads a copy of its own.
     A platform without a pinned download throws a NotSupportedException and a failed download a WebException, which a step reports as a skip.
     An archive whose SHA-256 is not the pinned one throws the error ID ChecksumMismatch.
     #>
@@ -205,14 +231,18 @@ function Install-PinnedTool
     $tool = $location.Name
     $version = $pin.version
     $file = Split-Path -Leaf $location.Path
-    if (-not $pin.PSObject.Properties['versionArguments'] -or -not $pin.PSObject.Properties['versionPattern'])
+    $searched = -not $pin.PSObject.Properties['onPath'] -or $pin.onPath
+    if ($searched -and (-not $pin.PSObject.Properties['versionArguments'] -or -not $pin.PSObject.Properties['versionPattern']))
     {
         throw [System.IO.InvalidDataException]::new("scripts/$file has no versionArguments and versionPattern for $tool, so it names no program to run")
     }
 
     # A function or an alias of the same name, such as one of a profile, is no program
-    $onPath = Get-Command $tool -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-        Select-Object -First 1
+    $onPath = if ($searched)
+    {
+        Get-Command $tool -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+    }
     if ($onPath)
     {
         $arguments = [string[]]@($pin.versionArguments)

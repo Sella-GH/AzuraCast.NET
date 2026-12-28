@@ -1,10 +1,10 @@
 ---
 title: Issues and labels
 type: rules
-summary: The six issue types, the four general area labels, and the GitHub relationships that link related issues.
+summary: The six issue types, the four general area labels, and the GitHub relationships that link related issues, with their commands.
 audience: [agent, human]
 covers: [scripts/Find-UntypedIssue.ps1, scripts/UntypedIssue.psm1]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -23,7 +23,7 @@ These rules apply to every issue and pull request, for coding agents and people 
    | `Bug` | Something that behaves wrong: a crash, a wrong result, a failed start |
    | `Refactor` | Restructuring code, workflows or scripts without changing what they do |
    | `Docs` | Writing, restructuring or checking documents |
-   | `Dependencies` | Updating, replacing or working around packages, tools, actions and SDKs, a security advisory included |
+   | `Dependencies` | Updating, replacing or working around packages, tools, actions and SDKs, a security advisory and the move to a new major version of the platform included |
    | `Task` | Any other piece of work, such as the set-up of the repository or a release |
 
    [Find-UntypedIssue.ps1](../../scripts/Find-UntypedIssue.ps1) lists the open issues and those closed in the last 30 days that have no type, and it ends with an error when there is one.
@@ -32,6 +32,8 @@ These rules apply to every issue and pull request, for coding agents and people 
    ```bash
    pwsh scripts/Find-UntypedIssue.ps1
    ```
+
+   Run it when you plan issues and when you close a session, because nothing else reports an issue that was opened without a type.
 
 2. **Pick the type by the main purpose, and set it with the labels when the issue is created,** because an issue without them is found by nobody who filters:
 
@@ -73,3 +75,18 @@ These rules apply to every issue and pull request, for coding agents and people 
 2. **An issue has one parent.**
    A second issue that covers it gets a *relates to* link, because GitHub allows only one parent.
    A sub-issue needs no *blocked by* link to its parent, since the parent already waits for it.
+3. **Set a relationship with `gh`, or with the GraphQL mutation where `gh` has no option for it:**
+
+   | Relationship | With `gh` | Mutation |
+   |---|---|---|
+   | Parent and sub-issue | `gh issue edit <parent> --add-sub-issue <number>` | `addSubIssue` |
+   | Blocked by | `gh issue edit <number> --add-blocked-by <other number>` | `addBlockedBy` |
+   | Relates to | No option (`gh` 2.108, 2026-12-26) | `addRelatesTo` |
+   | Duplicate | `gh issue close <number> --duplicate-of <other number>` | `closeIssue` with `stateReason: DUPLICATE` and `duplicateIssueId` |
+
+   A mutation takes the ID of an issue and not its number:
+
+   ```bash
+   gh issue view <number> --json id --jq .id
+   gh api graphql -f query='mutation($issue: ID!, $other: ID!) { addRelatesTo(input: {issueId: $issue, relatedIssueId: $other}) { clientMutationId } }' -f issue=<id> -f other=<other id>
+   ```

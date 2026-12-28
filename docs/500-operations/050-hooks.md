@@ -46,8 +46,9 @@ The `Path` of the user is not enough, because Windows reads it after the one of 
 
 ## The pre-commit hook
 
-[.githooks/pre-commit](../../.githooks/pre-commit) runs the [conventions check](010-text-checks.md#the-conventions-check) over the staged lines, and the [documentation check](010-text-checks.md#the-documentation-check) when a Markdown file is staged.
+[.githooks/pre-commit](../../.githooks/pre-commit) runs the [conventions check](010-text-checks.md#the-conventions-check) over the staged lines, and the [documentation check](160-documentation-check.md) when a Markdown file is staged.
 It refuses the commit while one of them has findings.
+A file that `.gitignore` covers and that somebody adds with `git add --force` is staged like every other one, so both checks read it too.
 A merge, a cherry-pick and a revert are not checked, because their lines were checked before.
 
 ## The commit-msg hook
@@ -83,7 +84,8 @@ It reads each shell command that the agent wants to run and refuses these forms:
 - `git -c core.hooksPath=<value>` and the same setting through the environment variables `GIT_CONFIG*`
 
 It also reads the command inside `bash -c`, `pwsh -Command` and `eval`, and the one after a program such as `env`, `nice`, `sudo`, `timeout` or `xargs`.
-Quoted text, comments and here-documents do not count, so a commit message can name the options.
+The value of an option such as `-m`, comments and here-documents do not count, so a commit message can name the options.
+An option in quotes counts like one without them, because Git gets the same word.
 The hook stops a shortcut and no attack, because it does not see a command that a script or a variable builds, or one that another program starts, such as `find -exec`.
 
 It runs in [Claude Code](https://code.claude.com/docs/en/hooks) after the project has registered it in `.claude/settings.json`:

@@ -263,13 +263,82 @@ function Test-DocsCheckPathExact
     return $true
 }
 
+function New-DocsCheckTargetCache
+{
+    <#
+    .SYNOPSIS
+    An empty cache for Get-DocsCheckTargetProblem, which the caller keeps for one repository and one run.
+    .OUTPUTS
+    System.Management.Automation.PSCustomObject with Directories, the names in each folder already listed, and Anchors, those of each Markdown file already parsed.
+    #>
+    [OutputType([pscustomobject])]
+    [CmdletBinding()]
+    param()
+
+    return [pscustomobject]@{
+        Directories = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new(
+            [System.StringComparer]::Ordinal)
+        Anchors = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new(
+            [System.StringComparer]::Ordinal)
+    }
+}
+
+function Get-DocsCheckTargetProblem
+{
+    <#
+    .SYNOPSIS
+    What is wrong with a target in a repository: outside, missing, which includes a wrong letter case, anchor, or an empty text for a good one.
+    .DESCRIPTION
+    An anchor is checked only in a Markdown file, which is parsed when the cache does not hold it.
+    #>
+    [OutputType([string])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Root,
+
+        # A root-relative path that Join-DocsCheckPosixPath normalised
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$RelativePath,
+
+        [AllowNull()]
+        [AllowEmptyString()]
+        [string]$Anchor,
+
+        [Parameter(Mandatory)]
+        [pscustomobject]$TargetCache
+    )
+
+    if ($RelativePath -cmatch '^\.\.(?:/|\z)')
+    {
+        return 'outside'
+    }
+    $isThere = Test-DocsCheckPathExact -Root $Root -RelativePath $RelativePath -Cache $TargetCache.Directories
+    if (-not $isThere)
+    {
+        return 'missing'
+    }
+    if (-not $Anchor -or $RelativePath -cnotmatch '\.md\z' -or
+        -not [System.IO.File]::Exists([System.IO.Path]::Combine($Root, $RelativePath)))
+    {
+        return ''
+    }
+    if (-not $TargetCache.Anchors.ContainsKey($RelativePath))
+    {
+        $read = Read-DocsCheckFile -Root $Root -RelativePath $RelativePath
+        $parsed = ConvertTo-DocsCheckDocument -Path $RelativePath -Text $read.Text -ByteCount $read.ByteCount
+        $TargetCache.Anchors[$RelativePath] = $parsed.Anchors
+    }
+
+    return $TargetCache.Anchors[$RelativePath].Contains($Anchor.ToLowerInvariant()) ? '' : 'anchor'
+}
+
 function Get-DocsCheckLinkFinding
 {
     <#
     .SYNOPSIS
     The link findings of the documents: a target that leaves the repository, a missing target, a wrong letter case and an anchor that does not exist.
-    .DESCRIPTION
-    An anchor is checked only in a Markdown file, which is parsed when it is not among the documents.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Path, Line, Rule and Message.
     #>
@@ -285,14 +354,11 @@ function Get-DocsCheckLinkFinding
     )
 
     $findings = [System.Collections.Generic.List[object]]::new()
-    $anchorCache = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new(
-        [System.StringComparer]::Ordinal)
+    $cache = New-DocsCheckTargetCache
     foreach ($doc in $Documents)
     {
-        $anchorCache[$doc.Path] = $doc.Anchors
+        $cache.Anchors[$doc.Path] = $doc.Anchors
     }
-    $directoryCache = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new(
-        [System.StringComparer]::Ordinal)
 
     foreach ($doc in $Documents)
     {
@@ -303,29 +369,23 @@ function Get-DocsCheckLinkFinding
             {
                 continue
             }
-            if ($null -eq $resolved.File)
-            {
-                $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber $link.Line -Rule 'links' -Message "link `"$($resolved.Raw)`" leaves the repository"))
-                continue
+            $question = @{
+                Root = $Root
+                # A target that leaves the repository has no file
+                RelativePath = $resolved.File ?? '..'
+                Anchor = $resolved.Anchor
+                TargetCache = $cache
             }
-            if (-not (Test-DocsCheckPathExact -Root $Root -RelativePath $resolved.File -Cache $directoryCache))
+            $message = switch (Get-DocsCheckTargetProblem @question)
             {
-                $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber $link.Line -Rule 'links' -Message "link target `"$($resolved.Raw)`" does not exist (the letter case counts)"))
-                continue
+                'outside' { "link `"$($resolved.Raw)`" leaves the repository" }
+                'missing' { "link target `"$($resolved.Raw)`" does not exist (the letter case counts)" }
+                'anchor' { "anchor `"#$($resolved.Anchor)`" not found in $($resolved.File)" }
             }
-            if ($resolved.Anchor -cne '' -and $null -ne $resolved.Anchor -and $resolved.File -cmatch '\.md\z' -and
-                [System.IO.File]::Exists([System.IO.Path]::Combine($Root, $resolved.File)))
+            if ($message)
             {
-                if (-not $anchorCache.ContainsKey($resolved.File))
-                {
-                    $file = Read-DocsCheckFile -Root $Root -RelativePath $resolved.File
-                    $anchored = @{ Path = $resolved.File; Text = $file.Text; ByteCount = $file.ByteCount }
-                    $anchorCache[$resolved.File] = (ConvertTo-DocsCheckDocument @anchored).Anchors
-                }
-                if (-not $anchorCache[$resolved.File].Contains($resolved.Anchor.ToLowerInvariant()))
-                {
-                    $findings.Add((New-DocsCheckFinding -Path $doc.Path -LineNumber $link.Line -Rule 'links' -Message "anchor `"#$($resolved.Anchor)`" not found in $($resolved.File)"))
-                }
+                $finding = @{ Path = $doc.Path; LineNumber = $link.Line; Rule = 'links'; Message = $message }
+                $findings.Add((New-DocsCheckFinding @finding))
             }
         }
     }
@@ -333,5 +393,6 @@ function Get-DocsCheckLinkFinding
     return $findings.ToArray()
 }
 
-Export-ModuleMember -Function Get-DocsCheckLinkTarget, Get-DocsCheckLink, Resolve-DocsCheckTarget,
-Test-DocsCheckPathExact, Get-DocsCheckLinkFinding
+Export-ModuleMember -Function Get-DocsCheckLinkTarget, Get-DocsCheckLink, Join-DocsCheckPosixPath,
+Resolve-DocsCheckTarget, Test-DocsCheckPathExact, New-DocsCheckTargetCache, Get-DocsCheckTargetProblem,
+Get-DocsCheckLinkFinding

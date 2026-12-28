@@ -82,6 +82,7 @@ Describe 'the optional rules' {
         @{ Rule = 'link-first-mention'; Path = 'a.md'; Line = @('Read `keep.txt`.'); Found = 'a.md:1:link-first-mention' }
         @{ Rule = 'project-file'; Path = 'A.csproj'; Line = @('<PreBuildEvent>a</PreBuildEvent>'); Found = 'A.csproj:1:project-file' }
         @{ Rule = 'view-style'; Path = 'Page.xaml'; Line = @('<Italic>a</Italic>'); Found = 'Page.xaml:1:view-style' }
+        @{ Rule = 'view-style'; Path = 'Page.axaml'; Line = @('<A B="{ReflectionBinding C}" />'); Found = 'Page.axaml:1:view-style' }
     ) {
         $repository = New-Repository 'optional' @{ $Path = $Line }
         Get-Rule $repository | Should-BeCollection @()

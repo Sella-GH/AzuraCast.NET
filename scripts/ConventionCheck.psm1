@@ -10,6 +10,7 @@ Import-Module (Join-Path $PSScriptRoot 'ConventionTarget.psm1')
 Import-Module (Join-Path $PSScriptRoot 'ConventionWaiver.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CommentText.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitBase.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LanguageFile.psm1')
 Import-Module (Join-Path $PSScriptRoot 'PlanRationaleRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'UserTextSemicolonRule.psm1')
 Import-Module (Join-Path $PSScriptRoot 'CommentSemicolonRule.psm1')
@@ -31,7 +32,6 @@ $script:BuildFile = [regex]::new('\.(?:props|targets|csproj|proj)$', 'IgnoreCase
 $script:RuleId = $script:DefaultRule + $script:OptionalRule
 # The rules of other checks, which a waiver may name too
 $script:ForeignRule = @('british-spelling')
-$script:EnglishResw = [regex]::new('(?:(?:^|/)en(?:[-_](?:gb|us))?/[^/]+|\.en(?:[-_](?:gb|us))?)\.resw$', 'IgnoreCase')
 
 function Read-ConventionSetting
 {
@@ -151,8 +151,14 @@ function Find-ConventionFinding
     {
         $raw.AddRange(@(Find-PlanRationaleFinding -Lines $Lines -Extension $commentExtension))
     }
-    $raw.AddRange(@(
-            Find-UserTextSemicolonFinding -Lines $Lines -RelativePath $RelativePath -Diagnostics $Setting.Diagnostics))
+    $verbatimName = @(Get-SourceVerbatimName -Root $Root -RelativePath $RelativePath -Staged:$Staged)
+    $userText = @{
+        Lines = $Lines
+        RelativePath = $RelativePath
+        Diagnostics = $Setting.Diagnostics
+        VerbatimName = $verbatimName
+    }
+    $raw.AddRange(@(Find-UserTextSemicolonFinding @userText))
     $raw.AddRange(@(Find-CommentSemicolonFinding -Lines $Lines -RelativePath $RelativePath))
     $raw.AddRange(@(Find-EditorconfigReasonFinding -Lines $Lines -RelativePath $RelativePath))
     # The documentation check covers the dashes of Markdown
@@ -168,10 +174,8 @@ function Find-ConventionFinding
     {
         $raw.AddRange(@(Find-XmlParamFinding -Lines $Lines))
     }
-    if ('sentence-case' -cin $Setting.Rules -and
-        (($extension -eq '.resw' -and $script:EnglishResw.IsMatch($RelativePath)) -or $extension -eq '.xaml'))
+    if ('sentence-case' -cin $Setting.Rules -and (Test-SentenceCaseFile -RelativePath $RelativePath))
     {
-        $verbatimName = @(Get-SourceVerbatimName -Root $Root -RelativePath $RelativePath -Staged:$Staged)
         $labelCheck = @{
             Lines = $Lines
             Extension = $extension
@@ -191,9 +195,9 @@ function Find-ConventionFinding
     {
         $raw.AddRange(@(Find-ProjectFileFinding -Lines $Lines -OwnName $OwnBuildName))
     }
-    if ('view-style' -cin $Setting.Rules -and $extension -eq '.xaml')
+    if ('view-style' -cin $Setting.Rules -and $extension -in '.xaml', '.axaml')
     {
-        $raw.AddRange(@(Find-ViewStyleFinding -Lines $Lines))
+        $raw.AddRange(@(Find-ViewStyleFinding -Lines $Lines -Extension $extension))
     }
 
     $waiver = @(Get-ConventionWaiver -Lines $Lines)

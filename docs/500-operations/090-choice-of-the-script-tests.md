@@ -4,7 +4,7 @@ type: reference
 summary: Which folders of tests/scripts a run of the local check takes, what the test graph reads, when a folder of checked files is left out, and how the tests run.
 audience: [agent, human]
 covers: [scripts/LocalCheckTestGraph.psm1, scripts/LocalCheckRecord.psm1, scripts/LocalCheckPester.psm1]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-27
 status: current
 ---
 
@@ -20,6 +20,7 @@ After an earlier run on the branch, a folder can [keep its result](100-repeat-of
 - A file depends on each file that it names in the arguments of `Import-Module`, `Import-ScriptModule`, `Join-Path` or a dot-source, directly or through other files.
 - A name anywhere else is no dependency, so a test names each script that it reads, runs or imports in one of those forms.
 - A script that does not parse selects every folder.
+- `scripts/LocalCheckProject.psm1` and a path outside the graph, such as `.gitignore`, also select every folder with a test that reads the repository around it.
 - The folders of the documentation check and of the checks of the pull request text belong to the part `docs`, all others to `pester`.
 - The folders bring [the run on Linux](080-script-tests-on-linux.md) too, unless only documents ask for them.
 - A part `docs` or `pester` that is named runs all its folders, and it brings no run on Linux.
@@ -36,7 +37,9 @@ Where the string is only data, a comment on the line or the line above says so, 
 
 A waiver without a reason or without a string that needs it fails too.
 A string with a variable that ends in the extension of a file of `scripts/` fails too, because the graph cannot read it.
-The licence texts in `scripts/licences/` count as no files of `scripts/` here, because a test names text files of its own.
+A file in a subfolder of `scripts/` counts here only when it is a PowerShell file, because a test names files of its own that are called the same, such as `MIT.txt` or `Directory.Build.props`.
+For a test file in [the record of the checked files](#files-that-were-checked) only the other files of the record count, because it was checked beside them alone.
+A project can therefore keep a `README.md` or a shell script in `scripts/`, although a shared test has a file of its own with that name or extension.
 The guard does not see a name that is joined from several strings or found by listing a folder.
 
 ## Files that were checked

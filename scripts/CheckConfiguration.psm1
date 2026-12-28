@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 
 $script:ConfigurationPath = 'scripts/checks.json'
 $script:Keys = @{
-    documentation = @('exclude', 'unnumbered', 'commit')
+    documentation = @('exclude', 'unnumbered', 'folders', 'neighbours', 'commit')
     conventions = @('rules', 'exempt', 'diagnostics', 'names')
     frameworkFirst = @('code')
     pullRequest = @('exempt')
@@ -204,6 +204,63 @@ function Get-CheckConfigurationAdvisory
     }
 }
 
+function Get-CheckConfigurationFolder
+{
+    <#
+    .SYNOPSIS
+    The folders of documentation.folders, each as a path below the root with forward slashes, which is neither docs nor inside it and holds no wildcard.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$Section
+    )
+
+    $folders = [string[]]@(Get-CheckConfigurationList -Section $Section -Name 'documentation' -Key 'folders')
+    foreach ($folder in $folders)
+    {
+        if ($folder -cnotmatch '^(?!docs(?:/|\z))(?:(?!\.{1,2}(?:/|\z))[^/\\:*?\[\]]+(?:/(?!\z)|\z))+\z')
+        {
+            Stop-CheckConfiguration -Message (
+                "names $folder in documentation.folders. A folder is a path below the root such as server/guides, " +
+                'without a wildcard and without a slash at its end, and docs is always one.')
+        }
+    }
+
+    return $folders
+}
+
+function Get-CheckConfigurationNeighbour
+{
+    <#
+    .SYNOPSIS
+    The repositories of documentation.neighbours, each as owner/name, and each name once, because the folder beside this repository has only the name.
+    #>
+    [OutputType([string[]])]
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [System.Collections.IDictionary]$Section
+    )
+
+    $neighbours = [string[]]@(Get-CheckConfigurationList -Section $Section -Name 'documentation' -Key 'neighbours')
+    $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($neighbour in $neighbours)
+    {
+        if ($neighbour -cnotmatch '^[A-Za-z0-9-]+/(?!\.{1,2}\z)[A-Za-z0-9._-]+\z')
+        {
+            Stop-CheckConfiguration -Message "names $neighbour in documentation.neighbours. A neighbour is a repository as owner/name."
+        }
+        if (-not $names.Add($neighbour.Split('/')[1]))
+        {
+            Stop-CheckConfiguration -Message "names two repositories $($neighbour.Split('/')[1]) in documentation.neighbours."
+        }
+    }
+
+    return $neighbours
+}
+
 function Get-CheckConfiguration
 {
     <#
@@ -214,7 +271,7 @@ function Get-CheckConfiguration
     A key that starts with $ is a comment, and any other unknown key and a value of the wrong kind throw an InvalidDataException.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Documentation, Conventions, FrameworkFirst, PullRequest, Spelling, Shell and WorkflowPins.
-    Documentation has Exclude, the globs of the documents that the documentation check skips, Unnumbered, the globs of the documents that need no number, and Commit, whether a commit has to hold the documents that cover its files.
+    Documentation has Exclude, the globs of the documents that the documentation check skips, Unnumbered, the globs of the documents that need no number, Folders, the folders of documents beside docs/, Neighbours, the repositories beside this one as owner/name, and Commit, whether a commit has to hold the documents that cover its files.
     Conventions has Rules, the optional rules that are switched on, Exempt, an ordinal dictionary from a rule or * to its globs, and Diagnostics, the globs of the analyser sources.
     FrameworkFirst has Code, the globs of the paths that count as code.
     PullRequest has Exempt, an ordinal dictionary from a check of the pull request text or * to the logins of the bots that it skips.
@@ -304,6 +361,8 @@ function Get-CheckConfiguration
             Exclude = [string[]]@(Get-CheckConfigurationList -Section $sections.documentation -Name 'documentation' -Key 'exclude')
             Unnumbered = [string[]]@(
                 Get-CheckConfigurationList -Section $sections.documentation -Name 'documentation' -Key 'unnumbered')
+            Folders = [string[]]@(Get-CheckConfigurationFolder -Section $sections.documentation)
+            Neighbours = [string[]]@(Get-CheckConfigurationNeighbour -Section $sections.documentation)
             Commit = $commit
         }
         Conventions = [pscustomobject]@{

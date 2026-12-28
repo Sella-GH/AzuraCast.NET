@@ -1,9 +1,9 @@
 ---
 title: The local check
 type: reference
-summary: The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the stamp, the push, the commit status, the pinned tools and the folders.
+summary: The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the stamp, the push, the commit status and the folders.
 audience: [agent, human]
-covers: [scripts/Invoke-LocalCheck.ps1, scripts/GitBase.psm1, scripts/LocalCheck*.psm1, scripts/Pinned*.psm1, scripts/ToolPin.psm1, scripts/Update-ToolPin.ps1, scripts/tool-pins.json]
+covers: [scripts/Invoke-LocalCheck.ps1, scripts/GitBase.psm1, scripts/GitOrigin.psm1, scripts/LocalCheckActionlint.psm1, scripts/LocalCheckCommon.psm1, scripts/LocalCheckDefinition.psm1, scripts/LocalCheckDocker.psm1, scripts/LocalCheckDockerfile.psm1, scripts/LocalCheckLineEnding.psm1, scripts/LocalCheckLocation.psm1, scripts/LocalCheckParts.psm1, scripts/LocalCheckPush.psm1, scripts/LocalCheckRun.psm1, scripts/LocalCheckStamp.psm1, scripts/LocalCheckStatus.psm1, scripts/LocalCheckSteps.psm1, scripts/LocalCheckStorage.psm1]
 last_reviewed: 2026-12-25
 status: current
 ---
@@ -19,7 +19,7 @@ pwsh scripts/Invoke-LocalCheck.ps1 -Push
 
 It needs git and PowerShell 7.6 or later.
 `-PostStatus` and a change of [a pinned action](120-pins-of-the-actions.md) also need [gh](https://cli.github.com/) with a login.
-It downloads [its other tools](#the-pinned-tools).
+It downloads [its other tools](170-pinned-tools.md).
 It checks the repository that it lies in, and refuses to start from a folder of another one.
 After an earlier run on the branch it [repeats only what is needed](100-repeat-of-the-local-check.md).
 Every step runs, also after a failure, and a table at the end shows each one as `PASS`, `FAIL` or `SKIP`.
@@ -85,14 +85,15 @@ With `auto` each path that differs between the merge base with [the base](#the-b
 
 | Path | Parts | Reason |
 |---|---|---|
-| `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1`, `.gitattributes`, `.gitignore` | All, with every test folder | They can change the result of any step |
+| `scripts/Invoke-LocalCheck.ps1`, `scripts/LocalCheck*.psm1` except `scripts/LocalCheckProject.psm1`, `.gitattributes` | All, with every test folder | They can change the result of any step and any test |
+| `scripts/LocalCheckProject.psm1`, `.gitignore` | All, with the test folders of [the test graph](090-choice-of-the-script-tests.md#the-test-graph) | They can change the result of any step, but only the tests that use the module or read the repository |
 | `*.ps1`, `*.psm1`, `*.psd1` | `powershell` | PSScriptAnalyzer reads them |
 | `*.sh`, `.githooks/*` | `shell` | ShellCheck and shfmt read them |
 | `scripts/Test-Shell.ps1`, `scripts/ShellScriptRule.psm1` | `shell` | The step Shell form runs them |
 | `Dockerfile` and `*.Dockerfile` in any folder, `.dockerignore`, `*.dockerignore` | `dockerfiles` | Docker reads them |
 | `scripts/*`, `tests/scripts/*`, `PSScriptAnalyzerSettings.psd1` | `docs` or `pester`, for the folders of [the test graph](#the-test-graph) | Only a test that names the file reads it |
 | `.githooks/*`, `.claude/hooks/*`, `tests/githooks/*`, and a script that a hook depends on | `hooks` | The hook runs it |
-| [scripts/tool-pins.json](../../scripts/tool-pins.json), `scripts/tool-pins-project.json` | `workflows`, `powershell`, `shell`, with every test folder | They name the versions of the tools |
+| [scripts/tool-pins.json](../../scripts/tool-pins.json), `scripts/tool-pins-*.json` | `workflows`, `powershell`, `shell`, with every test folder | They name the versions of the tools |
 | `.github/workflows/*`, `.github/actions/*`, `.github/actionlint.*`, `.github/dependabot.yml`, `.github/zizmor.yml` | `workflows` | The steps of the part read them |
 | Other files of `.github/`, `docs/*`, `*.md`, `.gitleaks.toml`, `.gitleaksignore`, `.vscode/*`, `.devcontainer/*`, `.claude/*`, `.agents/*` | None | Only steps that always run read them, or a step whose part waits for its name |
 | A path that a rule of the project matches | Those of that rule | It adds to the rules above |
@@ -113,8 +114,8 @@ The steps Pester and Documentation check tests run only the folders of `tests/sc
 
 | Step | Fails when |
 |---|---|
-| gitleaks | [gitleaks](https://github.com/gitleaks/gitleaks) finds a secret in a commit that `HEAD` reaches. The output never shows the secret. A reviewed finding goes into `.gitleaksignore`, with its reason above it |
-| Documentation check | A Markdown file breaks a rule of the [documentation check](010-text-checks.md#the-documentation-check) |
+| gitleaks | [gitleaks](https://github.com/gitleaks/gitleaks) finds a secret in a commit that `HEAD` reaches, or the clone is shallow, so that a part of the history is missing. The output never shows the secret. A reviewed finding goes into `.gitleaksignore`, with its reason above it |
+| Documentation check | A Markdown file breaks a rule of the [documentation check](160-documentation-check.md). A [notice](160-documentation-check.md#the-notice-for-a-long-page) for a long page does not fail it, and the result counts them |
 | Documentation coverage | The check itself cannot run. It lists the documents that the change should review, and the text of the pull request settles them |
 | Documentation check tests, Pester | A test fails. The last lines name the failed tests, ten at most |
 | Workflow triggers | A workflow starts by itself on an event that the project module does not allow it, or its `on` key has a form that the step cannot read. It reads a block, one event, and a list in brackets on one line |
@@ -196,7 +197,7 @@ function Get-LocalCheckProject
 | `New-StepResult` | The result: `PASS`, `FAIL` or `SKIP` with a detail for the table |
 | `Invoke-CommandStep` | Runs a program with its output in the log and returns `PASS` or `FAIL` by its exit code |
 | `Invoke-Logged` | Runs a program with its output in the log and returns the exit code |
-| `Install-PinnedTool` of [LocalCheckTools.psm1](../../scripts/LocalCheckTools.psm1) | The path of a [pinned tool](#the-pinned-tools), downloaded when it is missing |
+| `Install-PinnedTool` of [LocalCheckTools.psm1](../../scripts/LocalCheckTools.psm1) | The path of a [pinned tool](170-pinned-tools.md), downloaded when it is missing |
 
 The first three are in [LocalCheckCommon.psm1](../../scripts/LocalCheckCommon.psm1).
 The context has the properties `Root`, `Base`, `Part`, `Step`, `StepName`, `LogDirectory`, `RunStart`, `Pester`, `Covered`, `Kept` and `Definition`.
@@ -257,29 +258,6 @@ It posts nothing, and says why, in these cases:
 
 A new commit needs a new run, which [repeats only what is needed](100-repeat-of-the-local-check.md), and a new status.
 After a change of the text alone, only `-PostStatus` runs again.
-
-## The pinned tools
-
-[scripts/tool-pins.json](../../scripts/tool-pins.json) names the version of each tool, and for a downloaded one the SHA-256 of its download for Windows, Linux and macOS, on x64 and Arm.
-A download is a zip, a tar.gz or the program itself.
-For a PowerShell module it names the SHA-256 of its package in the PowerShell Gallery.
-The image of [the script tests on Linux](080-script-tests-on-linux.md) is pinned by the digest of all its architectures, with its tag as the version.
-A pin with `line` stays on that line of versions, as `oldest-powershell` does for [the script tests on Linux](080-script-tests-on-linux.md#the-oldest-powershell).
-A project adds its own tools in `scripts/tool-pins-project.json`, in the same form.
-A name in both files is an error.
-
-A program on `PATH` that reports the pinned version is used as it is.
-Otherwise the copy in the [folder of the tools](#the-folders) is used, and a missing one is downloaded.
-A download whose checksum differs is deleted, and the step fails.
-A missing module goes into [the module folder of the current user](020-powershell-check.md#the-pinned-modules) instead of the folder of the tools.
-The folder of a tool has its version and the start of the checksum in its name, so a corrected checksum downloads it again.
-[scripts/Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) moves a pin to another version and writes the checksums.
-For a module it writes the SHA-256 only when the downloaded package has the SHA-512 that the PowerShell Gallery publishes for it.
-Review a new version before you move its pin, because a checksum only says that a download is the pinned one.
-A new version of ShellCheck can bring new optional checks, which are on at once, so correct what they find in the same change.
-A new version of shfmt can format a script differently, so run `scripts/Test-Shell.ps1 -Fix` in the same change.
-A pin in `scripts/tool-pins.json` moves only with `-General`.
-The pins of this project are in `scripts/tool-pins-project.json`.
 
 ## The folders
 

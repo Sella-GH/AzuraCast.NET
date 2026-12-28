@@ -24,8 +24,8 @@
     <CheckSdkVulnerabilities>true</CheckSdkVulnerabilities>
   </PropertyGroup>
 
-  <!-- A project whose name ends in .Tests is a test project. The name decides, because the SDK reads the output type before Directory.Build.targets. -->
-  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+  <!-- A project whose name ends in .Tests or .IntegrationTests is a test project. The name decides, because the SDK reads the output type before Directory.Build.targets. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) Or $(MSBuildProjectName.EndsWith('.IntegrationTests'))">
     <IsTestProject>true</IsTestProject>
     <!-- xunit v3 runs a test project as a program -->
     <OutputType>Exe</OutputType>

@@ -1,10 +1,9 @@
 ---
 title: GitHub Actions
 type: reference
-summary: Pitfalls of GitHub Actions and the gh command line and their solutions - what starts a run, files and artifacts, steps, Dependabot, releases and the cost of a job.
+summary: Pitfalls of GitHub Actions and the gh command line and their solutions - what starts a run, files and artifacts, steps, Dependabot, stacks, releases and the cost of a job.
 audience: [agent, human]
-covers: [.github/workflows/**]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -57,6 +56,8 @@ The rules for a workflow are on the page [Workflows](340-workflows.md).
 - **The outputs of a step with `background: true` are empty until a `wait` or `wait-all` has passed.**
   Its failure shows there too, and not at the step itself.
 - **A failed command in the middle of a pipe is lost** unless the step sets `shell: bash`, which adds `pipefail`.
+- **A step in PowerShell ends with the exit code of the last program that it started,** also when the script went on after that failure on purpose.
+  End such a script with `exit 0`, so that only an error of its own makes the step red.
 - **The text of an error can depend on the language of the system.**
   A test that compares a message of the system passes on a runner and fails on a machine in another language, so compare the kind of the error.
 - **A step can be tried without a run.**
@@ -73,6 +74,33 @@ The rules for a workflow are on the page [Workflows](340-workflows.md).
   Name each of those folders in `directories`.
 - **`gh api` returns one page of a list.**
   Add `--paginate`, or a search over the result misses the rest.
+
+## Stacks without gh stack
+
+`gh stack` needs the GraphQL interface of GitHub and fails where a session cannot reach it, as in some sessions in the cloud.
+The [REST calls](https://github.github.com/gh-stack/reference/rest-api/) that it makes work there too.
+
+Open each pull request on the branch of the one below it, and name them from the bottom to the top to create the stack:
+
+```bash
+gh api -X POST repos/<owner>/<repository>/stacks -F "pull_requests[]=<bottom>" -F "pull_requests[]=<top>"
+```
+
+The answer holds the `number` of the stack, with which a new pull request goes on top:
+
+```bash
+gh api -X POST repos/<owner>/<repository>/stacks/<stack>/add -F "pull_requests[]=<new top>"
+```
+
+[The merge](https://github.github.com/gh-stack/reference/merge-api/) takes the top pull request with everything below it, and `sha` refuses a head that was pushed later:
+
+```bash
+gh api -X PUT repos/<owner>/<repository>/pulls/<top>/merge-async -f merge_method=squash -f sha=<head commit>
+gh api repos/<owner>/<repository>/pulls/<top>/merge-async/<uuid>
+```
+
+It runs in the background.
+Repeat the second call with the `uuid` from the first answer until `status` is no longer `pending`, because a rule that refuses the merge shows only there.
 
 ## Releases
 

@@ -6,13 +6,13 @@ $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'CheckConfiguration.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitBase.psm1')
 Import-Module (Join-Path $PSScriptRoot 'GitCommand.psm1')
+Import-Module (Join-Path $PSScriptRoot 'GitOrigin.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckActionlint.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckDockerfile.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckLineEnding.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckLinux.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckPester.psm1')
-Import-Module (Join-Path $PSScriptRoot 'LocalCheckStatus.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckTools.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckWorkflowForm.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckWorkflowTrigger.psm1')
@@ -29,6 +29,7 @@ function Invoke-GitleaksStep
     .SYNOPSIS
     gitleaks over the whole history of HEAD, with every value redacted in the log.
     .DESCRIPTION
+    A shallow clone fails, because the commits that it lacks could hold a secret.
     The rules are those of the file that the project names, else of .gitleaks.toml, else the default ones of gitleaks.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Status and Detail.
@@ -43,6 +44,10 @@ function Invoke-GitleaksStep
         [string]$Log
     )
 
+    if ((Invoke-Git -Path $Context.Root -ArgumentList @('rev-parse', '--is-shallow-repository')) -eq 'true')
+    {
+        return New-StepResult -Status FAIL -Detail 'the clone is shallow, so a part of the history is missing: git fetch --unshallow'
+    }
     $gitleaks = Install-PinnedTool -Name gitleaks
     $configuration = $Context.Definition.GitleaksConfiguration
     if (-not $configuration -and (Test-Path -LiteralPath (Join-Path $Context.Root '.gitleaks.toml') -PathType Leaf))
@@ -73,7 +78,7 @@ function Invoke-DocsCheckStep
 {
     <#
     .SYNOPSIS
-    The documentation check of scripts/Test-Documentation.ps1.
+    The documentation check of scripts/Test-Documentation.ps1, with its notices in the report, because nobody opens the log of a step that passed.
     .OUTPUTS
     System.Management.Automation.PSCustomObject with Status and Detail.
     #>
@@ -92,6 +97,16 @@ function Invoke-DocsCheckStep
     if ($code -ne 0)
     {
         return New-StepResult -Status FAIL -Detail 'findings in the log'
+    }
+    # A notice is "<path>:<line>: [<rule>] notice: <message>"
+    $notices = @(Get-Content -LiteralPath $Log | Where-Object { $_ -cmatch ':[0-9]+: \[[a-z-]+\] notice: ' })
+    if ($notices.Count -gt 0)
+    {
+        foreach ($notice in $notices)
+        {
+            Write-Host "    | $notice"
+        }
+        return New-StepResult -Status PASS -Detail "$($notices.Count) page(s) to split soon"
     }
 
     return New-StepResult -Status PASS

@@ -26,6 +26,22 @@ internal static class ExposureHelper
     }
 
     /// <summary>
+    /// Gets whether a member belongs to a file-local type or to a type nested in one, so only its own file can use it.
+    /// </summary>
+    /// <param name="symbol">The member.</param>
+    /// <returns><see langword="true"/> when a type around the member has the modifier <see langword="file"/>.</returns>
+    internal static bool IsFileLocal(ISymbol symbol)
+    {
+        for (INamedTypeSymbol? type = symbol.ContainingType; type is not null; type = type.ContainingType)
+        {
+            if (type.IsFileLocal)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Gets whether the signature of a member is dictated by a base member or an interface, so the member cannot change it.
     /// </summary>
     /// <param name="symbol">The method or property.</param>

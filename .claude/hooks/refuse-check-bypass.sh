@@ -77,8 +77,8 @@ function read_word(text,    chars, size) {
     read_commands(chars, size)
 }
 
-# Reads one command, whose words are word[first..last]. literal[i] says that the word i is quoted text.
-function judge(word, literal, first, last,    i, name, sub_command, lower, seen_key, removes, values) {
+# Reads one command, whose words are word[first..last] without their quotes, because Git gets them without the quotes too
+function judge(word, first, last,    i, name, sub_command, lower, seen_key, removes, values) {
     for (i = first; i <= last; i++) {
         lower = tolower(word[i])
         if (lower ~ /^([a-z_][a-z0-9_]*=|\$env:git_config)/) {
@@ -136,7 +136,10 @@ function judge(word, literal, first, last,    i, name, sub_command, lower, seen_
 
     if (sub_command !~ /^(commit|merge|push|rebase|am|pull|cherry-pick|revert)$/) return
     for (i++; i <= last && word[i] != "--"; i++) {
-        if (literal[i]) continue
+        # The value of an option is a text, such as a message that names an option
+        if (word[i] ~ /^--(file|message|trailer)$/) { i++; continue }
+        if (sub_command == "commit" && word[i] ~ /^-[abeiopqsvz]*[CFcmt]$/) { i++; continue }
+        if (sub_command == "merge" && word[i] ~ /^-[enqv]*[FXms]$/) { i++; continue }
         if (word[i] ~ /^--no-verif?y?$/) refuse("git " sub_command " " word[i] " skips the Git hooks")
         # The letters after an option with a value belong to the value
         if (sub_command == "commit" && word[i] ~ /^-[abeiopqsvz]*n/) refuse("git commit " word[i] " skips the Git hooks (-n is --no-verify)")
@@ -145,8 +148,8 @@ function judge(word, literal, first, last,    i, name, sub_command, lower, seen_
 }
 
 # Splits a command line into its commands and their words, in the common part of the syntax of a POSIX shell and PowerShell
-function read_commands(chars, size,    at, c, next_c, word, literal, count, open, current, quoted, mark, line, stop, waiting) {
-    count = 0; open = 0; current = ""; quoted = 0; waiting = ""
+function read_commands(chars, size,    at, c, next_c, word, count, open, current, mark, line, stop, waiting) {
+    count = 0; open = 0; current = ""; waiting = ""
     for (at = 1; at <= size + 1; at++) {
         c = at > size ? "\n" : chars[at]
         next_c = chars[at + 1]
@@ -158,12 +161,11 @@ function read_commands(chars, size,    at, c, next_c, word, literal, count, open
         if (c == "@" && !open && (next_c == "\047" || next_c == "\"") && chars[at + 2] == "\n") {
             for (at += 2; at < size && !(chars[at] == "\n" && chars[at + 1] == next_c && chars[at + 2] == "@"); at++);
             at += 2
-            open = 1; quoted = 1
+            open = 1
             continue
         }
         if (c == "\047" || c == "\"") {
             mark = c
-            if (!open) quoted = 1
             open = 1
             for (at++; at <= size; at++) {
                 c = chars[at]
@@ -192,10 +194,10 @@ function read_commands(chars, size,    at, c, next_c, word, literal, count, open
         }
         if (c !~ /[ \t\n;&|()`]/) { current = current c; open = 1; continue }
 
-        if (open) { word[++count] = current; literal[count] = quoted }
-        open = 0; current = ""; quoted = 0
+        if (open) word[++count] = current
+        open = 0; current = ""
         if (c == " " || c == "\t") continue
-        if (count) judge(word, literal, 1, count)
+        if (count) judge(word, 1, count)
         count = 0
         if (c == "\n" && waiting != "") {
             for (at++; at <= size; at += length(line) + 1) {

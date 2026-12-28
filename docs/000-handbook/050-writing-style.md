@@ -3,8 +3,8 @@ title: Writing style and comments
 type: rules
 summary: British English, no em or en dashes, no semicolons in user texts and comments, the capitals of interface text, the spellings an identifier keeps, and when to comment.
 audience: [agent, human]
-covers: [scripts/DashRule.psm1, scripts/CommentSemicolonRule.psm1, scripts/UserTextSemicolonRule.psm1, scripts/UserTextScriptRule.psm1, scripts/SentenceCaseRule.psm1]
-last_reviewed: 2026-12-25
+covers: [scripts/DashRule.psm1, scripts/CommentSemicolonRule.psm1, scripts/UserTextSemicolonRule.psm1, scripts/UserTextLanguageRule.psm1, scripts/UserTextScriptRule.psm1, scripts/SentenceCaseRule.psm1]
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -48,8 +48,8 @@ git grep -n -P "[\x{2013}\x{2014}]"
 A semicolon nearly always joins two statements that are easier to read apart.
 Code may use one, and so may the code inside a comment (`<c>`, `<code>`, a backtick span), an `<example>` and an entity such as `&lt;`.
 A document may use one, but two sentences on two lines are better.
-The conventions check reports a semicolon in a comment and in a message of [the files that it reads](../500-operations/010-text-checks.md#the-conventions-check).
-The reviewer covers every other message, such as one in an interface file or one that is put together at run time.
+The conventions check reports a semicolon in a comment, in a message and in an English language file, in [the files that it reads](../500-operations/010-text-checks.md#the-conventions-check).
+The reviewer covers every other text, such as one that a view writes itself or one that is put together at run time.
 
 ## Interface text
 
@@ -58,9 +58,11 @@ These rules apply where the project has a user interface in English.
 1. **Every text of the interface uses sentence case, titles and labels included,** as in "Check for updates", because Windows itself writes that way, and one form for every text needs no decision.
    The first word and names have a capital.
    A name is that of a product, of a feature that the program itself calls by a name, or of a key or a button of a controller, such as "Right Control", because the user looks for it as it is printed there.
+   The one exception is the menu bar of the Mac, whose texts use Title Case like the menus of all programs beside it, and their keys start with `MacMenu`.
    The rule `sentence-case` of the [conventions check](../500-operations/010-text-checks.md#the-conventions-check) reads the labels where the project switches it on, and `conventions.names` in its settings lists the names.
 2. **Capitals never serve as emphasis,** because a screen reader may spell them out.
    They stay in names and abbreviations.
+   The style of a website may show a short label that nobody clicks, or a heading that names a category, in capitals, while its text stays in sentence case.
 3. **An ellipsis is the single character `…` directly after the word,** so it never breaks across lines.
 4. **A label is a noun or a short phrase without a colon, and a button names its action with a verb,** because short texts of one form are quick to read and easy to translate.
 5. **A label, a button and an option end without a full stop, and a full sentence ends with one,** because the full stop tells the reader that the text is a sentence.
@@ -77,8 +79,8 @@ These rules apply where the project has a user interface in English.
 
 1. **A comment says only what the code cannot.**
    Write one for a non-obvious reason, a constraint or a workaround.
-   Leave out a comment that repeats the code or a name, and delete it when you change the code around it, because a repeated statement goes stale.
-   A documentation comment that the page of the language requires stays, such as the one above [a shell function](330-shell.md#functions), which has no signature that names its arguments.
+   Leave out a comment that repeats the code, a name, the name of a step in a workflow or a document, and delete it when you change the code around it, because a repeated statement goes stale.
+   A documentation comment that the page of the language requires stays, such as the one above [a shell function](330-shell.md#functions), which has no signature that names its arguments, or the one of a public function, which the editor shows at every call.
 2. **A comment never records why a step of a plan was taken.**
    That belongs in the commit message or the pull request, because the source outlives the plan.
 3. **A suppression says why the finding does not apply, and carries its date.**

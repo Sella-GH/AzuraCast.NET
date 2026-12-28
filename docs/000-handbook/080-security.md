@@ -1,9 +1,9 @@
 ---
 title: Security
 type: rules
-summary: Secrets, logs, connections and encryption, how outside input is treated, which permissions a token gets, what telemetry needs, and how a vulnerability is reported.
+summary: Secrets, logs, connections and encryption, how outside input is treated, which permissions a token gets, what telemetry and personal data need, and how a vulnerability is reported.
 audience: [agent, human]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-26
 status: current
 ---
 
@@ -41,7 +41,8 @@ These rules apply to code, tests, logs, documents, commit messages, issues and p
    The text of an exception may show the data that the exception carries, because that data explains the failure, but never a secret.
 2. **A secret never goes into an address.**
    Send it in a header or in the body, because logs and proxies keep addresses.
-3. **An address that a user typed is logged only up to its origin,** the scheme, the host and the port, because the rest may hold a token.
+3. **Of an address that a user typed, only the origin goes into a log, an exception message or an error report:** the scheme, the host and the port.
+   The rest may hold a token, and an exception message ends up in the log and in the report.
 4. **A trace and a metric carry only fixed names,** such as the operation, the method and the template of the path, and never a host, a value or an exception message, because they leave the machine by design.
    A metric is named in lower case with dots and states its unit, and a time is in seconds, because tools read names of [that form](https://opentelemetry.io/docs/specs/semconv/general/naming/) and a published name is hard to change.
 5. **Clean a text from outside before you log it.**
@@ -118,6 +119,11 @@ These rules apply where a product sends usage or error data.
    It is pseudonymous, and the privacy text says so.
 3. **Personal data is removed on the device, before the report leaves it,** because a rule on the server works only after the data has arrived.
 4. **A change of what is collected or stored changes the privacy text in the same change,** so the text is true on every day.
+
+## Personal data
+
+**Personal data is collected only for a purpose that the pull request names, and has a date or an event after which it is deleted,** because data that nobody holds cannot leak, and nobody has to protect it.
+A field of a form, a column of a table and a line of a log count, not only [what a product reports](#telemetry).
 
 ## Reporting a vulnerability
 

@@ -1,4 +1,4 @@
-# The reading of the front matter of a document, and which documents it makes one under docs/ or a record.
+# The reading of the front matter of a document, and which of the documents is a record.
 # docs/000-handbook/030-documentation.md owns the rules of the front matter.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -161,27 +161,11 @@ function Get-DocsCheckFrontMatter
     return $null
 }
 
-function Test-DocsCheckDocsFile
-{
-    <#
-    .SYNOPSIS
-    Whether a root-relative path is a document under docs/, which the front matter and the index rules cover.
-    #>
-    [OutputType([bool])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Path
-    )
-
-    return $Path -cmatch '^docs/'
-}
-
 function Test-DocsCheckRecord
 {
     <#
     .SYNOPSIS
-    Whether a document is a record, which is a document under docs/ of the type history: it stays as it was written.
+    Whether a document is a record, which is a document of the type history in a folder of documents: it stays as it was written.
     #>
     [OutputType([bool])]
     [CmdletBinding()]
@@ -190,7 +174,7 @@ function Test-DocsCheckRecord
         [pscustomobject]$Document
     )
 
-    if ($Document.FrontMatterEnd -le 0 -or -not (Test-DocsCheckDocsFile -Path $Document.Path))
+    if ($Document.FrontMatterEnd -le 0 -or $Document.Folder -ceq '')
     {
         return $false
     }
@@ -200,5 +184,4 @@ function Test-DocsCheckRecord
     return $entries.Contains('type') -and -not $entries['type'].IsList -and $entries['type'].Value -ceq 'history'
 }
 
-Export-ModuleMember -Function Read-DocsCheckFrontMatter, Get-DocsCheckFrontMatter, Test-DocsCheckDocsFile,
-Test-DocsCheckRecord
+Export-ModuleMember -Function Read-DocsCheckFrontMatter, Get-DocsCheckFrontMatter, Test-DocsCheckRecord
