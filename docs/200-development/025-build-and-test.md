@@ -116,7 +116,7 @@ A runner of GitHub starts with an empty package folder, so there an outage fails
 ## Run every check at once
 
 The local check runs the [general steps](../500-operations/030-local-check.md#the-general-steps) and the [steps of this repository](../500-operations/005-ci.md#the-steps-of-this-repository), from the secret scan to the check of a clean working tree, for the parts that the change needs.
-It is the CI of this repository and runs before every push:
+It is the CI of this repository, so GitHub runs it for every pull request, and the full run on your machine is optional:
 
 ```bash
 pwsh scripts/Invoke-LocalCheck.ps1

@@ -19,7 +19,7 @@ function Get-PackageSymbolProblem
         [string]$Path
     )
 
-    # Rule 119 downloads every source file from GitHub, which takes minutes and fails before the commit is pushed
+    # Rule 119 downloads every source file from GitHub, so it needs the network and fails before the commit is pushed
     $arguments = @(
         'tool', 'run', 'meziantou.validate-nuget-package', $Path
         '--rules', 'Symbols', '--excluded-rule-ids', '119'

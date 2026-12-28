@@ -133,7 +133,7 @@ A new document also needs the [documentation index](../README.md) [generated aga
 
 ### Run the local check
 
-Run the local check before the push ([CI and the local check](../500-operations/005-ci.md#the-local-check)):
+GitHub runs the local check for the pull request, and the full run on your machine before the push is optional ([CI and the local check](../500-operations/005-ci.md#the-local-check)):
 
 ```bash
 pwsh scripts/Invoke-LocalCheck.ps1

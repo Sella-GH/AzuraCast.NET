@@ -71,8 +71,15 @@ Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Check and push
 
-The local check is the CI of this repository, and GitHub runs the same script on your pull request ([the local check](docs/500-operations/030-local-check.md), [its steps here](docs/500-operations/005-ci.md)).
-Run it on your machine before you push, so that you find a failure before the reviewer does.
+The local check is the CI of this repository, and GitHub runs it on your pull request ([the local check](docs/500-operations/030-local-check.md), [its steps here](docs/500-operations/005-ci.md)).
+Before you push, run the quick checks of what you changed, such as the tests of the changed code and the check of the documents, because they find a failure in seconds:
+
+```bash
+pwsh scripts/Test-Documentation.ps1
+git push -u origin HEAD
+```
+
+The full run on your machine is optional.
 It runs the parts that your change needs, such as the documentation check, the builds with warnings as errors, the tests and the Native AOT check, and pushes your branch when everything passes:
 
 ```bash
@@ -80,7 +87,6 @@ pwsh scripts/Invoke-LocalCheck.ps1 -Push
 ```
 
 It prints `Local check OK.` and then pushes; a failure names the step and the fix.
-Run it again before every later push.
 The [runbook](docs/500-operations/055-run-the-local-check.md) walks through the run and its refusals.
 
 ## Open the pull request

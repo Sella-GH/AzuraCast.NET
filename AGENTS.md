@@ -13,7 +13,8 @@ When the code and a document disagree, trust the code and correct the document t
 
 Run every command from the root of the repository.
 
-- Before every push: `pwsh scripts/Invoke-LocalCheck.ps1 -Push` runs the checks that the change needs and pushes ([the gate](docs/000-handbook/010-working-rules.md#the-gate-and-the-push), [what it runs](docs/500-operations/005-ci.md#the-local-check)).
+- Before a push: the quick checks of what you changed, such as the documents, the scripts and single tests, are enough, because GitHub runs the full check for every pull request ([where the check runs](docs/500-operations/005-ci.md)).
+- The full check on your machine, which is optional: `pwsh scripts/Invoke-LocalCheck.ps1`, with `-Push` to push when it passes ([what it runs](docs/500-operations/005-ci.md#the-local-check)).
 - After the pull request opens: `gh pr checks <number> --watch` waits for the two checks that `main` requires ([the gate of main](docs/500-operations/005-ci.md#the-gate-of-main)).
 - Once in each clone: `git config core.hooksPath .githooks`
 - Restore and build: `dotnet build AzuraCast.NET.slnx -c Release`, and `-c Debug` ([setup](docs/200-development/005-setup.md), [build and test](docs/200-development/025-build-and-test.md)).
