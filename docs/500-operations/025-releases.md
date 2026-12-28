@@ -14,9 +14,9 @@ Use this runbook to release the package and its site from a release branch and t
 Follow it from the top; do not skip a check.
 The version scheme and the branches are in [The version scheme](#the-version-scheme).
 
-**Last run:** 2026-12-28 for 0.24.3.2, a change of the library alone: the local way of [Backport a fix](#backport-a-fix), the release and its site on GitHub, and [Raise the API baseline](#raise-the-api-baseline).
+**Last run:** 2026-12-28 for 0.24.3.2, a change of the library alone: the local way of [Backport a fix](#backport-a-fix), the release and its site on GitHub, [Raise the API baseline](#raise-the-api-baseline) and [Publish the site again](#publish-the-site-again).
 The dry run on GitHub, the cut of a release branch and the way by comment of the backport last ran on 2026-12-24, for 0.24.3.
-[Create the GitHub release by hand](#create-the-github-release-by-hand), [Publish the site again](#publish-the-site-again) and [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) are **still untried**.
+[Create the GitHub release by hand](#create-the-github-release-by-hand) and [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) are **still untried**.
 
 ## The version scheme
 
