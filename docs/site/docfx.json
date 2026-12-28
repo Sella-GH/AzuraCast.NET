@@ -36,6 +36,13 @@
         "dest": "guides"
       }
     ],
+    "resource": [
+      {
+        "files": [
+          "icon.svg"
+        ]
+      }
+    ],
     "output": "_site",
     "template": [
       "default",
@@ -45,9 +52,12 @@
       "_appName": "AzuraCast.NET",
       "_appTitle": "AzuraCast.NET",
       "_appFooter": "AzuraCast.NET",
+      "_appLogoPath": "icon.svg",
+      "_appFaviconPath": "icon.svg",
       "_enableSearch": true,
       "_enableNewTab": true,
       "_disableBreadcrumb": true,
+      "_lang": "en-GB",
       "pdf": false
     }
   }

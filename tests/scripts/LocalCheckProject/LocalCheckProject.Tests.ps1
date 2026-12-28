@@ -34,7 +34,7 @@ Describe 'The parts of this repository' {
         ($Definition.Step | Where-Object Part -In $part).Name |
             Should-BeCollection @(
                 'Restore', 'Build Debug', 'Build Release', 'Test Release', 'Coverage', 'Pack Release', 'Package',
-                'AOT check', 'Tool restore', 'Build library Release', 'API metadata', 'API site', 'CodeQL'
+                'AOT check', 'Site tools', 'Site reference', 'Site', 'CodeQL'
             )
     }
 

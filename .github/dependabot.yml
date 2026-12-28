@@ -56,12 +56,13 @@ updates:
 
   # Patches only: a new minor or major is a task of its own (docs/000-handbook/010-working-rules.md#dependencies).
   - package-ecosystem: "nuget"
-    # The folders of all projects but the general analysers and their tests, whose next version brings the new packages. exclude-paths has no effect for NuGet.
+    # The folders of all projects but the general ones (CodeRules.*), whose next version brings the new packages. exclude-paths has no effect for NuGet.
     # From each folder Dependabot also finds Directory.Packages.props and .config/dotnet-tools.json in the root.
     directories:
       - "/samples/*"
       - "/src/AzuraCast.NET"
       - "/tests/AzuraCast.NET.*"
+      - "/tests/Documentation.Tests"
       - "/tools/*"
     schedule:
       interval: "weekly"
@@ -80,7 +81,7 @@ updates:
         update-types:
           - "version-update:semver-major"
           - "version-update:semver-minor"
-      # The documentation tests need the compiler of the SDK that global.json pins, so this moves with that pin, by hand.
+      # Only the general projects use it, which the other projects reference, so it comes with their next version
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
       # The general analysers, which every project references, use it too, so the library takes their version, by hand
       - dependency-name: "PolySharp"

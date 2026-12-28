@@ -23,7 +23,7 @@ These points complete the baseline of the [code review](060-code-review.md#basel
    A type that is read or written as JSON is registered in the matching context, and nothing new uses reflection ([JSON](120-csharp-json-aot-and-analysers.md#json-and-serialisation), [Native AOT](120-csharp-json-aot-and-analysers.md#native-aot-and-trimming)).
    A response type that is not registered fails the build, but a request record read with `GetTypeInfo<T>()` compiles and fails on its first use, so the reviewer looks for it ([JSON](125-json-and-build-rules.md#json-and-serialisation)).
 4. **An effect on Native AOT or trimming is a call-out** of the pull request, because a consumer notices it only when they publish.
-5. **The XML documentation reads well on the generated site** ([Build the API reference site](../200-development/045-api-reference-site.md)), because the build reports only that a text is missing.
+5. **The XML documentation reads well on the generated site** ([Build the documentation site](../200-development/010-documentation-site.md)), because the build reports only that a text is missing.
 6. **Attribution to an AI tool in the diff.**
    The check of the pull request text reads the title, the text and the commit messages only, so the review looks for it in the changed files and their comments ([attribution](040-commits-and-prs.md#attribution)).
 

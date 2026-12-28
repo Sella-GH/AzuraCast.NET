@@ -61,7 +61,8 @@ How to run it and add a patch or a rule is in the [model generator guide](../200
 | [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/) | Tests of the recorder against the loopback server of the shared test library |
 | [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) | Tests of each generator rule on a small document and of the output on the patched document, and [CommittedModelsTests.cs](../../tests/AzuraCast.NET.ModelGenerator.Tests/CommittedModelsTests.cs), which compares every committed `*.g.cs` file with the generator output |
 | [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/) | Tests of the RUL analysers, and [SelfCheckTests.cs](../../tests/CodeRules.Analyzers.Tests/SelfCheckTests.cs), which runs every rule over the sources of the analysers and of these tests |
-| [tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/) | Compiles every `csharp` block of the guides and of the package readme in memory, on net10.0 and net11.0; the placeholder table and the implicit usings are in [GeneratedTrees.cs](../../tests/AzuraCast.NET.Documentation.Tests/GeneratedTrees.cs) |
+| [tests/Documentation.Tests/](../../tests/Documentation.Tests/) | Compiles every `csharp` block of the guides and of the package readme in memory, on net10.0 and net11.0; the placeholder table is in [Placeholders.cs](../../tests/Documentation.Tests/Placeholders.cs) |
+| [tests/CodeRules.GuideBlocks/](../../tests/CodeRules.GuideBlocks/), [tests/CodeRules.GuideBlocks.Tests/](../../tests/CodeRules.GuideBlocks.Tests/) | Finds the blocks of a Markdown file and compiles each one, without knowing the library, and the tests of that ([the tests of the C# blocks](../500-operations/180-documentation-site.md#the-tests-of-the-c-blocks)) |
 | [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/) | A native AOT consumer whose publish reports every trimming and AOT warning ([the AOT check](../500-operations/005-ci.md#the-aot-check)) |
 | [tests/scripts/](../../tests/scripts/), [tests/githooks/](../../tests/githooks/) | The Pester tests of the scripts and the tests of the hooks |
 
@@ -73,7 +74,7 @@ The local check and its tooling are in [scripts/](../../scripts/); [the local ch
 
 | File | What it does |
 |---|---|
-| [Invoke-LocalCheck.ps1](../../scripts/Invoke-LocalCheck.ps1) | Runs the checks of the repository in the parts that a change needs: documents, scripts, builds with tests, AOT check and package check, the API site and, on request, the coverage and CodeQL, then pushes on request |
+| [Invoke-LocalCheck.ps1](../../scripts/Invoke-LocalCheck.ps1) | Runs the checks of the repository in the parts that a change needs: documents, scripts, builds with tests, AOT check and package check, the documentation site and, on request, the coverage and CodeQL, then pushes on request |
 | [LocalCheckProject.psm1](../../scripts/LocalCheckProject.psm1) | The parts, path rules, steps, workflow triggers and publishing workflows that this repository adds to the local check |
 | [Select-LocalCheckJobPart.ps1](../../scripts/Select-LocalCheckJobPart.ps1) | Chooses the parts of the local check that one job of the pull request workflow runs ([the jobs](../500-operations/005-ci.md#the-jobs-of-a-pull-request)) |
 | [Test-Conventions.ps1](../../scripts/Test-Conventions.ps1), [Test-PowerShell.ps1](../../scripts/Test-PowerShell.ps1), [Test-Release.ps1](../../scripts/Test-Release.ps1), [ReleaseBranch.psm1](../../scripts/ReleaseBranch.psm1) | The conventions check of added lines, the PowerShell lint, and the check that the commit can be released, with the newest release branch that publishes the site |

@@ -10,13 +10,15 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/AzuraCast.NET.AotCheck/AzuraCast.NET.AotCheck.csproj" />
-    <Project Path="tests/AzuraCast.NET.Documentation.Tests/AzuraCast.NET.Documentation.Tests.csproj" />
     <Project Path="tests/AzuraCast.NET.ModelGenerator.Tests/AzuraCast.NET.ModelGenerator.Tests.csproj" />
     <Project Path="tests/AzuraCast.NET.Recorder/AzuraCast.NET.Recorder.csproj" />
     <Project Path="tests/AzuraCast.NET.Recorder.Tests/AzuraCast.NET.Recorder.Tests.csproj" />
     <Project Path="tests/AzuraCast.NET.Testing/AzuraCast.NET.Testing.csproj" />
     <Project Path="tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj" />
     <Project Path="tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj" />
+    <Project Path="tests/CodeRules.GuideBlocks/CodeRules.GuideBlocks.csproj" />
+    <Project Path="tests/CodeRules.GuideBlocks.Tests/CodeRules.GuideBlocks.Tests.csproj" />
+    <Project Path="tests/Documentation.Tests/Documentation.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/AzuraCast.NET.ModelGenerator/AzuraCast.NET.ModelGenerator.csproj" />

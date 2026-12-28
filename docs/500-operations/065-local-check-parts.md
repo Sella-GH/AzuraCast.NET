@@ -19,7 +19,7 @@ status: current
 | `build` | Build Release, Test Release | `restore` |
 | `package` | Pack Release, Package | `build`, because it packs the Release build |
 | `aot` | AOT check | Nothing, because its publish restores and compiles what it needs |
-| `site` | Tool restore, Build library Release, API metadata, API site | Nothing |
+| `site` | Site tools, Site reference, Site | Nothing |
 | `coverage` | Coverage | `build`, because it tests the Release build |
 | `codeql` | CodeQL | Nothing |
 
@@ -36,7 +36,7 @@ With `auto` a changed path needs the parts of every [general rule](030-local-che
 |---|---|---|
 | `src/AzuraCast.NET/*`, `src/CodeRules.Analyzers/*` | `debug`, `build`, `package`, `aot`, `site` | The library is packed, published with native AOT and documented, and [Shared.Build.targets](../../Shared.Build.targets) runs the analysers over it |
 | `samples/AzuraCast.NET.Samples.Console/*`, `tests/AzuraCast.NET.AotCheck/*` | `debug`, `build`, `aot` | The AOT check publishes the console sample and the consumer |
-| `samples/*`, `src/*`, `tests/*` except `tests/scripts/*` and `tests/githooks/*`, `tools/*`, `openapi/*`, `docs/300-guides/*` | `debug`, `build` | The builds compile them (the samples are only built), the tests read the OpenAPI snapshot and compare the committed `*.g.cs` files with the generator output, and the [documentation tests](../000-handbook/035-guides-and-the-site.md#c-code-in-a-guide) compile the code blocks of the guides |
+| `samples/*`, `src/*`, `tests/*` except `tests/scripts/*` and `tests/githooks/*`, `tools/*`, `openapi/*`, `docs/300-guides/*` | `debug`, `build` | The builds compile them (the samples are only built), the tests read the OpenAPI snapshot and compare the committed `*.g.cs` files with the generator output, and the [documentation tests](180-documentation-site.md#the-tests-of-the-c-blocks) compile the code blocks of the guides |
 | `*.csproj` | `package` | A project file can make a project packable, which the step Package refuses |
 | `Directory.*.props`, `Directory.*.targets`, `*.Build.props`, `*.Build.targets`, `global.json` | `debug`, `build`, `package`, `aot`, `site` | They change what every project compiles and the SDK that the tools run on |
 | `*.slnx`, `NuGet.Config`, `BannedSymbols*.txt`, `*.editorconfig` | `debug`, `build`, `package`, `aot` | They change the projects of the solution, the package sources and the findings of the analysers |

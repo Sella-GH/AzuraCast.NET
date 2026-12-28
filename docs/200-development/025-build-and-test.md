@@ -3,7 +3,7 @@ title: Build, pack and test
 type: guide
 summary: Restore, build, pack and test the solution from the command line, run every check at once with the local check, measure the coverage of the library, and list what to check before a pull request.
 audience: [agent, human]
-covers: [AzuraCast.NET.slnx, Shared.Build.props, Shared.Build.targets, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, src/AzuraCast.NET/AzuraCast.NET.csproj, .github/workflows/pull-request.yml, scripts/LocalCheckProject.psm1, scripts/LocalCheckCoverage.psm1, scripts/Test-Documentation.ps1, global.json, tests/*/*.csproj, tests/code-coverage.xml, tests/AzuraCast.NET.Tests/ErrorMatrixTests.cs, tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs, tests/AzuraCast.NET.Documentation.Tests/**, tests/CodeRules.Analyzers.Tests/AnalyzerRunner.cs]
+covers: [AzuraCast.NET.slnx, Shared.Build.props, Shared.Build.targets, Directory.Build.props, Directory.Build.targets, Directory.Packages.props, src/AzuraCast.NET/AzuraCast.NET.csproj, .github/workflows/pull-request.yml, scripts/LocalCheckProject.psm1, scripts/LocalCheckCoverage.psm1, scripts/Test-Documentation.ps1, global.json, tests/*/*.csproj, tests/code-coverage.xml, tests/AzuraCast.NET.Tests/ErrorMatrixTests.cs, tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs, tests/Documentation.Tests/**, tests/CodeRules.Analyzers.Tests/AnalyzerRunner.cs]
 last_reviewed: 2026-12-25
 status: current
 ---
@@ -65,7 +65,7 @@ All build output goes below `artifacts/` (`UseArtifactsOutput`), which Git ignor
 ### Run the tests
 
 Run the tests of [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) (the library, on net10.0 and net11.0), [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/), [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/).
-[tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/) compiles the C# blocks of the guides and of the package readme against the library on net10.0 and net11.0.
+[tests/Documentation.Tests/](../../tests/Documentation.Tests/) compiles the C# blocks of the guides and of the package readme against the library on net10.0 and net11.0, and [tests/CodeRules.GuideBlocks.Tests/](../../tests/CodeRules.GuideBlocks.Tests/) tests the compiler of the blocks.
 They run on xunit v3 on Microsoft.Testing.Platform ([global.json](../../global.json) selects the runner):
 
 ```bash
@@ -193,4 +193,4 @@ The build ends with `0 Warning(s)` and `0 Error(s)`, every test passes, and the 
 ## Related
 
 - [Run the sample](035-run-the-sample.md)
-- [Build the API reference site](045-api-reference-site.md)
+- [Build the documentation site](010-documentation-site.md)

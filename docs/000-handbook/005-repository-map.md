@@ -25,7 +25,8 @@ This page lists what the folders of this repository hold and where the facts of 
 | [openapi/](../../openapi/) | The OpenAPI snapshot of AzuraCast and its patches, which the model generator reads |
 | [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) | The tests of the library, which replay recorded responses ([recording](../200-development/055-record-fixtures.md)) |
 | [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/) and [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) | The tests of the analysers and of the model generator |
-| [tests/AzuraCast.NET.Documentation.Tests/](../../tests/AzuraCast.NET.Documentation.Tests/) | The tests that compile the C# blocks of the guides and of the package readme ([guides and the site](035-guides-and-the-site.md#c-code-in-a-guide)) |
+| [tests/Documentation.Tests/](../../tests/Documentation.Tests/) | The tests that compile the C# blocks of the guides and of the package readme ([the code in a guide](520-guides-of-a-library.md#c-code-in-a-guide)) |
+| [tests/CodeRules.GuideBlocks/](../../tests/CodeRules.GuideBlocks/) and [tests/CodeRules.GuideBlocks.Tests/](../../tests/CodeRules.GuideBlocks.Tests/) | The compiler of those blocks and its tests |
 | [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/) | The consumer that the local check publishes with Native AOT ([the AOT check](../500-operations/005-ci.md#the-aot-check)) |
 | [tests/AzuraCast.NET.Recorder/](../../tests/AzuraCast.NET.Recorder/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/) | The recorder of the fixtures and its tests |
 | [tests/AzuraCast.NET.Testing/](../../tests/AzuraCast.NET.Testing/) | The test helpers that the test projects share |
@@ -47,7 +48,7 @@ This page lists what the folders of this repository hold and where the facts of 
 |---|---|
 | Change the library | [Layout of the library](075-library-layout.md), [coding rules and analysers](115-coding-rules-and-analysers.md), [JSON and build rules](125-json-and-build-rules.md) and [the API of the library](135-library-api.md), next to the C# pages in the [documentation index](../README.md) |
 | Write the XML documentation of a client method | [XML documentation](055-xml-documentation.md) |
-| Write or change a guide | [Guides and the site](035-guides-and-the-site.md) |
+| Write or change a guide | [Guides and the site](510-guides-and-the-site.md), [Guides of a library](520-guides-of-a-library.md) and [the readmes](095-community-files-of-the-project.md#the-readmes) |
 | Change a workflow, the local check or a release | [CI and the local check](../500-operations/005-ci.md), [Workflows and Dependabot](../500-operations/015-workflows-and-dependabot.md) and the [releases runbook](../500-operations/025-releases.md) |
 | Move to a new AzuraCast version | [Update the OpenAPI snapshot](../500-operations/095-update-the-openapi-snapshot.md) |
 | Plan larger work | The open [issues](https://github.com/Sella-GH/AzuraCast.NET/issues), and an open plan in `docs/800-plans/` |
@@ -66,7 +67,7 @@ This page lists what the folders of this repository hold and where the facts of 
 | Endpoint paths | The `*Operations.g.cs` files, for example [AccountOperations.g.cs](../../src/AzuraCast.NET/Account/AccountOperations.g.cs), and for the live feed [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/Public/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) |
 | Where a concern lives in the code | The [code map](../400-reference/005-code-map.md) |
 | How the library works and why | The [architecture overview](../100-architecture/005-overview.md) |
-| The API reference site | [Build the API reference site](../200-development/045-api-reference-site.md) |
+| The documentation site | [The documentation site](../500-operations/180-documentation-site.md), with its [address](095-community-files-of-the-project.md#links) |
 | How a vulnerability is reported | [SECURITY.md](../../SECURITY.md) |
 | How a new contributor gets to a merged pull request | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | Who is credited for the project | [CONTRIBUTORS.md](../../CONTRIBUTORS.md) |

@@ -1,43 +1,14 @@
-using System.Collections.Generic;
-using System.Linq;
+namespace Documentation.Tests;
 
-namespace AzuraCast.NET.Documentation.Tests;
-
-internal static class GeneratedTrees
+internal static class Placeholders
 {
-    public const string ImplicitUsingsPath = "ImplicitUsings.g.cs";
-    public const string PlaceholdersPath = "Placeholders.g.cs";
-
-    /// <summary>
-    /// The namespaces that Microsoft.NET.Sdk.Web imports with ImplicitUsings, from Microsoft.NET.Sdk.CSharp.props and Sdk.Server.props of the .NET SDK.
-    /// </summary>
-    public static IReadOnlyList<string> ImplicitUsings { get; } =
-    [
-        "System",
-        "System.Collections.Generic",
-        "System.IO",
-        "System.Linq",
-        "System.Net.Http",
-        "System.Net.Http.Json",
-        "System.Threading",
-        "System.Threading.Tasks",
-        "Microsoft.AspNetCore.Builder",
-        "Microsoft.AspNetCore.Hosting",
-        "Microsoft.AspNetCore.Http",
-        "Microsoft.AspNetCore.Routing",
-        "Microsoft.Extensions.Configuration",
-        "Microsoft.Extensions.DependencyInjection",
-        "Microsoft.Extensions.Hosting",
-        "Microsoft.Extensions.Logging"
-    ];
-
-    public static string ImplicitUsingsSource { get; } = string.Join('\n', ImplicitUsings.Select(static name => $"global using global::{name};"));
-
     /// <summary>
     /// The placeholder table: a name that a block uses without declaring it needs a row here.
+    /// A row is a static property of the class in the text, such as <c language="csharp">public static global::AzuraCast.Api.IAzuraCastClient client => default!;</c>, or a type inside that class.
     /// A local, a parameter or a primary-constructor parameter of a block shadows its row.
+    /// Each type is written with <c language="csharp">global::</c>, so a type of a block with the same name cannot take its place.
     /// </summary>
-    public const string PlaceholdersSource = """
+    public const string Source = """
         #nullable enable
         global using static global::DocumentationPlaceholders;
 

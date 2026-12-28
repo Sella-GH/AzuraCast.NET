@@ -5,8 +5,8 @@ $ErrorActionPreference = 'Stop'
 
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckAot.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCodeQL.psm1')
-Import-Module (Join-Path $PSScriptRoot 'LocalCheckCommon.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckCoverage.psm1')
+Import-Module (Join-Path $PSScriptRoot 'LocalCheckDocfx.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckDotnet.psm1')
 Import-Module (Join-Path $PSScriptRoot 'LocalCheckPackage.psm1')
 
@@ -146,31 +146,22 @@ function Get-LocalCheckProject
                 Action = { param($Context, $Log) Invoke-AotCheckStep $Log }
             }
             @{
-                Name = 'Tool restore'
+                Name = 'Site tools'
                 Part = 'site'
-                Action = { param($Context, $Log) Invoke-CommandStep $Log dotnet @('tool', 'restore') }
+                Action = { param($Context, $Log) Invoke-DocfxRestoreStep $Context $Log }
             }
-            # The step API metadata loads the analyser that this build writes, and without it DocFX warns
             @{
-                Name = 'Build library Release'
+                Name = 'Site reference'
                 Part = 'site'
                 Action = {
                     param($Context, $Log)
-                    Invoke-CommandStep $Log dotnet @('build', $script:LibraryProject, '-c', 'Release', '-warnaserror')
+                    Invoke-DocfxMetadataStep $Context $Log -Project $script:LibraryProject
                 }
             }
             @{
-                Name = 'API metadata'
+                Name = 'Site'
                 Part = 'site'
-                Action = { param($Context, $Log) Invoke-ApiMetadataStep $Log }
-            }
-            @{
-                Name = 'API site'
-                Part = 'site'
-                Action = {
-                    param($Context, $Log)
-                    Invoke-CommandStep $Log dotnet @('docfx', 'build', 'docs/site/docfx.json', '--warningsAsErrors')
-                }
+                Action = { param($Context, $Log) Invoke-DocfxBuildStep $Context $Log }
             }
             @{
                 Name = 'CodeQL'
@@ -194,25 +185,6 @@ function Get-LocalCheckProject
         # They may use no cache, which nobody signs or checks
         Publish = 'release.yml', 'site.yml'
     }
-}
-
-function Invoke-ApiMetadataStep
-{
-    <#
-    .SYNOPSIS
-    The API pages of DocFX, without the page of a type that no longer exists.
-    #>
-    [OutputType([pscustomobject])]
-    [CmdletBinding()]
-    param(
-        [Parameter(Mandatory)]
-        [string]$Log
-    )
-
-    # DocFX leaves the old pages, and the tracked index.md stays
-    Remove-Item -Force -Path 'docs/site/api/*.yml', 'docs/site/api/.manifest' -ErrorAction Ignore
-
-    return Invoke-CommandStep $Log dotnet @('docfx', 'metadata', 'docs/site/docfx.json', '--warningsAsErrors')
 }
 
 Export-ModuleMember -Function Get-LocalCheckProject
