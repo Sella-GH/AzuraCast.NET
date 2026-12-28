@@ -4,8 +4,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="BinkyLabs.OpenApi.Overlays" Version="3.0.1" />
-    <!-- The documentation tests compile the guides and run the source generators of the SDK that global.json pins (11.0.101), so this is the compiler of that SDK. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.1.0" />
     <PackageVersion Include="Microsoft.OpenApi" Version="3.11.1" />

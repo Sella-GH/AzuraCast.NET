@@ -25,8 +25,7 @@ What goes through another flow:
 |---|---|
 | A new .NET major | [The move to the next .NET major](../000-handbook/155-dotnet-major-move-of-the-library.md) |
 | A new minor or major of a package | A task of its own ([dependencies](../000-handbook/010-working-rules.md#dependencies)); for a NuGet package Dependabot proposes patches only, and actions and the SDK follow [Dependabot](../500-operations/015-workflows-and-dependabot.md#dependabot) |
-| `Microsoft.CodeAnalysis.CSharp` | It moves with the SDK pin by hand |
-| The packages of the [RUL analysers](045-dependencies.md#packages-of-the-rul-analysers) | They move together by hand |
+| The packages of the [RUL analysers](045-dependencies.md#packages-of-the-rul-analysers) and of the [guide blocks](045-dependencies.md#packages-of-the-guide-blocks) | They come with the next version of those projects |
 | `PolySharp` of the library | It takes the version of the RUL analysers, by hand |
 
 Read [AGENTS.md](../../AGENTS.md) first, then [CI and the local check](../500-operations/005-ci.md) and [native AOT and trimming](../000-handbook/120-csharp-json-aot-and-analysers.md#native-aot-and-trimming) with [the rules of this repository](../000-handbook/125-json-and-build-rules.md#native-aot-and-trimming); the rules of the handbook apply to every step.
@@ -38,10 +37,10 @@ Where each kind of version is pinned; the packages, their versions and their rea
 
 | Kind | Where | Moves together with |
 |---|---|---|
-| Central package | The `PackageVersion` entries of [Directory.Packages.props](../../Directory.Packages.props), and its `GlobalPackageReference` analysers (Meziantou, BannedApiAnalyzers, Roslynator, Sonar) | Nothing, except `Microsoft.CodeAnalysis.CSharp`, which moves with the SDK, and `PolySharp`, which moves with the RUL analysers |
+| Central package | The `PackageVersion` entries of [Directory.Packages.props](../../Directory.Packages.props), and its `GlobalPackageReference` analysers (Meziantou, BannedApiAnalyzers, Roslynator, Sonar) | Nothing, except `PolySharp`, which moves with the RUL analysers |
 | `Microsoft.Extensions.*` of the library, and `System.Text.Json` on net10.0 | One property per target framework in [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj), passed as `VersionOverride` | The packages of one framework; net10.0 stays on the 10.0 line and net11.0 on the 11.0 line, except `System.Text.Json`, which net10.0 takes from the 11.0 line, and `Microsoft.Extensions.Http.Resilience` has a version train of its own; check by hand that each Dependabot pull request moved these properties as well, because it is not verified that Dependabot rewrites a property of a per-framework `PropertyGroup` |
 | `Microsoft.Extensions.Diagnostics.Testing` and `Microsoft.Extensions.Configuration` | `VersionOverride` per target framework in [AzuraCast.NET.Tests.csproj](../../tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj), in [AzuraCast.NET.Recorder.Tests.csproj](../../tests/AzuraCast.NET.Recorder.Tests/AzuraCast.NET.Recorder.Tests.csproj) for the first and in [AzuraCast.NET.AotCheck.csproj](../../tests/AzuraCast.NET.AotCheck/AzuraCast.NET.AotCheck.csproj) for the second | The `Microsoft.Extensions` line of the library |
-| The SDK | `sdk.version` of [global.json](../../global.json), with `rollForward` set to `latestFeature` | `Microsoft.CodeAnalysis.CSharp` of the documentation tests |
+| The SDK | `sdk.version` of [global.json](../../global.json), with `rollForward` set to `latestFeature` | `Microsoft.CodeAnalysis.CSharp` of the [guide blocks](045-dependencies.md#packages-of-the-guide-blocks) |
 | A tool | [scripts/tool-pins.json](../../scripts/tool-pins.json), [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json) and [.config/dotnet-tools.json](../../.config/dotnet-tools.json) | The version and the hash of every platform in the two pin files, which [Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) writes together, while `.config/dotnet-tools.json` holds versions only and is not written by the script; CodeQL moves with the pinned `github/codeql-action`, and Pester and PSScriptAnalyzer have one SHA-256 each, that of their package |
 | The base image of the dev container | The `FROM` line of the [Dockerfile](../../.devcontainer/Dockerfile), with its digest | Nothing, and [Dependabot](../500-operations/015-workflows-and-dependabot.md#dependabot) proposes it |
 | The CodeQL query packs | The `packs` entries of [codeql-config.yml](../../.github/codeql/codeql-config.yml) | Each other |

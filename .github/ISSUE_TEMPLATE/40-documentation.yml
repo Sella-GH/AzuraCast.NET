@@ -8,7 +8,7 @@ body:
     attributes:
       value: |
         Thank you for helping to improve the documentation of AzuraCast.NET.
-        This form covers the pages under `docs/`, the API reference site, the readmes, the contributor guide and the documentation comments that your editor shows for the library.
+        This form covers the pages under `docs/`, the documentation site, the readmes, the contributor guide and the documentation comments that your editor shows for the library.
         For a problem of the code itself, pick another form in the [chooser](https://github.com/Sella-GH/AzuraCast.NET/issues/new/choose).
 
         **An issue is public.**

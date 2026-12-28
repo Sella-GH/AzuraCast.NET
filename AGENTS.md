@@ -25,7 +25,7 @@ Run every command from the root of the repository.
 - Run the console sample: `dotnet run --project samples/AzuraCast.NET.Samples.Console -c Release`, with `AzuraCast:BaseAddress` and `AzuraCast:ApiKey` in user secrets, never committed ([guide](docs/200-development/035-run-the-sample.md)).
 - Update the OpenAPI snapshot: `pwsh scripts/Update-OpenApiSnapshot.ps1 -DryRun`, then without `-DryRun` ([runbook](docs/500-operations/095-update-the-openapi-snapshot.md)).
 - Regenerate the models: `dotnet run --project tools/AzuraCast.NET.ModelGenerator -c Release`; never edit a `*.g.cs` file ([guide](docs/200-development/135-model-generator.md)).
-- Build the API site: `dotnet tool restore` once, then `dotnet build src/AzuraCast.NET/AzuraCast.NET.csproj -c Release`, `dotnet docfx metadata docs/site/docfx.json` and `dotnet docfx build docs/site/docfx.json` ([guide](docs/200-development/045-api-reference-site.md)).
+- Build the documentation site: `pwsh scripts/Invoke-LocalCheck.ps1 -Part site` ([guide](docs/200-development/010-documentation-site.md)).
 
 ## Hard rules
 

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Compiles the C# blocks of the guides and of the package readme against the library, so that they cannot go stale. -->
+  <PropertyGroup>
+    <!-- The target frameworks of the library. GuideBlockTests.cs names their tab ids. -->
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <RootNamespace>Documentation.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <!-- The tests run in the test host, not in a published application. -->
+  <PropertyGroup>
+    <IsAotCompatible>False</IsAotCompatible>
+    <IsTrimmable>False</IsTrimmable>
+    <EnableConfigurationBindingGenerator>False</EnableConfigurationBindingGenerator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The local check ends a run that hangs and leaves a dump of it, and one of a crash -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CrashDump" />
+    <PackageReference Include="Microsoft.Testing.Extensions.HangDump" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CodeRules.GuideBlocks\CodeRules.GuideBlocks.csproj" />
+    <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
+  </ItemGroup>
+
+  <!-- The guides are copied by the file imported below, and the readme is read the same way. -->
+  <ItemGroup>
+    <Content Include="..\..\src\AzuraCast.NET\README.md" Link="src\AzuraCast.NET\README.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="..\CodeRules.GuideBlocks\CodeRules.GuideBlocks.targets" />
+
+</Project>

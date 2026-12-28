@@ -14,13 +14,15 @@ These rules complete the [community files](090-community-files.md) with what hol
 
 ## Links
 
-**In a community file, a link to a guide leads to its address on the site, also where the other links of the file are relative** ([links](035-guides-and-the-site.md#links)), because the site shows the tabs, the alerts and the links to the reference.
+**The address of the site is <https://azuracast-dotnet.github.sellara.dev/>,** so a readme, a community file and the XML documentation link a guide as `https://azuracast-dotnet.github.sellara.dev/guides/handle-errors.html` ([links](510-guides-and-the-site.md#links)).
+The site is published with each release of the newest release branch, so a new guide answers there from the next such release on.
 
 ## The readmes
 
 1. **There are two readmes.**
    [README.md](../../README.md) is the one of the repository.
    The package readme [src/AzuraCast.NET/README.md](../../src/AzuraCast.NET/README.md) is for a user of the package, on nuget.org and on the [DocFX site](../site/index.md), and holds the installation, a first call, the list of the guides and the frameworks.
+   A new guide goes into that list in the same change, because nuget.org shows no menu.
 2. **The readme of the repository opens with a header block:** the name, one sentence, and the links to the documentation, the bug form, the feature form and the Discord server.
    The badges follow it, and then the order of the general rules.
 3. **Code samples of the library live in the package readme and the guides, never in the readme of the repository,** so each one has a home that is kept up to date.

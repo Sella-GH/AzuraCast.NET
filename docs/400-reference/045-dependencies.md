@@ -26,24 +26,22 @@ Its `PackageVersion` entries are referenced by name in the project files:
 | Package | Version | Used by | Why |
 |---|---|---|---|
 | `BinkyLabs.OpenApi.Overlays` | 3.0.1 | [model generator](../../tools/AzuraCast.NET.ModelGenerator/), [library tests](../../tests/AzuraCast.NET.Tests/) | Applies the OpenAPI Overlay [openapi/patches.yml](../../openapi/patches.yml) to the snapshot ([OpenApiDocumentLoader.cs](../../tools/AzuraCast.NET.ModelGenerator/OpenApiDocumentLoader.cs)); the contract tests read the patched document the same way |
-| `Microsoft.CodeAnalysis.CSharp` | 5.12.0 | [documentation tests](../../tests/AzuraCast.NET.Documentation.Tests/) | The Roslyn compiler API of the documentation tests, which compile the code blocks of the guides and run the source generators of the SDK |
 | `Microsoft.Extensions.Hosting` | 11.0.1 | [console sample](../../samples/AzuraCast.NET.Samples.Console/), [now-playing sample](../../samples/AzuraCast.NET.Samples.NowPlaying/), [recorder](../../tests/AzuraCast.NET.Recorder/) | The generic host: configuration, user secrets, dependency injection and the hosted service of the samples, and the host of the recorder |
 | `Microsoft.Extensions.TimeProvider.Testing` | 11.1.0 | library tests, [recorder tests](../../tests/AzuraCast.NET.Recorder.Tests/) | `FakeTimeProvider`, which makes timeouts and `Retry-After` waits testable without waiting and gives the recorder tests a fixed clock |
 | `Microsoft.OpenApi` | 3.11.1 | model generator, library tests, [generator tests](../../tests/AzuraCast.NET.ModelGenerator.Tests/) | The object model of the OpenAPI document that the generator and the contract tests read |
 | `Microsoft.OpenApi.YamlReader` | 3.11.1 | model generator, library tests | Reads the YAML of the snapshot and of the patches |
 | `Microsoft.Testing.Extensions.CodeCoverage` | 18.12.0 | library tests | Measures the [coverage](../200-development/025-build-and-test.md#measure-the-coverage) of the library and does nothing without the option `--coverage`; it needs Microsoft.Testing.Platform 2.5.0 or newer, which `xunit.v3` brings; its licence is that of the Microsoft .NET libraries, which allows the use for development and tests, and no package of this repository holds it |
-| `Microsoft.Testing.Extensions.CrashDump`, `Microsoft.Testing.Extensions.HangDump` | 2.5.3 | library, generator, recorder and documentation tests | Leave a dump of a test run that crashes or hangs, which [the hang limit](../500-operations/040-dotnet-local-check.md#the-hang-limit) asks of every test project |
+| `Microsoft.Testing.Extensions.CrashDump`, `Microsoft.Testing.Extensions.HangDump` | 2.5.3 | library, generator, recorder and [documentation tests](../../tests/Documentation.Tests/) | Leave a dump of a test run that crashes or hangs, which [the hang limit](../500-operations/040-dotnet-local-check.md#the-hang-limit) asks of every test project |
 | `PolySharp` | 1.17.1 | [library](../../src/AzuraCast.NET/AzuraCast.NET.csproj) on net10.0 | Source-generated polyfills: only `UnionAttribute` and `IUnion` (`PolySharpIncludeGeneratedTypes`), which the `union` keyword of the generated models needs and only .NET 11 has; internal types in the assembly, private to the project (`PrivateAssets="all"`), so no consumer references it; MIT licence, no dependencies |
 | `xunit.v3` | 4.0.4 | library, generator, recorder and documentation tests | The test framework; the runner is the one set in [global.json](../../global.json) |
 
 The [webhook sample](../../samples/AzuraCast.NET.Samples.Webhooks/) references no package: its SDK `Microsoft.NET.Sdk.Web` brings the ASP.NET Core shared framework.
 The central versions apply to every target framework of the project that uses them, so the library tests on net10.0 also use `Microsoft.Extensions.TimeProvider.Testing` 11.1.0.
-`Microsoft.CodeAnalysis.CSharp` follows the compiler of the SDK that `global.json` pins (comment in `Directory.Packages.props`).
 `PolySharp` moves by hand, because the [RUL analysers](#packages-of-the-rul-analysers) use it too and the library takes their version (comment in [dependabot.yml](../../.github/dependabot.yml)).
 
 ## Analysers
 
-`GlobalPackageReference` entries reach every project except the two of the [RUL analysers](#packages-of-the-rul-analysers), with the rules that [analysers and warnings](../000-handbook/125-json-and-build-rules.md#analysers-and-warnings) lists:
+`GlobalPackageReference` entries reach every project except the two of the [RUL analysers](#packages-of-the-rul-analysers) and the two of the [guide blocks](#packages-of-the-guide-blocks), with the rules that [analysers and warnings](../000-handbook/125-json-and-build-rules.md#analysers-and-warnings) lists:
 
 | Package | Version | Why |
 |---|---|---|
@@ -70,6 +68,16 @@ The [RUL analysers](../000-handbook/240-rul-analysers.md) are a project referenc
 | `Microsoft.Testing.Extensions.CrashDump`, `Microsoft.Testing.Extensions.HangDump` | 2.5.3 | tests | Leave a dump of a test run that crashes or hangs |
 | `PolySharp` | 1.17.1 | analysers | `IsExternalInit` and the required-member attributes, which netstandard2.0 lacks |
 | `System.Security.Cryptography.Pkcs` | 11.0.1 | tests | A direct reference that lifts the vulnerable version that the testing package brings, until that package brings a fixed one |
+| `xunit.v3` | 4.0.4 | tests | The test framework |
+
+## Packages of the guide blocks
+
+[CodeRules.GuideBlocks.csproj](../../tests/CodeRules.GuideBlocks/CodeRules.GuideBlocks.csproj) and [CodeRules.GuideBlocks.Tests.csproj](../../tests/CodeRules.GuideBlocks.Tests/CodeRules.GuideBlocks.Tests.csproj) hold their versions themselves too, and Dependabot leaves both projects out:
+
+| Package | Version | Project | Why |
+|---|---|---|---|
+| `Microsoft.CodeAnalysis.CSharp` | 5.12.0 | guide blocks | The Roslyn compiler API, which compiles the code blocks of the guides; it runs the source generator of the SDK, so it is the compiler of the SDK that [global.json](../../global.json) pins |
+| `Microsoft.Testing.Extensions.CrashDump`, `Microsoft.Testing.Extensions.HangDump` | 2.5.3 | tests | Leave a dump of a test run that crashes or hangs |
 | `xunit.v3` | 4.0.4 | tests | The test framework |
 
 ## Library packages per framework
