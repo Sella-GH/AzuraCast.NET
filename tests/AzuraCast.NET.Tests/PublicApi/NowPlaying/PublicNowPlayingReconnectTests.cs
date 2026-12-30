@@ -51,7 +51,7 @@ public sealed class PublicNowPlayingReconnectTests
         await host.PassReconnectDelaysAsync(1);
 
         AzuraCastNowPlayingUpdate update = Assert.Single(await taken);
-        Assert.Equal(40, update.NowPlaying.NowPlaying?.Elapsed);
+        Assert.Equal(53, update.NowPlaying.NowPlaying?.Elapsed);
         Assert.Equal(2, host.Handler.Requests.Count);
         FakeLogRecord record = Assert.Single(host.Logs.GetSnapshot(), static record => record.Id.Id is LiveFeedHost.ReconnectEventId);
         Assert.Contains(exceptionName, record.Message, StringComparison.Ordinal);
@@ -117,13 +117,13 @@ public sealed class PublicNowPlayingReconnectTests
         using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         await using IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = host.NowPlaying.WatchAsync([1], stop.Token).GetAsyncEnumerator(stop.Token);
         Assert.True(await updates.MoveNextAsync());
-        Assert.Equal(29, updates.Current.NowPlaying.NowPlaying?.Elapsed);
+        Assert.Equal(39, updates.Current.NowPlaying.NowPlaying?.Elapsed);
 
         Task<bool> next = updates.MoveNextAsync().AsTask();
         await host.PassReconnectDelaysAsync(1);
 
         Assert.True(await next);
-        Assert.Equal(40, updates.Current.NowPlaying.NowPlaying?.Elapsed);
+        Assert.Equal(53, updates.Current.NowPlaying.NowPlaying?.Elapsed);
         Assert.Equal(2, host.Handler.Requests.Count);
     }
 
@@ -143,7 +143,7 @@ public sealed class PublicNowPlayingReconnectTests
         await host.PassReconnectDelaysAsync(1);
 
         List<AzuraCastNowPlayingUpdate> updates = await taken;
-        Assert.Equal([29, 40], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
+        Assert.Equal([39, 53], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
         Assert.Equal(2, host.Handler.Requests.Count);
     }
 
@@ -356,7 +356,7 @@ public sealed class PublicNowPlayingReconnectTests
 
         List<AzuraCastNowPlayingUpdate> updates = await taken;
 
-        Assert.Equal([29, 40, 55], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
+        Assert.Equal([39, 53, 67], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
         Assert.Equal(3, host.Handler.Requests.Count);
     }
 
@@ -376,7 +376,7 @@ public sealed class PublicNowPlayingReconnectTests
 
         List<AzuraCastNowPlayingUpdate> updates = await taken;
 
-        Assert.Equal([14, 40], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
+        Assert.Equal([26, 53], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
         Assert.Equal(4, host.Handler.Requests.Count);
         IReadOnlyList<TimeSpan> delays = host.GetReconnectDelays();
         Assert.Equal(3, delays.Count);

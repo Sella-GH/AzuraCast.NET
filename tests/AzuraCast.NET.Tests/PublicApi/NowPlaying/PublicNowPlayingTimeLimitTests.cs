@@ -123,7 +123,7 @@ public sealed class PublicNowPlayingTimeLimitTests
         Task<bool> next = updates.MoveNextAsync().AsTask();
 
         Assert.True(await next.WaitAsync(TimeSpan.FromMinutes(1), TimeProvider.System, TestContext.Current.CancellationToken));
-        Assert.Equal(40, updates.Current.NowPlaying.NowPlaying?.Elapsed);
+        Assert.Equal(53, updates.Current.NowPlaying.NowPlaying?.Elapsed);
         _ = Assert.Single(host.Handler.Requests);
         Assert.DoesNotContain(host.Logs.GetSnapshot(), static record => record.Id.Id is LiveFeedHost.ReconnectEventId);
     }

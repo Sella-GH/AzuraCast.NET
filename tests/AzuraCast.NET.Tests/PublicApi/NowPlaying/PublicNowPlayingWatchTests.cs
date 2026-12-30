@@ -35,9 +35,9 @@ public sealed class PublicNowPlayingWatchTests
         List<AzuraCastNowPlayingUpdate> updates = await LiveFeedHost.TakeAsync(recorded.Client.PublicApi.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 4);
 
         Assert.All(updates, static update => Assert.Equal(1, update.Station.Id));
-        Assert.Equal([14, 29, 40, 55], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
-        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1798030310), updates[0].ServerTime);
-        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1798030351), updates[3].ServerTime);
+        Assert.Equal([26, 39, 53, 67], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1798594786), updates[0].ServerTime);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1798594827), updates[3].ServerTime);
         Assert.All(updates, static update => Assert.Empty(update.Triggers));
         Assert.All(updates, static update => Assert.Equal("station_1", update.NowPlaying.Station.Shortcode));
         Assert.Equal("Quiet Wave - Long Play - Calm Tone", updates[0].NowPlaying.NowPlaying?.Song.Text);
@@ -104,13 +104,13 @@ public sealed class PublicNowPlayingWatchTests
     public async Task APublicationThatRepeatsTheLastOneIsNotPassedOnAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        string repeated = LiveFeedFrames.WithOffset(LiveFeedFrames.Publication, 145);
-        string withTriggers = LiveFeedFrames.WithOffset(LiveFeedFrames.WithTriggers(LiveFeedFrames.Publication, """["song_changed"]"""), 146);
+        string repeated = LiveFeedFrames.WithOffset(LiveFeedFrames.Publication, 164);
+        string withTriggers = LiveFeedFrames.WithOffset(LiveFeedFrames.WithTriggers(LiveFeedFrames.Publication, """["song_changed"]"""), 165);
         host.Handler.EnqueueEnding(LiveFeedFrames.Publication + repeated + withTriggers + LiveFeedFrames.Frames[3] + LiveFeedFrames.Frames[2]);
 
         List<AzuraCastNowPlayingUpdate> updates = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 3);
 
-        Assert.Equal([29, 29, 40], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
+        Assert.Equal([39, 39, 53], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
         Assert.Equal([0, 1, 0], [.. updates.ConvertAll(static update => update.Triggers.Count)]);
     }
 

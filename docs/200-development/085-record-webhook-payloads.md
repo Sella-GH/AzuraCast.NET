@@ -34,6 +34,12 @@ docker exec azuracast pkill curl
 
 ### Run the script
 
+Send [livefeed-prepare.json](../../tests/AzuraCast.NET.Recorder/livefeed-prepare.json) first, because the station counts the listener of the script only during a [longer track](065-fixture-runs.md#record-the-listener-numbers), and the script right after it, so that the song change comes before the track:
+
+```bash
+dotnet run --project tests/AzuraCast.NET.Recorder -c Release -- --list livefeed-prepare.json
+```
+
 Run the script with a folder outside the repository, because the raw bodies hold the real host:
 
 ```bash
@@ -41,6 +47,7 @@ pwsh scripts/Save-AzuraCastWebhookPayloads.ps1 -OutputDirectory ../webhook-paylo
 ```
 
 With `-WhatIf` it names the container and changes nothing.
+Send `livefeed-restore.json` in the same way when it has ended.
 
 It takes about five minutes (2026-12-18) and does the following, one trigger at a time, because no header and no field of a body names its trigger:
 
