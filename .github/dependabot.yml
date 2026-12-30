@@ -28,6 +28,7 @@ updates:
       - ".github/workflows/backports.yml"
       - ".github/workflows/links.yml"
       - ".github/workflows/pull-request-text.yml"
+      - ".github/workflows/site.yml"
     patterns: ["*"]
     multi-ecosystem-group: "actions"
     labels:
