@@ -1,7 +1,7 @@
 # AzuraCast.NET
 
 A .NET client for the web radio API of [AzuraCast](https://github.com/AzuraCast/AzuraCast).
-It targets net10.0 and net11.0, is compatible with native AOT and trimming, and reads every answer through source-generated JSON, so it needs no reflection.
+It covers the whole API with typed methods, runs on .NET 10 and .NET 11, and works with native AOT and trimming.
 
 ## Install
 
@@ -9,9 +9,11 @@ It targets net10.0 and net11.0, is compatible with native AOT and trimming, and 
 dotnet add package AzuraCast.NET
 ```
 
+Take the version that fits your server, because the package has the version number of the AzuraCast version that it covers.
+
 ## First call
 
-Register an installation under a name, with its options from configuration, and the client is ready to inject:
+Register your installation in `Program.cs`:
 
 ```csharp
 using AzuraCast.Api;
@@ -19,18 +21,19 @@ using AzuraCast.Api;
 builder.Services.AddAzuraCast("main", builder.Configuration.GetSection("AzuraCast:Main"));
 ```
 
+Add its address to `appsettings.json`:
+
 ```json
 {
   "AzuraCast": {
     "Main": {
-      "BaseAddress": "https://<azuracast host>/",
-      "ApiKey": "<api key>"
+      "BaseAddress": "https://<azuracast host>/"
     }
   }
 }
 ```
 
-Ask for the client where you need it, and call the API:
+Then ask for the client where you need it:
 
 ```csharp
 using AzuraCast.Api;
@@ -40,50 +43,53 @@ public sealed class Radio(IAzuraCastClient client)
 {
     public async Task PrintStationsAsync(CancellationToken cancellationToken)
     {
-        IReadOnlyList<AzuraCastNowPlayingStation> stations = await client.PublicApi.Stations.ListAsync(cancellationToken);
-
-        foreach (AzuraCastNowPlayingStation station in stations)
+        foreach (AzuraCastNowPlaying station in await client.PublicApi.NowPlaying.ListAsync(cancellationToken))
         {
-            Console.WriteLine($"{station.Shortcode}: {station.Name}");
+            Console.WriteLine($"{station.Station.Name} plays {station.NowPlaying?.Song.Text}");
         }
     }
 }
 ```
 
-Keep the key out of source control, in user secrets, environment variables or a vault.
-While only one installation is registered, `IAzuraCastClient` needs no key to inject, and a second one needs its name ([connect guide](https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html)).
+This works without an API key.
+For everything that is not public, [create a key](https://azuracast-dotnet.github.sellara.dev/guides/create-and-store-an-api-key.html) and keep it out of your repository.
 
 ## Guides
 
-- [Connect to an AzuraCast installation](https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html): register installations, know what the host checks at start and connect at run time.
-- [Create and store an API key](https://azuracast-dotnet.github.sellara.dev/guides/create-and-store-an-api-key.html): make a key, keep it secret and know what it may do.
-- [Call the API](https://azuracast-dotnet.github.sellara.dev/guides/call-the-api.html): the shape of the client and the common calls.
-- [Transfer media files](https://azuracast-dotnet.github.sellara.dev/guides/transfer-media-files.html): upload and download the media of a station and report the progress.
-- [Handle errors](https://azuracast-dotnet.github.sellara.dev/guides/handle-errors.html): the exception tree, what is retried and what to log.
-- [Log the calls](https://azuracast-dotnet.github.sellara.dev/guides/log-the-calls.html): the levels, the events and the switch for sensitive data.
-- [Trace and measure the calls](https://azuracast-dotnet.github.sellara.dev/guides/trace-and-measure-the-calls.html): one span and one duration for every call, for OpenTelemetry or another collector.
-- [Receive AzuraCast webhooks](https://azuracast-dotnet.github.sellara.dev/guides/receive-webhooks.html): read the body of a generic webhook in an endpoint of yours.
-- [Watch now playing](https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html): follow what the stations play as the server pushes it.
-- [Check the health of an installation](https://azuracast-dotnet.github.sellara.dev/guides/check-the-health.html): a health check to copy, with a timeout of its own, and what it does not prove.
-- [Publish with native AOT and trimming](https://azuracast-dotnet.github.sellara.dev/guides/publish-with-native-aot.html): what to set and how to serialise the models yourself.
-- [Verify the package and read its SBOM](https://azuracast-dotnet.github.sellara.dev/guides/verify-the-package.html): prove where the package was built and list what it depends on.
-- [Troubleshoot the client](https://azuracast-dotnet.github.sellara.dev/guides/troubleshoot-the-client.html): find the symptom of a failing call, learn its causes and apply the fix.
-- [Breaking changes](https://azuracast-dotnet.github.sellara.dev/breaking-changes/): the table of every breaking change, and a page for each version with what to change in your code.
+**Get started**
 
-## Frameworks
+- [Connect to AzuraCast](https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html)
+- [API keys](https://azuracast-dotnet.github.sellara.dev/guides/create-and-store-an-api-key.html)
+- [Call the API](https://azuracast-dotnet.github.sellara.dev/guides/call-the-api.html)
+- [Errors](https://azuracast-dotnet.github.sellara.dev/guides/handle-errors.html)
 
-The package holds an assembly for net10.0 and one for net11.0, and NuGet gives each app the one for its framework.
-The properties in the list below are C# 15 unions on both frameworks, which System.Text.Json reads and writes by the kind of the JSON token.
-On net10.0 the library polyfills the two types that the `union` keyword needs and references System.Text.Json 11.
-A C# 14 compiler reports CS9327 for the implicit conversion of a case, so there use the constructors and `Value`:
+**Using the API**
 
-- [`AzuraCastStationMedia.Playlists`](https://github.com/Sella-GH/AzuraCast.NET/blob/main/src/AzuraCast.NET/Stations/Media/AzuraCastStationMedia.g.cs) and [`AzuraCastStationMediaUpdateRequest.Playlists`](https://github.com/Sella-GH/AzuraCast.NET/blob/main/src/AzuraCast.NET/Stations/Media/AzuraCastStationMediaUpdateRequest.g.cs) hold a playlist or its ID.
-- [`AzuraCastStationWaveform.Data`](https://github.com/Sella-GH/AzuraCast.NET/blob/main/src/AzuraCast.NET/Stations/Media/AzuraCastStationWaveform.g.cs) and [`AzuraCastStationWaveformCreateRequest.Data`](https://github.com/Sella-GH/AzuraCast.NET/blob/main/src/AzuraCast.NET/Stations/Media/AzuraCastStationWaveformCreateRequest.g.cs) hold a peak or the peaks of a channel.
-- [`AzuraCastAdminApiKeyCreateRequest.User`](https://github.com/Sella-GH/AzuraCast.NET/blob/main/src/AzuraCast.NET/Admin/AzuraCastAdminApiKeyCreateRequest.g.cs) and [`AzuraCastLoginTokenCreateRequest.User`](https://github.com/Sella-GH/AzuraCast.NET/blob/main/src/AzuraCast.NET/Admin/Users/AzuraCastLoginTokenCreateRequest.g.cs) hold a user ID or an e-mail address.
+- [Lists and filters](https://azuracast-dotnet.github.sellara.dev/guides/lists-and-filters.html)
+- [Media files](https://azuracast-dotnet.github.sellara.dev/guides/transfer-media-files.html)
+- [Station reports](https://azuracast-dotnet.github.sellara.dev/guides/station-reports.html)
+- [Passkeys](https://azuracast-dotnet.github.sellara.dev/guides/passkeys.html)
+- [Now playing](https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html)
+- [Webhooks](https://azuracast-dotnet.github.sellara.dev/guides/receive-webhooks.html)
 
-## Documentation
+**Your application**
 
-- [Documentation index](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/README.md)
+- [Connect at run time](https://azuracast-dotnet.github.sellara.dev/guides/connect-at-run-time.html)
+- [Logging](https://azuracast-dotnet.github.sellara.dev/guides/log-the-calls.html)
+- [Telemetry](https://azuracast-dotnet.github.sellara.dev/guides/trace-and-measure-the-calls.html)
+- [Health checks](https://azuracast-dotnet.github.sellara.dev/guides/check-the-health.html)
+- [Testing](https://azuracast-dotnet.github.sellara.dev/guides/test-your-code.html)
+- [Native AOT and trimming](https://azuracast-dotnet.github.sellara.dev/guides/publish-with-native-aot.html)
+
+**Help**
+
+- [Troubleshooting](https://azuracast-dotnet.github.sellara.dev/guides/troubleshoot-the-client.html)
+- [Verify the package](https://azuracast-dotnet.github.sellara.dev/guides/verify-the-package.html)
+- [Breaking changes](https://azuracast-dotnet.github.sellara.dev/breaking-changes/)
+
+## More
+
+- [API reference](https://azuracast-dotnet.github.sellara.dev/api/)
 - [Changelog](https://github.com/Sella-GH/AzuraCast.NET/blob/main/CHANGELOG.md)
 - [Report a bug or request a feature](https://github.com/Sella-GH/AzuraCast.NET/issues/new/choose)
 
