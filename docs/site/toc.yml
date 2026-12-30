@@ -30,9 +30,7 @@
     href: ../300-guides/verify-the-package.md
   - name: Troubleshoot the client
     href: ../300-guides/troubleshoot-the-client.md
-- name: Update the library
-  items:
-  - name: Adapt to breaking changes
-    href: ../300-guides/breaking-changes.md
+- name: Breaking changes
+  href: breaking-changes/
 - name: API
   href: api/

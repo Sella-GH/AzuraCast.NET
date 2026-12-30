@@ -65,7 +65,7 @@ All build output goes below `artifacts/` (`UseArtifactsOutput`), which Git ignor
 ### Run the tests
 
 Run the tests of [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) (the library, on net10.0 and net11.0), [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/), [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/).
-[tests/Documentation.Tests/](../../tests/Documentation.Tests/) compiles the C# blocks of the guides and of the package readme against the library on net10.0 and net11.0, and [tests/CodeRules.GuideBlocks.Tests/](../../tests/CodeRules.GuideBlocks.Tests/) tests the compiler of the blocks.
+[tests/Documentation.Tests/](../../tests/Documentation.Tests/) compiles the C# blocks of the guides, of the [pages about breaking changes](../site/breaking-changes/index.md) and of the package readme against the library on net10.0 and net11.0, and [tests/CodeRules.GuideBlocks.Tests/](../../tests/CodeRules.GuideBlocks.Tests/) tests the compiler of the blocks.
 They run on xunit v3 on Microsoft.Testing.Platform ([global.json](../../global.json) selects the runner):
 
 ```bash

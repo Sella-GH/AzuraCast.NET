@@ -11,12 +11,13 @@ namespace Documentation.Tests;
 
 public sealed class GuideBlockTests
 {
+    private const string BreakingChangesDirectory = "docs/site/breaking-changes";
     private const string Readme = "src/AzuraCast.NET/README.md";
 
     /// <summary>
-    /// Every guide and the package readme, and the tab ids of the target frameworks of the project.
+    /// Every guide, every page about breaking changes and the package readme, and the tab ids of the target frameworks of the project.
     /// </summary>
-    private static readonly GuideFiles Guides = new([.. GuideFiles.PathsIn(GuideFiles.GuidesDirectory), Readme], ["net10", "net11"]);
+    private static readonly GuideFiles Guides = new([.. GuideFiles.PathsIn(GuideFiles.GuidesDirectory), .. GuideFiles.PathsIn(BreakingChangesDirectory), Readme], ["net10", "net11"]);
     private static readonly BlockCompiler Compiler = new(Placeholders.Source);
 
     public static async Task<IEnumerable<TheoryDataRow<string, int>>> BlocksAsync()

@@ -108,7 +108,6 @@ Change the title or the summary in the document and never here ([the index](000-
 
 | Document | Summary |
 |---|---|
-| [Adapt to breaking changes](300-guides/breaking-changes.md) | Find in one table which breaking changes lie between your version of the library and the new one, see how each one shows, and change your code for it. |
 | [Call the API](300-guides/call-the-api.md) | Find a method in the client, make the common calls (stations, now playing, the queue, the reports, broadcasting, administration), build station addresses and fake an area in a test. |
 | [Check the health of an installation](300-guides/check-the-health.md) | Report from an ASP.NET Core health endpoint whether an AzuraCast installation answers, with a timeout of its own, for one of several instances, and know what the check does not prove. |
 | [Connect to an AzuraCast installation](300-guides/connect-to-an-installation.md) | Install the package, register an installation, learn what the start-up checks, ask for the client, connect at run time or without a host, set its timeouts and run a complete program. |
@@ -192,4 +191,7 @@ Change the title or the summary in the document and never here ([the index](000-
 |---|---|
 | [API Reference](site/api/index.md) | The start page of the API reference of the DocFX site, a map of the entry points of the library with their guides, above the reference that DocFX generates for net11.0. |
 | [AzuraCast.NET](site/index.md) | The home page of the DocFX site, which shows the package readme with the installation, a first call, the list of the guides and the frameworks. |
+| [Breaking changes](site/breaking-changes/index.md) | The table of every breaking change of the library by version, with who is affected and how it shows, and the list of the versions with a page of their own. |
+| [Breaking changes in version 0.24.3.2](site/breaking-changes/0.24.3.2.md) | The one breaking change of version 0.24.3.2, the new name of the public area, with the behaviour before and now, the reason and what to change in your code. |
+| [Breaking changes in version 0.24.4](site/breaking-changes/0.24.4.md) | The five breaking changes of version 0.24.4, each with the behaviour before and now, the reason and what to change in your code. |
 <!-- docs-index:end -->

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Compiles the C# blocks of the guides and of the package readme against the library, so that they cannot go stale. -->
+  <!-- Compiles the C# blocks of the guides, of the pages about breaking changes and of the package readme against the library, so that they cannot go stale. -->
   <PropertyGroup>
     <!-- The target frameworks of the library. GuideBlockTests.cs names their tab ids. -->
     <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
@@ -26,8 +26,9 @@
     <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
   </ItemGroup>
 
-  <!-- The guides are copied by the file imported below, and the readme is read the same way. -->
+  <!-- The guides are copied by the file imported below, and the other files are read the same way. -->
   <ItemGroup>
+    <Content Include="..\..\docs\site\breaking-changes\*.md" Link="docs\site\breaking-changes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\src\AzuraCast.NET\README.md" Link="src\AzuraCast.NET\README.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
