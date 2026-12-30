@@ -13,6 +13,9 @@ This version covers AzuraCast 0.24.4.
 - **A backup needs a storage location.**
   `AzuraCastAdminBackupRunCreateRequest.StorageLocation` is now a required `long` instead of a `long?`, because AzuraCast 0.24.4 refuses a backup over the API without one.
   Set it to the ID of a storage location of the type backup, which `client.Admin.StorageLocations.ListAsync` lists.
+- **The numbers behind `AzuraCastStationPermission.Automation`, `WebHooks` and `Podcasts` are one higher,** because the new `Sftp` stands before them, in the order of AzuraCast.
+  Build compiled code that uses these members again, and store a permission by its name and not by its number.
+  The JSON of the library holds the names, so it stays as it is.
 
 ### Added
 

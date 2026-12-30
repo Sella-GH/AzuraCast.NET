@@ -10,11 +10,11 @@ namespace AzuraCast.NET.Tests.Contract;
 public sealed class ExampleTests
 {
     [Fact]
-    public async Task TheDocumentHas409ExamplesAsync()
+    public async Task TheDocumentHas410ExamplesAsync()
     {
         List<SchemaExample> examples = SchemaExamples.Collect(await PatchedOpenApiDocument.GetDocumentAsync());
 
-        Assert.Equal(409, examples.Count);
+        Assert.Equal(410, examples.Count);
     }
 
     [Fact]
