@@ -4,5 +4,5 @@
   "status": 200,
   "contentType": "application/json",
   "headers": {},
-  "body": "[{\"comment\":\"Probe account key\",\"id\":\"e010078f28a7bb42\",\"links\":{\"self\":\"https://azuracast.example/api/frontend/account/api-key/e010078f28a7bb42\"}},{\"comment\":\"Administrator\",\"id\":\"<api key id>\",\"links\":{\"self\":\"https://azuracast.example/api/frontend/account/api-key/<api key id>\"}}]"
+  "body": "[{\"comment\":\"Administrator\",\"id\":\"<api key id>\",\"links\":{\"self\":\"https://azuracast.example/api/frontend/account/api-key/<api key id>\"}},{\"comment\":\"Probe account key\",\"id\":\"e010078f28a7bb42\",\"links\":{\"self\":\"https://azuracast.example/api/frontend/account/api-key/e010078f28a7bb42\"}}]"
 }
