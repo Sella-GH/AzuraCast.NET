@@ -50,9 +50,11 @@ function Get-LocalCheckProject
                 Pattern = 'samples/AzuraCast.NET.Samples.Console/*', 'tests/AzuraCast.NET.AotCheck/*'
                 Part = 'debug', 'build', 'aot'
             }
-            # The tests read the OpenAPI snapshot and compile the code blocks of the guides
+            # The tests read the OpenAPI snapshot and compile the code blocks of the guides and of the pages about breaking changes
             @{
-                Pattern = 'samples/*', 'src/*', 'tests/*', 'tools/*', 'openapi/*', 'docs/300-guides/*'
+                Pattern = @(
+                    'samples/*', 'src/*', 'tests/*', 'tools/*', 'openapi/*', 'docs/300-guides/*',
+                    'docs/site/breaking-changes/*')
                 Exclude = 'tests/scripts/*', 'tests/githooks/*'
                 Part = 'debug', 'build'
             }

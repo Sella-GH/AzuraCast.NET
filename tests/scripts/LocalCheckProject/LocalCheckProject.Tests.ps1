@@ -72,6 +72,7 @@ Describe 'The path rules of this repository' {
         @{ Path = 'LICENSE'; Part = @('package') }
         @{ Path = 'docs/site/docfx.json'; Part = @('site') }
         @{ Path = 'docs/300-guides/x.md'; Part = @('debug', 'build', 'site') }
+        @{ Path = 'docs/site/breaking-changes/x.md'; Part = @('debug', 'build', 'site') }
         @{ Path = 'docs/000-handbook/010-working-rules.md'; Part = @() }
         @{ Path = 'scripts/PackageSbom.psm1'; Part = @('powershell', 'package') } # test-graph: allow-data - The path is an argument, and the test does not read the file.
         @{ Path = 'scripts/PackageSuppression.psm1'; Part = @('powershell', 'package') } # test-graph: allow-data - The path is an argument, and the test does not read the file.

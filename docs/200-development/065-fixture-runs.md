@@ -67,7 +67,7 @@ The reports and the history answer for a default range from midnight 14 days ago
 
 ## Record the listener numbers
 
-Since AzuraCast 0.24.4 the seed tracks of six seconds are too short for the station to count the listeners of its mounts, so the recording after the history script shows only the HLS listener (2026-12-30).
+The seed tracks of six seconds are too short for the station to count the listeners of its mounts, so the recording after the history script shows only the HLS listener (2026-12-30).
 Record the fixtures of the listeners again while the 180-second track of the [live-feed capture](125-capture-the-live-feed.md) plays, after the full recording:
 
 1. Write a list file with the first entry of [operations.json](../../tests/AzuraCast.NET.Recorder/operations.json) and the entries of `station-1-listeners`, `station-1-listeners-range`, `nowplaying`, `nowplaying-1`, `station-1`, `stations`, `station-1-profile`, `dashboard-stations` and `admin-internal-relays` into the output folder of the recorder, where `--list` looks for it.

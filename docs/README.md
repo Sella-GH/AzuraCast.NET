@@ -191,4 +191,7 @@ Change the title or the summary in the document and never here ([the index](000-
 |---|---|
 | [API Reference](site/api/index.md) | The start page of the API reference of the DocFX site, a map of the entry points of the library with their guides, above the reference that DocFX generates for net11.0. |
 | [AzuraCast.NET](site/index.md) | The home page of the DocFX site, which shows the package readme with the installation, a first call, the list of the guides and the frameworks. |
+| [Breaking changes](site/breaking-changes/index.md) | The table of every breaking change of the library by version, with who is affected and how it shows, and the list of the versions with a page of their own. |
+| [Breaking changes in version 0.24.3.2](site/breaking-changes/0.24.3.2.md) | The one breaking change of version 0.24.3.2, the new name of the public area, with the behaviour before and now, the reason and what to change in your code. |
+| [Breaking changes in version 0.24.4](site/breaking-changes/0.24.4.md) | The five breaking changes of version 0.24.4, each with the behaviour before and now, the reason and what to change in your code. |
 <!-- docs-index:end -->

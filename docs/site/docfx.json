@@ -24,6 +24,8 @@
         "files": [
           "api/**.yml",
           "api/index.md",
+          "breaking-changes/*.md",
+          "breaking-changes/toc.yml",
           "index.md",
           "toc.yml"
         ]
