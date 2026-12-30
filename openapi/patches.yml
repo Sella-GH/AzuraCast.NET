@@ -913,6 +913,13 @@ actions:
             format: int64
           name:
             type: string
+  - target: $.components.schemas.User.allOf[1].properties.start_of_week
+    description: >-
+      User.start_of_week: the example is true, but the value is an integer (backend/src/Entity/User.php:125-131, tag 0.24.4), and the document does not say what it means.
+      The form of the account names the values (frontend/components/Account/StartOfWeekRadios.vue:57-92, tag 0.24.4).
+    update:
+      description: 'The first day of the week in the web interface, from 0 for Sunday to 6 for Saturday, or null for the default of the system.'
+      example: 1
   - target: $.components.schemas.User.allOf[1].properties.roles.items
     description: >-
       User.roles: the items of the answers are Api_UserRole (see the action before).
@@ -994,14 +1001,15 @@ actions:
   - target: $.components.schemas
     description: >-
       Api_Account_Me: the schema of the answer of getMe, which the document types as Api_Status.
-      GetMeAction (backend/src/Controller/Api/Frontend/Account/GetMeAction.php:53-85, commit f8b98eb) normalises the User with the groups id and general, which gives id, email, name, locale and show_24_hour_time (backend/src/Entity/User.php:45-123, backend/src/Entity/Traits/HasAutoIncrementId.php:32).
+      GetMeAction (backend/src/Controller/Api/Frontend/Account/GetMeAction.php:53-85, commit f8b98eb) normalises the User with the groups id and general, which gives id, email, name, locale, show_24_hour_time and start_of_week (backend/src/Entity/User.php:45-123, backend/src/Entity/Traits/HasAutoIncrementId.php:32).
       It then adds roles (id and name of each role, lines 68 and 78-83) and avatar (the three avatar URLs and the name and URL of the avatar service, lines 70-76).
-      The server writes null properties (fixture tests/AzuraCast.NET.Tests/Fixtures/admin-users.json, the same entity), so name, locale and show_24_hour_time are nullable but always present.
+      The server writes null properties (fixture tests/AzuraCast.NET.Tests/Fixtures/admin-users.json, the same entity), so name, locale, show_24_hour_time and start_of_week are nullable but always present.
+      start_of_week is new in 0.24.4 (backend/src/Entity/User.php:125-131, tag 0.24.4), and the form of the account names its values (frontend/components/Account/StartOfWeekRadios.vue:57-92, tag 0.24.4).
       Avatar.getAvatar and the avatar services return plain strings, and the Disabled service has an empty service_url (backend/src/Service/Avatar/Disabled.php:14-17).
     update:
       Api_Account_Me:
         type: object
-        required: [id, email, name, locale, show_24_hour_time, roles, avatar]
+        required: [id, email, name, locale, show_24_hour_time, start_of_week, roles, avatar]
         properties:
           id:
             type: integer
@@ -1016,6 +1024,10 @@ actions:
           show_24_hour_time:
             type: boolean
             nullable: true
+          start_of_week:
+            type: integer
+            nullable: true
+            description: 'The first day of the week in the web interface, from 0 for Sunday to 6 for Saturday, or null for the default of the system.'
           roles:
             type: array
             items:
@@ -1062,7 +1074,7 @@ actions:
   - target: $.components.schemas
     description: >-
       Api_Account_MeEdit: the body of putMe, which the document lacks.
-      PutMeAction (backend/src/Controller/Api/Frontend/Account/PutMeAction.php:44-53, commit f8b98eb) denormalises the parsed body into the current User with the groups id and general, so only email, name, locale and show_24_hour_time are read (backend/src/Entity/User.php:45-123); the test of the controller sends only the name (tests/Functional/Api_Frontend_AccountCest.php:31-33).
+      PutMeAction (backend/src/Controller/Api/Frontend/Account/PutMeAction.php:44-53, commit f8b98eb) denormalises the parsed body into the current User with the groups id and general, so only email, name, locale, show_24_hour_time and start_of_week (new in 0.24.4) are read (backend/src/Entity/User.php:45-123); the test of the controller sends only the name (tests/Functional/Api_Frontend_AccountCest.php:31-33).
       Every property is optional, because the body updates the loaded record.
     update:
       Api_Account_MeEdit:
@@ -1079,6 +1091,10 @@ actions:
           show_24_hour_time:
             type: boolean
             nullable: true
+          start_of_week:
+            type: integer
+            nullable: true
+            description: 'The first day of the week in the web interface, from 0 for Sunday to 6 for Saturday, or null for the default of the system.'
   - target: $.paths['/frontend/account/me'].put
     description: >-
       putMe: the operation has no requestBody, but PutMeAction reads the parsed body (backend/src/Controller/Api/Frontend/Account/PutMeAction.php:44-53, commit f8b98eb).

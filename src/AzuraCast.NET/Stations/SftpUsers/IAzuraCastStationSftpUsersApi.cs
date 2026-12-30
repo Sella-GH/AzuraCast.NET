@@ -19,7 +19,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <exception cref="Errors.AzuraCastStationUnsupportedException">The backend of the station is turned off, or its media storage is not local.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
-    /// Needs the station permission <c language="text">manage station media</c>.
+    /// Needs the station permission <c language="text">manage station sftp users</c>.
     /// </remarks>
     public Task<IReadOnlyList<AzuraCastSftpUser>> ListAsync(CancellationToken cancellationToken = default);
 
@@ -35,7 +35,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <exception cref="Errors.AzuraCastStationUnsupportedException">The backend of the station is turned off, or its media storage is not local.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
-    /// Needs the station permission <c language="text">manage station media</c>.
+    /// Needs the station permission <c language="text">manage station sftp users</c>.
     /// </remarks>
     public Task<AzuraCastPage<AzuraCastSftpUser>> ListPageAsync(AzuraCastPageRequest page, CancellationToken cancellationToken = default);
 
@@ -52,7 +52,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <exception cref="Errors.AzuraCastStationUnsupportedException">The backend of the station is turned off, or its media storage is not local.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
-    /// Needs the station permission <c language="text">manage station media</c>.
+    /// Needs the station permission <c language="text">manage station sftp users</c>.
     /// </remarks>
     public Task<AzuraCastSftpUser> GetAsync(long sftpUserId, CancellationToken cancellationToken = default);
 
@@ -69,7 +69,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <exception cref="Errors.AzuraCastStationUnsupportedException">The backend of the station is turned off, or its media storage is not local.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
-    /// Needs the station permission <c language="text">manage station media</c>.
+    /// Needs the station permission <c language="text">manage station sftp users</c>.
     /// </remarks>
     public Task<AzuraCastSftpUser> CreateAsync(AzuraCastSftpUserCreateRequest request, CancellationToken cancellationToken = default);
 
@@ -89,7 +89,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <exception cref="Errors.AzuraCastStationUnsupportedException">The backend of the station is turned off, or its media storage is not local.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
-    /// Needs the station permission <c language="text">manage station media</c>.
+    /// Needs the station permission <c language="text">manage station sftp users</c>.
     /// </remarks>
     public Task UpdateAsync(long sftpUserId, AzuraCastSftpUserUpdateRequest request, CancellationToken cancellationToken = default);
 
@@ -106,7 +106,7 @@ public interface IAzuraCastStationSftpUsersApi
     /// <exception cref="Errors.AzuraCastStationUnsupportedException">The backend of the station is turned off, or its media storage is not local.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
-    /// Needs the station permission <c language="text">manage station media</c>.
+    /// Needs the station permission <c language="text">manage station sftp users</c>.
     /// </remarks>
     public Task DeleteAsync(long sftpUserId, CancellationToken cancellationToken = default);
 }

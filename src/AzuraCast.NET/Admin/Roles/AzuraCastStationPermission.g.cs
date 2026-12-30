@@ -78,6 +78,12 @@ public enum AzuraCastStationPermission
     DeleteMedia,
 
     /// <summary>
+    /// Permission to manage the SFTP users of the station.
+    /// </summary>
+    [JsonStringEnumMemberName("manage station sftp users")]
+    Sftp,
+
+    /// <summary>
     /// Permission for the automation of the station, which AzuraCast still lists but checks nowhere.
     /// </summary>
     [JsonStringEnumMemberName("manage station automation")]

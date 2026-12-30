@@ -60,6 +60,7 @@ internal static class EnumTexts
         ["AzuraCastStationPermission.manage station remotes"] = "Permission to manage the remote relays of the station.",
         ["AzuraCastStationPermission.manage station media"] = "Permission to manage the media of the station.",
         ["AzuraCastStationPermission.delete station media"] = "Permission to delete media of the station.",
+        ["AzuraCastStationPermission.manage station sftp users"] = "Permission to manage the SFTP users of the station.",
         ["AzuraCastStationPermission.manage station automation"] = "Permission for the automation of the station, which AzuraCast still lists but checks nowhere.",
         ["AzuraCastStationPermission.manage station web hooks"] = "Permission to manage the webhooks of the station.",
         ["AzuraCastStationPermission.manage station podcasts"] = "Permission to manage the podcasts of the station.",
