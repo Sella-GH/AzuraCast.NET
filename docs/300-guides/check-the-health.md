@@ -141,7 +141,7 @@ The endpoint answers with the worst status of its checks, so here a lost backup 
   The answer looks at no station.
   Read `IsOnline` of `client.PublicApi.NowPlaying.GetAsync` for the station that matters to you.
 - **Not that AzuraCast finds itself healthy.**
-  AzuraCast 0.24.3 always answers with `online` set to `true`, so a failure shows as a missing answer or an error, and the check reads the property only in case a later version reports more.
+  AzuraCast 0.24.4 always answers with `online` set to `true`, so a failure shows as a missing answer or an error, and the check reads the property only in case a later version reports more.
 
 ## Check the result
 

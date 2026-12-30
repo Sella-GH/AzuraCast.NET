@@ -6,6 +6,24 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ## [Unreleased]
 
+This version covers AzuraCast 0.24.4.
+
+### Breaking
+
+- **A backup needs a storage location.**
+  `AzuraCastAdminBackupRunCreateRequest.StorageLocation` is now a required `long` instead of a `long?`, because AzuraCast 0.24.4 refuses a backup over the API without one.
+  Set it to the ID of a storage location of the type backup, which `client.Admin.StorageLocations.ListAsync` lists.
+
+### Added
+
+- `StartOfWeek`, the first day of the week in the web interface, on `AzuraCastUser`, `AzuraCastAdminUserWithDetails` and `AzuraCastAccountMe` and on the requests that create or change a user or the own account.
+- `AzuraCastStationPermission.Sftp`, the station permission `manage station sftp users`.
+
+### Changed
+
+- The calls of `client.Station(...).SftpUsers` need the station permission `manage station sftp users` on AzuraCast 0.24.4, instead of `manage station media`.
+  The update of AzuraCast gives it to every role that may delete the media of the station, so give it to any other role whose key manages SFTP users.
+
 ## [0.24.3.2] - 2026-12-28
 
 ### Breaking

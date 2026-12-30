@@ -4,7 +4,7 @@ type: runbook
 summary: Compare the AzuraCast document with the snapshot in a dry run, open the pull request with the script, then record the fixtures, fix the models and clients it names and run the local check.
 audience: [agent, human]
 covers: [scripts/Update-OpenApiSnapshot.ps1, scripts/OpenApi*.psm1, .github/workflows/openapi-snapshot.yml, openapi/**]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-30
 status: current
 ---
 
@@ -15,8 +15,8 @@ The files of the snapshot, what the script does and its parameters are in [the O
 Follow it from the top; do not skip a check.
 A coding agent follows it through the skill [upgrade-azuracast](../../.agents/skills/upgrade-azuracast/SKILL.md), which adds how to find the changes that the document hides and how to review the new fixtures.
 
-**Last run:** every step, for the update from AzuraCast 0.24.2 to 0.24.3 on 2026-12-23.
-Step 9 is newer and **still untried**.
+**Last run:** every step but 3, for the update from AzuraCast 0.24.3 to 0.24.4 on 2026-12-30, with the branch made by hand because of a new enum value.
+Step 3 last ran for the update to 0.24.3 on 2026-12-23.
 
 ## Before you start
 
@@ -36,6 +36,7 @@ Step 9 is newer and **still untried**.
    **Otherwise:** when it stops on a schema without a generator rule, read the message and add the rule ([model generator](../200-development/135-model-generator.md)) before you go on.
    When it stops on an enum value without a summary, write the sentence in [EnumTexts.cs](../../tools/AzuraCast.NET.ModelGenerator/EnumTexts.cs) from the AzuraCast source of the new tag, and remove the sentence of a value that is gone.
    When it stops on a property that looks like a secret, decide it in [SecretProperties.cs](../../tools/AzuraCast.NET.ModelGenerator/SecretProperties.cs) ([how a new property is decided](../200-development/135-model-generator.md#how-a-new-property-is-decided)).
+   The script runs the generator of `origin/main`, so none of these corrections reaches it from your checkout: make the branch as [When the generator needs a correction](#when-the-generator-needs-a-correction) says, in place of step 3.
    When it stops with `dotnet tool restore failed`, fix the cause that the output of the restore names, such as a package source that cannot be reached, and run the step again.
 2. Read the body: the version change, the summary and changelog of `oasdiff`, the patches that no longer match, the number of generated files that changed and the fixtures of changed operations.
 
@@ -127,6 +128,42 @@ Step 9 is newer and **still untried**.
 
     **Expect:** the check of the pull request text passes.
     **Otherwise:** its log names the line that is missing.
+
+## When the generator needs a correction
+
+A new enum value, a new schema or a new secret needs a change of the generator that fits only the new document, so it cannot merge before the snapshot, and the script cannot open the pull request.
+Make the branch by hand, with the same changes that the script makes:
+
+1. Create the branch in a worktree of its own:
+
+   ```bash
+   git fetch origin main
+   git worktree add -b openapi/update .claude/worktrees/openapi origin/main
+   cd .claude/worktrees/openapi
+   ```
+
+2. Write the document of the new tag to `openapi/openapi.yml`, with LF line endings, and the commit of the tag, which the dry run prints, to `openapi/upstream-commit.txt`:
+
+   ```bash
+   gh api "repos/AzuraCast/AzuraCast/contents/web/static/openapi.yml?ref=<commit>" -H "Accept: application/vnd.github.raw" > openapi/openapi.yml
+   echo "<commit>" > openapi/upstream-commit.txt
+   ```
+
+3. Set `VersionPrefix` in [Directory.Build.props](../../Directory.Build.props) to the version of the document.
+4. Correct the generator, and run it:
+
+   ```bash
+   dotnet run --project tools/AzuraCast.NET.ModelGenerator -c Release
+   ```
+
+   **Expect:** the last line counts the generated files.
+   **Otherwise:** correct what the message names, and run it again.
+5. Read the changes of the document with `git diff openapi/openapi.yml`, as step 2 of [Steps](#steps) reads the body.
+   **Expect:** only changes that you can explain from the AzuraCast release.
+   **Otherwise:** stop, and take the document of another tag.
+6. Go on with the build of step 4 of [Steps](#steps), and push the branch and open its pull request with the label `area-models` when the runbook is done.
+
+The daily run of the workflow fails until this pull request is open, and then it leaves the branch alone.
 
 ## Afterwards
 

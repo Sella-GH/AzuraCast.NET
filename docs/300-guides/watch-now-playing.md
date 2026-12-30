@@ -138,7 +138,7 @@ Run [the sample](#run-the-sample) or your code against the station and change th
 An update arrives every 10 to 15 seconds.
 When none arrives although the station plays, see [Troubleshoot the client](troubleshoot-the-client.md#the-live-feed-stays-silent).
 
-The library tests replay a feed recorded on AzuraCast 0.24.3 and anonymised, and script the drops, the disconnect message and the silence with a fake clock ([how the feed is captured](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/200-development/125-capture-the-live-feed.md)):
+The library tests replay a feed recorded on AzuraCast 0.24.4 and anonymised, and script the drops, the disconnect message and the silence with a fake clock ([how the feed is captured](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/200-development/125-capture-the-live-feed.md)):
 
 ```bash
 dotnet test --project tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj -c Release --filter "FullyQualifiedName~PublicNowPlayingWatch"
