@@ -31,13 +31,14 @@ internal static class AzuraCastRedirectFollower
     /// <param name="original">The request that the caller made.</param>
     /// <param name="originalUri">The address of <paramref name="original"/>.</param>
     /// <param name="connection">The connection whose origin a redirect must stay on.</param>
-    /// <param name="logger">The logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class, which is created only for an answer that redirects.</param>
     /// <param name="sendNext">Sends the request of a redirect and returns its answer when the headers arrive.</param>
     /// <returns>The last answer, whose request message is <paramref name="original"/>.</returns>
-    public static async Task<HttpResponseMessage> FollowAsync(HttpResponseMessage response, HttpRequestMessage original, Uri originalUri, AzuraCastConnection connection, ILogger logger, Func<HttpRequestMessage, Task<HttpResponseMessage>> sendNext)
+    public static async Task<HttpResponseMessage> FollowAsync(HttpResponseMessage response, HttpRequestMessage original, Uri originalUri, AzuraCastConnection connection, ILoggerFactory loggerFactory, Func<HttpRequestMessage, Task<HttpResponseMessage>> sendNext)
     {
         HttpResponseMessage current = response;
         Uri currentUri = originalUri;
+        ILogger? logger = null;
         try
         {
             for (int hop = 0; hop is < MaxRedirects; hop++)
@@ -45,6 +46,7 @@ internal static class AzuraCastRedirectFollower
                 if (GetRedirectTarget(current, currentUri) is not { } target)
                     break;
 
+                logger ??= loggerFactory.CreateLogger(typeof(AzuraCastRedirectFollower));
                 if (!AzuraCastOrigin.IsSame(connection.BaseAddress, target))
                 {
                     logger.RedirectToAnotherOriginNotFollowed(original.Method, AzuraCastRequestPath.Get(originalUri));

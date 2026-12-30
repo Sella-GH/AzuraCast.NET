@@ -35,7 +35,7 @@ public sealed class LoggingDebugEventTests
         FakeLogRecord starting = Assert.Single(LoggingTestKit.WithId(host.Logs, 2000));
         Assert.Equal("RequestStarting", starting.Id.Name);
         Assert.Equal(LogLevel.Debug, starting.Level);
-        Assert.Equal("AzuraCast.Api", starting.Category);
+        Assert.Equal("AzuraCast.Api.Http.AzuraCastHttpSender", starting.Category);
         Assert.Equal($"getStationFileList sends GET {LoggingTestKit.TraceDirectoryPath} on the client {HttpTestHost.ClientName}", starting.Message);
     }
 

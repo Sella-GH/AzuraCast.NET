@@ -37,7 +37,8 @@ internal sealed class AzuraCastLiveStream : IAsyncDisposable
     private const int MaxPingSeconds = 3600;
 
     private readonly AzuraCastDownload _download;
-    private readonly ILogger _logger;
+    private readonly ILoggerFactory _loggerFactory;
+    private readonly ILogger<AzuraCastLiveStream> _logger;
     private readonly CancellationToken _cancellationToken;
     private readonly CancellationTokenSource _silence;
     private readonly CancellationTokenSource _linked;
@@ -45,11 +46,12 @@ internal sealed class AzuraCastLiveStream : IAsyncDisposable
     private bool _hasMessage;
     private TimeSpan _silenceLimit = TimeSpan.FromSeconds(DefaultPingSeconds * SilentPings);
 
-    private AzuraCastLiveStream(AzuraCastDownload download, Uri address, in TimeSpan connectTimeout, ILogger logger, TimeProvider timeProvider, in CancellationToken cancellationToken)
+    private AzuraCastLiveStream(AzuraCastDownload download, Uri address, in TimeSpan connectTimeout, ILoggerFactory loggerFactory, TimeProvider timeProvider, in CancellationToken cancellationToken)
     {
         _download = download;
         Address = address;
-        _logger = logger;
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<AzuraCastLiveStream>();
         _cancellationToken = cancellationToken;
         _silence = new CancellationTokenSource(connectTimeout, timeProvider);
         _linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _silence.Token);
@@ -82,7 +84,7 @@ internal sealed class AzuraCastLiveStream : IAsyncDisposable
     public static async Task<AzuraCastLiveStream> OpenAsync(AzuraCastHttpSender sender, AzuraCastConnection connection, Uri address, TimeSpan connectTimeout, CancellationToken cancellationToken)
     {
         AzuraCastDownload download = await sender.SendEventStreamAsync(connection, address, connectTimeout, cancellationToken).ConfigureAwait(false);
-        return new AzuraCastLiveStream(download, address, in connectTimeout, sender.Logger, sender.TimeProvider, in cancellationToken);
+        return new AzuraCastLiveStream(download, address, in connectTimeout, sender.LoggerFactory, sender.TimeProvider, in cancellationToken);
     }
 
     /// <summary>
@@ -104,7 +106,7 @@ internal sealed class AzuraCastLiveStream : IAsyncDisposable
         }
         catch (JsonException exception)
         {
-            throw AzuraCastExceptionWrapper.CreateDeserialisation(_logger, HttpMethod.Get, Address, HttpStatusCode.OK, nameof(AzuraCastLiveMessage), exception);
+            throw AzuraCastExceptionWrapper.CreateDeserialisation(_loggerFactory, HttpMethod.Get, Address, HttpStatusCode.OK, nameof(AzuraCastLiveMessage), exception);
         }
         catch (Exception exception) when (AzuraCastExceptionWrapper.IsTransportFailure(exception, in _cancellationToken))
         {

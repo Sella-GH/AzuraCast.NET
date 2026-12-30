@@ -29,33 +29,33 @@ internal static class AzuraCastErrorMapper
     /// Reads the start of the answer's body and maps the answer to an exception.
     /// </summary>
     /// <param name="response">The error answer, whose request message names the method and the URI.</param>
-    /// <param name="logger">The logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
     /// <param name="timeProvider">The clock that turns a <c language="text">Retry-After</c> date into a wait.</param>
     /// <param name="cancellationToken">The token that stops the read of the body, which carries the body timeout.</param>
     /// <returns>The exception to throw.</returns>
     /// <exception cref="System.ArgumentException">The answer has no request message or the request has no URI.</exception>
     /// <exception cref="System.Net.Http.HttpRequestException">The connection failed while the body was read, and a read that fails after the headers throws an <see cref="System.IO.IOException"/> such as <see cref="System.Net.Http.HttpIOException"/>.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled while the body was read.</exception>
-    public static Task<AzuraCastApiException> CreateAsync(HttpResponseMessage response, ILogger logger, TimeProvider timeProvider, CancellationToken cancellationToken)
+    public static Task<AzuraCastApiException> CreateAsync(HttpResponseMessage response, ILoggerFactory loggerFactory, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(response);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         HttpRequestMessage request = response.RequestMessage ?? throw new ArgumentException("The response has no request message.", nameof(response));
         Uri requestUri = request.RequestUri ?? throw new ArgumentException("The request of the response has no URI.", nameof(response));
 
-        return CreateCoreAsync(response, logger, timeProvider, request, requestUri, cancellationToken);
+        return CreateCoreAsync(response, loggerFactory, timeProvider, request, requestUri, cancellationToken);
     }
 
-    private static async Task<AzuraCastApiException> CreateCoreAsync(HttpResponseMessage response, ILogger logger, TimeProvider timeProvider, HttpRequestMessage request, Uri requestUri, CancellationToken cancellationToken)
+    private static async Task<AzuraCastApiException> CreateCoreAsync(HttpResponseMessage response, ILoggerFactory loggerFactory, TimeProvider timeProvider, HttpRequestMessage request, Uri requestUri, CancellationToken cancellationToken)
     {
         byte[] buffer = ArrayPool<byte>.Shared.Rent(AzuraCastBodyReader.MaxBytes);
         try
         {
             int length = await AzuraCastBodyReader.ReadStartAsync(response.Content, buffer, cancellationToken).ConfigureAwait(false);
             TimeSpan? retryAfter = AzuraCastRetryAfter.Read(response.Headers.RetryAfter, timeProvider);
-            return Create(logger, request.Method, requestUri, response.StatusCode, response.Content.Headers.ContentType?.MediaType, buffer.AsSpan(0, length), retryAfter, AzuraCastRequestOptions.GetApiKey(request), AzuraCastRequestOptions.GetCookieValue(request));
+            return Create(loggerFactory, request.Method, requestUri, response.StatusCode, response.Content.Headers.ContentType?.MediaType, buffer.AsSpan(0, length), retryAfter, AzuraCastRequestOptions.GetApiKey(request), AzuraCastRequestOptions.GetCookieValue(request));
         }
         finally
         {
@@ -66,7 +66,7 @@ internal static class AzuraCastErrorMapper
     /// <summary>
     /// Maps an answer whose body is already read.
     /// </summary>
-    /// <param name="logger">The logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
     /// <param name="method">The HTTP method of the request.</param>
     /// <param name="requestUri">The URI of the request, of which only the path enters the exception.</param>
     /// <param name="statusCode">The HTTP status of the answer.</param>
@@ -76,12 +76,13 @@ internal static class AzuraCastErrorMapper
     /// <param name="apiKey">The key of the connection of the request, which neither the message nor the excerpt carries, or <see langword="null"/> for none.</param>
     /// <param name="cookieValue">The value of the cookie of the request, which neither the message nor the excerpt carries, or <see langword="null"/> for none.</param>
     /// <returns>The exception to throw.</returns>
-    public static AzuraCastApiException Create(ILogger logger, HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string? contentType, ReadOnlySpan<byte> body, TimeSpan? retryAfter, string? apiKey = null, string? cookieValue = null)
+    public static AzuraCastApiException Create(ILoggerFactory loggerFactory, HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string? contentType, ReadOnlySpan<byte> body, TimeSpan? retryAfter, string? apiKey = null, string? cookieValue = null)
     {
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
         ArgumentNullException.ThrowIfNull(method);
         ArgumentNullException.ThrowIfNull(requestUri);
 
+        ILogger logger = loggerFactory.CreateLogger(typeof(AzuraCastErrorMapper));
         string requestPath = AzuraCastRequestPath.Get(requestUri);
         int statusNumber = AzuraCastStatusCodes.ToNumber(statusCode);
         bool isJson = AzuraCastMediaType.IsJson(contentType);

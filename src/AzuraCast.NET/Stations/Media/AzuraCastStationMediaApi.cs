@@ -252,7 +252,7 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postUploadFile")]
-    public Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -271,7 +271,7 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postMediaArt")]
-    public Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         AzuraCastPathArgument.ThrowIfInvalid(mediaUniqueId);
         ArgumentNullException.ThrowIfNull(content);
@@ -353,7 +353,7 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationBulkMediaPreview")]
-    public Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -371,7 +371,7 @@ internal sealed class AzuraCastStationMediaApi(AzuraCastClientContext context, A
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationBulkMediaUpload")]
-    public Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);

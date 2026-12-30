@@ -25,7 +25,7 @@ A client made from a connection or a resolver by [IAzuraCastClientFactory](../..
 | `BaseAddress` | `Uri?` | `null` | Required; absolute `http://` or `https://`; no user information, query, fragment or IPv6 zone ID (`[fe80::1%25eth0]`, because the requests lose the zone); an `http://` address needs `AllowInsecureHttp` | The address of the installation, such as `https://<azuracast host>/`; a missing trailing slash is added when the connection is built |
 | `ApiKey` | `string?` | `null` | Not empty or white space; printable ASCII without a space (`!` to `~`) only | The API key, or `null` to call without one |
 | `AllowInsecureHttp` | `bool` | `false` | none | Allows an `http://` address, which sends the key in clear text |
-| `LogSensitiveData` | `bool` | `false` | none | Makes the `Trace` records of the category `AzuraCast.Api` carry the raw data ([the switch](#the-switch-for-sensitive-data)) |
+| `LogSensitiveData` | `bool` | `false` | none | Makes the `Trace` records of the library carry the raw data ([the switch](#the-switch-for-sensitive-data)) |
 | `AttemptTimeout` | `TimeSpan` | 10 seconds | 1 second to 1 hour | Time one attempt may take until the headers of the answer arrive |
 | `TotalRequestTimeout` | `TimeSpan` | 30 seconds | 1 second to 1 hour; not shorter than `AttemptTimeout` | Time all attempts of one call may take together until the headers arrive |
 | `BodyTimeout` | `TimeSpan` | 30 seconds | 1 second to 1 hour | Time the body of an answer may take after its headers, for a JSON, text or error body |
@@ -55,7 +55,7 @@ A change that the options monitor reports applies to the next call; the pipeline
 ### The switch for sensitive data
 
 `LogSensitiveData` is for development.
-With it `true` and the category `AzuraCast.Api` at `Trace`, the log holds the API key, the host and the query of every request, every request and answer header and the bodies, unredacted, so keep such a log out of production logs, documents, issues and bug reports.
+With it `true` and `AzuraCast.Api` at `Trace`, the log holds the API key, the host and the query of every request, every request and answer header and the bodies, unredacted, so keep such a log out of production logs, documents, issues and bug reports.
 With it `false`, the `Trace` records mask the key, show the path with masked query items and write a body as its content type and length, and `Debug` and above never carry that data whatever the value is.
 [Log events](105-log-events.md#the-switch-for-sensitive-data) says when the library warns (event 1006) and lists the records and the masking, and the [sample guide](../200-development/035-run-the-sample.md#trace-logging) shows how to turn it on.
 

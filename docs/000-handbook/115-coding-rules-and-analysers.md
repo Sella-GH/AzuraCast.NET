@@ -43,9 +43,9 @@ What the analysers RUL0001 to RUL0027 report and skip is in [The RUL analysers f
 ## Log events
 
 1. **The log methods of the library are extension methods of the one internal class [AzuraCastLog.cs](../../src/AzuraCast.NET/Logging/AzuraCastLog.cs),** and each sample has its own, for example [Logging.cs](../../samples/AzuraCast.NET.Samples.Console/Logging.cs), because the events of a sample are not those of the library.
-2. **Every event of the library has the category `AzuraCast.Api`, an event ID and an event name.**
-   The category is the constant `AzuraCastLog.CategoryName` and never the name of a type, so a consumer filters the library by one category and finds an event by its ID.
-   Until the next AzuraCast version this departs from the rule for [the category of a log](280-csharp-services.md#the-category-of-a-log) and for the [public API](130-csharp-libraries.md#public-api), because another category breaks the filters of callers.
+2. **Every event of the library has the category of the class that raises it, an event ID and an event name.**
+   The class asks the `ILoggerFactory` for that logger ([the category of a log](280-csharp-services.md#the-category-of-a-log)).
+   Every category starts with `AzuraCast.Api.`, so a consumer filters the whole library by the prefix `AzuraCast.Api` and finds an event by its ID.
    The ranges of the IDs and all events with their messages are in the [log events](../400-reference/105-log-events.md), which own the table.
 3. **At `Debug` and above a request appears as its method and its path only,** never with its host, its query or its headers ([log records](085-api-key-and-logs.md#log-records-and-exceptions)).
 4. **The text of a `Trace` event is built only after `IsEnabled(LogLevel.Trace)` is true,** with `SkipEnabledCheck = true` on the method, because building it is expensive.

@@ -88,7 +88,7 @@ public sealed class HttpUploadMediaTypeTests
     }
 
     [Fact]
-    public void EveryPublicMethodThatTakesAStreamTakesAMediaTypeBeforeAnOptionalProgressAndTheToken()
+    public void EveryPublicMethodThatTakesAStreamTakesAMediaTypeBeforeTheTokenAndAnOptionalProgress()
     {
         ParameterInfo[][] uploads = [.. ClientMethods().Select(static method => method.GetParameters()).Where(static parameters => parameters.Any(static parameter => parameter.ParameterType == typeof(Stream)))];
 
@@ -96,15 +96,16 @@ public sealed class HttpUploadMediaTypeTests
         Assert.All(uploads, static parameters =>
         {
             // The imports of a playlist never go in chunks, so they take no progress object.
-            ParameterInfo mediaType = (parameters[^2].ParameterType == typeof(IProgress<long>))
-                ? parameters[^3]
-                : parameters[^2];
+            ParameterInfo[] beforeProgress = (parameters[^1].ParameterType == typeof(IProgress<long>))
+                ? parameters[..^1]
+                : parameters;
 
+            ParameterInfo mediaType = beforeProgress[^2];
             Assert.Equal("mediaType", mediaType.Name);
             Assert.Equal(typeof(string), mediaType.ParameterType);
             Assert.True(mediaType.HasDefaultValue);
             Assert.Null(mediaType.DefaultValue);
-            Assert.Equal(typeof(CancellationToken), parameters[^1].ParameterType);
+            Assert.Equal(typeof(CancellationToken), beforeProgress[^1].ParameterType);
         });
     }
 

@@ -41,7 +41,7 @@ public sealed class LoggingTransferEventTests
         FakeLogRecord starting = Assert.Single(LoggingTestKit.WithId(host.Logs, 2000));
         Assert.Equal("DownloadOpened", opened.Id.Name);
         Assert.Equal(LogLevel.Debug, opened.Level);
-        Assert.Equal("AzuraCast.Api", opened.Category);
+        Assert.Equal("AzuraCast.Api.Http.AzuraCastHttpSender", opened.Category);
         Assert.Equal("GET", LoggingTestKit.State(opened, "Method"));
         Assert.Equal(LoggingTestKit.State(starting, "RequestPath"), LoggingTestKit.State(opened, "RequestPath"));
         Assert.Equal(RecordedKit.AudioType, LoggingTestKit.State(opened, "ContentType"));

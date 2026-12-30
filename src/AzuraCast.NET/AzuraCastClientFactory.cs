@@ -22,7 +22,8 @@ internal sealed class AzuraCastClientFactory : IAzuraCastClientFactory
 {
     private static readonly AzuraCastSharedClientOptions SharedDefaults = new();
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly ILogger _logger;
+    private readonly ILoggerFactory _loggerFactory;
+    private readonly ILogger<AzuraCastClientFactory> _logger;
     private readonly TimeProvider _timeProvider;
     private readonly IOptionsMonitor<AzuraCastClientOptions> _options;
     private readonly IOptionsMonitor<AzuraCastSharedClientOptions> _sharedOptions;
@@ -35,7 +36,7 @@ internal sealed class AzuraCastClientFactory : IAzuraCastClientFactory
     /// Initialises a new instance of the <see cref="AzuraCastClientFactory"/> class.
     /// </summary>
     /// <param name="httpClientFactory">The factory of the named clients.</param>
-    /// <param name="loggerFactory">The factory of the logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the loggers of the classes of the clients.</param>
     /// <param name="options">The monitor of the named options of the instances.</param>
     /// <param name="sharedOptions">The monitor of the options of the clients of connections and resolvers that the host sets.</param>
     /// <param name="services">Tells which instances were registered by name.</param>
@@ -51,7 +52,8 @@ internal sealed class AzuraCastClientFactory : IAzuraCastClientFactory
         ArgumentNullException.ThrowIfNull(meterFactory);
 
         _httpClientFactory = httpClientFactory;
-        _logger = loggerFactory.CreateLogger(AzuraCastLog.CategoryName);
+        _loggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<AzuraCastClientFactory>();
         _timeProvider = timeProvider ?? TimeProvider.System;
         _options = options;
         _sharedOptions = sharedOptions;
@@ -102,7 +104,7 @@ internal sealed class AzuraCastClientFactory : IAzuraCastClientFactory
         if (!_services.IsKeyedService(typeof(AzuraCastHttpClientBuilders), clientName))
             throw new InvalidOperationException($"No AzuraCast instance named '{name}' is registered.");
 
-        AzuraCastInstanceConnectionResolver resolver = new(_options, name, _logger);
+        AzuraCastInstanceConnectionResolver resolver = new(_options, name, _loggerFactory);
         _ = GetLogSensitiveData(name);
         return CreateClient(clientName, resolver, () => GetBodyTimeout(name), () => GetTransferTimeout(name), () => GetUploadChunkSize(name), () => GetLogSensitiveData(name));
     }
@@ -152,7 +154,7 @@ internal sealed class AzuraCastClientFactory : IAzuraCastClientFactory
 
     private AzuraCastApiClient CreateClient(string clientName, IAzuraCastConnectionResolver resolver, Func<TimeSpan> bodyTimeout, Func<TimeSpan> transferTimeout, Func<int> uploadChunkSize, Func<bool> logSensitiveData)
     {
-        AzuraCastHttpSender sender = new(_httpClientFactory, clientName, _logger, _timeProvider, bodyTimeout, transferTimeout, uploadChunkSize, logSensitiveData);
+        AzuraCastHttpSender sender = new(_httpClientFactory, clientName, _loggerFactory, _timeProvider, bodyTimeout, transferTimeout, uploadChunkSize, logSensitiveData);
         return new AzuraCastApiClient(new AzuraCastClientContext(sender, resolver, _telemetry));
     }
 

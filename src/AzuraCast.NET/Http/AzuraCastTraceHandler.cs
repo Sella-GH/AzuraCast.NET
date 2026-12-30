@@ -22,20 +22,20 @@ namespace AzuraCast.Api.Http;
 /// </remarks>
 internal sealed class AzuraCastTraceHandler : DelegatingHandler
 {
-    private readonly ILogger _logger;
+    private readonly ILogger<AzuraCastTraceHandler> _logger;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
     /// Initialises a new instance of the <see cref="AzuraCastTraceHandler"/> class.
     /// </summary>
-    /// <param name="loggerFactory">The factory of the logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
     /// <param name="timeProvider">The clock that measures the time until the headers arrive.</param>
     public AzuraCastTraceHandler(ILoggerFactory loggerFactory, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(loggerFactory);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _logger = loggerFactory.CreateLogger(AzuraCastLog.CategoryName);
+        _logger = loggerFactory.CreateLogger<AzuraCastTraceHandler>();
         _timeProvider = timeProvider;
     }
 

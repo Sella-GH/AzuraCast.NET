@@ -41,7 +41,7 @@ public sealed class ErrorsExceptionTextTests
         string extra = $$"""{"class":"Error","url":"See {{url}} now","trace":[{"args":["{{JsonApiKey}}","{{Cookie}}",12,"at\n{{Host}}"]}],"{{JsonApiKey}}":"under the key"}""";
         string body = $$"""{"code":400,"type":"Echo {{JsonApiKey}} end","message":"Object(App\\Entity\\Station).name:\n    Echo {{JsonApiKey}} end. (code x)\n","formatted_message":"<b>{{Host}}:8443</b> {{JsonApiKey}}","extra_data":{{extra}},"success":false}""";
 
-        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.BadRequest, MediaTypeNames.Application.Json, Encoding.UTF8.GetBytes(body), retryAfter: null, ApiKey, Cookie);
+        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.BadRequest, MediaTypeNames.Application.Json, Encoding.UTF8.GetBytes(body), retryAfter: null, ApiKey, Cookie);
 
         string text = exception.ToString();
         Assert.All(Secrets, secret => Assert.DoesNotContain(secret, text, StringComparison.OrdinalIgnoreCase));
@@ -83,7 +83,7 @@ public sealed class ErrorsExceptionTextTests
         const string ContentType = $"text/{Host}";
         AzuraCastResponseFormatException[] exceptions =
         [
-            AzuraCastExceptionWrapper.CreateNotJson(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, ContentType, "<html></html>"u8),
+            AzuraCastExceptionWrapper.CreateNotJson(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, ContentType, "<html></html>"u8),
             AzuraCastExceptionWrapper.CreateUnreadable(HttpMethod.Get, RequestUri, HttpStatusCode.OK, ContentType, new InvalidOperationException("Inner.")),
             AzuraCastExceptionWrapper.CreateMissingCookie(HttpMethod.Get, RequestUri, HttpStatusCode.OK, ContentType, "app_session")
         ];
@@ -204,7 +204,7 @@ public sealed class ErrorsExceptionTextTests
     {
         string body = $$"""{"code":500,"type":"Error","message":"Boom.","formatted_message":"{{new string('x', 495)}} {{JsonApiKey}}","success":false}""";
 
-        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.InternalServerError, MediaTypeNames.Application.Json, Encoding.UTF8.GetBytes(body), retryAfter: null, ApiKey);
+        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.InternalServerError, MediaTypeNames.Application.Json, Encoding.UTF8.GetBytes(body), retryAfter: null, ApiKey);
 
         Assert.DoesNotContain("FAK", exception.ToString(), StringComparison.Ordinal);
     }
@@ -214,7 +214,7 @@ public sealed class ErrorsExceptionTextTests
     {
         byte[] body = """{"code":500,"type":"Error","message":"Boom.","formatted_message":"x","extra_data":{"bad":"\ud800","nested":["\udc00"]},"success":false}"""u8.ToArray();
 
-        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.InternalServerError, MediaTypeNames.Application.Json, body, retryAfter: null);
+        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.InternalServerError, MediaTypeNames.Application.Json, body, retryAfter: null);
 
         AssertLine(exception.ToString(), "ExtraData[bad]: (unreadable)");
         AssertLine(exception.ToString(), "ExtraData[nested]: (unreadable)");

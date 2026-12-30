@@ -32,7 +32,7 @@ The library sends an API key to an AzuraCast server and reads what the server an
 1. **The key travels only in the request header `X-API-Key`,** set in [AzuraCastApiKeyHandler.cs](../../src/AzuraCast.NET/Http/AzuraCastApiKeyHandler.cs), never in a body and, as [a secret never goes into an address](080-security.md#logs-and-messages), never in an address.
 2. **Never log the key, a header or a request body at `Debug` and above,** and keep them out of exception messages, because messages reach logs and issue reports.
 3. **The `Trace` records are the one exception to the ban on secrets in a log.**
-   While [LogSensitiveData](../400-reference/085-options.md#the-switch-for-sensitive-data) is on, a `Trace` record of the category `AzuraCast.Api` carries the key, the host and the session cookie of a passkey registration on purpose, for development.
+   While [LogSensitiveData](../400-reference/085-options.md#the-switch-for-sensitive-data) is on, a `Trace` record of the library carries the key, the host and the session cookie of a passkey registration on purpose, for development.
    While it is off the record masks them ([what is masked and when the library warns](../400-reference/105-log-events.md#the-switch-for-sensitive-data)).
    Such a log never goes into a document, an issue or a pull request.
 4. **[AzuraCastRequestBuilder.cs](../../src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs) does for every path segment, query key and query value what the rule for [outside input](080-security.md#outside-input) asks.**
@@ -53,7 +53,7 @@ The library sends an API key to an AzuraCast server and reads what the server an
    The one object beyond these is the `JsonException` of the event `DeserialisationFailed`, whose message names the problem and the place in the JSON and not the body ([log events](../400-reference/105-log-events.md#events)).
    The events are in [AzuraCastLog.cs](../../src/AzuraCast.NET/Logging/AzuraCastLog.cs).
    No record takes an exception of the library's tree, because its `ToString()` holds text of the server ([the text of an exception](../400-reference/095-exceptions.md#the-text-of-an-exception)).
-2. **No record of the category `AzuraCast.Api` at `Debug` or above carries the host, and a path is logged whole.**
+2. **No record of the library at `Debug` or above carries the host, and a path is logged whole.**
    This replaces the rule of the [security page](080-security.md#logs-and-messages) that an address is logged up to its origin, and it covers only the calls of the client.
    The host stays out because it names the installation of a user.
    The path stays in with the path of the base address (`/radio/api/station/1/files`), because it helps to diagnose the prefix of a proxy and names no host.

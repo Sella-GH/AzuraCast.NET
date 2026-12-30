@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -286,8 +285,8 @@ public interface IAzuraCastStationMediaApi
     /// <param name="fileName">The name of the media file to send.</param>
     /// <param name="currentDirectory">The directory below the media root that receives the file, or <see langword="null"/> for the media root.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>A task that completes when the server has processed the file.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -302,8 +301,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadAsync(Stream content, string fileName, string? currentDirectory = null, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Sets the album art of a media file.
@@ -312,8 +310,8 @@ public interface IAzuraCastStationMediaApi
     /// <param name="content">The stream that holds the image file, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the image file to send.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>A task that completes when the server has saved the image.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -330,8 +328,7 @@ public interface IAzuraCastStationMediaApi
     /// Needs the station permission <c language="text">manage station media</c>.
     /// AzuraCast reads a value that is the unique ID of no file as a numeric ID, so one that starts with digits, such as that of a deleted file, can reach the file with that number.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadArtAsync(string mediaUniqueId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Removes the album art of a media file.
@@ -408,8 +405,8 @@ public interface IAzuraCastStationMediaApi
     /// <param name="content">The stream that holds the CSV file, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the CSV file to send.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>The preview.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -422,8 +419,7 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationBulkMediaPreview> PreviewBulkImportAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Imports a CSV of media metadata and changes the media files that it lists.
@@ -431,8 +427,8 @@ public interface IAzuraCastStationMediaApi
     /// <param name="content">The stream that holds the CSV file, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the CSV file to send.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>The result of the import.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -445,6 +441,5 @@ public interface IAzuraCastStationMediaApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station media</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task<AzuraCastStationBulkMediaImport> ImportBulkAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 }

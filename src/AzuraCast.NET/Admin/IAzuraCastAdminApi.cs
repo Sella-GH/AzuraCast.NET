@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -400,8 +399,8 @@ public interface IAzuraCastAdminApi
     /// <param name="content">The stream that holds the <c language="text">.tar.gz</c> archive of the Shoutcast binary, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the archive to send.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>A task that completes when the server has installed Shoutcast.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -414,8 +413,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task UploadShoutcastAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadShoutcastAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Removes the installed Shoutcast binary.
@@ -449,8 +447,8 @@ public interface IAzuraCastAdminApi
     /// <param name="content">The stream that holds the <c language="text">.tar.gz</c> archive of the RSAS binary, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the archive to send.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>A task that completes when the server has installed the Rocket Streaming Audio Server.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -462,8 +460,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task UploadRsasAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadRsasAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Removes the Rocket Streaming Audio Server (RSAS) installation.
@@ -485,8 +482,8 @@ public interface IAzuraCastAdminApi
     /// <param name="content">The stream that holds the licence file, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the licence file to send.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>A task that completes when the server has saved the licence.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -498,8 +495,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task UploadRsasLicenseAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadRsasLicenseAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Removes the licence of the Rocket Streaming Audio Server (RSAS).
@@ -533,8 +529,8 @@ public interface IAzuraCastAdminApi
     /// <param name="content">The stream that holds the Stereo Tool binary, its <c language="text">.so</c> library or its <c language="text">.zip</c> archive, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the Stereo Tool file to send, whose extension tells the server which of the three it received.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>A task that completes when the server has installed Stereo Tool.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -546,8 +542,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task UploadStereoToolAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadStereoToolAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Removes the installed Stereo Tool.
@@ -585,8 +580,8 @@ public interface IAzuraCastAdminApi
     /// <param name="content">The stream that holds the image file, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the image file to send.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>A task that completes when the server has saved the asset.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -600,8 +595,7 @@ public interface IAzuraCastAdminApi
     /// <remarks>
     /// Needs the permission <c language="text">administer settings</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task UploadCustomAssetAsync(string assetType, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadCustomAssetAsync(string assetType, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Removes the custom asset of one type, which restores the default asset.

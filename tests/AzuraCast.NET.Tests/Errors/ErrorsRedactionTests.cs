@@ -64,7 +64,7 @@ public sealed class ErrorsRedactionTests
         Uri request = new($"https://{ResponseAnonymiser.Host}/api/x?api_key={ErrorsTestSupport.Key}&other=1");
         byte[] body = Encoding.UTF8.GetBytes($"Error: No route for https://{ResponseAnonymiser.Host}/api/x?api_key={ErrorsTestSupport.Key}&amp;other=1");
 
-        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLogger.Instance, HttpMethod.Get, request, HttpStatusCode.NotFound, MediaTypeNames.Text.Html, body, retryAfter: null);
+        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLoggerFactory.Instance, HttpMethod.Get, request, HttpStatusCode.NotFound, MediaTypeNames.Text.Html, body, retryAfter: null);
 
         Assert.DoesNotContain("No route for", exception.Message, StringComparison.Ordinal);
         Assert.Contains("No route for", exception.ResponseExcerpt, StringComparison.Ordinal);

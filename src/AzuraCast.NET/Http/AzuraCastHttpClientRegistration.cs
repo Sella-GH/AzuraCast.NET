@@ -4,8 +4,6 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-using AzuraCast.Api.Logging;
-
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http;
@@ -128,11 +126,11 @@ internal static class AzuraCastHttpClientRegistration
         });
         services.AddOptions<HttpStandardResilienceOptions>(standard.PipelineName).PostConfigure<IServiceProvider>(static (options, serviceProvider) =>
         {
-            ILogger logger = CreateLogger(serviceProvider);
-            AzuraCastResilienceLogging.LogRetries(options.Retry, logger);
-            AzuraCastResilienceLogging.LogCircuit(options.CircuitBreaker, logger);
-            AzuraCastResilienceLogging.LogTimeouts(options.AttemptTimeout, AzuraCastTimeoutNames.Attempt, logger);
-            AzuraCastResilienceLogging.LogTimeouts(options.TotalRequestTimeout, AzuraCastTimeoutNames.TotalRequest, logger);
+            ILoggerFactory loggerFactory = serviceProvider.GetRequiredService<ILoggerFactory>();
+            AzuraCastResilienceLogging.LogRetries(options.Retry, loggerFactory);
+            AzuraCastResilienceLogging.LogCircuit(options.CircuitBreaker, loggerFactory);
+            AzuraCastResilienceLogging.LogTimeouts(options.AttemptTimeout, AzuraCastTimeoutNames.Attempt, loggerFactory);
+            AzuraCastResilienceLogging.LogTimeouts(options.TotalRequestTimeout, AzuraCastTimeoutNames.TotalRequest, loggerFactory);
         });
         standard.SelectPipelineBy(static _ => AzuraCastPipelineKeys.Select);
 
@@ -141,7 +139,7 @@ internal static class AzuraCastHttpClientRegistration
         IHttpResiliencePipelineBuilder transferPipeline = transfer.AddResilienceHandler("transfer", (builder, context) =>
         {
             TimeSpan totalTimeout = transferTimeout(context);
-            ConfigureTransferPipeline(builder, in totalTimeout, CreateLogger(context.ServiceProvider));
+            ConfigureTransferPipeline(builder, in totalTimeout, context.ServiceProvider.GetRequiredService<ILoggerFactory>());
         });
         transferPipeline.SelectPipelineBy(static _ => AzuraCastPipelineKeys.Select);
 
@@ -150,9 +148,6 @@ internal static class AzuraCastHttpClientRegistration
         services.AddKeyedSingleton(clientName, builders);
         return builders;
     }
-
-    private static ILogger CreateLogger(IServiceProvider serviceProvider)
-        => serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(AzuraCastLog.CategoryName);
 
     private static AzuraCastClientOptions GetOptions(IServiceProvider serviceProvider, string instanceName)
         => serviceProvider.GetRequiredService<IOptionsMonitor<AzuraCastClientOptions>>().Get(instanceName);
@@ -237,7 +232,7 @@ internal static class AzuraCastHttpClientRegistration
             UseCookies = false
         };
 
-    private static void ConfigureTransferPipeline(ResiliencePipelineBuilder<HttpResponseMessage> builder, in TimeSpan totalTimeout, ILogger logger)
+    private static void ConfigureTransferPipeline(ResiliencePipelineBuilder<HttpResponseMessage> builder, in TimeSpan totalTimeout, ILoggerFactory loggerFactory)
     {
         HttpRetryStrategyOptions retry = new();
         Func<RetryPredicateArguments<HttpResponseMessage>, ValueTask<bool>> anyMethod = retry.ShouldHandle;
@@ -272,8 +267,8 @@ internal static class AzuraCastHttpClientRegistration
                 return ValueTask.FromResult(limit);
             }
         };
-        AzuraCastResilienceLogging.LogTimeouts(timeout, AzuraCastTimeoutNames.Transfer, logger);
-        AzuraCastResilienceLogging.LogRetries(retry, logger);
+        AzuraCastResilienceLogging.LogTimeouts(timeout, AzuraCastTimeoutNames.Transfer, loggerFactory);
+        AzuraCastResilienceLogging.LogRetries(retry, loggerFactory);
         builder.AddTimeout(timeout);
         builder.AddRetry(retry);
     }

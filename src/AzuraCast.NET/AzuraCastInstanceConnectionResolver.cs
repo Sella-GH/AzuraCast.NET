@@ -16,7 +16,7 @@ internal sealed class AzuraCastInstanceConnectionResolver : IAzuraCastConnection
 {
     private readonly IOptionsMonitor<AzuraCastClientOptions> _options;
     private readonly string _name;
-    private readonly ILogger _logger;
+    private readonly ILogger<AzuraCastInstanceConnectionResolver> _logger;
     private AzuraCastInstanceConnection? _built;
 
     /// <summary>
@@ -24,16 +24,16 @@ internal sealed class AzuraCastInstanceConnectionResolver : IAzuraCastConnection
     /// </summary>
     /// <param name="options">The monitor of the named options.</param>
     /// <param name="name">The name of the instance.</param>
-    /// <param name="logger">The logger of the library's category.</param>
-    public AzuraCastInstanceConnectionResolver(IOptionsMonitor<AzuraCastClientOptions> options, string name, ILogger logger)
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
+    public AzuraCastInstanceConnectionResolver(IOptionsMonitor<AzuraCastClientOptions> options, string name, ILoggerFactory loggerFactory)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
 
         _options = options;
         _name = name;
-        _logger = logger;
+        _logger = loggerFactory.CreateLogger<AzuraCastInstanceConnectionResolver>();
     }
 
     /// <inheritdoc/>

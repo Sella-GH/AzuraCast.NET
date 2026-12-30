@@ -43,8 +43,8 @@ public sealed class ErrorsSecretTests
 
         AssertClean(AzuraCastExceptionWrapper.CreateTransport(HttpMethod.Get, RequestUri, connection));
         AssertClean(AzuraCastExceptionWrapper.CreateTransport(HttpMethod.Get, RequestUri, timeout));
-        AssertClean(AzuraCastExceptionWrapper.CreateDeserialisation(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, "AzuraCastStation", format));
-        AssertClean(AzuraCastExceptionWrapper.CreateNotJson(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, MediaTypeNames.Text.Html, html));
+        AssertClean(AzuraCastExceptionWrapper.CreateDeserialisation(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, "AzuraCastStation", format));
+        AssertClean(AzuraCastExceptionWrapper.CreateNotJson(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, MediaTypeNames.Text.Html, html));
     }
 
     [Theory]
@@ -75,7 +75,7 @@ public sealed class ErrorsSecretTests
     }
 
     private static AzuraCastApiException Map((HttpStatusCode Status, string ContentType, string Body) answer)
-        => AzuraCastErrorMapper.Create(NullLogger.Instance, HttpMethod.Get, RequestUri, answer.Status, answer.ContentType, Encoding.UTF8.GetBytes(answer.Body), TimeSpan.FromSeconds(1));
+        => AzuraCastErrorMapper.Create(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, answer.Status, answer.ContentType, Encoding.UTF8.GetBytes(answer.Body), TimeSpan.FromSeconds(1));
 
     private static void AssertEchoWithoutKey(AzuraCastException exception)
     {

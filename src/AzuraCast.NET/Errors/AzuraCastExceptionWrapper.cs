@@ -103,22 +103,23 @@ internal static class AzuraCastExceptionWrapper
     /// <summary>
     /// Creates the exception for a successful answer whose JSON does not fit the model, and logs it.
     /// </summary>
-    /// <param name="logger">The logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
     /// <param name="method">The HTTP method of the request.</param>
     /// <param name="requestUri">The URI of the request, of which only the path enters the exception.</param>
     /// <param name="statusCode">The HTTP status of the answer.</param>
     /// <param name="modelName">The name of the model type that was read.</param>
     /// <param name="inner">The exception of the JSON reader, which stays the inner exception.</param>
     /// <returns>The exception to throw.</returns>
-    public static AzuraCastResponseFormatException CreateDeserialisation(ILogger logger, HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string modelName, JsonException inner)
+    public static AzuraCastResponseFormatException CreateDeserialisation(ILoggerFactory loggerFactory, HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string modelName, JsonException inner)
     {
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
         ArgumentNullException.ThrowIfNull(method);
         ArgumentException.ThrowIfNullOrWhiteSpace(modelName);
         ArgumentNullException.ThrowIfNull(inner);
 
         string requestPath = AzuraCastRequestPath.Get(requestUri);
         int statusNumber = AzuraCastStatusCodes.ToNumber(statusCode);
+        ILogger logger = loggerFactory.CreateLogger(typeof(AzuraCastExceptionWrapper));
         logger.DeserialisationFailed(method, requestPath, statusNumber, modelName, inner);
 
         string message = $"{AzuraCastRequestPath.Describe(method, requestPath)} answered {statusCode:D} with a body that does not fit {modelName}.";
@@ -187,7 +188,7 @@ internal static class AzuraCastExceptionWrapper
     /// <summary>
     /// Creates the exception for a successful answer whose body is not JSON where JSON is expected, and logs it.
     /// </summary>
-    /// <param name="logger">The logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
     /// <param name="method">The HTTP method of the request.</param>
     /// <param name="requestUri">The URI of the request, of which only the path enters the exception.</param>
     /// <param name="statusCode">The HTTP status of the answer.</param>
@@ -196,13 +197,14 @@ internal static class AzuraCastExceptionWrapper
     /// <param name="apiKey">The key of the connection of the request, which the excerpt never carries, or <see langword="null"/> for none.</param>
     /// <param name="cookieValue">The value of the cookie of the request, which the excerpt never carries, or <see langword="null"/> for none.</param>
     /// <returns>The exception to throw.</returns>
-    public static AzuraCastResponseFormatException CreateNotJson(ILogger logger, HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string? contentType, ReadOnlySpan<byte> body, string? apiKey = null, string? cookieValue = null)
+    public static AzuraCastResponseFormatException CreateNotJson(ILoggerFactory loggerFactory, HttpMethod method, Uri requestUri, HttpStatusCode statusCode, string? contentType, ReadOnlySpan<byte> body, string? apiKey = null, string? cookieValue = null)
     {
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
         ArgumentNullException.ThrowIfNull(method);
 
         string requestPath = AzuraCastRequestPath.Get(requestUri);
         int statusNumber = AzuraCastStatusCodes.ToNumber(statusCode);
+        ILogger logger = loggerFactory.CreateLogger(typeof(AzuraCastExceptionWrapper));
         logger.ResponseNotJson(method, requestPath, statusNumber, contentType);
 
         string message = $"{AzuraCastRequestPath.Describe(method, requestPath)} answered {statusCode:D} with {contentType ?? AzuraCastMediaType.NoContentType} instead of JSON.";

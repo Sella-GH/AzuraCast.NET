@@ -50,14 +50,14 @@ await download.Stream.CopyToAsync(target, cancellationToken);
 
 ### Report the progress of an upload
 
-Every upload method except the two imports of a playlist takes an optional `progress` object before the token, which receives the number of bytes of the file that the server has confirmed:
+Every upload method except the two imports of a playlist takes an optional `progress` object after the token, which receives the number of bytes of the file that the server has confirmed:
 
 ```csharp
 using AzuraCast.Api.Stations.Media;
 
 await using FileStream file = File.OpenRead("<path>/show.mp3");
 UploadProgress progress = new(file.Length);
-await byName.Media.UploadAsync(file, "show.mp3", "Shows", progress: progress, cancellationToken: cancellationToken);
+await byName.Media.UploadAsync(file, "show.mp3", "Shows", cancellationToken: cancellationToken, progress: progress);
 Console.WriteLine("The upload succeeded.");
 
 public sealed class UploadProgress(long size) : IProgress<long>

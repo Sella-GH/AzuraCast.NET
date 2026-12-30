@@ -108,7 +108,7 @@ internal sealed class AzuraCastStationBroadcastingApi(AzuraCastClientContext con
 
     /// <inheritdoc/>
     [AzuraCastOperation("importStationLiquidsoapConfig")]
-    public Task ImportLiquidsoapConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task ImportLiquidsoapConfigAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -135,7 +135,7 @@ internal sealed class AzuraCastStationBroadcastingApi(AzuraCastClientContext con
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStereoToolConfiguration")]
-    public Task UploadStereoToolConfigAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadStereoToolConfigAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);

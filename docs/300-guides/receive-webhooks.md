@@ -89,7 +89,7 @@ Anyone who finds the URL can call the endpoint, so protect it:
 - Put a long random secret of letters and digits in the path, as above (a `/` in it never matches the route), or set the basic authentication of the webhook (user name and password in its form) and check the `Authorization` header in the endpoint.
 - Keep the secret in the configuration of your application (user secrets, environment variables or a vault), never in a file of a repository, and do not log the URL.
 - Treat the body as untrusted input: AzuraCast signs nothing, so read only what you need and limit the size of the request in your server.
-  `ParseAsync` reads at most 1 MiB (`AzuraCastWebhookPayload.DefaultMaxBytes`) and throws an `AzuraCastResponseFormatException` for a longer body without reading further; pass `maxBytes` to change the limit.
+  `ParseAsync` reads at most `maxBytes`, or 1 MiB (`AzuraCastWebhookPayload.DefaultMaxBytes`) where it is `null`, its default, and throws an `AzuraCastResponseFormatException` for a longer body without reading further.
   The sample sets the limit of Kestrel to the same 1 MiB and filters the request log of the framework, which would write the URL with the secret.
 
 ### Run the sample

@@ -16,6 +16,19 @@ This version covers AzuraCast 0.24.4.
 - **The numbers behind `AzuraCastStationPermission.Automation`, `WebHooks` and `Podcasts` are one higher,** because the new `Sftp` stands before them, in the order of AzuraCast.
   Build compiled code that uses these members again, and store a permission by its name and not by its number.
   The JSON of the library holds the names, so it stays as it is.
+- **The methods that send a file and report progress take the `CancellationToken` before the `IProgress<long>`,** so their last parameters are now `cancellationToken` and `progress`.
+  A call that passes the progress by position, also `null` for none, has to put the token in front of it, or name the argument `progress:`.
+  A call that names `progress:` and `cancellationToken:`, or passes neither, stays as it is.
+  A class of your own that implements one of these interfaces, such as a test double, has to take the new order.
+  Build compiled code again, because it looks for the old signature.
+- **Each class of the library logs under its own category,** the full name of the class, such as `AzuraCast.Api.Http.AzuraCastHttpSender`, instead of the one category `AzuraCast.Api`.
+  A filter in the configuration, such as `Logging:LogLevel:AzuraCast.Api`, covers all of them, because Microsoft.Extensions.Logging matches a category by its prefix.
+  Code that compares the category with `AzuraCast.Api` exactly, such as a filter function, a logger provider of your own or a query on stored logs, has to check for the prefix `AzuraCast.Api.` instead.
+  The IDs and names of the events, and the names of the activity source and the meter, stay as they are.
+- **`AzuraCastWebhookPayload.DefaultMaxBytes` is a property and no longer a constant,** and `ParseAsync` takes `long? maxBytes = null`, where `null` stands for that limit.
+  Code that uses `DefaultMaxBytes` where C# asks for a constant, such as a `const`, the default value of a parameter, an attribute or a `case` label, has to use a value of its own or read the property at run time.
+  A call of `ParseAsync`, with a limit or without one, stays as it is, but a delegate that is assigned `ParseAsync` itself has to declare the limit as `long?`.
+  Build compiled code again, because it looks for the old signature.
 
 ### Added
 

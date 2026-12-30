@@ -5,7 +5,6 @@ using System.Net.Http;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Http;
-using AzuraCast.Api.Logging;
 using AzuraCast.Api.Operations;
 using AzuraCast.Api.Stations.Media;
 using AzuraCast.Api.Stations.Playlists;
@@ -83,7 +82,7 @@ internal static class LoggingTestKit
     /// Requires that no record at Debug or above carries sensitive data in its message, its structured values or its exception, and returns how many it checked.
     /// </summary>
     /// <param name="logs">The collected records.</param>
-    /// <param name="libraryOnly"><see langword="true"/> to check only the records of the library's category, because the telemetry of Polly reports the message of an exception, which no event of the library does.</param>
+    /// <param name="libraryOnly"><see langword="true"/> to check only the records of the library's categories, because the telemetry of Polly reports the message of an exception, which no event of the library does.</param>
     /// <param name="key">The API key that no record may carry.</param>
     /// <param name="host">The host that no record may carry.</param>
     public static int AssertNoRecordCarriesSensitiveData(FakeLogCollector logs, bool libraryOnly = false, string key = HttpTestHost.Key, string host = Host)
@@ -91,7 +90,7 @@ internal static class LoggingTestKit
         return AssertRecords(logs, IsChecked, text => AssertNoSensitiveData(text, key, host));
 
         bool IsChecked(FakeLogRecord record)
-            => record.Level is >= LogLevel.Debug && (!libraryOnly || string.Equals(record.Category, AzuraCastLog.CategoryName, StringComparison.Ordinal));
+            => record.Level is >= LogLevel.Debug && (!libraryOnly || IsOfLibrary(record));
     }
 
     /// <summary>
@@ -142,8 +141,11 @@ internal static class LoggingTestKit
     {
         ArgumentNullException.ThrowIfNull(logs);
 
-        return [.. logs.GetSnapshot().Where(static record => string.Equals(record.Category, AzuraCastLog.CategoryName, StringComparison.Ordinal))];
+        return [.. logs.GetSnapshot().Where(IsOfLibrary)];
     }
+
+    private static bool IsOfLibrary(FakeLogRecord record)
+        => record.Category?.StartsWith("AzuraCast.Api.", StringComparison.Ordinal) is true;
 
     public static string State(FakeLogRecord record, string name)
     {

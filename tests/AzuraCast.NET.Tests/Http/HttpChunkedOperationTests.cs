@@ -27,26 +27,26 @@ public sealed class HttpChunkedOperationTests
 {
     private const int ChunkSize = 64 * 1024;
 
-    private static readonly Dictionary<string, Func<IAzuraCastClient, Stream, IProgress<long>?, CancellationToken, Task>> Chunked = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Func<IAzuraCastClient, Stream, CancellationToken, IProgress<long>?, Task>> Chunked = new(StringComparer.Ordinal)
     {
-        ["postShoutcast"] = static async (client, file, progress, token) => await client.Admin.UploadShoutcastAsync(file, "a.bin", progress: progress, cancellationToken: token),
-        ["postRsas"] = static async (client, file, progress, token) => await client.Admin.UploadRsasAsync(file, "a.bin", progress: progress, cancellationToken: token),
-        ["postRsasLicense"] = static async (client, file, progress, token) => await client.Admin.UploadRsasLicenseAsync(file, "a.bin", progress: progress, cancellationToken: token),
-        ["postStereoTool"] = static async (client, file, progress, token) => await client.Admin.UploadStereoToolAsync(file, "a.bin", progress: progress, cancellationToken: token),
-        ["postAdminCustomAsset"] = static async (client, file, progress, token) => await client.Admin.UploadCustomAssetAsync("background", file, "a.png", progress: progress, cancellationToken: token),
-        ["postStationCustomAsset"] = static async (client, file, progress, token) => await Station(client).UploadCustomAssetAsync("background", file, "a.png", progress: progress, cancellationToken: token),
-        ["postStationFallback"] = static async (client, file, progress, token) => await Station(client).UploadFallbackAsync(file, "a.mp3", progress: progress, cancellationToken: token),
-        ["importStationLiquidsoapConfig"] = static async (client, file, progress, token) => await Station(client).Broadcasting.ImportLiquidsoapConfigAsync(file, "a.liq", progress: progress, cancellationToken: token),
-        ["postStereoToolConfiguration"] = static async (client, file, progress, token) => await Station(client).Broadcasting.UploadStereoToolConfigAsync(file, "a.sts", progress: progress, cancellationToken: token),
-        ["postUploadFile"] = static async (client, file, progress, token) => await Station(client).Media.UploadAsync(file, "a.mp3", progress: progress, cancellationToken: token),
-        ["postMediaArt"] = static async (client, file, progress, token) => await Station(client).Media.UploadArtAsync("abc", file, "a.png", progress: progress, cancellationToken: token),
-        ["postStationBulkMediaPreview"] = static async (client, file, progress, token) => await Station(client).Media.PreviewBulkImportAsync(file, "a.csv", progress: progress, cancellationToken: token),
-        ["postStationBulkMediaUpload"] = static async (client, file, progress, token) => await Station(client).Media.ImportBulkAsync(file, "a.csv", progress: progress, cancellationToken: token),
-        ["postMountIntro"] = static async (client, file, progress, token) => await Station(client).MountPoints.UploadIntroAsync(1, file, "a.mp3", progress: progress, cancellationToken: token),
-        ["postPodcastArt"] = static async (client, file, progress, token) => await Station(client).Podcasts.UploadArtAsync("p", file, "a.png", progress: progress, cancellationToken: token),
-        ["postPodcastEpisodeArt"] = static async (client, file, progress, token) => await Station(client).Podcasts.UploadEpisodeArtAsync("p", "e", file, "a.png", progress: progress, cancellationToken: token),
-        ["postPodcastEpisodeMedia"] = static async (client, file, progress, token) => await Station(client).Podcasts.UploadEpisodeMediaAsync("p", "e", file, "a.mp3", progress: progress, cancellationToken: token),
-        ["postStreamerArt"] = static async (client, file, progress, token) => await Station(client).Streamers.UploadArtAsync(1, file, "a.png", progress: progress, cancellationToken: token)
+        ["postShoutcast"] = static async (client, file, token, progress) => await client.Admin.UploadShoutcastAsync(file, "a.bin", cancellationToken: token, progress: progress),
+        ["postRsas"] = static async (client, file, token, progress) => await client.Admin.UploadRsasAsync(file, "a.bin", cancellationToken: token, progress: progress),
+        ["postRsasLicense"] = static async (client, file, token, progress) => await client.Admin.UploadRsasLicenseAsync(file, "a.bin", cancellationToken: token, progress: progress),
+        ["postStereoTool"] = static async (client, file, token, progress) => await client.Admin.UploadStereoToolAsync(file, "a.bin", cancellationToken: token, progress: progress),
+        ["postAdminCustomAsset"] = static async (client, file, token, progress) => await client.Admin.UploadCustomAssetAsync("background", file, "a.png", cancellationToken: token, progress: progress),
+        ["postStationCustomAsset"] = static async (client, file, token, progress) => await Station(client).UploadCustomAssetAsync("background", file, "a.png", cancellationToken: token, progress: progress),
+        ["postStationFallback"] = static async (client, file, token, progress) => await Station(client).UploadFallbackAsync(file, "a.mp3", cancellationToken: token, progress: progress),
+        ["importStationLiquidsoapConfig"] = static async (client, file, token, progress) => await Station(client).Broadcasting.ImportLiquidsoapConfigAsync(file, "a.liq", cancellationToken: token, progress: progress),
+        ["postStereoToolConfiguration"] = static async (client, file, token, progress) => await Station(client).Broadcasting.UploadStereoToolConfigAsync(file, "a.sts", cancellationToken: token, progress: progress),
+        ["postUploadFile"] = static async (client, file, token, progress) => await Station(client).Media.UploadAsync(file, "a.mp3", cancellationToken: token, progress: progress),
+        ["postMediaArt"] = static async (client, file, token, progress) => await Station(client).Media.UploadArtAsync("abc", file, "a.png", cancellationToken: token, progress: progress),
+        ["postStationBulkMediaPreview"] = static async (client, file, token, progress) => await Station(client).Media.PreviewBulkImportAsync(file, "a.csv", cancellationToken: token, progress: progress),
+        ["postStationBulkMediaUpload"] = static async (client, file, token, progress) => await Station(client).Media.ImportBulkAsync(file, "a.csv", cancellationToken: token, progress: progress),
+        ["postMountIntro"] = static async (client, file, token, progress) => await Station(client).MountPoints.UploadIntroAsync(1, file, "a.mp3", cancellationToken: token, progress: progress),
+        ["postPodcastArt"] = static async (client, file, token, progress) => await Station(client).Podcasts.UploadArtAsync("p", file, "a.png", cancellationToken: token, progress: progress),
+        ["postPodcastEpisodeArt"] = static async (client, file, token, progress) => await Station(client).Podcasts.UploadEpisodeArtAsync("p", "e", file, "a.png", cancellationToken: token, progress: progress),
+        ["postPodcastEpisodeMedia"] = static async (client, file, token, progress) => await Station(client).Podcasts.UploadEpisodeMediaAsync("p", "e", file, "a.mp3", cancellationToken: token, progress: progress),
+        ["postStreamerArt"] = static async (client, file, token, progress) => await Station(client).Streamers.UploadArtAsync(1, file, "a.png", cancellationToken: token, progress: progress)
     };
 
     private static readonly Dictionary<string, Func<IAzuraCastClient, Stream, CancellationToken, Task>> Plain = new(StringComparer.Ordinal)
@@ -64,7 +64,7 @@ public sealed class HttpChunkedOperationTests
     {
         FakeHttpUploadProgressRecorder mockProgress = new();
 
-        IReadOnlyList<HttpSeenRequest> requests = await SendAsync(async (client, file, token) => await Chunked[operation](client, file, mockProgress, token));
+        IReadOnlyList<HttpSeenRequest> requests = await SendAsync(async (client, file, token) => await Chunked[operation](client, file, token, mockProgress));
 
         Assert.Equal(2, requests.Count);
         Assert.All(requests, static request => Assert.True(HttpFormBody.Read(request).HasFlowFields));

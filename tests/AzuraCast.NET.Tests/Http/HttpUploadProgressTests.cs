@@ -260,6 +260,7 @@ public sealed class HttpUploadProgressTests
         FakeLogRecord warning = Assert.Single(LoggingTestKit.WithId(host.Logs, WarningId));
         Assert.Equal(LogLevel.Warning, warning.Level);
         Assert.Equal("UploadProgressFailed", warning.Id.Name);
+        Assert.Equal("AzuraCast.Api.Http.AzuraCastUploadProgress", warning.Category);
         Assert.Equal("POST", LoggingTestKit.State(warning, "Method"));
         Assert.Equal("/api/station/1/files/upload", LoggingTestKit.State(warning, "RequestPath"));
         Assert.Equal(thrown.GetType().Name, LoggingTestKit.State(warning, "FailureType"));

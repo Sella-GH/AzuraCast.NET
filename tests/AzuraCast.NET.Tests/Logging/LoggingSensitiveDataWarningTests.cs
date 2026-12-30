@@ -58,7 +58,7 @@ public sealed class LoggingSensitiveDataWarningTests
         FakeLogRecord warning = Assert.Single(LoggingTestKit.WithId(provider.GetFakeLogCollector(), 1006));
         Assert.Equal("SensitiveDataLoggingEnabled", warning.Id.Name);
         Assert.Equal(LogLevel.Warning, warning.Level);
-        Assert.Equal("AzuraCast.Api", warning.Category);
+        Assert.Equal("AzuraCast.Api.AzuraCastClientFactory", warning.Category);
         Assert.Equal(WarningText, warning.Message);
         Assert.Equal("main", LoggingTestKit.State(warning, "InstanceName"));
     }
@@ -204,7 +204,7 @@ public sealed class LoggingSensitiveDataWarningTests
         FakeLogRecord warning = Assert.Single(LoggingTestKit.WithId(logs, 1007));
         Assert.Equal("SharedSensitiveDataLoggingEnabled", warning.Id.Name);
         Assert.Equal(LogLevel.Warning, warning.Level);
-        Assert.Equal("AzuraCast.Api", warning.Category);
+        Assert.Equal("AzuraCast.Api.AzuraCastClientFactory", warning.Category);
         Assert.Equal(SharedWarningText, warning.Message);
         Assert.Empty(LoggingTestKit.WithId(logs, 1006));
     }

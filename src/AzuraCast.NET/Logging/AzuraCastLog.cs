@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace AzuraCast.Api.Logging;
 
 /// <summary>
-/// The log events of the library, in the fixed category <see cref="CategoryName"/>: the IDs 1000 to 1099 for <c language="text">Warning</c> and the mapped error answer at <c language="text">Debug</c>, 2000 to 2999 for <c language="text">Debug</c> and 3000 to 3999 for <c language="text">Trace</c>.
+/// The log events of the library, each written by the logger of the class that raises it: the IDs 1000 to 1099 for <c language="text">Warning</c> and the mapped error answer at <c language="text">Debug</c>, 2000 to 2999 for <c language="text">Debug</c> and 3000 to 3999 for <c language="text">Trace</c>.
 /// </summary>
 /// <remarks>
 /// No event at <c language="text">Debug</c> or above carries a host, a query, a header, a body or an API key: a request appears as its method and path only.
@@ -18,10 +18,6 @@ namespace AzuraCast.Api.Logging;
 /// </remarks>
 internal static partial class AzuraCastLog
 {
-    /// <summary>
-    /// The category of every log event of the library.
-    /// </summary>
-    internal const string CategoryName = "AzuraCast.Api";
     private const string NoErrorType = "none";
     private const string NoStation = "none";
     private const string NoLength = "no length";

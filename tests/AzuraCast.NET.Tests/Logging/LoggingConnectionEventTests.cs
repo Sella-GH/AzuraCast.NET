@@ -32,7 +32,7 @@ public sealed class LoggingConnectionEventTests
         FakeLogRecord record = Assert.Single(LoggingTestKit.WithId(provider.GetFakeLogCollector(), 2100));
         Assert.Equal("ConnectionResolved", record.Id.Name);
         Assert.Equal(LogLevel.Debug, record.Level);
-        Assert.Equal("AzuraCast.Api", record.Category);
+        Assert.Equal("AzuraCast.Api.AzuraCastClientContext", record.Category);
         Assert.Equal("The resolver gave the connection for the scope Station and station 1", record.Message);
     }
 
@@ -93,6 +93,7 @@ public sealed class LoggingConnectionEventTests
 
         FakeLogRecord record = Assert.Single(LoggingTestKit.WithId(logs, 2101));
         Assert.Equal("InstanceOptionsReloaded", record.Id.Name);
+        Assert.Equal("AzuraCast.Api.AzuraCastInstanceConnectionResolver", record.Category);
         Assert.Equal(LogLevel.Debug, record.Level);
         Assert.Equal("The options of the instance main changed, so the next call uses them", record.Message);
     }

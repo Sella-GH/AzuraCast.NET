@@ -21,11 +21,6 @@ internal sealed class Program
     private Program()
     { }
 
-    /// <summary>
-    /// The most bytes of a request body that the server reads, far above the size of a now-playing object.
-    /// </summary>
-    private const long MaxBodySize = AzuraCastWebhookPayload.DefaultMaxBytes;
-
     public static async Task Main(string[] args)
     {
         await using WebApplication app = CreateApplication(args);
@@ -82,7 +77,7 @@ internal sealed class Program
 
         // The secret is part of the URL, and the request log of the framework writes the URL.
         builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
-        builder.WebHost.ConfigureKestrel(static options => options.Limits.MaxRequestBodySize = MaxBodySize);
+        builder.WebHost.ConfigureKestrel(static options => options.Limits.MaxRequestBodySize = AzuraCastWebhookPayload.DefaultMaxBytes);
 
         return builder.Build();
     }

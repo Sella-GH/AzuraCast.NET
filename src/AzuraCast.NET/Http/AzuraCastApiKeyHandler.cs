@@ -24,17 +24,17 @@ internal sealed class AzuraCastApiKeyHandler : DelegatingHandler
     private const string WithoutKeyOfRequest = "without the API key, because the request sends none";
     private const string WithoutKeyOfConnection = "without the API key, because the connection has none";
 
-    private readonly ILogger _logger;
+    private readonly ILogger<AzuraCastApiKeyHandler> _logger;
 
     /// <summary>
     /// Initialises a new instance of the <see cref="AzuraCastApiKeyHandler"/> class.
     /// </summary>
-    /// <param name="loggerFactory">The factory of the logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
     public AzuraCastApiKeyHandler(ILoggerFactory loggerFactory)
     {
         ArgumentNullException.ThrowIfNull(loggerFactory);
 
-        _logger = loggerFactory.CreateLogger(AzuraCastLog.CategoryName);
+        _logger = loggerFactory.CreateLogger<AzuraCastApiKeyHandler>();
     }
 
     /// <inheritdoc/>

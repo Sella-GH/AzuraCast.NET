@@ -36,7 +36,7 @@ public sealed class LoggingLiveEventTests
         FakeLogRecord connecting = Assert.Single(LoggingTestKit.WithId(host.Logs, 2500));
         Assert.Equal("LiveConnecting", connecting.Id.Name);
         Assert.Equal(LogLevel.Debug, connecting.Level);
-        Assert.Equal("AzuraCast.Api", connecting.Category);
+        Assert.Equal("AzuraCast.Api.PublicApi.NowPlaying.Live.AzuraCastNowPlayingWatcher", connecting.Category);
         Assert.Equal($"The now-playing stream {FeedPath} connects to station:station_1", connecting.Message);
         FakeLogRecord connected = Assert.Single(LoggingTestKit.WithId(host.Logs, 2501));
         Assert.Equal("LiveConnected", connected.Id.Name);
@@ -106,6 +106,7 @@ public sealed class LoggingLiveEventTests
         Assert.Equal($"The now-playing stream {FeedPath} ended with a disconnect with the code 3001 after a healthy run, failure 1 in a row", ended.Message);
         FakeLogRecord dropped = Assert.Single(LoggingTestKit.WithId(host.Logs, LiveFeedHost.ReconnectEventId));
         Assert.Equal(LogLevel.Warning, dropped.Level);
+        Assert.Equal("AzuraCast.Api.PublicApi.NowPlaying.Live.AzuraCastNowPlayingWatcher", dropped.Category);
         Assert.StartsWith($"The now-playing stream {FeedPath} dropped with AzuraCastTransportException, so it reconnects in ", dropped.Message, StringComparison.Ordinal);
         Assert.EndsWith(" as attempt 1 of 10", dropped.Message, StringComparison.Ordinal);
     }
@@ -161,6 +162,7 @@ public sealed class LoggingLiveEventTests
         Assert.All(frames, static record => Assert.Equal($"{FeedPath}?cf_connect=***", LoggingTestKit.State(record, "Url")));
         FakeLogRecord first = frames[0];
         Assert.Equal("LiveFrameReceived", first.Id.Name);
+        Assert.Equal("AzuraCast.Api.PublicApi.NowPlaying.Live.AzuraCastLiveStream", first.Category);
         Assert.Equal(LogLevel.Trace, first.Level);
         Assert.Equal($"The now-playing stream {FeedPath}?cf_connect=*** received {LoggingTestKit.State(first, "Frame")}", first.Message);
         AssertNoRawFrame(host);

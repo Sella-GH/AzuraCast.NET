@@ -319,7 +319,7 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postShoutcast")]
-    public Task UploadShoutcastAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadShoutcastAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -352,7 +352,7 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postRsas")]
-    public Task UploadRsasAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadRsasAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -377,7 +377,7 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postRsasLicense")]
-    public Task UploadRsasLicenseAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadRsasLicenseAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -410,7 +410,7 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStereoTool")]
-    public Task UploadStereoToolAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadStereoToolAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -451,7 +451,7 @@ internal sealed class AzuraCastAdminApi(AzuraCastClientContext context) : IAzura
 
     /// <inheritdoc/>
     [AzuraCastOperation("postAdminCustomAsset")]
-    public Task UploadCustomAssetAsync(string assetType, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadCustomAssetAsync(string assetType, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         AzuraCastPathArgument.ThrowIfInvalid(assetType);
         ArgumentNullException.ThrowIfNull(content);

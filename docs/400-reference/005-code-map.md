@@ -121,7 +121,7 @@ The tree, triggers and caps are in [exceptions](095-exceptions.md).
 
 ## Logging
 
-[AzuraCastLog.cs](../../src/AzuraCast.NET/Logging/AzuraCastLog.cs) declares the log events in the category `AzuraCast.Api`, and [AzuraCastTraceFormat.cs](../../src/AzuraCast.NET/Logging/AzuraCastTraceFormat.cs) writes the URL, the headers and the bodies of the `Trace` events, masked or raw; they are listed in [log events](105-log-events.md).
+[AzuraCastLog.cs](../../src/AzuraCast.NET/Logging/AzuraCastLog.cs) declares the log events, each under the category of its class, and [AzuraCastTraceFormat.cs](../../src/AzuraCast.NET/Logging/AzuraCastTraceFormat.cs) writes the URL, the headers and the bodies of the `Trace` events, masked or raw; they are listed in [log events](105-log-events.md).
 
 ## Telemetry
 
