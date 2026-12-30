@@ -1,10 +1,10 @@
 ---
 title: Community files of the project
 type: rules
-summary: What the readmes, the issue forms, the code of conduct, the security policy and the credits of this repository hold, and the exceptions to the general rules.
+summary: What the readmes, the guides, the issue forms, the code of conduct, the security policy and the credits of this repository hold, and the exceptions to the general rules.
 audience: [agent, human]
-covers: [.github/ISSUE_TEMPLATE/**, .github/PULL_REQUEST_TEMPLATE.md, README.md, src/AzuraCast.NET/README.md, SECURITY.md, CONTRIBUTORS.md, CODE_OF_CONDUCT.md, CHANGELOG.md]
-last_reviewed: 2026-12-25
+covers: [docs/site/toc.yml, .github/ISSUE_TEMPLATE/**, .github/PULL_REQUEST_TEMPLATE.md, README.md, src/AzuraCast.NET/README.md, SECURITY.md, CONTRIBUTORS.md, CODE_OF_CONDUCT.md, CHANGELOG.md]
+last_reviewed: 2026-12-30
 status: current
 ---
 
@@ -21,13 +21,22 @@ The site is published with each release of the newest release branch, so a new g
 
 1. **There are two readmes.**
    [README.md](../../README.md) is the one of the repository.
-   The package readme [src/AzuraCast.NET/README.md](../../src/AzuraCast.NET/README.md) is for a user of the package, on nuget.org and on the [DocFX site](../site/index.md), and holds the installation, a first call, the list of the guides and the frameworks.
+   The package readme [src/AzuraCast.NET/README.md](../../src/AzuraCast.NET/README.md) is for a user of the package, on nuget.org and on the [DocFX site](../site/index.md), and holds the installation, a first call and the list of the guides.
    A new guide goes into that list in the same change, because nuget.org shows no menu.
 2. **The readme of the repository opens with a header block:** the name, one sentence, and the links to the documentation, the bug form, the feature form and the Discord server.
    The badges follow it, and then the order of the general rules.
 3. **Code samples of the library live in the package readme and the guides, never in the readme of the repository,** so each one has a home that is kept up to date.
    The package readme holds the first call, and a guide holds the sample of its task.
 4. **The AzuraCast version and the count of operations stay on the page that owns them,** the [endpoint coverage](../400-reference/065-endpoint-coverage.md), because both change with the snapshot.
+
+## The guides
+
+1. **A guide on the site needs no fixed parts,** such as the steps and the check of the result that the [document types](030-documentation.md#document-types) name.
+   It starts with one or two sentences and then shows code, because its reader wants to copy the call and go on.
+2. **A guide shows every way that the library offers for its task,** with the most common one first and complete.
+   The reader otherwise believes that the first way is the only one.
+3. **The menu [toc.yml](../site/toc.yml) names a page in one to three words,** and the title of the page is the same or slightly longer, because a long name breaks the menu.
+4. **What the XML documentation says already is linked and not repeated,** because two texts about one member drift apart.
 
 ## The issue forms
 
