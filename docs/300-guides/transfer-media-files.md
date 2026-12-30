@@ -1,93 +1,113 @@
 ---
-title: Transfer media files
+title: Media files
 type: guide
-summary: Upload and download the media files of a station, learn when a file goes to the server in chunks, and report the progress of an upload or a download.
+summary: Upload media files from a stream or as base64, download them by ID, unique ID or path, and show the progress of a transfer.
 audience: [agent, human]
-covers: [src/AzuraCast.NET/Stations/Media/IAzuraCastStationMediaApi.cs, src/AzuraCast.NET/Stations/Playlists/IAzuraCastStationPlaylistsApi.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/Http/AzuraCastDownload.cs, src/AzuraCast.NET/Http/MediaTypeMap.cs, src/AzuraCast.NET/Http/AzuraCastHttpSender.cs, src/AzuraCast.NET/Http/AzuraCastUpload*.cs]
-last_reviewed: 2026-12-24
+covers: [src/AzuraCast.NET/Stations/Media/IAzuraCastStationMediaApi.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/Http/AzuraCastDownload.cs, src/AzuraCast.NET/Http/MediaTypeMap.cs, src/AzuraCast.NET/Http/AzuraCastHttpSender.cs, src/AzuraCast.NET/Http/AzuraCastUpload*.cs]
+last_reviewed: 2026-12-30
 status: current
 ---
 
-# Transfer media files
+# Media files
 
-Use this guide to upload and download the media files of a station and to report the progress of a transfer.
+`client.Station(...).Media` reads and changes the media library of a station.
+All of its methods need the station permission `manage station media`.
 
-## Before you start
+## Upload a file
 
-- A client ([Connect to an AzuraCast installation](connect-to-an-installation.md)), one of its stations as `byName`, an [`IAzuraCastStation`](xref:AzuraCast.Api.Stations.IAzuraCastStation) ([Name a station](call-the-api.md#name-a-station)), and a `cancellationToken`.
-- An API key whose user has the permission `manage station media` ([Create and store an API key](create-and-store-an-api-key.md)).
+Open the file and pass the stream, with its name and the folder it goes to:
 
-## Steps
+```csharp
+await using FileStream file = File.OpenRead("<path>/song.mp3");
+await client.Station(1).Media.UploadAsync(file, "song.mp3", "Jingles", cancellationToken: cancellationToken);
+```
 
-### Upload and download media
+Leave the folder out to upload to the root of the library.
+A large file goes to the server in chunks of 10 MiB, so its size does not matter for your memory.
+If a proxy refuses that much, lower [`UploadChunkSize`](xref:AzuraCast.Api.AzuraCastClientOptions.UploadChunkSize).
 
-Uploading and downloading a media file of a station need the permission `manage station media`:
+The library takes the media type from the extension of the name.
+You can set your own with the parameter `mediaType`.
+
+## Upload a small file as base64
+
+`CreateAsync` sends the whole file in one request and gives you the new media file back, so you know its ID at once:
+
+```csharp
+using AzuraCast.Api.Stations.Media;
+
+AzuraCastStationMediaCreateRequest request = new()
+{
+    Path = "Jingles/jingle.mp3",
+    File = Convert.ToBase64String(await File.ReadAllBytesAsync("<path>/jingle.mp3", cancellationToken))
+};
+
+AzuraCastStationMedia created = await client.Station(1).Media.CreateAsync(request, cancellationToken);
+```
+
+The file stays in memory, so use `UploadAsync` for anything but a small one.
+
+## Download a file
+
+A download gives you a stream that you copy to where you need it:
 
 ```csharp
 using AzuraCast.Api.Http;
-using AzuraCast.Api.Stations.Media;
 
-await using FileStream file = File.OpenRead("<path>/song.mp3");
-await byName.Media.UploadAsync(file, "song.mp3", "Jingles", "audio/mpeg", cancellationToken: cancellationToken);
-
-IReadOnlyList<AzuraCastStationMedia> files = await byName.Media.ListAsync(cancellationToken: cancellationToken);
-await using AzuraCastDownload download = await byName.Media.DownloadAsync(files[0].Id, cancellationToken);
-await using FileStream target = File.Create(download.FileName ?? "download");
+await using AzuraCastDownload download = await client.Station(1).Media.DownloadAsync(42, cancellationToken);
+await using FileStream target = File.Create("<path>/song.mp3");
 await download.Stream.CopyToAsync(target, cancellationToken);
 ```
 
-- The upload never disposes your stream.
-  A file of at most `UploadChunkSize` (10 MiB by default) from a stream that can seek goes in one streamed request.
-  A larger file goes in several requests of one chunk each, and the library holds one chunk in memory for it, as it does for a stream that cannot seek.
-- A chunk before the last is sent again after a failure that may pass, and the last request never is, because a repeated upload could repeat its effect.
-- The third argument is the directory of the media library, and `null` is the root.
-  The fourth, `mediaType`, is the media type of the file part, which every upload method takes.
-  Without it, both frameworks send the type that `System.Net.Mime.MediaTypeMap` of .NET 11 gives the extension of the file name, or `application/octet-stream` for an extension it does not know, and a value that is not a media type is an `ArgumentException`.
-- An [`AzuraCastDownload`](xref:AzuraCast.Api.Http.AzuraCastDownload) owns the response behind its stream, so dispose it.
-  `ContentType`, `ContentLength` and `FileName` come from the headers, and `FileName` is `null` when the server sent none or an unsafe one.
-- `TransferTimeout` (30 minutes by default) bounds the time until the headers of an upload or download arrive, retries included, and all chunks of an upload together.
-  The read of the stream belongs to you, so pass the token to it as above ([options](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/400-reference/085-options.md)).
+Always dispose the [`AzuraCastDownload`](xref:AzuraCast.Api.Http.AzuraCastDownload), because it holds the connection.
+It also tells you the `FileName`, the `ContentType` and the `ContentLength` when the server sends them.
 
-### Report the progress of an upload
+You can name the file in three ways:
 
-Every upload method except the two imports of a playlist takes an optional `progress` object after the token, which receives the number of bytes of the file that the server has confirmed:
+| Method | What it takes |
+|---|---|
+| `DownloadAsync` | The ID, such as `42` |
+| `DownloadByUniqueIdAsync` | The unique ID, which is the `UniqueId` of a media file |
+| `DownloadByPathAsync` | The path in the media library, such as `Jingles/song.mp3` |
+
+## Show the upload progress
+
+Pass an `IProgress<long>`, and you get the number of bytes that the server has confirmed after each chunk:
 
 ```csharp
-using AzuraCast.Api.Stations.Media;
-
 await using FileStream file = File.OpenRead("<path>/show.mp3");
 UploadProgress progress = new(file.Length);
-await byName.Media.UploadAsync(file, "show.mp3", "Shows", cancellationToken: cancellationToken, progress: progress);
-Console.WriteLine("The upload succeeded.");
+await client.Station(1).Media.UploadAsync(file, "show.mp3", "Shows", cancellationToken: cancellationToken, progress: progress);
 
 public sealed class UploadProgress(long size) : IProgress<long>
 {
     public void Report(long value)
-        => Console.WriteLine($"{value} of {size} bytes confirmed");
+        => Console.WriteLine($"{value} of {size} bytes");
 }
 ```
 
-- A value comes after each chunk, and the last one, the size of the sent file, after the upload has succeeded.
-  A file of at most `UploadChunkSize` therefore reports once, at the end.
-  A smaller `UploadChunkSize` gives more steps at the cost of more requests.
-- Only the return of the method means success, because a call that fails may have reported values before.
-  The import of a media CSV also returns when single rows failed, so read its `ImportResults`.
-- The upload waits while `Report` runs, so keep it quick: its time counts against `TransferTimeout` while chunks are still to be sent.
-  An exception that it throws does not affect the upload, and the library logs the warning 1008.
-- `Progress<T>` in a console app or a service, which has no synchronisation context, hands each value to the thread pool, so your handler can get them out of order.
-  Keep the highest value there, or implement `IProgress<long>` as above.
-  An exception in a handler of `Progress<T>` is raised outside the upload, where the library cannot catch it.
+In an app with a user interface, the `Progress<T>` of .NET is simpler, because it calls you back on the thread that created it:
 
-### Count the bytes of a download
+```csharp
+await using FileStream file = File.OpenRead("<path>/show.mp3");
+Progress<long> progress = new(value => Console.WriteLine($"{value} bytes"));
+await client.Station(1).Media.UploadAsync(file, "show.mp3", cancellationToken: cancellationToken, progress: progress);
+```
 
-A download has no `progress` parameter, because the method returns before you read the stream.
-Count the bytes in your own copy loop, and take the total from `ContentLength`, which is `null` when the server sent none:
+Do not use that one in a console app or a service, where the values can arrive out of order.
+A file that fits into one chunk reports only once, at the end.
+The upload has succeeded when the method returns, and not when the last value arrives.
+
+## Show the download progress
+
+You read the stream of a download yourself, so you can count the bytes as you go:
 
 ```csharp
 using AzuraCast.Api.Http;
 
-await using AzuraCastDownload download = await byName.Media.DownloadAsync(1, cancellationToken);
+await using AzuraCastDownload download = await client.Station(1).Media.DownloadAsync(42, cancellationToken);
 await using FileStream target = File.Create("<path>/song.mp3");
+
 byte[] buffer = new byte[81920];
 long received = 0;
 int read;
@@ -95,19 +115,8 @@ while ((read = await download.Stream.ReadAsync(buffer, cancellationToken)) > 0)
 {
     await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
     received += read;
-    Console.WriteLine($"{received} of {download.ContentLength?.ToString() ?? "an unknown number of"} bytes received");
+    Console.WriteLine($"{received} of {download.ContentLength} bytes");
 }
 ```
 
-## Check the result
-
-After the first example, the media library of the station holds `song.mp3` in the directory `Jingles`.
-A failure is an exception of the tree under [`AzuraCastException`](xref:AzuraCast.Api.Errors.AzuraCastException) ([Handle errors](handle-errors.md)), and [Troubleshoot the client](troubleshoot-the-client.md) names the causes and fixes.
-
-## Related
-
-- [Call the API](call-the-api.md)
-- [Handle errors](handle-errors.md)
-- [Troubleshoot the client](troubleshoot-the-client.md)
-- [Uploads](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/100-architecture/035-uploads.md)
-- [Options](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/400-reference/085-options.md)
+`ContentLength` is `null` when the server does not send the size.

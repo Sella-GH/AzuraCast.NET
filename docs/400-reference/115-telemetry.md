@@ -11,7 +11,7 @@ status: current
 # Telemetry
 
 This page lists what the library reports to a trace or metric listener; all facts are read from [AzuraCastTelemetry.cs](../../src/AzuraCast.NET/Telemetry/AzuraCastTelemetry.cs) and its callers.
-[Trace and measure the calls](../300-guides/trace-and-measure-the-calls.md) shows how a host collects it.
+[Telemetry](../300-guides/trace-and-measure-the-calls.md) shows how a host collects it.
 
 ## Names
 
@@ -77,7 +77,7 @@ A download whose connection drops, or that the caller cancels, while the caller 
 The caller gets the exception of the stream, and no span, measurement or log event of the library reports the failure; the `Debug` event 2401 of the [log events](105-log-events.md) only counts the bytes that were read.
 The span ends that early because the caller owns the stream: it may read it slowly, late or never, and a span that waits for the end would measure the caller.
 The spans of `System.Net.Http` end when the headers arrive, so they do not show it either.
-A host that needs the transfer measures it itself, as the [guide](../300-guides/trace-and-measure-the-calls.md#measure-the-transfer-of-a-download-yourself) shows.
+A host that needs the transfer measures it itself, as the [guide](../300-guides/trace-and-measure-the-calls.md#trace-a-whole-download) shows.
 
 ## Compared with the HTTP client
 

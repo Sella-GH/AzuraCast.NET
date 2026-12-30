@@ -20,15 +20,11 @@ internal static class Placeholders
 
             public static global::Microsoft.Extensions.Hosting.HostApplicationBuilder builder => default!;
 
-            public static global::System.IServiceProvider serviceProvider => default!;
-
             public static string apiKey => string.Empty;
 
             public static global::AzuraCast.Api.IAzuraCastConnectionResolver resolver => default!;
 
             public static global::AzuraCast.Api.IAzuraCastClientFactory factory => default!;
-
-            public static global::System.Uri baseAddress => default!;
 
             public static global::AzuraCast.Api.Stations.IAzuraCastStation byName => default!;
 
@@ -37,6 +33,12 @@ internal static class Placeholders
             public static global::System.Collections.Generic.IReadOnlyList<global::AzuraCast.Api.Stations.Queue.AzuraCastStationQueueItem> queue => [];
 
             public sealed class TraceIdHandler : global::System.Net.Http.DelegatingHandler;
+
+            public sealed class FakeHandler(global::System.Net.HttpStatusCode status, string json) : global::System.Net.Http.HttpMessageHandler
+            {
+                protected override global::System.Threading.Tasks.Task<global::System.Net.Http.HttpResponseMessage> SendAsync(global::System.Net.Http.HttpRequestMessage request, global::System.Threading.CancellationToken cancellationToken)
+                    => throw new global::System.NotSupportedException($"{status} {json}");
+            }
 
             public sealed class AzuraCastHealthCheck(global::AzuraCast.Api.IAzuraCastClient client) : global::Microsoft.Extensions.Diagnostics.HealthChecks.IHealthCheck
             {

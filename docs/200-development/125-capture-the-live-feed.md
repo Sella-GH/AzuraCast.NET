@@ -105,4 +105,4 @@ The tests pass, including [`FixtureLeakTests`](../../tests/AzuraCast.NET.Tests/F
 
 - [Recorded error and success answers](../400-reference/135-recorded-answers.md#success-answers) lists the success answers that no call of the recorder can cause, the live feed among them.
 - [Seed a local AzuraCast for the recording](095-seed-the-server.md) gives the server the state that the capture starts from and ends in.
-- [Watch now playing](../300-guides/watch-now-playing.md) is the guide of the feed that the tests replay.
+- [Now playing](../300-guides/watch-now-playing.md) is the guide of the feed that the tests replay.
