@@ -82,7 +82,10 @@ foreach (AzuraCastStationReportCountryRow row in countries.All)
 
 The charts can show the average or the number of unique listeners, which you choose with `Type`.
 The numbers by hour go back 14 days.
-When you need the exact time that someone was connected, take it from `ListListenersAsync`.
+
+> [!WARNING]
+> Do not use the listening times of these reports, such as `ConnectedSeconds` and the result of `GetByListeningTimeAsync`, because they are higher than the real ones.
+> Add up the `ConnectedTime` of `ListListenersAsync` instead.
 
 ## Song requests
 
