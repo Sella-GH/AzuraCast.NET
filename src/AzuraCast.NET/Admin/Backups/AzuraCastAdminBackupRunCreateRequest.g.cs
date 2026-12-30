@@ -12,9 +12,12 @@ public sealed record class AzuraCastAdminBackupRunCreateRequest : IAzuraCastRequ
     private RequestPropertySet _setProperties;
 
     /// <summary>
-    /// The <c language="text">storage_location</c> property of the AzuraCast API.
+    /// The ID of the storage location that takes the backup.
     /// </summary>
-    public long? StorageLocation
+    /// <remarks>
+    /// The server refuses a value of zero or less.
+    /// </remarks>
+    public required long StorageLocation
     {
         get;
         init

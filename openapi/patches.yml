@@ -2397,14 +2397,16 @@ actions:
   - target: $.components.schemas
     description: >-
       Api_Admin_BackupRun: the body of postAdminDoBackup, which the document lacks.
-      RunAction (backend/src/Controller/Api/Admin/Backups/RunAction.php:48-61, commit f8b98eb) reads storage_location (the id of the storage location, a value of 0 or less means the default), path (the file name, null for the default) and exclude_media (false by default) from the parsed body (types of backend/src/Message/BackupMessage.php:12-21).
+      RunAction (backend/src/Controller/Api/Admin/Backups/RunAction.php:50-67, tag 0.24.4) reads storage_location (the id of the storage location), path (the file name, null for the default) and exclude_media (false by default) from the parsed body (types of backend/src/Message/BackupMessage.php:12-21).
+      It throws for a storage_location that is missing, null, zero or less, which the server answered with 500 on 2026-12-30, so the property is required.
     update:
       Api_Admin_BackupRun:
         type: object
+        required: [storage_location]
         properties:
           storage_location:
             type: integer
-            nullable: true
+            description: 'The ID of the storage location that takes the backup. The server refuses a value of zero or less.'
           path:
             type: string
             nullable: true
@@ -2412,7 +2414,7 @@ actions:
             type: boolean
   - target: $.paths['/admin/backups/run'].post
     description: >-
-      postAdminDoBackup: the operation has no requestBody, but RunAction reads the parsed body (backend/src/Controller/Api/Admin/Backups/RunAction.php:48-61, commit f8b98eb).
+      postAdminDoBackup: the operation has no requestBody, but RunAction reads the parsed body (backend/src/Controller/Api/Admin/Backups/RunAction.php:50-67, tag 0.24.4).
       The body is Api_Admin_BackupRun (see the action before).
     update:
       requestBody:
