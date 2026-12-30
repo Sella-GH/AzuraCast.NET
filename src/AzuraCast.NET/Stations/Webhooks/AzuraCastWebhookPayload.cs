@@ -1,6 +1,5 @@
 using System;
 using System.Buffers;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using System.Text.Json;
@@ -25,15 +24,15 @@ namespace AzuraCast.Api.Stations.Webhooks;
 public static class AzuraCastWebhookPayload
 {
     /// <summary>
-    /// The default limit of <see cref="ParseAsync"/> for the length of a body, 1 MiB, far above the size of a now-playing object.
-    /// </summary>
-    [SuppressMessage("Major Code Smell", "S2339:Public constant members should not be used", Justification = "A property in place of the constant breaks callers, who may use it where only a constant is allowed, so it waits for the next AzuraCast version (2026-12-25).")]
-    public const long DefaultMaxBytes = 1024 * 1024;
-
-    /// <summary>
     /// The most bytes of a body that its excerpt is cut from, enough for the characters of a full excerpt in any UTF-8 encoding.
     /// </summary>
     private const int ExcerptBytes = AzuraCastResponseExcerpt.MaxLength * 4;
+
+    /// <summary>
+    /// The default limit of <see cref="ParseAsync"/> for the length of a body, 1 MiB, far above the size of a now-playing object.
+    /// </summary>
+    public static long DefaultMaxBytes
+        => 1024 * 1024;
 
     /// <summary>
     /// Reads a webhook body.
@@ -58,19 +57,22 @@ public static class AzuraCastWebhookPayload
     /// Reads a webhook body from a stream, such as the request body of an endpoint.
     /// </summary>
     /// <param name="utf8Json">The stream of the body, as UTF-8 JSON, which the call reads to its end and leaves open.</param>
-    /// <param name="maxBytes">The most bytes the body may have, <see cref="DefaultMaxBytes"/> by default, of which the call reads at most one byte more.</param>
+    /// <param name="maxBytes">The most bytes the body may have, <see cref="DefaultMaxBytes"/> where it is <see langword="null"/>, of which the call reads at most one byte more.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
     /// <returns>The now-playing object the body carries.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="utf8Json"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentOutOfRangeException"><paramref name="maxBytes"/> is not positive.</exception>
-    /// <exception cref="Errors.AzuraCastResponseFormatException">The body is longer than <paramref name="maxBytes"/>, or it is empty, is no JSON or is not a now-playing object, and the inner exception is the <see cref="System.Text.Json.JsonException"/>, if any.</exception>
+    /// <exception cref="Errors.AzuraCastResponseFormatException">The body is longer than the limit of <paramref name="maxBytes"/>, or it is empty, is no JSON or is not a now-playing object, and the inner exception is the <see cref="System.Text.Json.JsonException"/>, if any.</exception>
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
-    public static Task<AzuraCastNowPlaying> ParseAsync(Stream utf8Json, long maxBytes = DefaultMaxBytes, CancellationToken cancellationToken = default)
+    public static Task<AzuraCastNowPlaying> ParseAsync(Stream utf8Json, long? maxBytes = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(utf8Json);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+        long limit = maxBytes ?? DefaultMaxBytes;
+#pragma warning disable S3236 // The exception names the parameter, because the expression of the argument would only say limit (2026-12-30).
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit, nameof(maxBytes));
+#pragma warning restore S3236
 
-        return ParseCoreAsync(utf8Json, maxBytes, cancellationToken);
+        return ParseCoreAsync(utf8Json, limit, cancellationToken);
     }
 
     private static async Task<AzuraCastNowPlaying> ParseCoreAsync(Stream utf8Json, long maxBytes, CancellationToken cancellationToken)

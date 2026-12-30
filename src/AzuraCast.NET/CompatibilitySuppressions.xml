@@ -136,6 +136,13 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:AzuraCast.Api.Stations.Webhooks.AzuraCastWebhookPayload.ParseAsync(System.IO.Stream,System.Int64,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/AzuraCast.NET.dll</Left>
+    <Right>lib/net10.0/AzuraCast.NET.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:AzuraCast.Api.Admin.Backups.AzuraCastAdminBackupRunCreateRequest.get_StorageLocation</Target>
     <Left>lib/net11.0/AzuraCast.NET.dll</Left>
     <Right>lib/net11.0/AzuraCast.NET.dll</Right>
@@ -263,6 +270,13 @@
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:AzuraCast.Api.Stations.Streamers.IAzuraCastStationStreamersApi.UploadArtAsync(System.Int64,System.IO.Stream,System.String,System.String,System.IProgress{System.Int64},System.Threading.CancellationToken)</Target>
+    <Left>lib/net11.0/AzuraCast.NET.dll</Left>
+    <Right>lib/net11.0/AzuraCast.NET.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0002</DiagnosticId>
+    <Target>M:AzuraCast.Api.Stations.Webhooks.AzuraCastWebhookPayload.ParseAsync(System.IO.Stream,System.Int64,System.Threading.CancellationToken)</Target>
     <Left>lib/net11.0/AzuraCast.NET.dll</Left>
     <Right>lib/net11.0/AzuraCast.NET.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
