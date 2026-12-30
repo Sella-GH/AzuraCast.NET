@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -126,8 +125,8 @@ public interface IAzuraCastStationStreamersApi
     /// <param name="content">The stream that holds the image file, which the call reads from its current position and leaves open.</param>
     /// <param name="fileName">The name of the image file to send.</param>
     /// <param name="mediaType">The media type of the file, or <see langword="null"/> to let the library choose: the type that <c language="text">System.Net.Mime.MediaTypeMap</c> of .NET 11 gives the extension of <paramref name="fileName"/>, otherwise <c language="text">application/octet-stream</c>.</param>
-    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <param name="progress">The object that receives the number of bytes that the server has confirmed, after each chunk of the file and at last when the upload has succeeded, or <see langword="null"/> to report nothing.</param>
     /// <returns>A task that completes when the server has saved the art.</returns>
     /// <exception cref="System.ArgumentNullException"><paramref name="content"/> is <see langword="null"/>.</exception>
     /// <exception cref="System.ArgumentException"><paramref name="content"/> cannot be read.</exception>
@@ -143,8 +142,7 @@ public interface IAzuraCastStationStreamersApi
     /// <remarks>
     /// Needs the station permission <c language="text">manage station streamers</c>.
     /// </remarks>
-    [SuppressMessage("Style", "RUL0011:Order of token and progress", Justification = "A new order of the parameters breaks callers, so it waits for the next AzuraCast version (2026-12-25).")]
-    public Task UploadArtAsync(long streamerId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default);
+    public Task UploadArtAsync(long streamerId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null);
 
     /// <summary>
     /// Removes the default art of a streamer.

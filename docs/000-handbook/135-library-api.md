@@ -37,8 +37,6 @@ It does not see a changed default value, a changed nullability or a property tha
 5. **`CompatibilitySuppressions.xml` holds only a break that these rules allow,** because the pack no longer reports what an entry names.
    Until the next AzuraCast version that is the `CP0006` of a new interface member alone, except on the connection resolver, and [PackageSuppression.psm1](../../scripts/PackageSuppression.psm1) makes the local check refuse anything else.
    For a new AzuraCast version it is every break since the last release, and the review compares the entries with `### Breaking`.
-6. **The 18 public methods that send a file take the `IProgress<long>` before the `CancellationToken`** until the next AzuraCast version, because moving a parameter breaks callers.
-   This departs from the rule for [signatures](250-csharp-async.md#signatures) (RUL0011), which puts the token in front of the progress.
 
 ## Registration
 

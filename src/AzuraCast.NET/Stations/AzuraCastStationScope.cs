@@ -145,7 +145,7 @@ internal sealed class AzuraCastStationScope(AzuraCastClientContext context, Azur
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationCustomAsset")]
-    public Task UploadCustomAssetAsync(string type, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadCustomAssetAsync(string type, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         AzuraCastPathArgument.ThrowIfInvalid(type);
         ArgumentNullException.ThrowIfNull(content);
@@ -191,7 +191,7 @@ internal sealed class AzuraCastStationScope(AzuraCastClientContext context, Azur
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStationFallback")]
-    public Task UploadFallbackAsync(Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadFallbackAsync(Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);

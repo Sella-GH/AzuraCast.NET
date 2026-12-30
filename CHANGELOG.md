@@ -16,6 +16,11 @@ This version covers AzuraCast 0.24.4.
 - **The numbers behind `AzuraCastStationPermission.Automation`, `WebHooks` and `Podcasts` are one higher,** because the new `Sftp` stands before them, in the order of AzuraCast.
   Build compiled code that uses these members again, and store a permission by its name and not by its number.
   The JSON of the library holds the names, so it stays as it is.
+- **The methods that send a file and report progress take the `CancellationToken` before the `IProgress<long>`,** so their last parameters are now `cancellationToken` and `progress`.
+  A call that passes the progress by position, also `null` for none, has to put the token in front of it, or name the argument `progress:`.
+  A call that names `progress:` and `cancellationToken:`, or passes neither, stays as it is.
+  A class of your own that implements one of these interfaces, such as a test double, has to take the new order.
+  Build compiled code again, because it looks for the old signature.
 
 ### Added
 

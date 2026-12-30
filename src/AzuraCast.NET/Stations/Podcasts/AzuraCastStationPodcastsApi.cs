@@ -125,7 +125,7 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("postPodcastArt")]
-    public Task UploadArtAsync(string podcastId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadArtAsync(string podcastId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         ArgumentNullException.ThrowIfNull(content);
@@ -280,7 +280,7 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("postPodcastEpisodeArt")]
-    public Task UploadEpisodeArtAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadEpisodeArtAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);
@@ -321,7 +321,7 @@ internal sealed class AzuraCastStationPodcastsApi(AzuraCastClientContext context
 
     /// <inheritdoc/>
     [AzuraCastOperation("postPodcastEpisodeMedia")]
-    public Task UploadEpisodeMediaAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadEpisodeMediaAsync(string podcastId, string episodeId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         AzuraCastPathArgument.ThrowIfInvalid(podcastId);
         AzuraCastPathArgument.ThrowIfInvalid(episodeId);

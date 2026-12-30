@@ -113,7 +113,7 @@ internal sealed class AzuraCastStationMountPointsApi(AzuraCastClientContext cont
 
     /// <inheritdoc/>
     [AzuraCastOperation("postMountIntro")]
-    public Task UploadIntroAsync(long mountId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadIntroAsync(long mountId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);

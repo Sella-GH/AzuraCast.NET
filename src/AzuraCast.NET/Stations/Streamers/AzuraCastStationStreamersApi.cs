@@ -103,7 +103,7 @@ internal sealed class AzuraCastStationStreamersApi(AzuraCastClientContext contex
 
     /// <inheritdoc/>
     [AzuraCastOperation("postStreamerArt")]
-    public Task UploadArtAsync(long streamerId, Stream content, string fileName, string? mediaType = null, IProgress<long>? progress = null, CancellationToken cancellationToken = default)
+    public Task UploadArtAsync(long streamerId, Stream content, string fileName, string? mediaType = null, CancellationToken cancellationToken = default, IProgress<long>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
