@@ -26,7 +26,7 @@ The library writes its documentation file (`GenerateDocumentationFile` in [Share
 1. **An option states its default in a `<remarks>`,** as [AzuraCastClientOptions.cs](../../src/AzuraCast.NET/AzuraCastClientOptions.cs) does (`Defaults to 30 seconds.`), because a caller needs it.
 2. **A property that the server assigns carries no remark that says so.**
    A response record is immutable as a type, and its request record leaves out the fields of the server, so the remark adds nothing.
-3. **A key public type links the guide that explains it with a `<seealso href>`,** such as `<seealso href="https://azuracast-dotnet.github.sellara.dev/guides/handle-errors.html">Handle errors</seealso>` on `AzuraCastException`.
+3. **A key public type links the guide that explains it with a `<seealso href>`,** such as `<seealso href="https://azuracast-dotnet.github.sellara.dev/guides/handle-errors.html">Errors</seealso>` on `AzuraCastException`.
    A reader who reaches the type from a search or the editor finds the task there.
    The text is the title of the guide, and the link is its address on the [site](095-community-files-of-the-project.md#links).
    Only the types that a guide is about get one: the client, the account area, the registration, the options, the connections, the root exception, the live feed, the webhook payload and the JSON options.

@@ -9,7 +9,7 @@ namespace AzuraCast.Api.Serialization;
 /// A <see cref="System.Text.Json.Serialization.JsonSerializerContext"/> of the application may list a model instead, because the converters that the models name are public.
 /// Such a context needs <see cref="System.Text.Json.Serialization.JsonKnownNamingPolicy.SnakeCaseLower"/> and <see cref="System.Text.Json.Serialization.JsonSourceGenerationOptionsAttribute.UseStringEnumConverter"/> to read the JSON of AzuraCast.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/publish-with-native-aot.html">Publish with native AOT and trimming</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/publish-with-native-aot.html">Native AOT and trimming</seealso>
 public static class AzuraCastJson
 {
     /// <summary>

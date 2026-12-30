@@ -10,7 +10,7 @@ namespace AzuraCast.Api;
 /// <see cref="ToString"/> and the text of the record never show the key.
 /// A connection without a key sends no key header.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-at-run-time.html">Connect at run time</seealso>
 public sealed record class AzuraCastConnection
 {
     /// <summary>

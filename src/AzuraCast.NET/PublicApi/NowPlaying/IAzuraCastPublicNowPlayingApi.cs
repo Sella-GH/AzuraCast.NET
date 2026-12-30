@@ -10,7 +10,7 @@ namespace AzuraCast.Api.PublicApi.NowPlaying;
 /// <summary>
 /// What the public stations are playing now, which needs no key.
 /// </summary>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Watch now playing</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Now playing</seealso>
 public interface IAzuraCastPublicNowPlayingApi
 {
     /// <summary>
@@ -98,7 +98,7 @@ public interface IAzuraCastPublicNowPlayingApi
     /// A station that the list names more than once, such as by its ID and by its short name, is watched once and the later references are dropped.
     /// The result can be enumerated more than once, also at the same time, and each enumeration reads the stations and opens a feed of its own, while one enumerator serves one caller at a time.
     /// </remarks>
-    /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Watch now playing</seealso>
+    /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Now playing</seealso>
     public IAsyncEnumerable<AzuraCastNowPlayingUpdate> WatchAsync(IReadOnlyCollection<AzuraCastStationRef> stations, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -117,6 +117,6 @@ public interface IAzuraCastPublicNowPlayingApi
     /// <remarks>
     /// Needs no key.
     /// </remarks>
-    /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Watch now playing</seealso>
+    /// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Now playing</seealso>
     public IAsyncEnumerable<AzuraCastNowPlayingUpdate> WatchAsync(IReadOnlyCollection<AzuraCastStationRef> stations, AzuraCastNowPlayingWatchOptions options, CancellationToken cancellationToken = default);
 }
