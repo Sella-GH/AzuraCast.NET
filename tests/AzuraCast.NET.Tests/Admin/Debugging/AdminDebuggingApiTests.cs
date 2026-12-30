@@ -83,7 +83,7 @@ public sealed class AdminDebuggingApiTests
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Get, "/api/admin/debug/sync-tasks");
         Assert.Equal("CheckFolderPlaylistsTask", tasks[0].Task);
         Assert.Equal("*/5 * * * *", tasks[0].Pattern);
-        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1798029645), tasks[0].Time);
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1798593900), tasks[0].Time);
         Assert.NotNull(tasks[0].NextRun);
         Assert.Equal(DateTimeOffset.UnixEpoch, Assert.Single(tasks, static task => string.Equals(task.Task, "CheckUpdatesTask", StringComparison.Ordinal)).Time);
     }

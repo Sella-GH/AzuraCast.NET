@@ -51,6 +51,7 @@ public interface IAzuraCastAdminBackupsApi
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
     /// Needs the permission <c language="text">administer backups</c>.
+    /// The server needs a storage location of the type backup, which <see cref="Admin.StorageLocations.IAzuraCastAdminStorageLocationsApi.ListAsync"/> lists.
     /// The server makes the backup in the background, so the backup appears in <see cref="ListAsync"/> only when the log says it is complete.
     /// </remarks>
     public Task<AzuraCastTaskWithLog> RunAsync(AzuraCastAdminBackupRunCreateRequest request, CancellationToken cancellationToken = default);

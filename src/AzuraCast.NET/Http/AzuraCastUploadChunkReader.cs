@@ -39,7 +39,7 @@ internal sealed class AzuraCastUploadChunkReader(Stream stream, int chunkSize)
         int filled = _carried + await stream.ReadAtLeastAsync(rest, rest.Length, throwOnEndOfStream: false, cancellationToken).ConfigureAwait(false);
         bool isLast = filled <= chunkSize;
         int length = int.Min(filled, chunkSize);
-        // AzuraCast 0.24.3 refuses a stored chunk that PHP calls empty, which the single byte "0" is.
+        // AzuraCast 0.24.4 refuses a stored chunk that PHP calls empty, which the single byte "0" is.
         if (filled - length is 1)
             length--;
 

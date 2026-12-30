@@ -87,6 +87,20 @@ public sealed record class AzuraCastUserUpdateRequest : IAzuraCastRequestBody
     }
 
     /// <summary>
+    /// The first day of the week in the web interface, from 0 for Sunday to 6 for Saturday, or null for the default of the system.
+    /// </summary>
+    /// <example>1</example>
+    public long? StartOfWeek
+    {
+        get;
+        init
+        {
+            field = value;
+            _setProperties.Mark(5);
+        }
+    }
+
+    /// <summary>
     /// The <c language="text">two_factor_secret</c> property of the AzuraCast API.
     /// </summary>
     /// <example>A1B2C3D4</example>
@@ -96,7 +110,7 @@ public sealed record class AzuraCastUserUpdateRequest : IAzuraCastRequestBody
         init
         {
             field = value;
-            _setProperties.Mark(5);
+            _setProperties.Mark(6);
         }
     }
 
@@ -109,7 +123,7 @@ public sealed record class AzuraCastUserUpdateRequest : IAzuraCastRequestBody
         init
         {
             field = value;
-            _setProperties.Mark(6);
+            _setProperties.Mark(7);
         }
     }
 
@@ -121,8 +135,9 @@ public sealed record class AzuraCastUserUpdateRequest : IAzuraCastRequestBody
             "name" => _setProperties.IsMarked(2),
             "locale" => _setProperties.IsMarked(3),
             "show_24_hour_time" => _setProperties.IsMarked(4),
-            "two_factor_secret" => _setProperties.IsMarked(5),
-            "roles" => _setProperties.IsMarked(6),
+            "start_of_week" => _setProperties.IsMarked(5),
+            "two_factor_secret" => _setProperties.IsMarked(6),
+            "roles" => _setProperties.IsMarked(7),
             _ => true
         };
 
@@ -132,6 +147,7 @@ public sealed record class AzuraCastUserUpdateRequest : IAzuraCastRequestBody
         builder.Append(CultureInfo.CurrentCulture, $", Name = {Name}");
         builder.Append(CultureInfo.CurrentCulture, $", Locale = {Locale}");
         builder.Append(CultureInfo.CurrentCulture, $", Show24HourTime = {Show24HourTime}");
+        builder.Append(CultureInfo.CurrentCulture, $", StartOfWeek = {StartOfWeek}");
         builder.Append(CultureInfo.CurrentCulture, $", Roles = {Roles}");
         return true;
     }

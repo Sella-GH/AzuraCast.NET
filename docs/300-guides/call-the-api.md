@@ -222,7 +222,7 @@ Console.WriteLine($"{visits.Count} visit(s) from {countries.All.Count} country(i
 - Only the charts read `Type`, and the other six reports ignore it.
 - On a station outside UTC, the charts are shifted by the offset of its time zone, because the server reads the local time of the station as if it were UTC when it picks the days and the hours.
 - The server keeps the numbers by hour for 14 days, so the charts by hour are zero for an older range, while the charts by day are filled.
-- The connected seconds of the overview reports are too high on AzuraCast 0.24.3, which adds 40 seconds for each minute boundary that a visit crosses, 4,040 for the boundary of an hour and 764,040 for midnight.
+- The connected seconds of the overview reports are too high on AzuraCast 0.24.4, which adds 40 seconds for each minute boundary that a visit crosses, 4,040 for the boundary of an hour and 764,040 for midnight.
   The times of `ListListenersAsync` are right.
 - An `End` without a `Start` is an `ArgumentException` here too.
 
@@ -304,7 +304,7 @@ public static class Passkeys
 - Send the two values of the answer as standard base64, as `Convert.ToBase64String` writes it.
 - A passkey is bound to the host name of the AzuraCast server, so only a page on that host or a subdomain of it, or a native app that is linked to it, can create one.
 - The session is a secret, so keep it out of your logs and store it for the user who started the registration alone.
-  AzuraCast 0.24.3 keeps it for 12 hours by default.
+  AzuraCast 0.24.4 keeps it for 12 hours by default.
 - The library's `Trace` records carry the session while [`LogSensitiveData`](log-the-calls.md) is on, and mask it otherwise.
 - A message handler that you add to the client sees the session in the `Set-Cookie` header of the answer, but never in a request.
 

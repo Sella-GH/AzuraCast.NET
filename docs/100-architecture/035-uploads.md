@@ -48,7 +48,7 @@ The size of a chunk is the option `UploadChunkSize` ([options](../400-reference/
 The reader holds one buffer for each upload, of the chunk size and two bytes of look-ahead, so it finds the last chunk of a stream without a known length.
 The buffer is not rented from a pool, because `HttpClient` may still read a request body after its send has ended.
 A chunk has the full size, except the last one and one that is followed by a single byte, which is one byte shorter.
-The last chunk therefore never holds one byte alone, because AzuraCast 0.24.3 refuses a chunk that PHP calls empty, which the single byte `0` is.
+The last chunk therefore never holds one byte alone, because AzuraCast 0.24.4 refuses a chunk that PHP calls empty, which the single byte `0` is.
 
 ### The fields of a chunk
 
@@ -81,7 +81,7 @@ Every upload that may go in chunks takes an optional `IProgress<long>`, and a va
 - After each chunk before the last that the server answers with success, the value is the number of bytes up to the end of that chunk.
 - The last value is the size of the sent file, and it comes only when the method is about to return: after the answer was read, and never when the call throws.
   A file that goes in one request therefore reports once, and an empty one reports 0.
-  The preview and the import of a media CSV return their answer without a check of its `success`, which AzuraCast 0.24.3 always sends as `true`, so a row that failed shows in the result and not in the progress.
+  The preview and the import of a media CSV return their answer without a check of its `success`, which AzuraCast 0.24.4 always sends as `true`, so a row that failed shows in the result and not in the progress.
 - A stream that starts in the middle counts only its rest.
 - A chunk that is sent again counts once, because the value follows the answer that the retries end with.
 - The sender reports one value after the other, while the upload waits, so a slow object delays the next chunk and its time counts against `TransferTimeout`.

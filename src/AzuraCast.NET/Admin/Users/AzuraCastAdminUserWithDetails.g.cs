@@ -59,6 +59,12 @@ public sealed record class AzuraCastAdminUserWithDetails
     public bool? Show24HourTime { get; init; }
 
     /// <summary>
+    /// The first day of the week in the web interface, from 0 for Sunday to 6 for Saturday, or null for the default of the system.
+    /// </summary>
+    /// <example>1</example>
+    public long? StartOfWeek { get; init; }
+
+    /// <summary>
     /// The <c language="text">two_factor_secret</c> property of the AzuraCast API.
     /// </summary>
     /// <example>A1B2C3D4</example>
@@ -110,6 +116,7 @@ public sealed record class AzuraCastAdminUserWithDetails
         builder.Append(CultureInfo.CurrentCulture, $", Name = {Name}");
         builder.Append(CultureInfo.CurrentCulture, $", Locale = {Locale}");
         builder.Append(CultureInfo.CurrentCulture, $", Show24HourTime = {Show24HourTime}");
+        builder.Append(CultureInfo.CurrentCulture, $", StartOfWeek = {StartOfWeek}");
         builder.Append(CultureInfo.CurrentCulture, $", CreatedAt = {CreatedAt}");
         builder.Append(CultureInfo.CurrentCulture, $", UpdatedAt = {UpdatedAt}");
         builder.Append(CultureInfo.CurrentCulture, $", Roles = {Roles}");

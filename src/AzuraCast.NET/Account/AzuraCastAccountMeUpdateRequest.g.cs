@@ -66,6 +66,19 @@ public sealed record class AzuraCastAccountMeUpdateRequest : IAzuraCastRequestBo
         }
     }
 
+    /// <summary>
+    /// The first day of the week in the web interface, from 0 for Sunday to 6 for Saturday, or null for the default of the system.
+    /// </summary>
+    public long? StartOfWeek
+    {
+        get;
+        init
+        {
+            field = value;
+            _setProperties.Mark(4);
+        }
+    }
+
     bool IAzuraCastRequestBody.IsPropertySet(string jsonPropertyName)
         => jsonPropertyName switch
         {
@@ -73,6 +86,7 @@ public sealed record class AzuraCastAccountMeUpdateRequest : IAzuraCastRequestBo
             "name" => _setProperties.IsMarked(1),
             "locale" => _setProperties.IsMarked(2),
             "show_24_hour_time" => _setProperties.IsMarked(3),
+            "start_of_week" => _setProperties.IsMarked(4),
             _ => true
         };
 }

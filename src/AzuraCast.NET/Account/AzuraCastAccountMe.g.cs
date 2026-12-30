@@ -37,6 +37,11 @@ public sealed record class AzuraCastAccountMe
     public bool? Show24HourTime { get; init; }
 
     /// <summary>
+    /// The first day of the week in the web interface, from 0 for Sunday to 6 for Saturday, or null for the default of the system.
+    /// </summary>
+    public long? StartOfWeek { get; init; }
+
+    /// <summary>
     /// The <c language="text">roles</c> property of the AzuraCast API.
     /// </summary>
     public required IReadOnlyList<AzuraCastAccountMeRole> Roles { get; init; }

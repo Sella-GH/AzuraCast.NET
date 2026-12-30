@@ -4,5 +4,5 @@
   "status": 200,
   "contentType": "application/json",
   "headers": {},
-  "body": "[{\"id\":13,\"timestampStart\":\"2026-12-23T12:44:17.205099Z\",\"timestampEnd\":\"2026-12-23T12:44:22.074831Z\",\"streamer\":null,\"recording\":null,\"links\":{\"delete\":\"https://azuracast.example/api/station/1/streamer/9/broadcast/13\"}}]"
+  "body": "[{\"id\":13,\"timestampStart\":\"2026-12-30T01:30:57.932253Z\",\"timestampEnd\":\"2026-12-30T01:31:02.791438Z\",\"streamer\":null,\"recording\":null,\"links\":{\"delete\":\"https://azuracast.example/api/station/1/streamer/9/broadcast/13\"}}]"
 }

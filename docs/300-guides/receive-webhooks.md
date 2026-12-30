@@ -128,7 +128,7 @@ Press the test button, or change the song of the station.
 The endpoint answers `204`, and the log line shows the shortcode of the station.
 For a `404`, a `400` or an exception see [Troubleshoot the client](troubleshoot-the-client.md#the-endpoint-answers-404-or-400).
 
-The library tests cover the parser with the bodies of every trigger and of the test button, recorded on AzuraCast 0.24.3 and anonymised ([how the payloads are captured](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/200-development/085-record-webhook-payloads.md)):
+The library tests cover the parser with the bodies of every trigger and of the test button, recorded on AzuraCast 0.24.4 and anonymised ([how the payloads are captured](https://github.com/Sella-GH/AzuraCast.NET/blob/main/docs/200-development/085-record-webhook-payloads.md)):
 
 ```bash
 dotnet test --project tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj -c Release --filter "FullyQualifiedName~Webhook"

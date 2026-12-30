@@ -3,7 +3,7 @@ title: Capture the live feed of now playing from a local AzuraCast
 type: guide
 summary: Play a track of 180 seconds on the local AzuraCast, read its live feed of now playing for a minute, anonymise the frames into the fixture of the feed tests and put the server back into its seed state.
 audience: [agent, human]
-covers: [tests/AzuraCast.NET.Recorder/**/livefeed-*.json, tests/AzuraCast.NET.Recorder/bodies/uploads/rw88-long.mp3, tests/AzuraCast.NET.Recorder/PayloadAnonymiser.cs, tests/AzuraCast.NET.Tests/Fixtures/public-nowplaying-live-station-1.json, tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/PublicNowPlayingWatchTests.cs, tests/AzuraCast.NET.Tests/LiveFeedFrames.cs, tests/AzuraCast.NET.Tests/Logging/LoggingLiveEventTests.cs]
+covers: [tests/AzuraCast.NET.Recorder/**/livefeed-*.json, tests/AzuraCast.NET.Recorder/bodies/uploads/rw88-long.mp3, tests/AzuraCast.NET.Recorder/PayloadAnonymiser.cs, tests/AzuraCast.NET.Tests/Fixtures/public-nowplaying-live-station-1.json, tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/PublicNowPlayingWatchTests.cs, tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/PublicNowPlayingReconnectTests.cs, tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/PublicNowPlayingTimeLimitTests.cs, tests/AzuraCast.NET.Tests/LiveFeedFrames.cs, tests/AzuraCast.NET.Tests/Logging/LoggingLiveEventTests.cs]
 last_reviewed: 2026-12-24
 status: current
 ---
@@ -85,7 +85,13 @@ The playlist uses up an id and the track stays in the song history, so capture t
 ### Update the tests
 
 The tests name the offsets, the `elapsed` values, the server times and the song of this capture, so a new capture changes them.
-Change them in [PublicNowPlayingWatchTests](../../tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/PublicNowPlayingWatchTests.cs), [LiveFeedFrames](../../tests/AzuraCast.NET.Tests/LiveFeedFrames.cs) and [LoggingLiveEventTests](../../tests/AzuraCast.NET.Tests/Logging/LoggingLiveEventTests.cs).
+Change them in these files:
+
+- [PublicNowPlayingWatchTests](../../tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/PublicNowPlayingWatchTests.cs)
+- [PublicNowPlayingReconnectTests](../../tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/PublicNowPlayingReconnectTests.cs)
+- [PublicNowPlayingTimeLimitTests](../../tests/AzuraCast.NET.Tests/PublicApi/NowPlaying/PublicNowPlayingTimeLimitTests.cs)
+- [LiveFeedFrames](../../tests/AzuraCast.NET.Tests/LiveFeedFrames.cs)
+- [LoggingLiveEventTests](../../tests/AzuraCast.NET.Tests/Logging/LoggingLiveEventTests.cs)
 
 ## Check the result
 

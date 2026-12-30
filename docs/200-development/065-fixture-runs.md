@@ -65,6 +65,20 @@ The reports and the history answer for a default range from midnight 14 days ago
 | New webhook payloads | The payload capture, once no listener is connected | The script refuses to run while a listener is connected |
 | A change of the tests only | None | The tests replay the committed fixtures |
 
+## Record the listener numbers
+
+Since AzuraCast 0.24.4 the seed tracks of six seconds are too short for the station to count the listeners of its mounts, so the recording after the history script shows only the HLS listener (2026-12-30).
+Record the fixtures of the listeners again while the 180-second track of the [live-feed capture](125-capture-the-live-feed.md) plays, after the full recording:
+
+1. Write a list file with the first entry of [operations.json](../../tests/AzuraCast.NET.Recorder/operations.json) and the entries of `station-1-listeners`, `station-1-listeners-range`, `nowplaying`, `nowplaying-1`, `station-1`, `stations`, `station-1-profile`, `dashboard-stations` and `admin-internal-relays` into the output folder of the recorder, where `--list` looks for it.
+2. Stop the listeners that are left, send `livefeed-prepare.json` and wait until now playing shows the track.
+3. Start the nine listeners of the [history script](095-seed-the-server.md#run-the-history-script) for 170 seconds, the visits for their own lengths, and the visit of the first user agent a second time after its first one has ended, because a test needs two visits of one listener.
+4. When `GET /api/station/1/listeners` shows the five listeners that stay and no visit, send the list file with `--list` and a folder outside the repository, and copy the nine files.
+5. Send `livefeed-restore.json`.
+
+On 2026-12-30 this took under two minutes.
+The payload capture needs the track as well: [send the list right before the script](085-record-webhook-payloads.md#run-the-script).
+
 ## The order of a second recording
 
 The reports count the listeners that have finished, and the history script gives them the visits of the four user agents and the check of the HLS playlist, which the station counts as a listener of the HLS stream.
