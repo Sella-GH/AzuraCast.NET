@@ -27,6 +27,8 @@ using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.Stations.Webhooks;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+
 WebApplication app = builder.Build();
 
 byte[] expected = Encoding.UTF8.GetBytes(app.Configuration["Webhook:Secret"] ?? string.Empty);
@@ -59,7 +61,7 @@ Answer quickly and do longer work afterwards, because AzuraCast waits only for a
 
 > [!WARNING]
 > Serve the endpoint over HTTPS only, and keep the secret out of your repository and your logs.
-> The request log of ASP.NET Core writes the URL with the secret, so raise its level to `Warning`.
+> The request log of ASP.NET Core writes the URL with the secret, so keep the line with `AddFilter`, which turns that log off.
 
 ## Use a password instead
 

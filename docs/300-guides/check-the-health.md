@@ -110,12 +110,12 @@ Replace the call to check what matters to you:
 
 ## Run only this check
 
-When your application has other health checks, choose this one by its tag:
+When your application has other health checks, choose this one by its tag.
+Replace the line with `MapHealthChecks` from above:
 
 ```csharp
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
-WebApplication app = WebApplication.CreateBuilder(args).Build();
 app.MapHealthChecks("/health/azuracast", new HealthCheckOptions { Predicate = static check => check.Tags.Contains("azuracast") });
 ```
 

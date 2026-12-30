@@ -106,7 +106,7 @@ The import of a playlist always goes in one request, so there only the limit hel
 - **A proxy holds the feed back.**
   Give it the [settings for the feed](watch-now-playing.md#set-up-a-reverse-proxy), or [poll](watch-now-playing.md#poll-at-an-interval) if you cannot change it.
 - **The connection drops again and again.**
-  The log then shows the warning 1005 with the reason.
+  The log then shows the warning 1005 with the type of the failure.
 - **The server publishes nothing.**
   Restart AzuraCast, and update it if it is not the latest version.
 

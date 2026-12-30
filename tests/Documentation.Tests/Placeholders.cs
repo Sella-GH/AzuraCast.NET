@@ -20,6 +20,8 @@ internal static class Placeholders
 
             public static global::Microsoft.Extensions.Hosting.HostApplicationBuilder builder => default!;
 
+            public static global::Microsoft.AspNetCore.Builder.WebApplication app => default!;
+
             public static string apiKey => string.Empty;
 
             public static global::AzuraCast.Api.IAzuraCastConnectionResolver resolver => default!;
