@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Http;
-using AzuraCast.Api.Logging;
 using AzuraCast.Api.Operations;
 using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations.Media;
@@ -62,7 +61,7 @@ internal sealed class HttpTestHost : IDisposable
         (
             _provider.GetRequiredService<IHttpClientFactory>(),
             ClientName,
-            _provider.GetRequiredService<ILoggerFactory>().CreateLogger(AzuraCastLog.CategoryName),
+            _provider.GetRequiredService<ILoggerFactory>(),
             timeProvider ?? TimeProvider.System,
             () => bodyTimeout ?? AzuraCastHttpSender.DefaultBodyTimeout,
             () => transferTimeout ?? AzuraCastHttpClientRegistration.DefaultTransferTimeout,

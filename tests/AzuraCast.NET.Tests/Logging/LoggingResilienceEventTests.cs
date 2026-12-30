@@ -55,7 +55,7 @@ public sealed class LoggingResilienceEventTests
             (FakeLogRecord retry, string attempt) = pair;
             Assert.Equal("RetryScheduled", retry.Id.Name);
             Assert.Equal(LogLevel.Debug, retry.Level);
-            Assert.Equal("AzuraCast.Api", retry.Category);
+            Assert.Equal("AzuraCast.Api.Http.AzuraCastResilienceLogging", retry.Category);
             Assert.Equal(attempt, LoggingTestKit.State(retry, "Attempt"));
             Assert.Equal("503", LoggingTestKit.State(retry, "Cause"));
             Assert.Equal(StatusPath, LoggingTestKit.State(retry, "RequestPath"));

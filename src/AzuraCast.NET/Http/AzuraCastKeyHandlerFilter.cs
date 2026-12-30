@@ -19,7 +19,7 @@ internal sealed class AzuraCastKeyHandlerFilter : IHttpMessageHandlerBuilderFilt
     /// <summary>
     /// Initialises a new instance of the <see cref="AzuraCastKeyHandlerFilter"/> class.
     /// </summary>
-    /// <param name="loggerFactory">The factory of the logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the loggers of the handlers.</param>
     /// <param name="timeProvider">The clock of the trace handler, or <see langword="null"/> for the system clock when the host registers none.</param>
     public AzuraCastKeyHandlerFilter(ILoggerFactory loggerFactory, TimeProvider? timeProvider = null)
     {

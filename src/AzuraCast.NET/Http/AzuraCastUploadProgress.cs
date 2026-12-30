@@ -31,11 +31,11 @@ internal sealed class AzuraCastUploadProgress(IProgress<long> progress)
     /// Reports the bytes that the server has confirmed.
     /// </summary>
     /// <param name="bytes">The number of bytes of the file up to the end of the last confirmed chunk.</param>
-    /// <param name="logger">The logger that takes the warning when the object of the caller throws.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class, which takes the warning when the object of the caller throws.</param>
     /// <param name="request">The request whose answer confirmed the bytes, which the warning names.</param>
-    public void ReportConfirmed(long bytes, ILogger logger, HttpRequestMessage request)
+    public void ReportConfirmed(long bytes, ILoggerFactory loggerFactory, HttpRequestMessage request)
     {
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
         ArgumentNullException.ThrowIfNull(request);
 
         try
@@ -46,19 +46,19 @@ internal sealed class AzuraCastUploadProgress(IProgress<long> progress)
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            Warn(exception, logger, request);
+            Warn(exception, loggerFactory, request);
         }
     }
 
     /// <summary>
     /// Reports the size of the file, after the upload has succeeded.
     /// </summary>
-    /// <param name="logger">The logger that takes the warning when the object of the caller throws.</param>
+    /// <param name="loggerFactory">The factory of the logger of this class, which takes the warning when the object of the caller throws.</param>
     /// <param name="request">The last request of the upload, which the warning names.</param>
-    public void ReportSucceeded(ILogger logger, HttpRequestMessage request)
-        => ReportConfirmed(_fileSize, logger, request);
+    public void ReportSucceeded(ILoggerFactory loggerFactory, HttpRequestMessage request)
+        => ReportConfirmed(_fileSize, loggerFactory, request);
 
-    private void Warn(Exception failure, ILogger logger, HttpRequestMessage request)
+    private void Warn(Exception failure, ILoggerFactory loggerFactory, HttpRequestMessage request)
     {
         if (_hasWarned || request.RequestUri is not { } requestUri)
             return;
@@ -66,6 +66,7 @@ internal sealed class AzuraCastUploadProgress(IProgress<long> progress)
         _hasWarned = true;
         try
         {
+            ILogger<AzuraCastUploadProgress> logger = loggerFactory.CreateLogger<AzuraCastUploadProgress>();
             logger.UploadProgressFailed(request.Method, AzuraCastRequestPath.Get(requestUri), failure.GetType().Name);
         }
 #pragma warning disable CA1031, RCS1075 // The block drops any failure of the record on purpose (2026-12-23).

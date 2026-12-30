@@ -47,6 +47,7 @@ internal sealed class AzuraCastHttpSender
     internal const int DefaultUploadChunkSize = 10 * 1024 * 1024;
 
     private readonly IHttpClientFactory _httpClientFactory;
+    private readonly ILogger<AzuraCastHttpSender> _logger;
     private readonly string _clientName;
     private readonly Func<TimeSpan> _bodyTimeout;
     private readonly Func<TimeSpan> _transferTimeout;
@@ -58,17 +59,17 @@ internal sealed class AzuraCastHttpSender
     /// </summary>
     /// <param name="httpClientFactory">The factory of the named clients.</param>
     /// <param name="clientName">The name of the client for ordinary calls from <see cref="AzuraCastHttpClientNames"/>, whose transfer client serves uploads and downloads.</param>
-    /// <param name="logger">The logger of the library's category.</param>
+    /// <param name="loggerFactory">The factory of the loggers of the sender and of the classes that log for one of its calls.</param>
     /// <param name="timeProvider">The clock of the timeouts and the durations, which also turns a <c language="text">Retry-After</c> date into a wait.</param>
     /// <param name="bodyTimeout">Supplies the time a body may take to arrive after its headers, asked once for each read, so a change of the time applies to the next call.</param>
     /// <param name="transferTimeout">Supplies the time an upload or a download may take until its headers arrive, the headers of the redirects of a download included, asked once for each upload or download and carried with its requests to the pipeline of the transfer client.</param>
     /// <param name="uploadChunkSize">Supplies the most bytes of one chunk of an upload, asked once for each upload of a file that may go in chunks.</param>
     /// <param name="logSensitiveData">Supplies whether the <c language="text">Trace</c> records carry the raw data, asked once for each message that goes out, so a change applies to the next call.</param>
-    public AzuraCastHttpSender(IHttpClientFactory httpClientFactory, string clientName, ILogger logger, TimeProvider timeProvider, Func<TimeSpan> bodyTimeout, Func<TimeSpan> transferTimeout, Func<int> uploadChunkSize, Func<bool> logSensitiveData)
+    public AzuraCastHttpSender(IHttpClientFactory httpClientFactory, string clientName, ILoggerFactory loggerFactory, TimeProvider timeProvider, Func<TimeSpan> bodyTimeout, Func<TimeSpan> transferTimeout, Func<int> uploadChunkSize, Func<bool> logSensitiveData)
     {
         ArgumentNullException.ThrowIfNull(httpClientFactory);
         ArgumentException.ThrowIfNullOrWhiteSpace(clientName);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(bodyTimeout);
         ArgumentNullException.ThrowIfNull(transferTimeout);
@@ -77,7 +78,8 @@ internal sealed class AzuraCastHttpSender
 
         _httpClientFactory = httpClientFactory;
         _clientName = clientName;
-        Logger = logger;
+        LoggerFactory = loggerFactory;
+        _logger = loggerFactory.CreateLogger<AzuraCastHttpSender>();
         TimeProvider = timeProvider;
         _bodyTimeout = bodyTimeout;
         _transferTimeout = transferTimeout;
@@ -86,9 +88,9 @@ internal sealed class AzuraCastHttpSender
     }
 
     /// <summary>
-    /// Gets the logger of the library's category.
+    /// Gets the factory of the loggers, from which each class that takes part in a call creates the logger of its own category.
     /// </summary>
-    public ILogger Logger { get; }
+    public ILoggerFactory LoggerFactory { get; }
 
     /// <summary>
     /// Gets the clock of the sender, which a long-lived stream uses for its delays and its watchdog.
@@ -129,7 +131,7 @@ internal sealed class AzuraCastHttpSender
         if (request.AnswerCookie is { } cookie && !cookie.TryRead(response.Headers))
             throw AzuraCastExceptionWrapper.CreateMissingCookie(message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, cookie.Name, AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
 
-        request.UploadProgress?.ReportSucceeded(Logger, message);
+        request.UploadProgress?.ReportSucceeded(LoggerFactory, message);
         return answer;
     }
 
@@ -165,7 +167,7 @@ internal sealed class AzuraCastHttpSender
         HttpResponseMessage response = sent.Response;
         await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
         AzuraCastStatus status = await ReadBodyAsync(message, response, async token => await ReadStatusAsync(message, response, typeInfo, token).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-        request.UploadProgress?.ReportSucceeded(Logger, message);
+        request.UploadProgress?.ReportSucceeded(LoggerFactory, message);
         return status;
     }
 
@@ -264,7 +266,7 @@ internal sealed class AzuraCastHttpSender
         try
         {
             if (message.Method == HttpMethod.Get || message.Method == HttpMethod.Head)
-                response = await AzuraCastRedirectFollower.FollowAsync(response, message, GetUri(message), connection, Logger, async next => await SendHeadersAsync(next, message, clientName, sendTimer, chain.Token, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+                response = await AzuraCastRedirectFollower.FollowAsync(response, message, GetUri(message), connection, LoggerFactory, async next => await SendHeadersAsync(next, message, clientName, sendTimer, chain.Token, cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
 
             await ThrowIfFailedAsync(message, response, cancellationToken).ConfigureAwait(false);
             Stream stream = await OpenStreamAsync(message, response, cancellationToken).ConfigureAwait(false);
@@ -348,14 +350,14 @@ internal sealed class AzuraCastHttpSender
 
     private AzuraCastDownload CreateDownload(HttpRequestMessage message, HttpResponseMessage response, Stream stream)
     {
-        if (!Logger.IsEnabled(LogLevel.Debug))
+        if (!_logger.IsEnabled(LogLevel.Debug))
             return new AzuraCastDownload(response, stream);
 
         HttpMethod method = message.Method;
         string requestPath = AzuraCastRequestPath.Get(GetUri(message));
         long started = TimeProvider.GetTimestamp();
-        Logger.DownloadOpened(method, requestPath, response.Content.Headers.ContentType?.MediaType, response.Content.Headers.ContentLength);
-        return new AzuraCastDownload(response, stream, bytes => Logger.DownloadClosed(method, requestPath, bytes, TimeProvider.GetElapsedTime(started)));
+        _logger.DownloadOpened(method, requestPath, response.Content.Headers.ContentType?.MediaType, response.Content.Headers.ContentLength);
+        return new AzuraCastDownload(response, stream, bytes => _logger.DownloadClosed(method, requestPath, bytes, TimeProvider.GetElapsedTime(started)));
     }
 
     private static void ExpectAnswer(AzuraCastRequestDescription description, AzuraCastResponseKind expected, string requestParameterName)
@@ -419,7 +421,7 @@ internal sealed class AzuraCastHttpSender
             using (sent)
             {
                 await ThrowIfFailedAsync(sent.Message, sent.Response, cancellationToken).ConfigureAwait(false);
-                request.UploadProgress?.ReportConfirmed(chunk.TotalSize, Logger, sent.Message);
+                request.UploadProgress?.ReportConfirmed(chunk.TotalSize, LoggerFactory, sent.Message);
             }
         }
     }
@@ -482,15 +484,15 @@ internal sealed class AzuraCastHttpSender
         HttpClient client = _httpClientFactory.CreateClient(clientName);
         message.Options.Set(AzuraCastRequestOptions.LogSensitiveData, _logSensitiveData());
         message.Options.Set(AzuraCastRequestOptions.MaxResponseContentBufferSize, client.MaxResponseContentBufferSize);
-        long started = (Logger.IsEnabled(LogLevel.Debug)) ? TimeProvider.GetTimestamp() : 0;
+        long started = (_logger.IsEnabled(LogLevel.Debug)) ? TimeProvider.GetTimestamp() : 0;
 
         try
         {
             HttpResponseMessage response = await client.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, sendToken).ConfigureAwait(false);
             // A handler of the consumer that answers by itself can leave the request out, which the errors and a download read from the answer.
             response.RequestMessage ??= message;
-            if (Logger.IsEnabled(LogLevel.Debug))
-                Logger.ResponseReceived(message.Method, AzuraCastRequestPath.Get(GetUri(message)), AzuraCastStatusCodes.ToNumber(response.StatusCode), TimeProvider.GetElapsedTime(started));
+            if (_logger.IsEnabled(LogLevel.Debug))
+                _logger.ResponseReceived(message.Method, AzuraCastRequestPath.Get(GetUri(message)), AzuraCastStatusCodes.ToNumber(response.StatusCode), TimeProvider.GetElapsedTime(started));
 
             return response;
         }
@@ -519,14 +521,14 @@ internal sealed class AzuraCastHttpSender
         try
         {
             await BufferAndTraceBodyAsync(message, response, timeout.Token).ConfigureAwait(false);
-            exception = await AzuraCastErrorMapper.CreateAsync(response, Logger, TimeProvider, timeout.Token).ConfigureAwait(false);
+            exception = await AzuraCastErrorMapper.CreateAsync(response, LoggerFactory, TimeProvider, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception readFailure) when (AzuraCastExceptionWrapper.IsTransportFailure(readFailure, in cancellationToken) || AzuraCastExceptionWrapper.IsUnreadableBody(readFailure))
         {
             if (readFailure is OperationCanceledException && timer.IsCancellationRequested)
                 LogTimeout(message.Method, GetUri(message), AzuraCastTimeoutNames.Body, in bodyTimeout);
 
-            exception = AzuraCastErrorMapper.Create(Logger, message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, [], AzuraCastRetryAfter.Read(response.Headers.RetryAfter, TimeProvider), AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
+            exception = AzuraCastErrorMapper.Create(LoggerFactory, message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, [], AzuraCastRetryAfter.Read(response.Headers.RetryAfter, TimeProvider), AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
         }
 
         throw exception;
@@ -560,8 +562,8 @@ internal sealed class AzuraCastHttpSender
 
     private void LogTimeout(HttpMethod method, Uri requestUri, string timeoutName, in TimeSpan limit)
     {
-        if (Logger.IsEnabled(LogLevel.Debug))
-            Logger.TimeoutElapsed(method, AzuraCastRequestPath.Get(requestUri), timeoutName, limit);
+        if (_logger.IsEnabled(LogLevel.Debug))
+            _logger.TimeoutElapsed(method, AzuraCastRequestPath.Get(requestUri), timeoutName, limit);
     }
 
     /// <summary>
@@ -582,7 +584,7 @@ internal sealed class AzuraCastHttpSender
     {
         bool logSensitiveData = AzuraCastRequestOptions.IsSensitiveDataLogged(message);
         long limit = AzuraCastRequestOptions.GetMaxResponseContentBufferSize(message);
-        if (limit is < int.MaxValue || (logSensitiveData && Logger.IsEnabled(LogLevel.Trace)))
+        if (limit is < int.MaxValue || (logSensitiveData && _logger.IsEnabled(LogLevel.Trace)))
         {
             try
             {
@@ -594,20 +596,20 @@ internal sealed class AzuraCastHttpSender
             }
         }
 
-        if (!Logger.IsEnabled(LogLevel.Trace))
+        if (!_logger.IsEnabled(LogLevel.Trace))
             return;
 
         string body = await AzuraCastTraceFormat.ResponseBodyAsync(response.Content, logSensitiveData, cancellationToken).ConfigureAwait(false);
-        Logger.ResponseBodyReceived(AzuraCastStatusCodes.ToNumber(response.StatusCode), message.Method, AzuraCastTraceFormat.Url(GetUri(message), logSensitiveData, AzuraCastRequestOptions.GetHiddenApiKey(message), AzuraCastRequestOptions.GetHiddenCookieValue(message)), body);
+        _logger.ResponseBodyReceived(AzuraCastStatusCodes.ToNumber(response.StatusCode), message.Method, AzuraCastTraceFormat.Url(GetUri(message), logSensitiveData, AzuraCastRequestOptions.GetHiddenApiKey(message), AzuraCastRequestOptions.GetHiddenCookieValue(message)), body);
     }
 
     private HttpRequestMessage BuildMessage<TBody, TResponse>(AzuraCastConnection connection, AzuraCastRequestBuilder<TBody, TResponse> request, AzuraCastUploadChunk? chunk = null)
     {
         HttpRequestMessage message = request.Build(connection, chunk);
-        if (Logger.IsEnabled(LogLevel.Debug))
+        if (_logger.IsEnabled(LogLevel.Debug))
         {
             string requestPath = AzuraCastRequestPath.Get(GetUri(message));
-            Logger.RequestStarting(request.Description.OperationId, message.Method, requestPath, GetClientName(request.Description));
+            _logger.RequestStarting(request.Description.OperationId, message.Method, requestPath, GetClientName(request.Description));
             if (message.Content is MultipartContent upload)
                 LogUpload(message.Method, requestPath, upload);
         }
@@ -617,11 +619,11 @@ internal sealed class AzuraCastHttpSender
 
     private void LogUpload(HttpMethod method, string requestPath, MultipartContent upload)
     {
-        Logger.UploadStarted(method, requestPath, upload.Headers.ContentType?.MediaType, upload.Headers.ContentLength);
+        _logger.UploadStarted(method, requestPath, upload.Headers.ContentType?.MediaType, upload.Headers.ContentLength);
         foreach (HttpContent part in upload)
         {
             if (part is AzuraCastFileContent file)
-                file.ReportSent(TimeProvider, (bytes, duration) => Logger.UploadSent(method, requestPath, bytes, duration));
+                file.ReportSent(TimeProvider, (bytes, duration) => _logger.UploadSent(method, requestPath, bytes, duration));
         }
     }
 
@@ -649,7 +651,7 @@ internal sealed class AzuraCastHttpSender
         }
         catch (JsonException exception)
         {
-            throw AzuraCastExceptionWrapper.CreateDeserialisation(Logger, message.Method, GetUri(message), response.StatusCode, modelName, exception);
+            throw AzuraCastExceptionWrapper.CreateDeserialisation(LoggerFactory, message.Method, GetUri(message), response.StatusCode, modelName, exception);
         }
     }
 
@@ -669,11 +671,11 @@ internal sealed class AzuraCastHttpSender
                 AzuraCastStatus status = JsonSerializer.Deserialize(body, typeInfo) ?? throw new JsonException("The answer is JSON null.");
                 return (status.Success)
                     ? status
-                    : throw AzuraCastErrorMapper.Create(Logger, message.Method, GetUri(message), response.StatusCode, contentType, body, retryAfter: null, AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
+                    : throw AzuraCastErrorMapper.Create(LoggerFactory, message.Method, GetUri(message), response.StatusCode, contentType, body, retryAfter: null, AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
             }
             catch (JsonException exception)
             {
-                throw AzuraCastExceptionWrapper.CreateDeserialisation(Logger, message.Method, GetUri(message), response.StatusCode, nameof(AzuraCastStatus), exception);
+                throw AzuraCastExceptionWrapper.CreateDeserialisation(LoggerFactory, message.Method, GetUri(message), response.StatusCode, nameof(AzuraCastStatus), exception);
             }
         }
         finally
@@ -688,7 +690,7 @@ internal sealed class AzuraCastHttpSender
         try
         {
             int length = await AzuraCastBodyReader.ReadStartAsync(response.Content, buffer, cancellationToken).ConfigureAwait(false);
-            return AzuraCastExceptionWrapper.CreateNotJson(Logger, message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, buffer.AsSpan(0, length), AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
+            return AzuraCastExceptionWrapper.CreateNotJson(LoggerFactory, message.Method, GetUri(message), response.StatusCode, response.Content.Headers.ContentType?.MediaType, buffer.AsSpan(0, length), AzuraCastRequestOptions.GetApiKey(message), AzuraCastRequestOptions.GetCookieValue(message));
         }
         finally
         {

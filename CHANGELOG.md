@@ -21,6 +21,10 @@ This version covers AzuraCast 0.24.4.
   A call that names `progress:` and `cancellationToken:`, or passes neither, stays as it is.
   A class of your own that implements one of these interfaces, such as a test double, has to take the new order.
   Build compiled code again, because it looks for the old signature.
+- **Each class of the library logs under its own category,** the full name of the class, such as `AzuraCast.Api.Http.AzuraCastHttpSender`, instead of the one category `AzuraCast.Api`.
+  A filter in the configuration, such as `Logging:LogLevel:AzuraCast.Api`, covers all of them, because Microsoft.Extensions.Logging matches a category by its prefix.
+  Code that compares the category with `AzuraCast.Api` exactly, such as a filter function, a logger provider of your own or a query on stored logs, has to check for the prefix `AzuraCast.Api.` instead.
+  The IDs and names of the events, and the names of the activity source and the meter, stay as they are.
 
 ### Added
 

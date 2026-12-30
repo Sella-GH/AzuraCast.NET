@@ -41,7 +41,7 @@ public sealed class LoggingTraceEventTests
         FakeLogRecord sending = Assert.Single(LoggingTestKit.WithId(host.Logs, 3000));
         Assert.Equal("RequestSending", sending.Id.Name);
         Assert.Equal(LogLevel.Trace, sending.Level);
-        Assert.Equal("AzuraCast.Api", sending.Category);
+        Assert.Equal("AzuraCast.Api.Http.AzuraCastTraceHandler", sending.Category);
         Assert.Equal("/api/station/1/playlists", LoggingTestKit.State(sending, "Url"));
         Assert.Contains("X-API-Key: ***", LoggingTestKit.State(sending, "Headers"), StringComparison.Ordinal);
         Assert.Equal("application/json; charset=utf-8, length unknown", LoggingTestKit.State(sending, "Body"));

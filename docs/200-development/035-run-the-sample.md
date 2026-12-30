@@ -51,7 +51,7 @@ dotnet run --project samples/AzuraCast.NET.Samples.Console -c Release
 > With `LogSensitiveData` on, the output holds your API key and your host name.
 > Turn it on only on your own machine, and keep that output out of issues, pull requests and documents.
 
-The library writes the requests, the answers and the choices that it makes as `Debug` and `Trace` records of the category `AzuraCast.Api` ([log events](../400-reference/105-log-events.md)).
+The library writes the requests, the answers and the choices that it makes as `Debug` and `Trace` records of categories that start with `AzuraCast.Api` ([log events](../400-reference/105-log-events.md)).
 The sample reads the `Logging` section of its configuration, so user secrets turn the category up without a change of code:
 
 ```bash
@@ -69,7 +69,7 @@ env 'Logging__LogLevel__AzuraCast.Api=Trace' dotnet run --project samples/AzuraC
 ${env:Logging__LogLevel__AzuraCast.Api} = 'Trace'
 ```
 
-With the level at `Trace` and nothing else set, the records of `AzuraCast.Api` mask the key as `***`, leave out the host and show a body as its content type and length.
+With the level at `Trace` and nothing else set, the records of the library mask the key as `***`, leave out the host and show a body as its content type and length.
 The resilience records of Polly, such as the `Warning` of a retry, can still name the host, so check the output before you share it ([log the calls](../300-guides/log-the-calls.md#quieten-the-resilience-records-of-polly)).
 To see the raw data, set the switch of the instance as well:
 

@@ -31,15 +31,15 @@ internal static class ErrorsTestSupport
         Assert.DoesNotContain("api_key", text, StringComparison.OrdinalIgnoreCase);
     }
 
-    public static async Task<AzuraCastApiException> MapAsync(RecordedFixture fixture, ILogger logger)
-        => await MapWithClockAsync(fixture, logger, TimeProvider.System);
+    public static async Task<AzuraCastApiException> MapAsync(RecordedFixture fixture, ILoggerFactory loggerFactory)
+        => await MapWithClockAsync(fixture, loggerFactory, TimeProvider.System);
 
-    public static async Task<AzuraCastApiException> MapWithClockAsync(RecordedFixture fixture, ILogger logger, TimeProvider timeProvider)
+    public static async Task<AzuraCastApiException> MapWithClockAsync(RecordedFixture fixture, ILoggerFactory loggerFactory, TimeProvider timeProvider)
     {
         using RecordedClientHost host = new([fixture]);
         using HttpRequestMessage request = new(new HttpMethod(fixture.Method), RecordedClientHost.RelativeUri(fixture.Path));
         using HttpResponseMessage response = await host.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
-        return await AzuraCastErrorMapper.CreateAsync(response, logger, timeProvider, TestContext.Current.CancellationToken);
+        return await AzuraCastErrorMapper.CreateAsync(response, loggerFactory, timeProvider, TestContext.Current.CancellationToken);
     }
 }

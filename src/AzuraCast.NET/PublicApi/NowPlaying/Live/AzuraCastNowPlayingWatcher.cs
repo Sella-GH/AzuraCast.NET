@@ -43,6 +43,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
 #pragma warning disable S2245 // The jitter spreads reconnects and is not security relevant (2026-12-13).
     private readonly Random _random = (options.JitterSeed is { } seed) ? new Random(seed) : Random.Shared;
 #pragma warning restore S2245
+    private readonly ILogger<AzuraCastNowPlayingWatcher> _logger = context.Sender.LoggerFactory.CreateLogger<AzuraCastNowPlayingWatcher>();
 
     /// <summary>
     /// Reads each station once, then yields the updates of all of them until the caller cancels.
@@ -84,15 +85,14 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
             if (GetRetryAfter(failure) is { } retryAfter && retryAfter > delay)
                 delay = (retryAfter < options.MaxReconnectDelay) ? retryAfter : options.MaxReconnectDelay;
 
-            context.Sender.Logger.NowPlayingStreamDropped(failure.RequestPath ?? string.Empty, DescribeFailureType(failure), delay, failures, options.MaxReconnectAttempts);
+            _logger.NowPlayingStreamDropped(failure.RequestPath ?? string.Empty, DescribeFailureType(failure), delay, failures, options.MaxReconnectAttempts);
             await Task.Delay(delay, context.Sender.TimeProvider, cancellationToken).ConfigureAwait(false);
         }
     }
 
     private void LogEnd(AzuraCastLiveSession session, AzuraCastException failure, int failures)
     {
-        ILogger logger = context.Sender.Logger;
-        if (!logger.IsEnabled(LogLevel.Debug))
+        if (!_logger.IsEnabled(LogLevel.Debug))
             return;
 
         string endType = session.Ending switch
@@ -106,7 +106,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
 
         string health = (session.IsHealthy) ? "healthy" : "unhealthy";
 
-        logger.LiveStreamEnded(failure.RequestPath ?? string.Empty, endType, health, failures);
+        _logger.LiveStreamEnded(failure.RequestPath ?? string.Empty, endType, health, failures);
     }
 
     private static string DescribeFailureType(AzuraCastException failure)
@@ -193,8 +193,8 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
     {
         AzuraCastConnection connection = await context.ResolveAsync(AzuraCastOperationScope.Public, station: null, cancellationToken).ConfigureAwait(false);
         Uri address = new(connection.BaseAddress, $"{FeedPath}?{ConnectKey}={Uri.EscapeDataString(session.ConnectRequest)}");
-        if (context.Sender.Logger.IsEnabled(LogLevel.Debug))
-            context.Sender.Logger.LiveConnecting(AzuraCastRequestPath.Get(address), string.Join(", ", session.Channels.Keys));
+        if (_logger.IsEnabled(LogLevel.Debug))
+            _logger.LiveConnecting(AzuraCastRequestPath.Get(address), string.Join(", ", session.Channels.Keys));
 
         return await AzuraCastLiveStream.OpenAsync(context.Sender, connection, address, options.ConnectTimeout, cancellationToken).ConfigureAwait(false);
     }
@@ -246,8 +246,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
 
     private void LogMessage(AzuraCastLiveMessage? message, Uri address)
     {
-        ILogger logger = context.Sender.Logger;
-        if (message is null || !logger.IsEnabled(LogLevel.Debug))
+        if (message is null || !_logger.IsEnabled(LogLevel.Debug))
             return;
 
         if (message.Connect is { } connect)
@@ -258,11 +257,11 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
                 recovered += subscription.Publications?.Count ?? 0;
             }
 
-            logger.LiveConnected(AzuraCastRequestPath.Get(address), connect.Ping, recovered);
+            _logger.LiveConnected(AzuraCastRequestPath.Get(address), connect.Ping, recovered);
         }
         else if (message is { Pub: null, Disconnect: null })
         {
-            logger.LivePingReceived(AzuraCastRequestPath.Get(address));
+            _logger.LivePingReceived(AzuraCastRequestPath.Get(address));
         }
     }
 
@@ -311,7 +310,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
         if (!session.Channels.TryGetValue(channel, out AzuraCastStationRef? station))
             return;
 
-        context.Sender.Logger.LivePublicationReceived(channel, publication.Offset);
+        _logger.LivePublicationReceived(channel, publication.Offset);
         if (publication.Data is not { Np.ValueKind: JsonValueKind.Object } data)
             return;
 
@@ -319,7 +318,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
         IReadOnlyList<string> triggers = data.Triggers ?? [];
         if (session.IsRepeated(channel, text, triggers))
         {
-            context.Sender.Logger.LiveDuplicateDropped(channel, publication.Offset);
+            _logger.LiveDuplicateDropped(channel, publication.Offset);
             return;
         }
 
@@ -330,7 +329,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
         }
         catch (JsonException exception)
         {
-            throw AzuraCastExceptionWrapper.CreateDeserialisation(context.Sender.Logger, HttpMethod.Get, address, HttpStatusCode.OK, nameof(AzuraCastNowPlaying), exception);
+            throw AzuraCastExceptionWrapper.CreateDeserialisation(context.Sender.LoggerFactory, HttpMethod.Get, address, HttpStatusCode.OK, nameof(AzuraCastNowPlaying), exception);
         }
 
         session.Remember(channel, text, triggers);

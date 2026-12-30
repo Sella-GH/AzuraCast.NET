@@ -77,7 +77,7 @@ public sealed class ErrorsWrapperTests
     {
         JsonException cause = Assert.Throws<JsonException>(static () => JsonSerializer.Deserialize("""{"success":""", AzuraCastJsonContext.Default.AzuraCastStatus));
 
-        AzuraCastResponseFormatException exception = AzuraCastExceptionWrapper.CreateDeserialisation(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, nameof(AzuraCastStatus), cause);
+        AzuraCastResponseFormatException exception = AzuraCastExceptionWrapper.CreateDeserialisation(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, nameof(AzuraCastStatus), cause);
 
         Assert.Same(cause, exception.InnerException);
         Assert.Equal(HttpStatusCode.OK, exception.StatusCode);
@@ -89,7 +89,7 @@ public sealed class ErrorsWrapperTests
     {
         byte[] body = Encoding.UTF8.GetBytes("<html>\n  <body>Maintenance</body></html>");
 
-        AzuraCastResponseFormatException exception = AzuraCastExceptionWrapper.CreateNotJson(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, MediaTypeNames.Text.Html, body);
+        AzuraCastResponseFormatException exception = AzuraCastExceptionWrapper.CreateNotJson(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, MediaTypeNames.Text.Html, body);
 
         Assert.Null(exception.InnerException);
         Assert.Equal(MediaTypeNames.Text.Html, exception.ContentType);
@@ -100,7 +100,7 @@ public sealed class ErrorsWrapperTests
     [Fact]
     public void ASuccessBodyWithoutAContentTypeIsDescribedAsSuch()
     {
-        AzuraCastResponseFormatException exception = AzuraCastExceptionWrapper.CreateNotJson(NullLogger.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, contentType: null, []);
+        AzuraCastResponseFormatException exception = AzuraCastExceptionWrapper.CreateNotJson(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, contentType: null, []);
 
         Assert.Null(exception.ContentType);
         Assert.Null(exception.ResponseExcerpt);

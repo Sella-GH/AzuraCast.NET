@@ -51,7 +51,7 @@ public sealed class ErrorsMapperTests
     {
         RecordedFixture fixture = RateLimited(RetryAfter("120"));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
 
         Assert.Equal(TimeSpan.FromSeconds(120), Assert.IsType<AzuraCastRateLimitException>(exception).RetryAfter);
     }
@@ -63,7 +63,7 @@ public sealed class ErrorsMapperTests
         string date = Now.AddSeconds(90).ToString("R", CultureInfo.InvariantCulture);
         RecordedFixture fixture = RateLimited(RetryAfter(date));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, stubClock);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLoggerFactory.Instance, stubClock);
 
         Assert.Equal(TimeSpan.FromSeconds(90), Assert.IsType<AzuraCastRateLimitException>(exception).RetryAfter);
     }
@@ -75,7 +75,7 @@ public sealed class ErrorsMapperTests
         string date = Now.AddMinutes(-5).ToString("R", CultureInfo.InvariantCulture);
         RecordedFixture fixture = RateLimited(RetryAfter(date));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, stubClock);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLoggerFactory.Instance, stubClock);
 
         Assert.Equal(TimeSpan.Zero, Assert.IsType<AzuraCastRateLimitException>(exception).RetryAfter);
     }
@@ -85,7 +85,7 @@ public sealed class ErrorsMapperTests
     {
         RecordedFixture fixture = RateLimited(RetryAfter("soon"));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
 
         Assert.Null(Assert.IsType<AzuraCastRateLimitException>(exception).RetryAfter);
     }
@@ -95,7 +95,7 @@ public sealed class ErrorsMapperTests
     {
         RecordedFixture fixture = ServerUnavailable(RetryAfter("120"));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
 
         Assert.Equal(TimeSpan.FromSeconds(120), Assert.IsType<AzuraCastServerException>(exception).RetryAfter);
     }
@@ -107,7 +107,7 @@ public sealed class ErrorsMapperTests
         string date = Now.AddSeconds(90).ToString("R", CultureInfo.InvariantCulture);
         RecordedFixture fixture = ServerUnavailable(RetryAfter(date));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLogger.Instance, stubClock);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLoggerFactory.Instance, stubClock);
 
         Assert.Equal(TimeSpan.FromSeconds(90), Assert.IsType<AzuraCastServerException>(exception).RetryAfter);
     }
@@ -117,7 +117,7 @@ public sealed class ErrorsMapperTests
     {
         RecordedFixture fixture = ServerUnavailable(RetryAfter(value: null));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
 
         Assert.Null(Assert.IsType<AzuraCastServerException>(exception).RetryAfter);
     }
@@ -127,7 +127,7 @@ public sealed class ErrorsMapperTests
     {
         RecordedFixture fixture = RateLimited(RetryAfter(value: null));
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
 
         Assert.Equal(HttpMethod.Post, exception.Method);
         Assert.StartsWith("POST /api/station/1/playlists answered 429", exception.Message, StringComparison.Ordinal);
@@ -295,7 +295,7 @@ public sealed class ErrorsMapperTests
         string text = "Error: " + new string('y', 200_000);
         RecordedFixture fixture = RecordedFixture.Create("GET", "/api/big", 400, MediaTypeNames.Text.Plain, text);
 
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
 
         Assert.IsType<AzuraCastValidationException>(exception);
         Assert.NotNull(exception.ResponseExcerpt);
@@ -308,14 +308,14 @@ public sealed class ErrorsMapperTests
     {
         using HttpResponseMessage response = new(HttpStatusCode.NotFound);
 
-        await Assert.ThrowsAsync<ArgumentException>(async () => await AzuraCastErrorMapper.CreateAsync(response, NullLogger.Instance, TimeProvider.System, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(async () => await AzuraCastErrorMapper.CreateAsync(response, NullLoggerFactory.Instance, TimeProvider.System, TestContext.Current.CancellationToken));
     }
 
     private static AzuraCastApiException Map(HttpStatusCode status, string? contentType, string body)
         => Map(status, contentType, Encoding.UTF8.GetBytes(body));
 
     private static AzuraCastApiException Map(HttpStatusCode status, string? contentType, byte[] body)
-        => AzuraCastErrorMapper.Create(NullLogger.Instance, HttpMethod.Get, RequestUri, status, contentType, body, retryAfter: null);
+        => AzuraCastErrorMapper.Create(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, status, contentType, body, retryAfter: null);
 
     private static Dictionary<string, string> RetryAfter(string? value)
     {

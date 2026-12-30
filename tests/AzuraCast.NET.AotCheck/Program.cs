@@ -15,7 +15,6 @@ using System.Threading.Tasks;
 using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
-using AzuraCast.Api.Logging;
 using AzuraCast.Api.Operations;
 using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.PublicApi.NowPlaying;
@@ -78,7 +77,7 @@ internal static class Program
         (
             provider.GetRequiredService<IHttpClientFactory>(),
             AzuraCastHttpClientNames.Shared,
-            provider.GetRequiredService<ILoggerFactory>().CreateLogger(AzuraCastLog.CategoryName),
+            provider.GetRequiredService<ILoggerFactory>(),
             TimeProvider.System,
             static () => AzuraCastHttpSender.DefaultBodyTimeout,
             static () => AzuraCastHttpClientRegistration.DefaultTransferTimeout,

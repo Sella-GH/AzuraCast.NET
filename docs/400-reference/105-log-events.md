@@ -15,9 +15,11 @@ The exceptions are on [Exceptions](095-exceptions.md), the spans and the duratio
 
 ## Levels
 
-Every event has the category `AzuraCast.Api` and an event ID that stays with its name.
-The logger comes from the `ILoggerFactory` of the host.
-The code that asks for it is [AzuraCastClientFactory.cs](../../src/AzuraCast.NET/AzuraCastClientFactory.cs), [AzuraCastHttpClientRegistration.cs](../../src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs), [AzuraCastApiKeyHandler.cs](../../src/AzuraCast.NET/Http/AzuraCastApiKeyHandler.cs) and [AzuraCastTraceHandler.cs](../../src/AzuraCast.NET/Http/AzuraCastTraceHandler.cs).
+Every event has an event ID that stays with its name.
+Its category is the full name of the class that raises it, which the column Raised by of [the events](#events) names by its file, such as `AzuraCast.Api.Http.AzuraCastRedirectFollower`.
+The events 2401 and 2403 are the exception: [AzuraCastHttpSender.cs](../../src/AzuraCast.NET/Http/AzuraCastHttpSender.cs) writes them, so their category is `AzuraCast.Api.Http.AzuraCastHttpSender`.
+Every category starts with `AzuraCast.Api.`, so a filter in the configuration on `AzuraCast.Api` covers the whole library, because Microsoft.Extensions.Logging matches a category by its prefix.
+The loggers come from the `ILoggerFactory` of the host.
 A client made by the static [AzuraCastClient](../../src/AzuraCast.NET/AzuraCastClient.cs) has a service provider of its own, not the logging of a host.
 
 | Level | IDs | Carries |
@@ -28,7 +30,7 @@ A client made by the static [AzuraCastClient](../../src/AzuraCast.NET/AzuraCastC
 
 Polly's own telemetry writes the resilience events of the library's pipelines to the category `Polly`, a retry at `Warning`, with the exception of the failed attempt attached.
 A host that logs `Information` by default also shows two `Information` records of that category for every call, `Execution attempt` and `Resilience pipeline executed`, as observed on 2026-12-20 with Microsoft.Extensions.Http.Resilience 11.1.0.
-Such a message can name the host, so the promises of this page hold for the category `AzuraCast.Api` only, whose events 2200 to 2204 report the same retries, circuit changes and timeouts without it ([log records and exceptions](../000-handbook/085-api-key-and-logs.md#log-records-and-exceptions)).
+Such a message can name the host, so the promises of this page hold for the categories under `AzuraCast.Api` only, whose events 2200 to 2204 report the same retries, circuit changes and timeouts without it ([log records and exceptions](../000-handbook/085-api-key-and-logs.md#log-records-and-exceptions)).
 Where a log leaves the machine, filter the category, for example with `builder.AddFilter("Polly", LogLevel.None)` on the `ILoggingBuilder` of the host.
 
 At the default levels the `Debug` and `Trace` events write nothing: each event is a source-generated `LoggerMessage`, the `Trace` records are built only after the level is asked, and the trace handler passes a request on without touching it while `Trace` is off.

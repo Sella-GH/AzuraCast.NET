@@ -9,6 +9,8 @@ using AzuraCast.Api.Logging;
 using AzuraCast.Api.Operations;
 using AzuraCast.Api.Telemetry;
 
+using Microsoft.Extensions.Logging;
+
 namespace AzuraCast.Api;
 
 /// <summary>
@@ -23,6 +25,7 @@ namespace AzuraCast.Api;
 internal sealed class AzuraCastClientContext
 {
     private readonly IAzuraCastConnectionResolver _resolver;
+    private readonly ILogger<AzuraCastClientContext> _logger;
 
     /// <summary>
     /// Initialises a new instance of the <see cref="AzuraCastClientContext"/> class.
@@ -39,6 +42,7 @@ internal sealed class AzuraCastClientContext
         Sender = sender;
         Telemetry = telemetry;
         _resolver = resolver;
+        _logger = sender.LoggerFactory.CreateLogger<AzuraCastClientContext>();
     }
 
     /// <summary>
@@ -230,7 +234,7 @@ internal sealed class AzuraCastClientContext
         if (connection is null)
             throw AzuraCastExceptionWrapper.CreateConnection(new InvalidOperationException("The connection resolver supplied no connection."));
 
-        Sender.Logger.ConnectionResolved(scope, station);
+        _logger.ConnectionResolved(scope, station);
         return connection;
     }
 

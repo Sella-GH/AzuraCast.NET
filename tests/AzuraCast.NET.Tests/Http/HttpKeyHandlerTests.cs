@@ -60,7 +60,7 @@ public sealed class HttpKeyHandlerTests
         FakeLogRecord record = Assert.Single(logs.GetSnapshot());
         Assert.Equal(1003, record.Id.Id);
         Assert.Equal(LogLevel.Warning, record.Level);
-        Assert.Equal("AzuraCast.Api", record.Category);
+        Assert.Equal("AzuraCast.Api.Http.AzuraCastApiKeyHandler", record.Category);
         Assert.Contains("/api/station/1/files/directories", record.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(HttpTestHost.Key, record.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("example", record.Message, StringComparison.Ordinal);

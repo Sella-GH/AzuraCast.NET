@@ -1,7 +1,7 @@
 ---
 title: Log the calls
 type: guide
-summary: Set the level of the category AzuraCast.Api, read what each level carries, find the events that matter, quieten the resilience records of Polly and know when the sensitive data switch is safe.
+summary: Set the level for AzuraCast.Api, read what each level carries, find the events that matter, quieten the resilience records of Polly and know when the sensitive data switch is safe.
 audience: [agent, human]
 covers: [src/AzuraCast.NET/Logging/**, src/AzuraCast.NET/Http/AzuraCastTraceHandler.cs, src/AzuraCast.NET/Http/AzuraCastResilienceLogging.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/AzuraCastClient.cs, src/AzuraCast.NET/AzuraCastClientFactory.cs, src/AzuraCast.NET/AzuraCastSharedClientOptions.cs]
 last_reviewed: 2026-12-24
@@ -23,7 +23,8 @@ Use this guide to set how much it writes, to read the records and to keep the ke
 
 ### Set the level of the category
 
-Set the level of the category `AzuraCast.Api`.
+Each class of the library logs under its own category, the full name of the class, such as `AzuraCast.Api.Http.AzuraCastHttpSender`.
+Set the level for `AzuraCast.Api`, which covers all of them, because Microsoft.Extensions.Logging matches a category by its prefix.
 In `appsettings.json`:
 
 ```json
@@ -37,7 +38,8 @@ In `appsettings.json`:
 }
 ```
 
-The category is the same for every instance and every client of the library.
+The categories are the same for every instance and every client of the library.
+No record has the category `AzuraCast.Api` itself, so code of your own that compares a category, such as a filter function or a logger provider, has to check for the prefix `AzuraCast.Api.` and not for the exact name.
 
 ### Choose the level
 
@@ -53,16 +55,16 @@ A level carries what its row says:
 
 ### Read the records
 
-At `Debug`, a call of the queue writes these (on 2026-12-20, from the console provider, with the instance `main`):
+At `Debug`, a call of the queue writes these (from the console provider, with the instance `main`):
 
 ```text
-dbug: AzuraCast.Api[2100]
+dbug: AzuraCast.Api.AzuraCastClientContext[2100]
       The resolver gave the connection for the scope Station and station 1
-dbug: AzuraCast.Api[2000]
+dbug: AzuraCast.Api.Http.AzuraCastHttpSender[2000]
       getQueue sends GET /api/station/1/queue on the client AzuraCast.Api.Http.Instance:main
-dbug: AzuraCast.Api[2300]
+dbug: AzuraCast.Api.Http.AzuraCastApiKeyHandler[2300]
       GET /api/station/1/queue goes with the API key
-dbug: AzuraCast.Api[2001]
+dbug: AzuraCast.Api.Http.AzuraCastHttpSender[2001]
       GET /api/station/1/queue answered 200 after 00:00:00.0205288
 ```
 
@@ -100,7 +102,7 @@ In `appsettings.json`:
 }
 ```
 
-`Warning` keeps the retries and hides the routine records, and the records of `AzuraCast.Api` at `Debug` (events 2200 to 2204) report the same retries, circuit changes and timeouts without a host.
+`Warning` keeps the retries and hides the routine records, and the records of the library at `Debug` (events 2200 to 2204) report the same retries, circuit changes and timeouts without a host.
 
 ### Turn on the sensitive data only in development
 
@@ -108,7 +110,7 @@ In `appsettings.json`:
 > `LogSensitiveData` writes the API key, the host, the query of every request, every header and the bodies to the log, unredacted.
 > Turn it on only to find a problem in development, and never put such a log into production logs, an issue or a bug report.
 
-With `LogSensitiveData` set to `true` in the options of the instance and the category at `Trace`, the log holds that data.
+With `LogSensitiveData` set to `true` in the options of the instance and `AzuraCast.Api` at `Trace`, the log holds that data.
 In `appsettings.json`:
 
 ```json
@@ -128,9 +130,9 @@ In `appsettings.json`:
 
 ## Check the result
 
-Set the category to `Debug`, make a call and look for the records of [Read the records](#read-the-records) in your log.
+Set `AzuraCast.Api` to `Debug`, make a call and look for the records of [Read the records](#read-the-records) in your log.
 Set it to `Trace` and look for the events 3000 to 3002, whose URL shows the path with `***` in place of each query value.
-With no `AzuraCast.Api` record at all, see [Troubleshoot the client](troubleshoot-the-client.md#no-record-of-the-library-appears-in-the-log).
+With no record of the library at all, see [Troubleshoot the client](troubleshoot-the-client.md#no-record-of-the-library-appears-in-the-log).
 
 ## Related
 

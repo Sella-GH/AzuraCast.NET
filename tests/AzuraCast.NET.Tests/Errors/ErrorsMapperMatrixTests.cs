@@ -89,7 +89,7 @@ public sealed class ErrorsMapperMatrixTests : ErrorMatrixTests
         ArgumentNullException.ThrowIfNull(client);
 
         using HttpResponseMessage response = await client.GetAsync(RecordedClientHost.RelativeUri(RequestPath), TestContext.Current.CancellationToken);
-        throw await AzuraCastErrorMapper.CreateAsync(response, NullLogger.Instance, TimeProvider.System, TestContext.Current.CancellationToken);
+        throw await AzuraCastErrorMapper.CreateAsync(response, NullLoggerFactory.Instance, TimeProvider.System, TestContext.Current.CancellationToken);
     }
 
     private static Action<Exception> Expect(HttpStatusCode status, string? errorType, string? messagePart)

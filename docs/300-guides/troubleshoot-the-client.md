@@ -17,7 +17,7 @@ Use this guide to find the symptom that you see, to tell its causes apart and to
 
 - The message of the exception, or the log line, that you see.
   `Message` names the method and the path, and `StatusCode` and `ErrorType` tell the kind of answer ([Handle errors](handle-errors.md)).
-- For a log that holds more than the default, the level `Debug` of the category `AzuraCast.Api` ([Log the calls](log-the-calls.md)).
+- For a log that holds more than the default, the level `Debug` for `AzuraCast.Api` ([Log the calls](log-the-calls.md)).
 
 ## Steps
 
@@ -177,19 +177,20 @@ Where the proxy cannot change, poll with `GetAsync` instead ([Poll where the fee
 
 ### No record of the library appears in the log
 
-The records of the category `AzuraCast.Api` are missing.
+The records of the categories under `AzuraCast.Api` are missing.
 The cause is one of these:
 
-- The level of the category is above what you look for.
+- The level for `AzuraCast.Api` is above what you look for.
   The default log shows only the warnings of the library, and the flow of a call needs `Debug`.
 - A more specific entry of the logging configuration sets the level higher.
+- Code of your own compares the category with `AzuraCast.Api` exactly, but each class logs under a category that starts with it ([Log the calls](log-the-calls.md#set-the-level-of-the-category)).
 - The client comes from the static [`AzuraCastClient`](xref:AzuraCast.Api.AzuraCastClient), which has a service provider of its own and logs nothing.
   Register the client with `AddAzuraCast` ([Connect to an AzuraCast installation](connect-to-an-installation.md)).
 
 ### The log of Polly names the host
 
 The records of the category `Polly`, which runs the retries, carry the host and the port in a message and in the exception of a retry.
-Set the category to `None`, because its retry records are warnings themselves and `Warning` keeps them, and read the retries from the events 2200 to 2204 of `AzuraCast.Api`, which name no host ([Quieten the resilience records of Polly](log-the-calls.md#quieten-the-resilience-records-of-polly)).
+Set the category to `None`, because its retry records are warnings themselves and `Warning` keeps them, and read the retries from the events 2200 to 2204 of the library, which name no host ([Quieten the resilience records of Polly](log-the-calls.md#quieten-the-resilience-records-of-polly)).
 
 ### A model of the library in a JSON context of your own fails to read
 

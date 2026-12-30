@@ -31,12 +31,13 @@ internal static class AzuraCastResilienceLogging
     /// Logs each retry of a strategy.
     /// </summary>
     /// <param name="retry">The options of the retry strategy.</param>
-    /// <param name="logger">The logger of the library's category.</param>
-    public static void LogRetries(RetryStrategyOptions<HttpResponseMessage> retry, ILogger logger)
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
+    public static void LogRetries(RetryStrategyOptions<HttpResponseMessage> retry, ILoggerFactory loggerFactory)
     {
         ArgumentNullException.ThrowIfNull(retry);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
 
+        ILogger logger = loggerFactory.CreateLogger(typeof(AzuraCastResilienceLogging));
         Func<OnRetryArguments<HttpResponseMessage>, ValueTask>? previous = retry.OnRetry;
         retry.OnRetry = async arguments =>
         {
@@ -55,12 +56,13 @@ internal static class AzuraCastResilienceLogging
     /// Logs the opening, the half opening and the closing of a circuit breaker.
     /// </summary>
     /// <param name="circuitBreaker">The options of the circuit breaker strategy.</param>
-    /// <param name="logger">The logger of the library's category.</param>
-    public static void LogCircuit(CircuitBreakerStrategyOptions<HttpResponseMessage> circuitBreaker, ILogger logger)
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
+    public static void LogCircuit(CircuitBreakerStrategyOptions<HttpResponseMessage> circuitBreaker, ILoggerFactory loggerFactory)
     {
         ArgumentNullException.ThrowIfNull(circuitBreaker);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
 
+        ILogger logger = loggerFactory.CreateLogger(typeof(AzuraCastResilienceLogging));
         Func<OnCircuitOpenedArguments<HttpResponseMessage>, ValueTask>? previousOpened = circuitBreaker.OnOpened;
         circuitBreaker.OnOpened = async arguments =>
         {
@@ -97,13 +99,14 @@ internal static class AzuraCastResilienceLogging
     /// </summary>
     /// <param name="timeout">The options of the timeout strategy.</param>
     /// <param name="timeoutName">The name from <see cref="AzuraCastTimeoutNames"/>.</param>
-    /// <param name="logger">The logger of the library's category.</param>
-    public static void LogTimeouts(TimeoutStrategyOptions timeout, string timeoutName, ILogger logger)
+    /// <param name="loggerFactory">The factory of the logger of this class.</param>
+    public static void LogTimeouts(TimeoutStrategyOptions timeout, string timeoutName, ILoggerFactory loggerFactory)
     {
         ArgumentNullException.ThrowIfNull(timeout);
         ArgumentException.ThrowIfNullOrWhiteSpace(timeoutName);
-        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(loggerFactory);
 
+        ILogger logger = loggerFactory.CreateLogger(typeof(AzuraCastResilienceLogging));
         Func<OnTimeoutArguments, ValueTask>? previous = timeout.OnTimeout;
         timeout.OnTimeout = async arguments =>
         {

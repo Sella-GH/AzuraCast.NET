@@ -45,7 +45,7 @@ public sealed class LoggingKeyAndRedirectEventTests
         {
             Assert.Equal("ApiKeyDecision", decision.Id.Name);
             Assert.Equal(LogLevel.Debug, decision.Level);
-            Assert.Equal("AzuraCast.Api", decision.Category);
+            Assert.Equal("AzuraCast.Api.Http.AzuraCastApiKeyHandler", decision.Category);
             Assert.Equal($"GET {LoggingTestKit.TraceDirectoryPath} goes {WithKey}", decision.Message);
         });
         Assert.Empty(LoggingTestKit.WithId(host.Logs, 1003));
@@ -74,6 +74,7 @@ public sealed class LoggingKeyAndRedirectEventTests
         IReadOnlyList<FakeLogRecord> hops = LoggingTestKit.WithId(host.Logs, 2301);
         Assert.Equal(2, hops.Count);
         Assert.Equal("RedirectFollowed", hops[0].Id.Name);
+        Assert.Equal("AzuraCast.Api.Http.AzuraCastRedirectFollower", hops[0].Category);
         Assert.Equal(LogLevel.Debug, hops[0].Level);
         Assert.Equal($"GET {HttpTestHost.DownloadPath} answered 302, so hop 1 of at most 5 follows it without the API key", hops[0].Message);
         Assert.Equal("GET /static/a.mp3 answered 302, so hop 2 of at most 5 follows it without the API key", hops[1].Message);
@@ -140,7 +141,7 @@ public sealed class LoggingKeyAndRedirectEventTests
 
         await Assert.ThrowsAnyAsync<AzuraCastApiException>(host.DownloadAsync);
 
-        Assert.Single(LoggingTestKit.WithId(host.Logs, 1004));
+        Assert.Equal("AzuraCast.Api.Http.AzuraCastRedirectFollower", Assert.Single(LoggingTestKit.WithId(host.Logs, 1004)).Category);
         Assert.Empty(LoggingTestKit.WithId(host.Logs, 2301));
         Assert.Empty(LoggingTestKit.WithId(host.Logs, 3300));
     }

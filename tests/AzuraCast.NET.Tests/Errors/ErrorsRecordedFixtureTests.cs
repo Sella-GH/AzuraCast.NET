@@ -23,7 +23,7 @@ public sealed class ErrorsRecordedFixtureTests
     [Fact]
     public async Task StationNotFoundIsANotFoundExceptionAsync()
     {
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(FixtureFiles.Read("station-not-found"), NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(FixtureFiles.Read("station-not-found"), NullLoggerFactory.Instance);
 
         AzuraCastNotFoundException notFound = Assert.IsType<AzuraCastNotFoundException>(exception);
         Assert.Equal(HttpMethod.Get, notFound.Method);
@@ -41,7 +41,7 @@ public sealed class ErrorsRecordedFixtureTests
     [InlineData("admin-settings-wrong-key")]
     public async Task ARejectedKeyIsAnAuthenticationExceptionAsync(string fileName)
     {
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(FixtureFiles.Read(fileName), NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(FixtureFiles.Read(fileName), NullLoggerFactory.Instance);
 
         AzuraCastAuthenticationException authentication = Assert.IsType<AzuraCastAuthenticationException>(exception);
         Assert.Equal(HttpStatusCode.Forbidden, authentication.StatusCode);
@@ -52,7 +52,7 @@ public sealed class ErrorsRecordedFixtureTests
     [Fact]
     public async Task AValidationErrorCarriesTheMessagesOfItsFieldsAsync()
     {
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(FixtureFiles.Read("admin-stations-validation"), NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(FixtureFiles.Read("admin-stations-validation"), NullLoggerFactory.Instance);
 
         AzuraCastValidationException validation = Assert.IsType<AzuraCastValidationException>(exception);
         Assert.Equal(HttpMethod.Post, validation.Method);
@@ -68,7 +68,7 @@ public sealed class ErrorsRecordedFixtureTests
     [Fact]
     public async Task AnInvalidEnumValueIsAValidationExceptionAsync()
     {
-        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(FixtureFiles.Read("station-1-playlist-invalid-enum"), NullLogger.Instance);
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(FixtureFiles.Read("station-1-playlist-invalid-enum"), NullLoggerFactory.Instance);
 
         AzuraCastValidationException validation = Assert.IsType<AzuraCastValidationException>(exception);
         Assert.Equal(HttpMethod.Put, validation.Method);
@@ -95,7 +95,7 @@ public sealed class ErrorsRecordedFixtureTests
         List<AzuraCastApiException> exceptions = [];
         foreach (RecordedFixture fixture in fixtures)
         {
-            exceptions.Add(await ErrorsTestSupport.MapAsync(fixture, NullLogger.Instance));
+            exceptions.Add(await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance));
         }
 
         return exceptions;
