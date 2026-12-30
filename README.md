@@ -38,7 +38,7 @@ It follows the public API of AzuraCast closely, so each operation of its OpenAPI
 - **One error type to catch:** every failure is an [`AzuraCastException`](src/AzuraCast.NET/Errors/AzuraCastException.cs), with a subclass for each kind of server answer ([exceptions](docs/400-reference/095-exceptions.md)).
 - **Safe by default:** every call has timeouts, set per installation ([options](docs/400-reference/085-options.md)), and the API key never shows up in a URL, an exception message or a log record at `Debug` and above ([log events](docs/400-reference/105-log-events.md)).
 - **Built-in telemetry:** every call gives one span and one duration named after its operation, without a host or a key ([telemetry](docs/400-reference/115-telemetry.md)).
-- **Live data:** read webhook payloads and watch the now-playing feed with the guides to [receive webhooks](https://azuracast-dotnet.github.sellara.dev/guides/receive-webhooks.html) and [watch now playing](https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html).
+- **Live data:** follow what the stations play over the [live feed](https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html), or let AzuraCast call your application with [webhooks](https://azuracast-dotnet.github.sellara.dev/guides/receive-webhooks.html).
 
 ### State
 
@@ -52,10 +52,9 @@ Add the package to a project for .NET 10 or .NET 11:
 dotnet add package AzuraCast.NET
 ```
 
-The [first call](https://azuracast-dotnet.github.sellara.dev/#first-call) on the site then registers an installation, injects the client and lists the stations.
-
-The guides go on from the first call: [connect to an installation](https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html), [create and store an API key](https://azuracast-dotnet.github.sellara.dev/guides/create-and-store-an-api-key.html) and [call the API](https://azuracast-dotnet.github.sellara.dev/guides/call-the-api.html).
-The [list of the guides](https://azuracast-dotnet.github.sellara.dev/#guides) has the rest, from errors and logging to the live feed, webhooks and native AOT, and the [sample](docs/200-development/035-run-the-sample.md) calls your own AzuraCast installation.
+The [first call](https://azuracast-dotnet.github.sellara.dev/#first-call) on the site shows the rest of the setup.
+Go on with [API keys](https://azuracast-dotnet.github.sellara.dev/guides/create-and-store-an-api-key.html) and [Call the API](https://azuracast-dotnet.github.sellara.dev/guides/call-the-api.html), or pick a topic from the [list of the guides](https://azuracast-dotnet.github.sellara.dev/#guides).
+The [sample](docs/200-development/035-run-the-sample.md) calls your own AzuraCast installation.
 
 ## Contribute
 

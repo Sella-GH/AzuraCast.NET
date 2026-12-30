@@ -15,7 +15,7 @@ namespace AzuraCast.Api;
 /// <remarks>
 /// The registration changes only the HTTP clients of the library, never a client of the host.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to AzuraCast</seealso>
 public static class AzuraCastServiceCollectionExtensions
 {
     /// <summary>

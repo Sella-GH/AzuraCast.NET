@@ -1,35 +1,47 @@
 - name: Get started
   items:
-  - name: Connect to an AzuraCast installation
+  - name: Connect
     href: ../300-guides/connect-to-an-installation.md
-  - name: Create and store an API key
+  - name: API keys
     href: ../300-guides/create-and-store-an-api-key.md
   - name: Call the API
     href: ../300-guides/call-the-api.md
-- name: Everyday tasks
-  items:
-  - name: Transfer media files
-    href: ../300-guides/transfer-media-files.md
-  - name: Handle errors
+  - name: Errors
     href: ../300-guides/handle-errors.md
-  - name: Log the calls
-    href: ../300-guides/log-the-calls.md
-  - name: Trace and measure the calls
-    href: ../300-guides/trace-and-measure-the-calls.md
-  - name: Receive webhooks
-    href: ../300-guides/receive-webhooks.md
-  - name: Watch now playing
-    href: ../300-guides/watch-now-playing.md
-  - name: Check the health of an installation
-    href: ../300-guides/check-the-health.md
-- name: Publish and troubleshoot
+- name: Using the API
   items:
-  - name: Publish with native AOT and trimming
+  - name: Lists and filters
+    href: ../300-guides/lists-and-filters.md
+  - name: Media files
+    href: ../300-guides/transfer-media-files.md
+  - name: Station reports
+    href: ../300-guides/station-reports.md
+  - name: Passkeys
+    href: ../300-guides/passkeys.md
+  - name: Now playing
+    href: ../300-guides/watch-now-playing.md
+  - name: Webhooks
+    href: ../300-guides/receive-webhooks.md
+- name: Your application
+  items:
+  - name: Connect at run time
+    href: ../300-guides/connect-at-run-time.md
+  - name: Logging
+    href: ../300-guides/log-the-calls.md
+  - name: Telemetry
+    href: ../300-guides/trace-and-measure-the-calls.md
+  - name: Health checks
+    href: ../300-guides/check-the-health.md
+  - name: Testing
+    href: ../300-guides/test-your-code.md
+  - name: Native AOT
     href: ../300-guides/publish-with-native-aot.md
-  - name: Verify the package and read its SBOM
-    href: ../300-guides/verify-the-package.md
-  - name: Troubleshoot the client
+- name: Help
+  items:
+  - name: Troubleshooting
     href: ../300-guides/troubleshoot-the-client.md
+  - name: Verify the package
+    href: ../300-guides/verify-the-package.md
 - name: Breaking changes
   href: breaking-changes/
 - name: API

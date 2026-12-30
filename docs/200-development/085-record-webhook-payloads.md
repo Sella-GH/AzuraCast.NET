@@ -13,7 +13,7 @@ status: current
 This guide captures the bodies of the webhooks that a local AzuraCast posts into the fixtures of the payload tests.
 It belongs to [Record test fixtures from a local AzuraCast](055-record-fixtures.md).
 
-AzuraCast posts webhook bodies ([Receive AzuraCast webhooks](../300-guides/receive-webhooks.md)) to a receiver, so no API call returns them and the recorder cannot request them.
+AzuraCast posts webhook bodies ([Webhooks](../300-guides/receive-webhooks.md)) to a receiver, so no API call returns them and the recorder cannot request them.
 The script [Save-AzuraCastWebhookPayloads.ps1](../../scripts/Save-AzuraCastWebhookPayloads.ps1) starts a receiver of its own, causes each trigger, presses the test button and saves what arrives, and the recorder anonymises the files into [tests/AzuraCast.NET.Tests/Fixtures/Webhooks/](../../tests/AzuraCast.NET.Tests/Fixtures/Webhooks/).
 
 ## Before you start

@@ -70,7 +70,7 @@ ${env:Logging__LogLevel__AzuraCast.Api} = 'Trace'
 ```
 
 With the level at `Trace` and nothing else set, the records of the library mask the key as `***`, leave out the host and show a body as its content type and length.
-The resilience records of Polly, such as the `Warning` of a retry, can still name the host, so check the output before you share it ([log the calls](../300-guides/log-the-calls.md#quieten-the-resilience-records-of-polly)).
+The resilience records of Polly, such as the `Warning` of a retry, can still name the host, so check the output before you share it ([hide the host](../300-guides/log-the-calls.md#hide-the-host)).
 To see the raw data, set the switch of the instance as well:
 
 ```bash

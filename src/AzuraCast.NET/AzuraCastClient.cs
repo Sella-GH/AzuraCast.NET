@@ -14,7 +14,7 @@ namespace AzuraCast.Api;
 /// A host with a service collection uses <see cref="AzuraCastServiceCollectionExtensions"/> instead, which logs through the host and shares its pipeline with nothing else.
 /// Every method can be called from several threads at once, and each client that it returns can be used by several threads at once.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to AzuraCast</seealso>
 public static class AzuraCastClient
 {
     private static readonly Lazy<IAzuraCastClientFactory> Factory = new(CreateFactory);

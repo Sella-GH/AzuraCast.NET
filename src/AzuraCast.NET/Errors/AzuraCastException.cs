@@ -16,7 +16,7 @@ namespace AzuraCast.Api.Errors;
 /// The message names the method, the path, the status and the server's message, never the host, the query or an API key.
 /// <see cref="ToString"/> adds every property that has a value, the text of the server included, which is untrusted, so log <see cref="System.Exception.Message"/> where only the short form belongs.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/handle-errors.html">Handle errors</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/handle-errors.html">Errors</seealso>
 public class AzuraCastException : Exception
 {
     /// <summary>

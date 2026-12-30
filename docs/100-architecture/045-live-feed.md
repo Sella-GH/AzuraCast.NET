@@ -61,6 +61,6 @@ The watcher is the one place that does not use the request description, because 
 
 - [The request pipeline](025-request-pipeline.md) for the transfer twin and the error mapping that the feed uses.
 - [Serialisation](055-serialisation.md) for the live JSON context.
-- [Watch now playing](../300-guides/watch-now-playing.md) for the use of the live feed.
+- [Now playing](../300-guides/watch-now-playing.md) for the use of the live feed.
 - [Options](../400-reference/085-options.md) for the defaults of the watch options.
 - [Telemetry](../400-reference/115-telemetry.md) for the span of a connection attempt.

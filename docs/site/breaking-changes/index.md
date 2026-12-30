@@ -41,4 +41,4 @@ An assembly that was built against an older version looks for the old members, s
 ## Related
 
 - [The changelog](https://github.com/Sella-GH/AzuraCast.NET/blob/main/CHANGELOG.md) lists everything that is new, changed or fixed in each version.
-- [Troubleshoot the client](../../300-guides/troubleshoot-the-client.md)
+- [Troubleshooting](../../300-guides/troubleshoot-the-client.md)

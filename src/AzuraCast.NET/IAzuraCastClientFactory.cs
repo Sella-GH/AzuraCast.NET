@@ -9,7 +9,7 @@ namespace AzuraCast.Api;
 /// They take the <see cref="AzuraCastSharedClientOptions"/> of the host at each call, and the options passed to the overload that makes them override those property by property.
 /// The factory of the library can be used by several threads at once, and so can each client that it makes.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-at-run-time.html">Connect at run time</seealso>
 public interface IAzuraCastClientFactory
 {
     /// <summary>

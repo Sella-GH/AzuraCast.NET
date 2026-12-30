@@ -15,7 +15,7 @@ namespace AzuraCast.Api;
 /// The factory copies the options of one client when it makes the client, so a later change of that object does not reach it.
 /// The options of the host are read again for each call, so a reloaded section applies to the next call of every client.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-at-run-time.html">Connect at run time</seealso>
 public sealed class AzuraCastSharedClientOptions
 {
     /// <summary>

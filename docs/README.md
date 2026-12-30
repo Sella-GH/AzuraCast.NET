@@ -40,7 +40,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Security](000-handbook/080-security.md) | Secrets, logs, connections and encryption, how outside input is treated, which permissions a token gets, what telemetry and personal data need, and how a vulnerability is reported. |
 | [The API key and the logs](000-handbook/085-api-key-and-logs.md) | How the library sends the API key, which addresses it connects to, what its log records, spans and exceptions may hold, the one exception for Trace records, and the anonymised fixtures. |
 | [Community files](000-handbook/090-community-files.md) | Which community files a public repository keeps, who reads each, what each holds, and the rules of the readme, the issue forms, the security policy and the credits. |
-| [Community files of the project](000-handbook/095-community-files-of-the-project.md) | What the readmes, the issue forms, the code of conduct, the security policy and the credits of this repository hold, and the exceptions to the general rules. |
+| [Community files of the project](000-handbook/095-community-files-of-the-project.md) | What the readmes, the guides, the issue forms, the code of conduct, the security policy and the credits of this repository hold, and the exceptions to the general rules. |
 | [C# language features](000-handbook/100-csharp-language.md) | The C# language version, the language features the code uses and where, collection arguments, labelled jumps, closed hierarchies and unions, and the form of records and structs. |
 | [Language features in this repository](000-handbook/105-language-features.md) | Where this repository goes further than the C# language rules or departs from them - polyfills, public extension methods, the unions of the models, record bases and one mutable struct. |
 | [C# coding rules](000-handbook/110-csharp-coding.md) | Types and names, one type per file, braces, patterns, collections, expressions, texts, events, comments, constants, points in time, files, argument validation, logging and tests. |
@@ -108,19 +108,24 @@ Change the title or the summary in the document and never here ([the index](000-
 
 | Document | Summary |
 |---|---|
-| [Call the API](300-guides/call-the-api.md) | Find a method in the client, make the common calls (stations, now playing, the queue, the reports, broadcasting, administration), build station addresses and fake an area in a test. |
-| [Check the health of an installation](300-guides/check-the-health.md) | Report from an ASP.NET Core health endpoint whether an AzuraCast installation answers, with a timeout of its own, for one of several instances, and know what the check does not prove. |
-| [Connect to an AzuraCast installation](300-guides/connect-to-an-installation.md) | Install the package, register an installation, learn what the start-up checks, ask for the client, connect at run time or without a host, set its timeouts and run a complete program. |
-| [Create and store an API key](300-guides/create-and-store-an-api-key.md) | Create an API key in AzuraCast, keep it in user secrets or the environment, and learn what it may do, where the library sends it, how it is kept out of logs and which exception a wrong key gives. |
-| [Handle errors](300-guides/handle-errors.md) | Catch the exceptions of a call in the right order, read their properties, know what the library retries before one reaches you, and keep the host and the key out of your logs. |
-| [Log the calls](300-guides/log-the-calls.md) | Set the level for AzuraCast.Api, read what each level carries, find the events that matter, quieten the resilience records of Polly and know when the sensitive data switch is safe. |
-| [Publish with native AOT and trimming](300-guides/publish-with-native-aot.md) | Publish an application that uses the library with native AOT or trimming, know that the library needs no extra setting, and serialise its models with its options or a JSON context of your own. |
-| [Receive AzuraCast webhooks](300-guides/receive-webhooks.md) | Add a generic webhook to a station, receive its calls in an ASP.NET Core endpoint, read the body with AzuraCastWebhookPayload and protect the endpoint. |
-| [Trace and measure the calls](300-guides/trace-and-measure-the-calls.md) | Collect one span and one duration for every call with OpenTelemetry, read the tags, count the errors with or without your own cancellations, and know what the spans of the HTTP client add. |
-| [Transfer media files](300-guides/transfer-media-files.md) | Upload and download the media files of a station, learn when a file goes to the server in chunks, and report the progress of an upload or a download. |
-| [Troubleshoot the client](300-guides/troubleshoot-the-client.md) | Find the symptom of a failing call, a host that does not start, a silent live feed, a missing log record or a model in your own JSON context, learn its causes and apply the fix. |
-| [Verify the package and read its SBOM](300-guides/verify-the-package.md) | Check that a package was built by the release workflow of this repository from a commit you can read, and list the packages that the library depends on from the SBOM inside it. |
-| [Watch now playing](300-guides/watch-now-playing.md) | Follow what stations play as the server pushes it with WatchAsync, set the reverse proxy so the live feed is not buffered, tune the reconnects and fall back to polling. |
+| [API keys](300-guides/create-and-store-an-api-key.md) | Create an API key in AzuraCast or in code, store it in user secrets, an environment variable or a source of your own, and check that it works. |
+| [Call the API](300-guides/call-the-api.md) | Find a method in the client, name a station, read public and station data, control the services, build public addresses and send a value that can have two types. |
+| [Connect at run time](300-guides/connect-at-run-time.md) | Make a client from a connection or a resolver, for servers and keys that you keep in a database, and set the options of such clients for the whole host or for one client. |
+| [Connect to AzuraCast](300-guides/connect-to-an-installation.md) | Install the package, register an installation from configuration, the environment or code, get the client in every way, use several installations and change the HTTP client. |
+| [Errors](300-guides/handle-errors.md) | Catch every failure of a call at once, by its type or by its status, tell a timeout from a cancellation, know what the library retries and log an exception safely. |
+| [Health checks](300-guides/check-the-health.md) | Report from an ASP.NET Core health endpoint whether AzuraCast answers, for one or several installations, and check the API key or a station as well. |
+| [Lists and filters](300-guides/lists-and-filters.md) | Read a list whole or page by page, and let the server search, sort and filter it. |
+| [Logging](300-guides/log-the-calls.md) | Set the log level of the library in the configuration or in code, see what each level writes, hide the host that the retries log and turn on the sensitive data in development. |
+| [Media files](300-guides/transfer-media-files.md) | Upload media files from a stream or as base64, download them by ID, unique ID or path, and show the progress of a transfer. |
+| [Native AOT and trimming](300-guides/publish-with-native-aot.md) | Publish an application that uses the library as native code or trimmed, and serialise the models of the library without reflection. |
+| [Now playing](300-guides/watch-now-playing.md) | Follow what the stations play with the live feed, ask for it once or at an interval, tune the reconnects and let a reverse proxy pass the feed through. |
+| [Passkeys](300-guides/passkeys.md) | Register a passkey for the user of an API key from your own page or app, and list and delete the passkeys of that user. |
+| [Station reports](300-guides/station-reports.md) | Read the song history, the listeners of now or of a period, the overview charts, the song requests and the SoundExchange report of a station. |
+| [Telemetry](300-guides/trace-and-measure-the-calls.md) | Collect a trace and a duration for every call with OpenTelemetry, look at them without a collector, trace a whole download and add the HTTP requests. |
+| [Testing](300-guides/test-your-code.md) | Test code that calls AzuraCast without a server, with a fake of one area or with a fake answer behind the real client. |
+| [Troubleshooting](300-guides/troubleshoot-the-client.md) | Find the message or the symptom that you see, with its usual causes and the fix for each. |
+| [Verify the package](300-guides/verify-the-package.md) | Prove that a package was built by the release workflow of this repository, and read the list of its dependencies from the SBOM. |
+| [Webhooks](300-guides/receive-webhooks.md) | Receive the calls of a generic webhook in ASP.NET Core, protect the endpoint with a secret or a password, and create and test the webhook in AzuraCast or in code. |
 
 ## Reference
 
@@ -189,8 +194,8 @@ Change the title or the summary in the document and never here ([the index](000-
 
 | Document | Summary |
 |---|---|
-| [API Reference](site/api/index.md) | The start page of the API reference of the DocFX site, a map of the entry points of the library with their guides, above the reference that DocFX generates for net11.0. |
-| [AzuraCast.NET](site/index.md) | The home page of the DocFX site, which shows the package readme with the installation, a first call, the list of the guides and the frameworks. |
+| [API Reference](site/api/index.md) | The start page of the API reference of the DocFX site, a map of the types to start from and their guides. |
+| [AzuraCast.NET](site/index.md) | The home page of the DocFX site, which shows the package readme with the installation, a first call and the list of the guides. |
 | [Breaking changes](site/breaking-changes/index.md) | The table of every breaking change of the library by version, with who is affected and how it shows, and the list of the versions with a page of their own. |
 | [Breaking changes in version 0.24.3.2](site/breaking-changes/0.24.3.2.md) | The one breaking change of version 0.24.3.2, the new name of the public area, with the behaviour before and now, the reason and what to change in your code. |
 | [Breaking changes in version 0.24.4](site/breaking-changes/0.24.4.md) | The five breaking changes of version 0.24.4, each with the behaviour before and now, the reason and what to change in your code. |

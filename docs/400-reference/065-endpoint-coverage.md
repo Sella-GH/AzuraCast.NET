@@ -21,9 +21,9 @@ It describes 271 operations; the overlay [openapi/patches.yml](../../openapi/pat
 Every operation is covered, so the tables have no status column.
 The test [OperationCoverageTests.cs](../../tests/AzuraCast.NET.Tests/Contract/OperationCoverageTests.cs) compares the operation IDs of the patched snapshot with the marks and with [openapi/uncovered-operations.txt](../../openapi/uncovered-operations.txt), which is empty.
 It fails when an operation has no method, a mark names an unknown operation or two methods claim one operation for the same kind of answer.
-The server pages the lists of 34 operations, and each of those has a second method that reads one page, named `List...PageAsync` and listed after the method for the whole list in the same row ([Read a large list page by page](../300-guides/call-the-api.md#read-a-large-list-page-by-page)).
+The server pages the lists of 34 operations, and each of those has a second method that reads one page, named `List...PageAsync` and listed after the method for the whole list in the same row ([Read page by page](../300-guides/lists-and-filters.md#read-page-by-page)).
 The test requires both for such an operation.
-Of these lists, 22 take a query record for the search, the sorting or the filters of the server ([Search, sort and filter a list](../300-guides/call-the-api.md#search-sort-and-filter-a-list)).
+Of these lists, 22 take a query record for the search, the sorting or the filters of the server ([Search and sort](../300-guides/lists-and-filters.md#search-and-sort)).
 The snapshot is described on [its own page](../500-operations/105-openapi-snapshot.md), and [Add an endpoint](../200-development/155-add-an-endpoint.md) covers a new operation.
 
 ## How to read the tables

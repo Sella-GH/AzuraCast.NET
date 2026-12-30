@@ -179,4 +179,4 @@ The cancellation of the caller's token always passes through unwrapped.
 - [The handler chain](065-handler-chain.md) for the handlers, the resilience pipelines and the primary handler.
 - [Serialisation](055-serialisation.md) for the contexts that read and write the bodies.
 - [Exceptions](../400-reference/095-exceptions.md) for the exception tree, [Log events](../400-reference/105-log-events.md) for the log events and [Telemetry](../400-reference/115-telemetry.md) for the spans and the durations.
-- [The live now-playing feed](045-live-feed.md) for the watcher, and [Watch now playing](../300-guides/watch-now-playing.md) for its use.
+- [The live now-playing feed](045-live-feed.md) for the watcher, and [Now playing](../300-guides/watch-now-playing.md) for its use.

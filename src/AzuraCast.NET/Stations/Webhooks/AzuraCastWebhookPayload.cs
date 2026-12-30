@@ -20,7 +20,7 @@ namespace AzuraCast.Api.Stations.Webhooks;
 /// The body tells <see cref="AzuraCastNowPlaying.IsOnline"/>, <see cref="AzuraCastNowPlayingLive.IsLive"/>, the listeners and the song, and a trigger is told from the change of these values.
 /// The library hosts no endpoint.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/receive-webhooks.html">Receive AzuraCast webhooks</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/receive-webhooks.html">Webhooks</seealso>
 public static class AzuraCastWebhookPayload
 {
     /// <summary>

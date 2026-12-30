@@ -9,7 +9,7 @@ namespace AzuraCast.Api.Account;
 /// <summary>
 /// The account of the user that the API key belongs to: the profile, the password, the API keys, the passkeys and the second factor, and the dashboard of that user.
 /// </summary>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/create-and-store-an-api-key.html">Create and store an API key</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/create-and-store-an-api-key.html">API keys</seealso>
 public interface IAzuraCastAccountApi
 {
     /// <summary>

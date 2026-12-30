@@ -19,8 +19,8 @@ namespace AzuraCast.Api;
 /// The HTTP pipelines of the instance are built again at the next call, so the timeouts of a pipeline apply to the first call after the change.
 /// Options that fail the check after a change fail the next call with an <see cref="Errors.AzuraCastConnectionException"/>, and the reload of a configuration section that brought the change does not throw.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/log-the-calls.html">Log the calls</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to AzuraCast</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/log-the-calls.html">Logging</seealso>
 public sealed class AzuraCastClientOptions
 {
     internal static readonly TimeSpan MinTime = TimeSpan.FromSeconds(1);

@@ -12,7 +12,7 @@ namespace AzuraCast.Api;
 /// A watch of the live feed asks once for each station it reads and again for each connection of the feed.
 /// An exception of the resolver reaches the caller as an <see cref="Errors.AzuraCastConnectionException"/> that holds it, except an <see cref="Errors.AzuraCastException"/> and a cancellation of the caller, which pass through.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-to-an-installation.html">Connect to an AzuraCast installation</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/connect-at-run-time.html">Connect at run time</seealso>
 public interface IAzuraCastConnectionResolver
 {
     /// <summary>

@@ -105,5 +105,5 @@ The body of the last answer has `BodyTimeout`.
 
 - [The request pipeline](025-request-pipeline.md) for the path of a request and the timeouts.
 - [The handler chain](065-handler-chain.md) for the transfer pipeline.
-- [Transfer media files](../300-guides/transfer-media-files.md#upload-and-download-media) for the use of an upload.
+- [Media files](../300-guides/transfer-media-files.md#upload-a-file) for the use of an upload.
 - [Options](../400-reference/085-options.md) for `UploadChunkSize`.

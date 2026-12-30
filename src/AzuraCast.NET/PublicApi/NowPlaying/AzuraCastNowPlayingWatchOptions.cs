@@ -10,7 +10,7 @@ namespace AzuraCast.Api.PublicApi.NowPlaying;
 /// An open stream has no timeout, because the server sends a ping about every 25 seconds, and the watch treats a silence longer than three pings as a dropped connection.
 /// A setter throws for a value outside its range, so a wrong value fails where it is assigned, with the name of the option.
 /// </remarks>
-/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Watch now playing</seealso>
+/// <seealso href="https://azuracast-dotnet.github.sellara.dev/guides/watch-now-playing.html">Now playing</seealso>
 public sealed class AzuraCastNowPlayingWatchOptions
 {
     /// <summary>
