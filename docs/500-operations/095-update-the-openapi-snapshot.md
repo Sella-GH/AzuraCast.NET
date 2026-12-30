@@ -106,7 +106,8 @@ Step 3 last ran for the update to 0.24.3 on 2026-12-23.
 
    **Expect:** the pack passes, or each error follows from the AzuraCast release.
    **Otherwise:** undo a break that the release does not ask for.
-   Record the others in `src/AzuraCast.NET/CompatibilitySuppressions.xml` with `-p:ApiCompatGenerateSuppressionFile=true`, and list each one under `### Breaking` in [CHANGELOG.md](../../CHANGELOG.md), except a new member of an interface, which goes under `### Added` ([compatibility](../000-handbook/135-library-api.md#compatibility)).
+   Record the others in `src/AzuraCast.NET/CompatibilitySuppressions.xml` with `-p:ApiCompatGenerateSuppressionFile=true`.
+   List each one under `### Breaking` in [CHANGELOG.md](../../CHANGELOG.md) and in [Adapt to breaking changes](../300-guides/breaking-changes.md), except a new member of an interface, which goes under `### Added` ([compatibility](../000-handbook/135-library-api.md#compatibility)).
 10. Update the documents and comments that name the old version:
 
     ```bash

@@ -34,6 +34,7 @@ It does not see a changed default value, a changed nullability or a property tha
 3. **[IAzuraCastConnectionResolver](../../src/AzuraCast.NET/IAzuraCastConnectionResolver.cs) is the one interface that an application implements in production.**
    A new member without a default implementation is a breaking change there, although the pack reports the same `CP0006`.
 4. **The version that [may carry a breaking change](130-csharp-libraries.md#compatibility) is the next AzuraCast version,** and the change is listed under `### Breaking` in the section of that version in [CHANGELOG.md](../../CHANGELOG.md).
+   The same pull request adds it to the table and the list of [Adapt to breaking changes](../300-guides/breaking-changes.md), because the site shows that guide and not the changelog.
 5. **`CompatibilitySuppressions.xml` holds only a break that these rules allow,** because the pack no longer reports what an entry names.
    Until the next AzuraCast version that is the `CP0006` of a new interface member alone, except on the connection resolver, and [PackageSuppression.psm1](../../scripts/PackageSuppression.psm1) makes the local check refuse anything else.
    For a new AzuraCast version it is every break since the last release, and the review compares the entries with `### Breaking`.

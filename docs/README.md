@@ -108,6 +108,7 @@ Change the title or the summary in the document and never here ([the index](000-
 
 | Document | Summary |
 |---|---|
+| [Adapt to breaking changes](300-guides/breaking-changes.md) | Find in one table which breaking changes lie between your version of the library and the new one, see how each one shows, and change your code for it. |
 | [Call the API](300-guides/call-the-api.md) | Find a method in the client, make the common calls (stations, now playing, the queue, the reports, broadcasting, administration), build station addresses and fake an area in a test. |
 | [Check the health of an installation](300-guides/check-the-health.md) | Report from an ASP.NET Core health endpoint whether an AzuraCast installation answers, with a timeout of its own, for one of several instances, and know what the check does not prove. |
 | [Connect to an AzuraCast installation](300-guides/connect-to-an-installation.md) | Install the package, register an installation, learn what the start-up checks, ask for the client, connect at run time or without a host, set its timeouts and run a complete program. |

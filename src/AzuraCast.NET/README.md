@@ -68,6 +68,7 @@ While only one installation is registered, `IAzuraCastClient` needs no key to in
 - [Publish with native AOT and trimming](https://azuracast-dotnet.github.sellara.dev/guides/publish-with-native-aot.html): what to set and how to serialise the models yourself.
 - [Verify the package and read its SBOM](https://azuracast-dotnet.github.sellara.dev/guides/verify-the-package.html): prove where the package was built and list what it depends on.
 - [Troubleshoot the client](https://azuracast-dotnet.github.sellara.dev/guides/troubleshoot-the-client.html): find the symptom of a failing call, learn its causes and apply the fix.
+- [Adapt to breaking changes](https://azuracast-dotnet.github.sellara.dev/guides/breaking-changes.html): the table of every breaking change by version, and what to change in your code.
 
 ## Frameworks
 
