@@ -6,7 +6,7 @@ description: Move this library to a new stable AzuraCast release - the snapshot,
 # Upgrade the covered AzuraCast version
 
 Input: a new stable AzuraCast release, usually only its version number.
-Output: one pull request on the branch `openapi/update` that covers the new version, with every fixture recorded from a server of that version, and a report of what the release changed for the library.
+Output: one pull request on the branch `openapi/update` that covers the new version, with every fixture that the release reaches recorded from a server of that version, and a report of what the release changed for the library.
 
 All paths are relative to the root of the repository.
 The runbook [Update the OpenAPI snapshot](../../../docs/500-operations/095-update-the-openapi-snapshot.md) owns the steps, the commands and their checks.
@@ -40,7 +40,7 @@ Look hardest for changes that alter an answer without a change of the document:
 | Sign in the diff | What it can do to the library |
 |---|---|
 | An entity that now implements `JsonSerializable` | The answer holds only the fields that `jsonSerialize` writes, in its formats, so a required property can vanish and a date can change its form |
-| New serializer groups or a new `getContext` of a controller | A field is left out for a key without a permission, or for everyone |
+| New serialisation groups or a new `getContext` of a controller | A field is left out for a key without a permission, or for everyone |
 | A setter or getter that changes a value | A value arrives in another form |
 | A new middleware or permission on a route | A call that worked answers 403 |
 | A cache lifetime, a limit or a threshold | A rule of the recording or a sentence of a document is out of date |
@@ -52,6 +52,7 @@ That list becomes the table of the report.
 
 Run the runbook steps 6 and 7.
 Pick the runs with the row of [Which run a fixture needs](../../../docs/200-development/065-fixture-runs.md#which-runs-a-situation-needs) for a new AzuraCast version.
+Take over every fixture unless the list of step 2 proves every point that step 7 of the runbook asks for before only some fixtures change, and then show each point in the pull request.
 An operation that the recorder reports as invalid is a finding, not noise: a capture that finds no value means that the answer lost a field, so the list needs another source for that value and the model may need a patch.
 The payload capture refuses a station with listeners: stop the listeners of the history as its page says, and wait until the server counts none.
 
