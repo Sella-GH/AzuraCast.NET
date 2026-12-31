@@ -68,22 +68,6 @@ internal sealed class FakeLiveFeedHandler : DelegatingHandler
         => Enqueue(_ => Task.FromResult(Streaming(FakeLiveFeedStream.Ending(text), EventStream)));
 
     /// <summary>
-    /// Scripts the next connection, which sends its headers after a time on the clock and then answers with a text and ends the stream.
-    /// </summary>
-    public void EnqueueEndingAfter(TimeProvider clock, TimeSpan delay, string text)
-        => Enqueue(async cancellationToken =>
-        {
-            await Task.Delay(delay, clock, cancellationToken);
-            return Streaming(FakeLiveFeedStream.Ending(text), EventStream);
-        });
-
-    /// <summary>
-    /// Scripts the next connection, which answers with a text of another media type than an event stream.
-    /// </summary>
-    public void EnqueueOther(string contentType, string text)
-        => Enqueue(_ => Task.FromResult(Streaming(FakeLiveFeedStream.Ending(text), contentType)));
-
-    /// <summary>
     /// Scripts the next connection, which answers with an error status, no body and, when given, a <c language="text">Retry-After</c> header.
     /// </summary>
     public void EnqueueStatus(HttpStatusCode status, TimeSpan? retryAfter = null)

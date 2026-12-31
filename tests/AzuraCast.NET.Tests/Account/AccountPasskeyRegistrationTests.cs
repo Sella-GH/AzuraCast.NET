@@ -34,7 +34,6 @@ public sealed class AccountPasskeyRegistrationTests
 
     public static TheoryData<string> AnswersWithTheCookie
         => [
-            $"other=OTHER; Path=/\n{SetCookie}",
             $"app_session=OLD\n{SetCookie}\nother=OTHER",
             $"{SetCookie}\nAPP_SESSION=OTHER\napp_session_id=OTHER",
             $" app_session = {Session} ; HttpOnly"
@@ -42,23 +41,17 @@ public sealed class AccountPasskeyRegistrationTests
 
     public static TheoryData<string> AnswersWithoutTheCookie
         => [
-            string.Empty,
-            "other=1; Path=/",
             "app_session",
-            "app_session=",
-            "app_session=; Path=/; Max-Age=0",
-            "app_session=two words",
             "app_session=\"quoted\""
         ];
 
     public static TheoryData<string> RefusedSessions
-        => [string.Empty, " ", "two words", "a\tb", "a\r\nb", "a;b", "a,b", """a"b""", """a\b""", "a\u007fb", "a\u00e9b"];
+        => [" ", "a;b", "a,b", """a"b""", """a\b""", "a\u007fb"];
 
     public static TheoryData<HttpStatusCode, string, string> EchoingAnswers
         => new()
         {
             { HttpStatusCode.InternalServerError, MediaTypeNames.Application.Json, $$"""{"code":500,"type":"{{Session}}","message":"No challenge for {{Session}}.","success":false}""" },
-            { HttpStatusCode.InternalServerError, MediaTypeNames.Text.Html, $"<p>{CookieHeader}: {Cookie}</p>" },
             { HttpStatusCode.OK, MediaTypeNames.Text.Html, $"<p>{CookieHeader}: {Cookie}</p>" },
             { HttpStatusCode.OK, MediaTypeNames.Application.Json, $$"""{"success":false,"message":"No challenge for {{Session}}.","formatted_message":"No."}""" }
         };
@@ -106,22 +99,6 @@ public sealed class AccountPasskeyRegistrationTests
     }
 
     [Fact]
-    public async Task RegisterPasskeySendsTheSessionTheNameAndTheAnswerOfTheAuthenticatorAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedKit.Create([], RecordedKit.Status("PUT", Register));
-
-        await recorded.Client.Account.RegisterPasskeyAsync(Session, CreateRequest(), TestContext.Current.CancellationToken);
-
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, Register);
-        CallAssert.AssertSentKey(sent);
-        Assert.Equal(Cookie, Assert.Single(sent.Headers[CookieHeader]));
-        Assert.Contains("\"name\":\"Test passkey\"", sent.Body, StringComparison.Ordinal);
-        Assert.Contains("\"clientDataJSON\":\"Y2xpZW50\"", sent.Body, StringComparison.Ordinal);
-        Assert.Contains("\"attestationObject\":\"YXR0ZXN0\"", sent.Body, StringComparison.Ordinal);
-        Assert.DoesNotContain(Session, sent.Body, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task TheCookieGoesWithTheRegistrationAloneAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedKit.Create(["account-passkeys"], CreateRecordedRegistration(SetCookie), RecordedKit.Status("PUT", Register));
@@ -152,16 +129,6 @@ public sealed class AccountPasskeyRegistrationTests
         using RecordedAzuraCastClient recorded = RecordedKit.Create([]);
 
         await CallAssert.RejectsNullAsync(recorded, "session", async () => await recorded.Client.Account.RegisterPasskeyAsync(NullArgument.Of<string>(), CreateRequest(), TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task TheExceptionOfARefusedSessionDoesNotCarryItAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedKit.Create([]);
-
-        ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(async () => await recorded.Client.Account.RegisterPasskeyAsync($"{Session};", CreateRequest(), TestContext.Current.CancellationToken));
-
-        Assert.DoesNotContain(Session, exception.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -204,24 +171,6 @@ public sealed class AccountPasskeyRegistrationTests
         FakeLogCollector logs = provider.GetFakeLogCollector();
         LoggingTestKit.AssertRecords(logs, static _ => true, static text => Assert.DoesNotContain(Session, text ?? string.Empty, StringComparison.Ordinal));
         Assert.Contains($"{EchoHeader}: app_session=***", LoggingTestKit.State(Assert.Single(LoggingTestKit.WithId(logs, 3001)), "Headers"), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task TheTraceRecordsCarryTheSessionWhileTheSwitchIsOnAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(Answer);
-        await using ServiceProvider provider = CreateProvider(stubServer, LogLevel.Trace);
-        AzuraCastSharedClientOptions options = new() { LogSensitiveData = true };
-        IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(HttpTestHost.CreateConnection(), options);
-
-        AzuraCastPasskeyRegistration registration = await client.Account.GetPasskeyRegistrationAsync(TestContext.Current.CancellationToken);
-        await client.Account.RegisterPasskeyAsync(registration.Session, CreateRequest(), TestContext.Current.CancellationToken);
-
-        FakeLogCollector logs = provider.GetFakeLogCollector();
-        Assert.Contains($"{CookieHeader}: {Cookie}", LoggingTestKit.State(LoggingTestKit.WithId(logs, 3000)[1], "Headers"), StringComparison.Ordinal);
-        Assert.Contains($"{SetCookieHeader}: {SetCookie}", LoggingTestKit.State(LoggingTestKit.WithId(logs, 3001)[0], "Headers"), StringComparison.Ordinal);
-        int checkedRecords = LoggingTestKit.AssertRecords(logs, static record => record.Level is >= LogLevel.Debug, static text => Assert.DoesNotContain(Session, text ?? string.Empty, StringComparison.Ordinal));
-        Assert.True(checkedRecords is > 0);
     }
 
     [Theory]

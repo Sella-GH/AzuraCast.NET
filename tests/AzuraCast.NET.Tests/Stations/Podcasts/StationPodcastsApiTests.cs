@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Mime;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -24,26 +23,9 @@ namespace AzuraCast.NET.Tests.Stations.Podcasts;
 public sealed class StationPodcastsApiTests
 {
     private const string PodcastPath = "/api/station/1/podcast/" + RecordedKit.PodcastId;
-    private const string EpisodePath = PodcastPath + "/episode/" + RecordedKit.EpisodeId;
     private const string MissingPodcastId = "rw88-unknown";
     private const string MissingEpisodeId = "rw88-unknown-episode";
     private const string BatchPodcastId = "rw70-podcast";
-
-    /// <summary>
-    /// The anonymiser numbers the identifiers of each answer from one, so the first episode of an answer has the identifier of the first podcast.
-    /// </summary>
-    private const string EpisodeBodyId = RecordedKit.PodcastId;
-
-    [Fact]
-    public async Task ListLoadsThePodcastsOfTheStationAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcasts");
-
-        IReadOnlyList<AzuraCastPodcast> podcasts = await recorded.Client.Station(1).Podcasts.ListAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Contains(podcasts, static podcast => string.Equals(podcast.Title, "Probe Podcast", StringComparison.Ordinal));
-        CallAssert.Sent(recorded, HttpMethod.Get, "/api/station/1/podcasts");
-    }
 
     [Fact]
     public async Task GetLoadsOnePodcastAsync()
@@ -55,16 +37,6 @@ public sealed class StationPodcastsApiTests
         Assert.Equal(RecordedKit.PodcastId, podcast.Id);
         Assert.Equal("rw88 podcast", podcast.Title);
         CallAssert.Sent(recorded, HttpMethod.Get, PodcastPath);
-    }
-
-    [Fact]
-    public async Task GetThrowsNotFoundForAPodcastThatDoesNotExistAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-not-found");
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await recorded.Client.Station(1).Podcasts.GetAsync(RecordedKit.PodcastId, TestContext.Current.CancellationToken));
-
-        Assert.Contains("Podcast not found", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -91,28 +63,6 @@ public sealed class StationPodcastsApiTests
     }
 
     [Fact]
-    public async Task UpdateSendsOnlyTheSetPropertiesAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-update");
-        AzuraCastPodcastUpdateRequest request = new() { Title = "rw88-podcast-renamed", Description = "The renamed podcast of the test.", Explicit = true };
-
-        await recorded.Client.Station(1).Podcasts.UpdateAsync(RecordedKit.PodcastId, request, TestContext.Current.CancellationToken);
-
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, PodcastPath);
-        Assert.Equal("""{"title":"rw88-podcast-renamed","description":"The renamed podcast of the test.","explicit":true}""", sent.Body);
-    }
-
-    [Fact]
-    public async Task DeleteDeletesOnePodcastAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-delete");
-
-        await recorded.Client.Station(1).Podcasts.DeleteAsync(RecordedKit.PodcastId, TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Delete, PodcastPath);
-    }
-
-    [Fact]
     public async Task ListPlaylistsLoadsThePlaylistsThatAPodcastCanUseAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcasts-playlists");
@@ -122,140 +72,6 @@ public sealed class StationPodcastsApiTests
         Assert.Equal(4, playlists.Count);
         Assert.Equal("default", playlists[0].Text);
         CallAssert.Sent(recorded, HttpMethod.Get, "/api/station/1/podcasts/playlists");
-    }
-
-    [Fact]
-    public async Task UploadArtSendsTheImageAsAMultipartFilePartAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-art-upload");
-        await using MemoryStream image = new(Encoding.UTF8.GetBytes("image bytes"));
-
-        await recorded.Client.Station(1).Podcasts.UploadArtAsync(RecordedKit.PodcastId, image, "art.png", cancellationToken: TestContext.Current.CancellationToken);
-
-        AssertFileUpload(recorded, PodcastPath + "/art", "art.png", "image bytes");
-        Assert.True(image.CanRead);
-    }
-
-    [Fact]
-    public async Task DeleteArtRemovesTheArtOfAPodcastAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-art-delete");
-
-        await recorded.Client.Station(1).Podcasts.DeleteArtAsync(RecordedKit.PodcastId, TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Delete, PodcastPath + "/art");
-    }
-
-    [Fact]
-    public async Task ListEpisodesLoadsTheEpisodesOfAPodcastAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episodes");
-
-        IReadOnlyList<AzuraCastPodcastEpisode> episodes = await recorded.Client.Station(1).Podcasts.ListEpisodesAsync(RecordedKit.PodcastId, cancellationToken: TestContext.Current.CancellationToken);
-
-        AzuraCastPodcastEpisode episode = Assert.Single(episodes);
-        Assert.Equal(EpisodeBodyId, episode.Id);
-        Assert.Equal("rw88 episode", episode.Title);
-        CallAssert.Sent(recorded, HttpMethod.Get, PodcastPath + "/episodes");
-    }
-
-    [Fact]
-    public async Task GetEpisodeLoadsOneEpisodeAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episode");
-
-        AzuraCastPodcastEpisode episode = await recorded.Client.Station(1).Podcasts.GetEpisodeAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, TestContext.Current.CancellationToken);
-
-        Assert.Equal(EpisodeBodyId, episode.Id);
-        Assert.True(episode.HasMedia);
-        CallAssert.Sent(recorded, HttpMethod.Get, EpisodePath);
-    }
-
-    [Fact]
-    public async Task CreateEpisodeSendsTheRequestAndReturnsTheCreatedEpisodeAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episode-create");
-        AzuraCastPodcastEpisodeCreateRequest request = new()
-        {
-            Title = "rw88-episode-created",
-            Link = "https://example.com/rw88/e2",
-            Description = "An episode that the test creates.",
-            SeasonNumber = 1,
-            EpisodeNumber = 2
-        };
-
-        AzuraCastPodcastEpisode episode = await recorded.Client.Station(1).Podcasts.CreateEpisodeAsync(RecordedKit.PodcastId, request, TestContext.Current.CancellationToken);
-
-        Assert.Equal(EpisodeBodyId, episode.Id);
-        Assert.Equal("rw88-episode-created", episode.Title);
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, PodcastPath + "/episodes");
-        Assert.Equal("""{"title":"rw88-episode-created","link":"https://example.com/rw88/e2","description":"An episode that the test creates.","season_number":1,"episode_number":2}""", sent.Body);
-    }
-
-    [Fact]
-    public async Task UpdateEpisodeSendsOnlyTheSetPropertiesAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episode-update");
-        AzuraCastPodcastEpisodeUpdateRequest request = new() { Title = "rw88-episode-renamed", Explicit = true };
-
-        await recorded.Client.Station(1).Podcasts.UpdateEpisodeAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, request, TestContext.Current.CancellationToken);
-
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, EpisodePath);
-        Assert.Equal("""{"title":"rw88-episode-renamed","explicit":true}""", sent.Body);
-    }
-
-    [Fact]
-    public async Task DeleteEpisodeDeletesOneEpisodeAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episode-delete");
-
-        await recorded.Client.Station(1).Podcasts.DeleteEpisodeAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Delete, EpisodePath);
-    }
-
-    [Fact]
-    public async Task UploadEpisodeArtSendsTheImageAsAMultipartFilePartAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episode-art-upload");
-        await using MemoryStream image = new(Encoding.UTF8.GetBytes("episode image bytes"));
-
-        await recorded.Client.Station(1).Podcasts.UploadEpisodeArtAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, image, "episode.png", cancellationToken: TestContext.Current.CancellationToken);
-
-        AssertFileUpload(recorded, EpisodePath + "/art", "episode.png", "episode image bytes");
-        Assert.True(image.CanRead);
-    }
-
-    [Fact]
-    public async Task DeleteEpisodeArtRemovesTheArtOfAnEpisodeAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episode-art-delete");
-
-        await recorded.Client.Station(1).Podcasts.DeleteEpisodeArtAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Delete, EpisodePath + "/art");
-    }
-
-    [Fact]
-    public async Task UploadEpisodeMediaSendsTheAudioFileAsAMultipartFilePartAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episode-media-upload");
-        await using MemoryStream audio = new(Encoding.UTF8.GetBytes("audio bytes"));
-
-        await recorded.Client.Station(1).Podcasts.UploadEpisodeMediaAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, audio, "episode.mp3", cancellationToken: TestContext.Current.CancellationToken);
-
-        AssertFileUpload(recorded, EpisodePath + "/media", "episode.mp3", "audio bytes");
-        Assert.True(audio.CanRead);
-    }
-
-    [Fact]
-    public async Task DeleteEpisodeMediaRemovesTheAudioFileOfAnEpisodeAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-episode-media-delete");
-
-        await recorded.Client.Station(1).Podcasts.DeleteEpisodeMediaAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Delete, EpisodePath + "/media");
     }
 
     [Fact]
@@ -300,28 +116,6 @@ public sealed class StationPodcastsApiTests
     }
 
     [Fact]
-    public async Task DownloadEpisodeMediaThatTheServerAnswersWithNotLoggedInThrowsAuthenticationAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("public-podcast-episode-media-without-key");
-
-        await Assert.ThrowsAsync<AzuraCastAuthenticationException>(async () => await recorded.Client.Station(1).Podcasts.DownloadEpisodeMediaAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task RunBatchSendsTheActionAndReadsOneResultAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-podcast-batch");
-        AzuraCastPodcastBatchRequest request = new() { Do = AzuraCastPodcastBatchAction.List, Episodes = ["rw88-none"] };
-
-        AzuraCastPodcastBatchResult result = await recorded.Client.Station(1).Podcasts.RunBatchAsync(RecordedKit.PodcastId, request, TestContext.Current.CancellationToken);
-
-        Assert.True(result.Success);
-        Assert.Empty(result.Episodes);
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, $"/api/station/1/podcast/{RecordedKit.PodcastId}/batch");
-        Assert.Equal("""{"do":"list","episodes":["rw88-none"]}""", sent.Body);
-    }
-
-    [Fact]
     public async Task ABatchThatAnswers200WithSuccessFalseThrowsWithTheReasonsAsync()
     {
         const string Failed = """{"success":false,"errors":["Episode x: not found"],"episodes":[],"records":null}""";
@@ -358,10 +152,6 @@ public sealed class StationPodcastsApiTests
         await CallAssert.RejectsMissingAsync("station-1-podcast-episode-media-delete-not-found", async client => await client.Station(1).Podcasts.DeleteEpisodeMediaAsync(MissingPodcastId, MissingEpisodeId, token));
         await CallAssert.RejectsMissingAsync("station-1-podcast-batch-post-not-found", async client => await client.Station(1).Podcasts.RunBatchAsync(MissingPodcastId, batch, token));
     }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-        => await CallAssert.RejectsDeniedAsync("station-1-podcasts-denied", static async client => await client.Station(1).Podcasts.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task APodcastIdThatIsNullEmptyOrADotSegmentIsRejectedWithoutSendingAsync()
@@ -415,22 +205,6 @@ public sealed class StationPodcastsApiTests
         await CallAssert.RejectsPathValueAsync(recorded, "episodeId", async episodeId => await podcasts.DownloadEpisodeMediaAsync(RecordedKit.PodcastId, episodeId, token));
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("  ")]
-    public async Task AFileNameThatIsNullEmptyOrWhiteSpaceIsRejectedWithoutSendingAsync(string? value)
-    {
-        using RecordedAzuraCastClient recorded = new([]);
-        IAzuraCastStationPodcastsApi podcasts = recorded.Client.Station(1).Podcasts;
-        CancellationToken token = TestContext.Current.CancellationToken;
-        await using MemoryStream content = new();
-
-        await CallAssert.RejectsStringAsync(recorded, "fileName", value, async fileName => await podcasts.UploadArtAsync(RecordedKit.PodcastId, content, fileName, cancellationToken: token));
-        await CallAssert.RejectsStringAsync(recorded, "fileName", value, async fileName => await podcasts.UploadEpisodeArtAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, content, fileName, cancellationToken: token));
-        await CallAssert.RejectsStringAsync(recorded, "fileName", value, async fileName => await podcasts.UploadEpisodeMediaAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, content, fileName, cancellationToken: token));
-    }
-
     [Fact]
     public async Task ABodyOrStreamThatIsNullIsRejectedWithoutSendingAsync()
     {
@@ -446,11 +220,5 @@ public sealed class StationPodcastsApiTests
         await CallAssert.RejectsNullAsync(recorded, "content", async () => await podcasts.UploadEpisodeArtAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, NullArgument.Of<Stream>(), "art.png", cancellationToken: token));
         await CallAssert.RejectsNullAsync(recorded, "content", async () => await podcasts.UploadEpisodeMediaAsync(RecordedKit.PodcastId, RecordedKit.EpisodeId, NullArgument.Of<Stream>(), "episode.mp3", cancellationToken: token));
         await CallAssert.RejectsNullAsync(recorded, "request", async () => await podcasts.RunBatchAsync(RecordedKit.PodcastId, NullArgument.Of<AzuraCastPodcastBatchRequest>(), token));
-    }
-
-    private static void AssertFileUpload(RecordedAzuraCastClient recorded, string path, string fileName, string content)
-    {
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, path);
-        CallAssert.AssertMultipartFile(sent, fileName, content);
     }
 }

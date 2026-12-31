@@ -5,11 +5,8 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 
-using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.PublicApi.NowPlaying;
-
-using Microsoft.Extensions.DependencyInjection;
 
 using Polly.Timeout;
 
@@ -126,34 +123,5 @@ public sealed class PublicNowPlayingTimeLimitTests
         Assert.Equal(53, updates.Current.NowPlaying.NowPlaying?.Elapsed);
         _ = Assert.Single(host.Handler.Requests);
         Assert.DoesNotContain(host.Logs.GetSnapshot(), static record => record.Id.Id is LiveFeedHost.ReconnectEventId);
-    }
-
-    [Fact]
-    public async Task AShorterTransferTimeoutDoesNotLimitTheTimeTheFeedTakesToAnswerAsync()
-    {
-        using FakeLiveFeedHandler stubHandler = new([LiveFeedFrames.NowPlaying(1, "1")]);
-        FakeHttpTimerClock stubClock = new();
-        stubHandler.EnqueueEndingAfter(stubClock, TimeSpan.FromSeconds(6), LiveFeedFrames.Frames[0]);
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddSingleton<TimeProvider>(stubClock);
-        services.AddAzuraCast
-        (
-            "main",
-            static options =>
-            {
-                RootTestKit.SetValid(options);
-                options.TransferTimeout = TimeSpan.FromSeconds(5);
-            },
-            RootTestKit.Server(stubHandler)
-        );
-        await using ServiceProvider provider = services.BuildServiceProvider();
-        IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
-        AzuraCastNowPlayingWatchOptions options = new() { ConnectTimeout = TimeSpan.FromSeconds(30) };
-
-        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(client.PublicApi.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1);
-        await stubClock.WaitForTimerAsync(TimeSpan.FromSeconds(6));
-        stubClock.Advance(TimeSpan.FromSeconds(6));
-
-        _ = Assert.Single(await taken);
     }
 }

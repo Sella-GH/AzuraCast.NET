@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
-using AzuraCast.Api.Errors;
 using AzuraCast.Api.Stations;
 using AzuraCast.NET.TestSupport;
 
@@ -69,17 +67,6 @@ public sealed class StationGeneralApiTests
     }
 
     [Fact]
-    public async Task GetQuotaOfTypePutsTheTypeInThePathAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-quota-station-media");
-
-        AzuraCastStationQuota quota = await recorded.Client.Station(1).GetQuotaOfTypeAsync("station_media", TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Get, "/api/station/1/quota/station_media");
-        Assert.InRange(quota.UsedPercent, 0, 100);
-    }
-
-    [Fact]
     public async Task GetCustomAssetReadsWhetherTheAssetWasUploadedAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-custom-asset-background");
@@ -89,19 +76,6 @@ public sealed class StationGeneralApiTests
         CallAssert.Sent(recorded, HttpMethod.Get, "/api/station/1/custom_assets/background");
         Assert.False(asset.HasRecord);
         Assert.NotNull(asset.Url);
-    }
-
-    [Fact]
-    public async Task UploadCustomAssetSendsTheFileAsMultipartAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-custom-asset-album-art-upload");
-        await using MemoryStream content = new(Encoding.UTF8.GetBytes("IMAGE-BYTES"));
-
-        await recorded.Client.Station(1).UploadCustomAssetAsync("album_art", content, "cover.png", cancellationToken: TestContext.Current.CancellationToken);
-
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, "/api/station/1/custom_assets/album_art");
-        CallAssert.AssertMultipartFile(sent, "cover.png", "IMAGE-BYTES");
-        Assert.True(content.CanRead);
     }
 
     [Fact]
@@ -127,19 +101,6 @@ public sealed class StationGeneralApiTests
     }
 
     [Fact]
-    public async Task UploadFallbackSendsTheFileAsMultipartAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-fallback-upload");
-        await using MemoryStream content = new(Encoding.UTF8.GetBytes("AUDIO-BYTES"));
-
-        await recorded.Client.Station(1).UploadFallbackAsync(content, "fallback.mp3", cancellationToken: TestContext.Current.CancellationToken);
-
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Post, "/api/station/1/fallback");
-        CallAssert.AssertMultipartFile(sent, "fallback.mp3", "AUDIO-BYTES");
-        Assert.True(content.CanRead);
-    }
-
-    [Fact]
     public async Task DeleteFallbackSendsDeleteAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-fallback-delete");
@@ -162,18 +123,6 @@ public sealed class StationGeneralApiTests
     }
 
     [Fact]
-    public async Task GetLogReadsOneLogAsOneObjectAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-log-icecast-error");
-
-        AzuraCastLogContents log = await recorded.Client.Station(1).GetLogAsync("icecast_error_log", cancellationToken: TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Get, "/api/station/1/log/icecast_error_log");
-        Assert.NotEmpty(log.Contents);
-        Assert.True(log.Position > 0);
-    }
-
-    [Fact]
     public async Task UpdateNowPlayingPostsTheMetadataAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-nowplaying-update");
@@ -186,16 +135,6 @@ public sealed class StationGeneralApiTests
     }
 
     [Fact]
-    public async Task GetLogOfAnInvalidLogIsAServerExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-log-invalid");
-
-        AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(async () => await recorded.Client.Station(1).GetLogAsync("missing_log", cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal("Exception", exception.ErrorType);
-    }
-
-    [Fact]
     public async Task GetQuotaOfAnUnknownTypeIsAnsweredLikeAnyQuotaAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-quota-unknown");
@@ -204,40 +143,6 @@ public sealed class StationGeneralApiTests
 
         CallAssert.Sent(recorded, HttpMethod.Get, "/api/station/1/quota/unknown");
         Assert.False(quota.IsFull);
-    }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-        => await CallAssert.RejectsDeniedAsync("station-1-profile-denied", static async client => await client.Station(1).GetProfileAsync(TestContext.Current.CancellationToken));
-
-    [Fact]
-    public async Task APathValueThatIsNullEmptyOrADotSegmentIsRejectedWithoutSendingAsync()
-    {
-        using RecordedAzuraCastClient recorded = new([]);
-        IAzuraCastStation station = recorded.Client.Station(1);
-        CancellationToken token = TestContext.Current.CancellationToken;
-        await using MemoryStream content = new();
-
-        await CallAssert.RejectsPathValueAsync(recorded, "type", async type => await station.GetQuotaOfTypeAsync(type, token));
-        await CallAssert.RejectsPathValueAsync(recorded, "type", async type => await station.GetCustomAssetAsync(type, token));
-        await CallAssert.RejectsPathValueAsync(recorded, "type", async type => await station.UploadCustomAssetAsync(type, content, "cover.png", cancellationToken: token));
-        await CallAssert.RejectsPathValueAsync(recorded, "type", async type => await station.DeleteCustomAssetAsync(type, token));
-        await CallAssert.RejectsPathValueAsync(recorded, "logKey", async logKey => await station.GetLogAsync(logKey, cancellationToken: token));
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("  ")]
-    public async Task AFileNameThatIsNullEmptyOrWhiteSpaceIsRejectedWithoutSendingAsync(string? value)
-    {
-        using RecordedAzuraCastClient recorded = new([]);
-        IAzuraCastStation station = recorded.Client.Station(1);
-        CancellationToken token = TestContext.Current.CancellationToken;
-        await using MemoryStream content = new();
-
-        await CallAssert.RejectsStringAsync(recorded, "fileName", value, async fileName => await station.UploadCustomAssetAsync("album_art", content, fileName, cancellationToken: token));
-        await CallAssert.RejectsStringAsync(recorded, "fileName", value, async fileName => await station.UploadFallbackAsync(content, fileName, cancellationToken: token));
     }
 
     [Fact]

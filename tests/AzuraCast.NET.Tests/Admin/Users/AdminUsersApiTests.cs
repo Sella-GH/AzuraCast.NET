@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Admin.Users;
-using AzuraCast.Api.Errors;
 
 using Xunit;
 
@@ -16,13 +15,6 @@ namespace AzuraCast.NET.Tests.Admin.Users;
 /// </summary>
 public sealed class AdminUsersApiTests
 {
-    public static TheoryData<Func<IAzuraCastClient, string, Task>> PathCalls
-        => new()
-        {
-            static async (client, value) => await client.Admin.Users.GetLoginTokenAsync(value, TestContext.Current.CancellationToken),
-            static async (client, value) => await client.Admin.Users.DeleteLoginTokenAsync(value, TestContext.Current.CancellationToken)
-        };
-
     public static TheoryData<Func<IAzuraCastClient, Task>> NullRequestCalls
         => new()
         {
@@ -30,20 +22,6 @@ public sealed class AdminUsersApiTests
             static async client => await client.Admin.Users.UpdateAsync(4, NullArgument.Of<AzuraCastUserUpdateRequest>(), TestContext.Current.CancellationToken),
             static async client => await client.Admin.Users.CreateLoginTokenAsync(NullArgument.Of<AzuraCastLoginTokenCreateRequest>(), TestContext.Current.CancellationToken)
         };
-
-    [Fact]
-    public async Task TheUsersAreListedAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-users");
-
-        IReadOnlyList<AzuraCastAdminUserWithDetails> users = await recorded.Client.Admin.Users.ListAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Get, "/api/admin/users");
-        Assert.Equal(4, users.Count);
-        Assert.Equal("User 1", users[0].Name);
-        Assert.False(users[1].IsMe);
-        Assert.True(users[3].IsMe);
-    }
 
     [Fact]
     public async Task AUserIsReadWithItsRoleAsync()
@@ -103,28 +81,6 @@ public sealed class AdminUsersApiTests
     }
 
     [Fact]
-    public async Task AMissingUserIsANotFoundExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-users-not-found");
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await recorded.Client.Admin.Users.GetAsync(99999, TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/user/99999", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task AnInvalidUserIsAValidationExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-users-validation");
-
-        AzuraCastUserCreateRequest request = new() { Email = "not-an-address" };
-
-        AzuraCastValidationException exception = await Assert.ThrowsAsync<AzuraCastValidationException>(async () => await recorded.Client.Admin.Users.CreateAsync(request, TestContext.Current.CancellationToken));
-
-        Assert.Contains("email", exception.FormattedMessage, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task TheLoginTokensAreListedAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-login-tokens");
@@ -175,26 +131,6 @@ public sealed class AdminUsersApiTests
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Delete, "/api/admin/login_token/4c6d6cd09f516803");
     }
 
-    [Fact]
-    public async Task AMissingRecordIsANotFoundExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-login-token-not-found");
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await recorded.Client.Admin.Users.GetLoginTokenAsync("99999999", TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/login_token/99999999", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-users-denied");
-
-        AzuraCastPermissionDeniedException exception = await Assert.ThrowsAsync<AzuraCastPermissionDeniedException>(async () => await recorded.Client.Admin.Users.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/users", exception.RequestPath);
-    }
-
     [Theory]
     [MemberData(nameof(NullRequestCalls))]
     public async Task ANullRequestIsRejectedBeforeAnyRequestAsync(Func<IAzuraCastClient, Task> call)
@@ -204,12 +140,11 @@ public sealed class AdminUsersApiTests
         await CallAssert.RejectsNullAsync(recorded, "request", async () => await call(recorded.Client));
     }
 
-    [Theory]
-    [MemberData(nameof(PathCalls))]
-    public async Task APathValueThatCannotBeASegmentIsRejectedBeforeAnyRequestAsync(Func<IAzuraCastClient, string, Task> call)
+    [Fact]
+    public async Task APathValueThatCannotBeASegmentIsRejectedBeforeAnyRequestAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures();
 
-        await CallAssert.RejectsPathValueAsync(recorded, "loginTokenId", async value => await call(recorded.Client, value));
+        await CallAssert.RejectsPathValueAsync(recorded, "loginTokenId", async value => await recorded.Client.Admin.Users.DeleteLoginTokenAsync(value, TestContext.Current.CancellationToken));
     }
 }

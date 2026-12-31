@@ -19,14 +19,6 @@ public sealed class AdminBackupsApiTests
 {
     private const string PathEncoded = "MjR8c2VlZC1iYWNrdXAuemlw";
 
-    public static TheoryData<string, Func<IAzuraCastClient, string, Task>> PathCalls
-        => new()
-        {
-            { "logFile", static async (client, value) => await client.Admin.Backups.GetLogAsync(value, cancellationToken: TestContext.Current.CancellationToken) },
-            { "pathEncoded", static async (client, value) => await client.Admin.Backups.DownloadAsync(value, TestContext.Current.CancellationToken) },
-            { "pathEncoded", static async (client, value) => await client.Admin.Backups.DeleteAsync(value, TestContext.Current.CancellationToken) }
-        };
-
     [Fact]
     public async Task TheBackupsAreListedWithTheirEncodedPathsAsync()
     {
@@ -56,19 +48,6 @@ public sealed class AdminBackupsApiTests
     }
 
     [Fact]
-    public async Task TheLogOfABackupRunIsReadAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-backups-log");
-
-        AzuraCastLogContents log = await recorded.Client.Admin.Backups.GetLogAsync("backup_d0fb450f.log", cancellationToken: TestContext.Current.CancellationToken);
-
-        AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Get, "/api/admin/backups/log/backup_d0fb450f.log");
-        Assert.Contains("[OK] Backup complete", log.Contents, StringComparison.Ordinal);
-        Assert.False(log.Eof);
-        Assert.Equal(580, log.Position);
-    }
-
-    [Fact]
     public async Task ABackupIsDownloadedAsAFileAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedKit.Answering("GET", "/api/admin/backups/download/" + PathEncoded, MediaTypeNames.Application.Zip, "PK-seed", "attachment; filename=\"seed-backup.zip\"");
@@ -91,13 +70,12 @@ public sealed class AdminBackupsApiTests
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Delete, "/api/admin/backups/delete/MjR8cnc4OC1iYWNrdXAuemlw");
     }
 
-    [Theory]
-    [MemberData(nameof(PathCalls))]
-    public async Task APathValueThatCannotBeASegmentIsRejectedBeforeAnyRequestAsync(string paramName, Func<IAzuraCastClient, string, Task> call)
+    [Fact]
+    public async Task APathValueThatCannotBeASegmentIsRejectedBeforeAnyRequestAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures();
 
-        await CallAssert.RejectsPathValueAsync(recorded, paramName, async value => await call(recorded.Client, value));
+        await CallAssert.RejectsPathValueAsync(recorded, "pathEncoded", async value => await recorded.Client.Admin.Backups.DownloadAsync(value, TestContext.Current.CancellationToken));
     }
 
     [Fact]

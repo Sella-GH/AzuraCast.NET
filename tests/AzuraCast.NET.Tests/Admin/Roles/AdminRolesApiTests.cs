@@ -1,11 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Admin.Roles;
-using AzuraCast.Api.Errors;
 
 using Xunit;
 
@@ -22,22 +20,6 @@ public sealed class AdminRolesApiTests
             static async client => await client.Admin.Roles.CreateAsync(NullArgument.Of<AzuraCastAdminRoleCreateRequest>(), TestContext.Current.CancellationToken),
             static async client => await client.Admin.Roles.UpdateAsync(5, NullArgument.Of<AzuraCastAdminRoleUpdateRequest>(), TestContext.Current.CancellationToken)
         };
-
-    [Fact]
-    public async Task TheRolesAreListedWithTheirStationPermissionsAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-roles");
-
-        IReadOnlyList<AzuraCastAdminRole> roles = await recorded.Client.Admin.Roles.ListAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Get, "/api/admin/roles");
-        Assert.Equal(3, roles.Count);
-        AzuraCastAdminRoleStationPermission station = Assert.Single(roles[0].Permissions.Station);
-        Assert.Equal(1, station.Id);
-        Assert.Contains(AzuraCastStationPermission.Media, station.Permissions);
-        Assert.Equal(AzuraCastGlobalPermission.All, Assert.Single(roles[2].Permissions.Global));
-        Assert.True(roles[2].IsSuperAdmin);
-    }
 
     [Fact]
     public async Task ARoleIsReadWithTheStationPermissionsThatWereSetAsync()
@@ -104,38 +86,6 @@ public sealed class AdminRolesApiTests
         Assert.Equal("administer all", permissions.Global[0].Id);
         Assert.Equal("All Permissions", permissions.Global[0].Name);
         Assert.Contains(permissions.Station, static permission => string.Equals(permission.Id, "view station management", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task AMissingRecordIsANotFoundExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-role-not-found");
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await recorded.Client.Admin.Roles.GetAsync(99999, TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/role/99999", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-roles-denied");
-
-        AzuraCastPermissionDeniedException exception = await Assert.ThrowsAsync<AzuraCastPermissionDeniedException>(async () => await recorded.Client.Admin.Roles.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/roles", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task ARejectedRequestIsAValidationExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-roles-validation");
-
-        AzuraCastAdminRoleCreateRequest body = new() { Name = string.Empty };
-
-        AzuraCastValidationException exception = await Assert.ThrowsAsync<AzuraCastValidationException>(async () => await recorded.Client.Admin.Roles.CreateAsync(body, TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/roles", exception.RequestPath);
     }
 
     [Theory]

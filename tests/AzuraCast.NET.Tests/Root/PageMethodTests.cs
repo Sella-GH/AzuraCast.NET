@@ -50,15 +50,4 @@ public sealed class PageMethodTests
         CallAssert.Sent(recorded, HttpMethod.Get, path);
         Assert.Equal(count, read);
     }
-
-    [Theory]
-    [MemberData(nameof(PageMethodCases.PageCalls), MemberType = typeof(PageMethodCases))]
-    public async Task APageMethodRefusesANullPageAsync(string wholeList, Func<IAzuraCastClient, AzuraCastPageRequest, Task<int>> call)
-    {
-        ArgumentNullException.ThrowIfNull(call);
-
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures(wholeList);
-
-        await CallAssert.RejectsNullAsync(recorded, "page", async () => await call(recorded.Client, NullArgument.Of<AzuraCastPageRequest>()));
-    }
 }

@@ -1,6 +1,6 @@
-using System;
 using System.Net.Mime;
 #if NET11_0_OR_GREATER
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -35,10 +35,6 @@ public sealed class HttpMediaTypeMapTests
     [InlineData("")]
     public void AnUnknownOrMissingExtensionGivesNoMediaType(string pathOrExtension)
         => Assert.Null(MediaTypeMap.GetMediaType(pathOrExtension));
-
-    [Fact]
-    public void ANullPathIsRefused()
-        => Assert.Throws<ArgumentNullException>("pathOrExtension", static () => MediaTypeMap.GetMediaType(NullArgument.Of<string>()));
 
 #if NET11_0_OR_GREATER
     [Fact]

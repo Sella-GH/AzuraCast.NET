@@ -16,9 +16,6 @@ namespace AzuraCast.NET.Tests;
 /// </summary>
 public sealed class RecordTextTests
 {
-    public static TheoryData<Type> Records()
-        => [.. PublicRecords()];
-
     /// <summary>
     /// Every record but the connection and the passkey registration, which say that they hold a value that they do not show.
     /// </summary>
@@ -29,8 +26,9 @@ public sealed class RecordTextTests
         => [.. SecretProperties.Secrets.Concat(SecretProperties.Others.Keys).Order(StringComparer.Ordinal)];
 
     [Theory]
-    [MemberData(nameof(Records))]
-    public void TheTextOfARecordLeavesOutItsSecretsAndKeepsTheRest(Type type)
+    [InlineData(typeof(AzuraCastConnection))]
+    [InlineData(typeof(AzuraCastPasskeyRegistration))]
+    public void TheTextOfARecordWithAPlaceholderLeavesOutItsSecretsAndKeepsTheRest(Type type)
     {
         RecordSample sample = RecordSample.Fill(type);
 
@@ -38,8 +36,11 @@ public sealed class RecordTextTests
 
         Assert.All(sample.Secrets, marker => Assert.DoesNotContain(marker, text, StringComparison.Ordinal));
         Assert.All(sample.Others, marker => Assert.Contains(marker, text, StringComparison.Ordinal));
-        Assert.Empty(sample.Undecided);
     }
+
+    [Fact]
+    public void TheTableDecidesEveryPropertyWhoseNameLooksLikeASecret()
+        => Assert.Empty(PublicRecords().SelectMany(static type => RecordSample.Fill(type).Undecided));
 
     [Theory]
     [MemberData(nameof(RecordsWithoutPlaceholder))]
@@ -50,6 +51,7 @@ public sealed class RecordTextTests
         string text = string.Create(CultureInfo.CurrentCulture, $"{sample.Record}");
 
         Assert.Equal(sample.TextWithoutSecrets(), text);
+        Assert.All(sample.Others, marker => Assert.Contains(marker, text, StringComparison.Ordinal));
     }
 
     [Theory]

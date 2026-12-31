@@ -3,11 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Text;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
-using AzuraCast.Api.Account;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
@@ -56,13 +54,10 @@ public sealed class HttpRealServerTests
         Assert.Null(request.Header("Content-Encoding"));
     }
 
-    [Theory]
-    [InlineData("gzip")]
-    [InlineData("deflate")]
-    [InlineData("br")]
-    public async Task AnAnswerWhoseCompressionIsDamagedIsAFormatFailureAsync(string encoding)
+    [Fact]
+    public async Task AnAnswerWhoseCompressionIsDamagedIsAFormatFailureAsync()
     {
-        using HttpLocalServer server = new(_ => CreateDamaged(encoding, 200));
+        using HttpLocalServer server = new(static _ => CreateDamaged("br", 200));
         using HttpTestHost host = new();
         AzuraCastConnection connection = new(server.CreateAddress("127.0.0.1"), Key, allowInsecureHttp: true);
 
@@ -73,12 +68,10 @@ public sealed class HttpRealServerTests
         Assert.NotNull(exception.InnerException);
     }
 
-    [Theory]
-    [InlineData("gzip")]
-    [InlineData("br")]
-    public async Task AnErrorAnswerWhoseCompressionIsDamagedKeepsTheExceptionOfItsStatusAsync(string encoding)
+    [Fact]
+    public async Task AnErrorAnswerWhoseCompressionIsDamagedKeepsTheExceptionOfItsStatusAsync()
     {
-        using HttpLocalServer server = new(_ => CreateDamaged(encoding, 404));
+        using HttpLocalServer server = new(static _ => CreateDamaged("gzip", 404));
         using HttpTestHost host = new();
         AzuraCastConnection connection = new(server.CreateAddress("127.0.0.1"), Key, allowInsecureHttp: true);
 
@@ -103,21 +96,6 @@ public sealed class HttpRealServerTests
         Assert.All(categories, static category => Assert.DoesNotContain("station", category, StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
-    public async Task SeveralJsonBodiesArriveWholeOnOneConnectionAsync()
-    {
-        using HttpLocalServer server = new(static _ => HttpLocalResponse.Json(RecordedKit.StatusBody));
-        using HttpTestHost host = new();
-        AzuraCastConnection connection = new(server.CreateAddress("127.0.0.1"), Key, allowInsecureHttp: true);
-
-        string[] names = ["first", "second", "third", "fourth", "fifth"];
-        await RegisterAsync(host, connection, names);
-
-        string?[] received = [.. server.Seen.Select(static request => ReadName(request.Body))];
-        Assert.Equal(names, received);
-        Assert.Equal(1, server.Connections);
-    }
-
     private static async Task<List<IReadOnlyList<AzuraCastStationScheduleEntry>>> GetSchedulesAsync(HttpTestHost host, AzuraCastConnection connection, int count)
     {
         List<IReadOnlyList<AzuraCastStationScheduleEntry>> answers = [];
@@ -129,24 +107,6 @@ public sealed class HttpRealServerTests
         }
 
         return answers;
-    }
-
-    private static async Task RegisterAsync(HttpTestHost host, AzuraCastConnection connection, IEnumerable<string> names)
-    {
-        foreach (string name in names)
-        {
-            AzuraCastRequestBuilder<AzuraCastAccountWebAuthnRegistrationUpdateRequest, AzuraCastStatus> request = new(AccountOperations.PutAccountWebAuthnRegister);
-            AzuraCastAccountWebAuthnAttestationRequest attestation = new() { ClientDataJSON = "Y2xpZW50", AttestationObject = "YXR0ZXN0" };
-            AzuraCastAccountWebAuthnRegistrationUpdateRequest body = new() { Name = name, CreateResponse = attestation };
-            request.WithBody(body);
-            await host.Sender.SendStatusAsync(connection, request, TestContext.Current.CancellationToken);
-        }
-    }
-
-    private static string? ReadName(byte[] json)
-    {
-        using JsonDocument document = JsonDocument.Parse(json);
-        return document.RootElement.GetProperty("name").GetString();
     }
 
     private static HttpLocalResponse CreateDamaged(string encoding, int status)

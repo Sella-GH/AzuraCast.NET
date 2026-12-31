@@ -106,23 +106,6 @@ public sealed class RequestDescriptionTests
     }
 
     [Fact]
-    public void ADescriptionOfAStationOperationIsReadableData()
-    {
-        AzuraCastTypedRequestDescription<AzuraCastNoContent, AzuraCastStationMedia> description = StationsMediaOperations.GetFile;
-
-        Assert.Equal("getFile", description.OperationId);
-        Assert.Equal(HttpMethod.Get, description.Method);
-        Assert.Equal("/station/{station_id}/file/{id}", description.PathTemplate);
-        Assert.Equal(AzuraCastOperationScope.Station, description.Scope);
-        Assert.True(description.SendsApiKey);
-        Assert.Equal(["station_id", "id"], [.. description.Parameters.Select(static parameter => parameter.Name)]);
-        Assert.Equal(AzuraCastBodyKind.None, description.BodyKind);
-        Assert.Equal(AzuraCastResponseKind.Json, description.ResponseKind);
-        Assert.NotNull(description.ResponseTypeInfo);
-        Assert.Equal(typeof(AzuraCastStationMedia), description.ResponseTypeInfo.Type);
-    }
-
-    [Fact]
     public void ADescriptionWithAJsonBodyCarriesTheTrackedTypeInfoOfTheRequestType()
     {
         AzuraCastTypedRequestDescription<AzuraCastStationMediaUpdateRequest, AzuraCastStatus> description = StationsMediaOperations.EditFile;

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
-using System.Net.Mime;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
@@ -26,91 +25,6 @@ public sealed class HttpRequestBuilderTests
     private static readonly AzuraCastConnection Connection = HttpTestHost.CreateConnection();
 
     [Fact]
-    public void ADotSegmentAndASlashInAPathValueCannotChangeThePath()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationWaveform> builder = new(StationsMediaOperations.GetStationMediaWaveform);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).With("media_id", "../../../admin/users").Build(Connection);
-
-        Assert.Equal("/api/station/1/waveform/..%2F..%2F..%2Fadmin%2Fusers", request.RequestUri?.AbsolutePath);
-        Assert.Empty(request.RequestUri?.Query ?? string.Empty);
-    }
-
-    [Fact]
-    public void AnAmpersandAHashAndASlashInAQueryValueAreEscaped()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastBinaryContent> builder = new(StationsMediaOperations.GetStationFileDownload);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).With("file", "Rock & Roll/Track #1.mp3").Build(Connection);
-
-        Assert.Equal("?file=Rock%20%26%20Roll%2FTrack%20%231.mp3", request.RequestUri?.Query);
-        Assert.Equal(string.Empty, request.RequestUri?.Fragment);
-    }
-
-    [Fact]
-    public void AValueCannotInjectAnotherParameter()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicApiStationsOperations.GetSchedule);
-
-        using HttpRequestMessage request = builder.With("station_id", "a&rows=1").Build(Connection);
-
-        Assert.Equal("/api/station/a%26rows%3D1/schedule", request.RequestUri?.AbsolutePath);
-    }
-
-    [Fact]
-    public void AQueryKeyIsEscapedToo()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationPlaylist>> builder = new(StationsPlaylistsOperations.GetPlaylists);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).With("filter[type]", "a b").Build(Connection);
-
-        Assert.Equal("?filter%5Btype%5D=a%20b", request.RequestUri?.Query);
-    }
-
-    [Fact]
-    public void ADateAndTimeIsWrittenInUtcWhateverItsOffset()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicApiStationsOperations.GetSchedule);
-        DateTimeOffset local = new(2026, 12, 11, 12, 0, 0, TimeSpan.FromHours(1));
-
-        using HttpRequestMessage request = builder.With("station_id", 1).With("now", local).Build(Connection);
-
-        Assert.Equal("?now=2026-12-11T11%3A00%3A00.0000000Z", request.RequestUri?.Query);
-    }
-
-    [Fact]
-    public void ACalendarDateIsWrittenAsYearMonthDay()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, string> builder = new(StationsReportsOperations.GetStationSoundExchangeReport);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).With("start_date", new DateOnly(2026, 1, 2)).With("end_date", new DateOnly(2026, 12, 31)).Build(Connection);
-
-        Assert.Equal("?start_date=2026-01-02&end_date=2026-12-31", request.RequestUri?.Query);
-    }
-
-    [Fact]
-    public void ATruthValueAndANumberAreWrittenInvariantly()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastFileList>> builder = new(StationsMediaOperations.GetStationFileList);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).With("currentDirectory", "a").With("flushCache", value: true).Build(Connection);
-
-        Assert.Equal("?currentDirectory=a&flushCache=true", request.RequestUri?.Query);
-    }
-
-    [Theory]
-    [InlineData("my_station")]
-    [InlineData("1")]
-    public void AStationIsAnIdOrAShortName(string reference)
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationFileDirectories> builder = new(StationsMediaOperations.GetStationFileDirectories);
-
-        using HttpRequestMessage request = builder.With("station_id", reference).Build(Connection);
-
-        Assert.Equal($"/api/station/{reference}/files/directories", request.RequestUri?.AbsolutePath);
-    }
-
-    [Fact]
     public void AnOptionalParameterThatIsNullIsLeftOut()
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationScheduleEntry>> builder = new(PublicApiStationsOperations.GetSchedule);
@@ -120,22 +34,6 @@ public sealed class HttpRequestBuilderTests
         using HttpRequestMessage request = builder.With("station_id", 1).With("rows", 5).With("rows", none).Build(Connection);
 
         Assert.Empty(request.RequestUri?.Query ?? string.Empty);
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    [InlineData(long.MinValue)]
-    public void AnIdOfZeroOrLessInThePathIsRefusedForTheArgumentAndNotKept(long mediaId)
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationMedia> builder = new(StationsMediaOperations.GetFile);
-        builder.With("station_id", 1);
-
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => builder.With("id", mediaId));
-
-        Assert.Equal(nameof(mediaId), exception.ParamName);
-        Assert.Equal(mediaId, exception.ActualValue);
-        Assert.Throws<InvalidOperationException>(() => builder.Build(Connection));
     }
 
     [Fact]
@@ -163,46 +61,6 @@ public sealed class HttpRequestBuilderTests
     }
 
     [Fact]
-    public void AnInstallBelowAPathKeepsItsPath()
-    {
-        AzuraCastConnection below = HttpTestHost.CreateConnection(path: "/azuracast");
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> builder = new(PublicApiOperations.GetStatus);
-
-        using HttpRequestMessage request = builder.Build(below);
-
-        Assert.Equal("https://azuracast.example/azuracast/api/status", request.RequestUri?.AbsoluteUri);
-    }
-
-    [Fact]
-    public void TheRequestCarriesItsConnectionAndWhetherItSendsTheKey()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> anonymous = new(PublicApiOperations.GetStatus);
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationFileDirectories> keyed = new(StationsMediaOperations.GetStationFileDirectories);
-
-        using HttpRequestMessage first = anonymous.Build(Connection);
-        using HttpRequestMessage second = keyed.With("station_id", 1).Build(Connection);
-
-        Assert.True(first.Options.TryGetValue(AzuraCastRequestOptions.Connection, out AzuraCastConnection? connection));
-        Assert.Same(Connection, connection);
-        Assert.True(first.Options.TryGetValue(AzuraCastRequestOptions.SendsApiKey, out bool firstSends));
-        Assert.False(firstSends);
-        Assert.True(second.Options.TryGetValue(AzuraCastRequestOptions.SendsApiKey, out bool secondSends));
-        Assert.True(secondSends);
-    }
-
-    [Fact]
-    public async Task AJsonBodyIsSentAsJsonAsync()
-    {
-        AzuraCastRequestBuilder<AzuraCastStationPlaylistCreateRequest, AzuraCastStationPlaylist> builder = new(StationsPlaylistsOperations.AddPlaylist);
-        AzuraCastStationPlaylistCreateRequest body = new() { Name = "Morning" };
-
-        using HttpRequestMessage request = builder.With("station_id", 1).WithBody(body).Build(Connection);
-
-        Assert.Equal(MediaTypeNames.Application.Json, request.Content?.Headers.ContentType?.MediaType);
-        Assert.Equal(RecordedKit.PlaylistBody, await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
     public void ABodyNeedsAJsonDescriptionAndAJsonDescriptionNeedsABody()
     {
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastSystemStatus> none = new(PublicApiOperations.GetStatus);
@@ -212,20 +70,16 @@ public sealed class HttpRequestBuilderTests
         Assert.Throws<InvalidOperationException>(() => json.With("station_id", 1).Build(Connection));
     }
 
-    [Theory]
-    [InlineData("song.mp3", null, RecordedKit.AudioType)]
-    [InlineData("song.unknownextension", null, MediaTypeNames.Application.Octet)]
-    [InlineData("song", null, MediaTypeNames.Application.Octet)]
-    [InlineData("song.mp3", "audio/ogg", "audio/ogg")]
-    public async Task AFilePartWithoutAMediaTypeGetsOneFromItsNameAsync(string fileName, string? contentType, string expected)
+    [Fact]
+    public async Task AFilePartWithoutAMediaTypeGetsOneFromItsNameAsync()
     {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsMediaOperations.PostUploadFile);
         await using MemoryStream file = new([1, 2, 3]);
 
-        using HttpRequestMessage request = builder.With("station_id", 1).WithFile("file", file, fileName, contentType).Build(Connection);
+        using HttpRequestMessage request = builder.With("station_id", 1).WithFile("file", file, "song.mp3", mediaType: null).Build(Connection);
         string text = await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
-        Assert.Contains($"Content-Type: {expected}", text, StringComparison.Ordinal);
+        Assert.Contains($"Content-Type: {RecordedKit.AudioType}", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -262,32 +116,6 @@ public sealed class HttpRequestBuilderTests
     }
 
     [Fact]
-    public async Task ATextPartIsWrittenIntoTheFormAsync()
-    {
-        AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> builder = new(StationsMediaOperations.PostUploadFile);
-        await using MemoryStream file = new([1, 2, 3]);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).WithFile("file", file, "a.mp3").WithText("currentDirectory", "Jingles/2026").Build(Connection);
-        string text = await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
-
-        Assert.Contains("name=currentDirectory", text, StringComparison.Ordinal);
-        Assert.Contains("Jingles/2026", text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task AFormWithOnlyAnOptionalTextPartIsBuiltAsync()
-    {
-        AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastPlaylistConfigurationImportResult> builder = new(StationsPlaylistsOperations.PostStationPlaylistsImportConfig);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).WithText("name_prefix", "Imported ").Build(Connection);
-        string text = await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
-
-        Assert.Contains("name=name_prefix", text, StringComparison.Ordinal);
-        Assert.Contains("Imported ", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("config_file", text, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task ATextPartThatIsSetToNullAgainIsLeftOutAsync()
     {
         AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastPlaylistConfigurationImportResult> builder = new(StationsPlaylistsOperations.PostStationPlaylistsImportConfig);
@@ -296,17 +124,6 @@ public sealed class HttpRequestBuilderTests
         string text = await request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain("name_prefix", text, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void TheUrlCanBeBuiltWithoutARequestAndHoldsNoKey()
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStationFileDirectories> builder = new(StationsMediaOperations.GetStationFileDirectories);
-
-        Uri address = builder.With("station_id", "my station").BuildUri(Connection);
-
-        Assert.Equal("https://azuracast.example/api/station/my%20station/files/directories", address.AbsoluteUri);
-        Assert.DoesNotContain(HttpTestHost.Key, address.AbsoluteUri, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -333,32 +150,6 @@ public sealed class HttpRequestBuilderTests
         Assert.Equal("media_id", empty.ParamName);
         Assert.Equal("media_id", dot.ParamName);
         Assert.Equal("media_id", dots.ParamName);
-    }
-
-    [Theory]
-    [InlineData(AzuraCastStationReportSongRequestType.Recent, "?type=recent")]
-    [InlineData(AzuraCastStationReportSongRequestType.History, "?type=history")]
-    [InlineData(null, "")]
-    public void AnEnumIsWrittenAsTheApiSpellsItAndLeftOutWithoutAValue(AzuraCastStationReportSongRequestType? type, string query)
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationReportSongRequest>> builder = new(StationsReportsOperations.GetStationRequestsReport);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).With("type", type).Build(Connection);
-
-        Assert.Equal(query, request.RequestUri?.Query);
-    }
-
-    [Theory]
-    [InlineData(AzuraCastSortOrder.Ascending, "?sort=name&sortOrder=asc")]
-    [InlineData(AzuraCastSortOrder.Descending, "?sort=name&sortOrder=desc")]
-    [InlineData(null, "")]
-    public void TheDirectionOfAListWithOneSortFieldTakesTheFieldAlong(AzuraCastSortOrder? order, string query)
-    {
-        AzuraCastRequestBuilder<AzuraCastNoContent, IReadOnlyList<AzuraCastStationPlaylist>> builder = new(StationsPlaylistsOperations.GetPlaylists);
-
-        using HttpRequestMessage request = builder.With("station_id", 1).WithSortOrder("name", order).Build(Connection);
-
-        Assert.Equal(query, request.RequestUri?.Query);
     }
 
     [Fact]

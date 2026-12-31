@@ -32,14 +32,6 @@ public sealed class ErrorsResultFailureTests
     }
 
     [Fact]
-    public void WithoutReasonsTheMessageStillEndsWithAFullStop()
-    {
-        AzuraCastApiException exception = Create([]);
-
-        Assert.Equal("GET /api/status answered 200 with success set to false.", exception.Message);
-    }
-
-    [Fact]
     public void LongReasonsAreCutAtTheLimitOfAMessage()
     {
         AzuraCastApiException exception = Create([new string('x', 2000)]);

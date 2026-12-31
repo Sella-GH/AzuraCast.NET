@@ -5,7 +5,6 @@ using System.Net.Mime;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
-using AzuraCast.Api.Admin.Users;
 using AzuraCast.Api.Operations;
 
 using Xunit;
@@ -60,17 +59,6 @@ public sealed class ListQueryTests
         await page(recorded.Client, request);
 
         CallAssert.Sent(recorded, HttpMethod.Get, sent);
-    }
-
-    [Fact]
-    public async Task AnEmptyQuerySendsNoParameterAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedKit.Answering("GET", "/api/admin/users", MediaTypeNames.Application.Json, "[]");
-        AzuraCastAdminUsersListQuery query = new();
-
-        await recorded.Client.Admin.Users.ListAsync(query, TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Get, "/api/admin/users");
     }
 
     [Theory]

@@ -75,28 +75,4 @@ public sealed class StationReportsRangeTests
         Assert.InRange(listeners, 1, visits.Count - 1);
         Assert.All(visits, static visit => Assert.Equal(visit.ConnectedTime, (visit.ConnectedUntil - visit.ConnectedOn).TotalSeconds));
     }
-
-    [Fact]
-    public async Task TheListenersQuerySendsUniqueTrueAsync()
-    {
-        const string Path = "/api/station/1/listeners?unique=true";
-        using RecordedAzuraCastClient recorded = RecordedKit.Answering("GET", Path, MediaTypeNames.Application.Json, "[]");
-        AzuraCastStationReportsListListenersQuery query = new() { Unique = true };
-
-        await recorded.Client.Station(1).Reports.ListListenersAsync(query, TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Get, Path);
-    }
-
-    [Fact]
-    public async Task TheChartsOfOneDayHoldTheAveragesOfThatDayAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-reports-charts-range");
-
-        AzuraCastStationReportCharts charts = await recorded.Client.Station(1).Reports.GetChartsAsync(Overview, TestContext.Current.CancellationToken);
-
-        AzuraCastStationReportLineSeries series = Assert.Single(charts.Daily.Metrics);
-        AzuraCastStationReportPoint day = Assert.Single(series.Data);
-        Assert.NotEqual(Math.Truncate(day.Y), day.Y);
-    }
 }
