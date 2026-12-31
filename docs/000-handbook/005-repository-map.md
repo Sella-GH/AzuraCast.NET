@@ -60,7 +60,7 @@ This page lists what the folders of this repository hold and where the facts of 
 | Target frameworks and language version | [Target frameworks](135-library-api.md#target-frameworks), with the values in [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj) and [Shared.Build.props](../../Shared.Build.props) |
 | Build policy | [Shared.Build.props](../../Shared.Build.props) and [Shared.Build.targets](../../Shared.Build.targets), and what depends on the library in [Directory.Build.props](../../Directory.Build.props) and [Directory.Build.targets](../../Directory.Build.targets) |
 | Package metadata | [Directory.Build.props](../../Directory.Build.props) |
-| Package versions | [Directory.Packages.props](../../Directory.Packages.props), and for the library [the packages per framework](../400-reference/045-dependencies.md#library-packages-per-framework) |
+| Package versions | [Directory.Packages.props](../../Directory.Packages.props), and for the library [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj) ([the packages per framework](../400-reference/045-dependencies.md#library-packages-per-framework)) |
 | The version of the package and the release process | [The version scheme](../500-operations/025-releases.md#the-version-scheme), with the value `VersionPrefix` in [Directory.Build.props](../../Directory.Build.props) |
 | Code style and analyser severities | [.editorconfig](../../.editorconfig) |
 | Which JSON types are registered | [AzuraCastJsonContext.g.cs](../../src/AzuraCast.NET/Serialization/AzuraCastJsonContext.g.cs), and for the live feed [AzuraCastLiveJsonContext.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastLiveJsonContext.cs) |
