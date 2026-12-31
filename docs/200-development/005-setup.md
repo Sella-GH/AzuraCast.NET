@@ -30,7 +30,7 @@ To work in a container or in GitHub Codespaces instead, [open the dev container]
 ### Install the .NET SDK
 
 Install the .NET SDK of [global.json](../../global.json) from <https://dotnet.microsoft.com/download>.
-The file asks for `11.0.101` and `rollForward` is `latestFeature`, so any newer 11.0 SDK is used.
+The file names the oldest SDK that fits as `sdk.version`, and `rollForward` is `latestFeature`, so any newer SDK of the same major and minor version is used.
 `allowPrerelease` is `false`: preview SDKs are ignored.
 
 ### Install the .NET runtimes
@@ -48,7 +48,7 @@ The SDK from the script takes its native AOT pack from NuGet, which links no Ope
 
 ```bash
 curl -fsSL https://dot.net/v1/dotnet-install.sh -o "$TMPDIR/dotnet-install.sh"
-bash "$TMPDIR/dotnet-install.sh" --version 11.0.101 --install-dir ~/.dotnet-local --no-path
+bash "$TMPDIR/dotnet-install.sh" --jsonfile global.json --install-dir ~/.dotnet-local --no-path
 bash "$TMPDIR/dotnet-install.sh" --runtime dotnet --channel 10.0 --install-dir ~/.dotnet-local --no-path
 bash "$TMPDIR/dotnet-install.sh" --runtime aspnetcore --channel 10.0 --install-dir ~/.dotnet-local --no-path
 ```
@@ -100,7 +100,7 @@ Both need `pwsh` and `bash` in the versions of [Before you start](#before-you-st
 ## Check the result
 
 `dotnet --version` prints an `11.0.x` version, and the restore ends with no warning.
-When the SDK is older than `11.0.101`, the command fails with a message that names `global.json`.
+When the SDK is older than the one of `global.json`, the command fails with a message that names `global.json`.
 
 ## Related
 

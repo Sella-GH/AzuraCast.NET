@@ -33,7 +33,7 @@ The library is released, so a raised dependency of the package raises it for eve
 
 ## Placement
 
-Where each kind of version is pinned; the packages, their versions and their reasons are in [the dependencies page](045-dependencies.md).
+Where each kind of version is pinned; the packages and their reasons are in [the dependencies page](045-dependencies.md).
 
 | Kind | Where | Moves together with |
 |---|---|---|

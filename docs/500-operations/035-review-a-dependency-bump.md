@@ -203,4 +203,4 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
 
 ## Afterwards
 
-- Update the document that lists the fact, because the `covers` of a document do not say which of its facts a bump changes: the [dependencies page](../400-reference/045-dependencies.md) and any other document that names a version.
+- Update the document that lists the fact, because the `covers` of a document do not say which of its facts a bump changes: the [dependencies page](../400-reference/045-dependencies.md) when a use or a reason changes, and any document that names a version.
