@@ -1455,6 +1455,10 @@ dotnet_diagnostic.S2339.severity = warning
 
 # The settings for single folders, which win over the shared settings
 
+# XSLT files
+[*.xslt]
+indent_size = 2
+
 # Every file that our own code writes is analysed like hand-written code: the committed output of the model generator and the version file of the library build.
 # Only the output of the framework and of packages (source generators, the SDK) stays exempt.
 [{src,tests}/**.g.cs]

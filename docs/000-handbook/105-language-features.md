@@ -1,7 +1,7 @@
 ---
 title: Language features in this repository
 type: rules
-summary: Where this repository goes further than the C# language rules or departs from them - polyfills, public extension methods, the unions of the models, record bases and one mutable struct.
+summary: Where this repository goes further than the C# language rules or departs from them - polyfills, extension methods, the unions of the models, record bases and one mutable struct.
 audience: [agent, human]
 covers: [src/AzuraCast.NET/Serialization/RequestPropertySet.cs, src/AzuraCast.NET/Http/MediaTypeMap.cs, src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs, src/AzuraCast.NET/AzuraCastClientOptions.cs, src/AzuraCast.NET/PublicApi/NowPlaying/AzuraCastNowPlayingWatchOptions.cs]
 last_reviewed: 2026-12-25
@@ -22,9 +22,10 @@ These rules complete the [C# language features](100-csharp-language.md), and eac
 
 ## Extension methods
 
-1. **A public extension method of the library keeps its `this` parameter** until DocFX lists the members of an extension block in the API reference ([dotnet/docfx#11010](https://github.com/dotnet/docfx/issues/11010)), because the method would otherwise be missing on the site.
-   This is an exception to the extension blocks of the [language features](100-csharp-language.md#language-features), and it covers only the library, because no other project has a reference.
-2. **In an extension block the `<param>` of the receiver stands on the block,** because the block declares the receiver once, and the methods document only their own parameters, as in [AzuraCastHttpClientRegistration.cs](../../src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs).
+1. **The name of a public extension class of the library ends in `Extensions`,** because [docfx.json](../site/docfx.json) finds the class by that name, and the site shows a class with another name without its methods.
+   [The reference of the extension methods](../500-operations/005-ci.md#the-reference-of-the-extension-methods) says why the site needs it.
+2. **An extension class of the library has one documented `extension` block for each receiver type,** because the build copies the description of the receiver to each method and fails when it finds none or several.
+3. **In an extension block the `<param>` of the receiver stands on the block,** because the block declares the receiver once, and the methods document only their own parameters, as in [AzuraCastHttpClientRegistration.cs](../../src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs).
 
 ## Validation of options
 

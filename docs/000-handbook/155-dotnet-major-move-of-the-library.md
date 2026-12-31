@@ -41,7 +41,7 @@ A move may drop no version, and then what names `<old>` does not apply.
 
 1. Set `sdk.version` in [global.json](../../global.json) to `<new>.0.100` and keep `rollForward` at `latestFeature`, because the SDK of the newest version builds every older target.
 2. List every supported version in `TargetFrameworks` of [AzuraCast.NET.csproj](../../src/AzuraCast.NET/AzuraCast.NET.csproj), with one `PropertyGroup` of `Microsoft.Extensions.*` versions for each.
-3. Set `TargetFramework` of each project in [samples/](../../samples/) and in [docfx.json](../site/docfx.json) to the newest version.
+3. Set `TargetFramework` of each project in [samples/](../../samples/) and in [docfx.json](../site/docfx.json) to the newest version, also in the folder of the assembly that `docfx.json` names.
    In [tests/](../../tests/) and [tools/](../../tools/), set each project with one framework to the newest version and each with several to the frameworks of the library.
 4. Find the code of the dropped version, which is also behind a condition that names `<next>`:
 

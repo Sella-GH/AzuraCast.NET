@@ -16,6 +16,18 @@
       "properties": {
         "TargetFramework": "net11.0"
       }
+    },
+    {
+      "src": [
+        {
+          "files": [
+            "AzuraCast.NET.dll"
+          ],
+          "src": "../../artifacts/bin/AzuraCast.NET/release_net11.0"
+        }
+      ],
+      "dest": "../../artifacts/site-extensions",
+      "memberLayout": "separatePages"
     }
   ],
   "build": {
@@ -28,7 +40,17 @@
           "breaking-changes/toc.yml",
           "index.md",
           "toc.yml"
+        ],
+        "exclude": [
+          "api/*Extensions.yml"
         ]
+      },
+      {
+        "files": [
+          "*Extensions.yml"
+        ],
+        "src": "../../artifacts/site-extensions",
+        "dest": "api"
       },
       {
         "files": [

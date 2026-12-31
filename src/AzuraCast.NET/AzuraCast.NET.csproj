@@ -10,6 +10,8 @@
     <PackageValidationBaselineVersion>0.24.5</PackageValidationBaselineVersion>
     <ApiCompatEnableRuleCannotChangeParameterName>True</ApiCompatEnableRuleCannotChangeParameterName>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- DocFX reads the extension classes from the assembly and looks for the referenced packages beside it, until https://github.com/dotnet/docfx/issues/11010 is done. -->
+    <CopyLocalLockFileAssemblies>True</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
@@ -108,6 +110,17 @@
     <ItemGroup>
       <Compile Include="$(AzuraCastVersionFile)" />
       <FileWrites Include="$(AzuraCastVersionFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- DocFX follows the inheritdoc of an extension method, but it misses the description of the receiver, until https://github.com/dotnet/docfx/issues/11010 is done. -->
+  <Target Name="CompleteExtensionDocumentation" AfterTargets="CoreCompile" Inputs="@(DocFileItem)" Outputs="$(IntermediateOutputPath)$(AssemblyName).completed.xml" Condition="'$(DocumentationFile)' != '' And '$(DesignTimeBuild)' != 'true' And '$(SkipCompilerExecution)' != 'true'">
+    <XslTransformation XmlInputPaths="@(DocFileItem)" XslInputPath="$(MSBuildThisFileDirectory)CompleteExtensionDocumentation.xslt" OutputPaths="$(IntermediateOutputPath)$(AssemblyName).completed.xml" />
+    <Copy SourceFiles="$(IntermediateOutputPath)$(AssemblyName).completed.xml" DestinationFiles="@(DocFileItem)" />
+    <!-- The copy makes the input newer than the output, and the next build would run the target again -->
+    <Touch Files="$(IntermediateOutputPath)$(AssemblyName).completed.xml" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)$(AssemblyName).completed.xml" />
     </ItemGroup>
   </Target>
 
