@@ -70,7 +70,10 @@ public sealed class HttpDownloadRedirectTests
     [Fact]
     public async Task ASameOriginHopIsFollowedWithoutTheKeyAndTheNextHopToAnotherOriginIsNotAsync()
     {
-        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => Moved((IsAt(request, RedirectedPath)) ? "https://cdn.example/b.png" : RedirectedPath));
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static request => (IsAt(request, RedirectedPath))
+            ? Moved("https://cdn.example/b.png")
+            : Moved(RedirectedPath));
+
         using HttpTestHost host = new(mockServer);
 
         AzuraCastApiException exception = await Assert.ThrowsAnyAsync<AzuraCastApiException>(async () => await DownloadAsync(host, TestContext.Current.CancellationToken));
