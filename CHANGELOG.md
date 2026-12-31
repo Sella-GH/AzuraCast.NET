@@ -6,6 +6,8 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ## [Unreleased]
 
+## [0.24.5] - 2026-12-31
+
 This version covers AzuraCast 0.24.5.
 
 ### Changed
@@ -83,7 +85,8 @@ This version covers AzuraCast 0.24.4.
 
 - The first release, for AzuraCast 0.24.3.
 
-[Unreleased]: https://github.com/Sella-GH/AzuraCast.NET/compare/v0.24.4...HEAD
+[Unreleased]: https://github.com/Sella-GH/AzuraCast.NET/compare/v0.24.5...HEAD
+[0.24.5]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.5
 [0.24.4]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.4
 [0.24.3.2]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.3.2
 [0.24.3.1]: https://github.com/Sella-GH/AzuraCast.NET/releases/tag/v0.24.3.1
