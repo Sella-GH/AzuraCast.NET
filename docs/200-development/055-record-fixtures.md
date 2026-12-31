@@ -27,7 +27,7 @@ Record again when a test needs an operation that has no fixture yet, or when the
 
 ### Install AzuraCast with Docker
 
-Install AzuraCast with Docker as its [documentation](https://www.azuracast.com/docs/getting-started/installation/docker/) describes, on the stable release channel, which is the version of the [snapshot](../500-operations/105-openapi-snapshot.md) (0.24.5 on 2026-12-31).
+Install AzuraCast with Docker as its [documentation](https://www.azuracast.com/docs/getting-started/installation/docker/) describes, on the stable release channel, which is the version of the [snapshot](../500-operations/105-openapi-snapshot.md).
 The rolling release channel (`AZURACAST_VERSION=latest`, the default of `docker.sh install --defaults`) holds fields that no stable server sends, so a fixture from it is wrong.
 On Windows, run these commands inside a WSL distribution.
 Fetch `docker.sh` from the `stable` branch of AzuraCast and switch the channel before the install:
@@ -44,7 +44,7 @@ chmod a+x docker.sh
 
 Answer the question about updating the script as you like.
 The install asks again whether to switch from the stable channel to the rolling release: answer No, the default.
-It ends with the error `The "--defaults" option does not exist` and starts the containers anyway: `docker.sh` passes the option to the installer and to the setup of AzuraCast, and the setup of 0.24.5 has no such option, so [Load the test data](#load-the-test-data) runs the setup instead.
+It ends with the error `The "--defaults" option does not exist` and starts the containers anyway: `docker.sh` passes the option to the installer and to the setup of AzuraCast, and the setup has no such option, so [Load the test data](#load-the-test-data) runs the setup instead.
 Alternatively write `AZURACAST_VERSION=stable` into the `.env` of the installation before the first start.
 When the snapshot moves to a new version, [update the server](115-update-the-server.md) instead of installing it again.
 

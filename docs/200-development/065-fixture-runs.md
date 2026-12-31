@@ -11,7 +11,7 @@ status: current
 # Which run a fixture needs
 
 This page lists which of the runs that [Record test fixtures](055-record-fixtures.md) describes a fixture depends on, so that a recording repeats only the runs whose state is gone.
-The facts come from the lists, the scripts and the source of AzuraCast 0.24.1, and were checked against the local server on 2026-12-18, the live-feed capture and the row of a new AzuraCast version on 2026-12-20, and the row of a version that reaches only some answers and the second visit of `station-1-listeners-range` on 2026-12-31.
+The facts come from the lists, the scripts and the source of AzuraCast, and were checked against the local server on 2026-12-18, the live-feed capture and the row of a new AzuraCast version on 2026-12-20, and the row of a version that reaches only some answers and the second visit of `station-1-listeners-range` on 2026-12-31.
 
 ## What each run leaves
 

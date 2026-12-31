@@ -135,6 +135,7 @@ The same thing then reads the same on every method.
 
 ## What the server does
 
-1. **A remark or a comment that says what the server does names no version of AzuraCast,** because the number of the package already names the version that it covers, and a version in the text has to change with every release.
-   This holds for the comments of the code and of the scripts as well.
-   A fact that holds only up to a version keeps it, such as `0.24.2 or older`, and so does an example of a version number.
+1. **A remark, a comment or a page that says what the server does names no version of AzuraCast,** because the number of the package already names the version that it covers, and a version in the text has to change with every release.
+   This holds for the comments of the code and of the scripts and for the pages of the documentation as well.
+   A link to the source of AzuraCast points to its branch `stable`, which is the newest stable release.
+   A fact that holds only up to a version keeps it, such as `0.24.2 or older`, and so do an example of a version number and the record of a release or of a run.

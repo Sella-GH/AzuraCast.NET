@@ -63,7 +63,7 @@ What the server answers that a test would not guess:
   The server refuses a song for about ten minutes after a request that the AutoDJ has queued, so a [second recording](../200-development/065-fixture-runs.md#which-runs-a-situation-needs) waits that long.
 - A request without a key waits for the `request_delay` of its station, but at least 15 seconds, after any request from the same address, on any station and with or without a key, so the request without a key waits 15 seconds (`delaySeconds`) and asks for another song than the request of the report.
 - A relay lives 90 seconds, and only the undocumented `POST /api/internal/relays` creates one, with a remote relay on every mount of every station, so the list calls it last, before `admin-relays` and `station-1-relays`.
-  Since 0.24.2 the relay list sends no `id`, although the document lists one, so a [patch](../200-development/135-model-generator.md#fix-a-document-defect-with-a-patch) removes it from the model.
+  The relay list sends no `id`, although the document lists one, so a [patch](../200-development/135-model-generator.md#fix-a-document-defect-with-a-patch) removes it from the model.
 - The answer to the registration of a two-factor secret holds a secret, which the recorder replaces by `<secret>`.
 - The options of a passkey registration come with the cookie `app_session`, whose session holds their challenge.
   The recorder keeps no `Set-Cookie` header, so the test adds one to the fixture `account-webauthn-register`.
