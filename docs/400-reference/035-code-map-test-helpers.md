@@ -4,7 +4,7 @@ type: reference
 summary: The helpers that the tests share, such as the handlers, hosts, fixtures and sample records, with what each one gives.
 audience: [agent, human]
 covers: [tests/**/*.cs]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 status: current
 ---
 
@@ -25,7 +25,7 @@ Search this list before writing a test helper ([shared helpers](../000-handbook/
 | [RecordedAzuraCastClient](../../tests/AzuraCast.NET.Tests/RecordedAzuraCastClient.cs) | A client of the public factory whose server is recorded responses, with the key, the name of the key header and the address that it uses, and `FromFixtures(names)` |
 | [RecordedClientHost](../../tests/AzuraCast.NET.Tests/RecordedClientHost.cs) | A named `HttpClient` from `IHttpClientFactory` whose primary handler serves recorded responses |
 | [RecordedKit](../../tests/AzuraCast.NET.Tests/RecordedKit.cs) | Builds a recorded client from committed and hand-built fixtures (`Create`) or from one answer that no fixture holds (`Answering`), and the fixtures of an image, a success status and a redirect |
-| [CallAssert](../../tests/AzuraCast.NET.Tests/CallAssert.cs) | The one request that a client sent (`Sent`, `SentKey`, `AssertSentKey`), the check of the file part of a multipart upload (`AssertMultipartFile`) and the calls that reject a null, a string, a path value, a missing record, a denied key or an unsupported station |
+| [CallAssert](../../tests/AzuraCast.NET.Tests/CallAssert.cs) | The one request that a client sent (`Sent`, `SentKey`, `AssertSentKey`), the check of the file part of a multipart upload (`AssertMultipartFile`) and the calls that reject a null, a string, a path value, a missing record or a denied key |
 | [NullArgument](../../tests/AzuraCast.NET.Tests/NullArgument.cs) | A null that the annotations forbid, for the test of an argument check |
 | [RecordSample](../../tests/AzuraCast.NET.Tests/RecordSample.cs) | A record whose text and raw JSON properties each hold a marker, and the text that it must have without its secrets |
 | [PathTemplate](../../tests/AzuraCast.NET.Tests/PathTemplate.cs) | The names of the segments of a path template |

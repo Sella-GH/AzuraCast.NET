@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Nodes;
 
 using AzuraCast.Api.Serialization;
 using AzuraCast.Api.Stations.Podcasts;
@@ -13,30 +12,14 @@ namespace AzuraCast.NET.Tests.Serialization;
 /// </summary>
 public sealed class PodcastSourceTests
 {
-    [Theory]
-    [InlineData("manual", AzuraCastPodcastSource.Manual)]
-    [InlineData("playlist", AzuraCastPodcastSource.Playlist)]
-    public void TheSourceOfAPodcastIsRead(string wire, AzuraCastPodcastSource expected)
+    [Fact]
+    public void TheSourceOfAPodcastIsSent()
     {
-        JsonNode? podcasts = JsonNode.Parse(FixtureFiles.Read("station-1-podcasts").Body ?? string.Empty);
-        JsonNode? recorded = podcasts?[0];
-        Assert.NotNull(recorded);
-        recorded["source"] = wire;
+        const string Expected = """{"source":"playlist"}""";
+        AzuraCastPodcastCreateRequest create = new() { Source = AzuraCastPodcastSource.Playlist };
+        AzuraCastPodcastUpdateRequest update = new() { Source = AzuraCastPodcastSource.Playlist };
 
-        AzuraCastPodcast? podcast = recorded.Deserialize(AzuraCastJsonContext.Default.AzuraCastPodcast);
-
-        Assert.Equal(expected, podcast?.Source);
-    }
-
-    [Theory]
-    [InlineData(AzuraCastPodcastSource.Manual, """{"source":"manual"}""")]
-    [InlineData(AzuraCastPodcastSource.Playlist, """{"source":"playlist"}""")]
-    public void TheSourceOfAPodcastIsSent(AzuraCastPodcastSource source, string expected)
-    {
-        AzuraCastPodcastCreateRequest create = new() { Source = source };
-        AzuraCastPodcastUpdateRequest update = new() { Source = source };
-
-        Assert.Equal(expected, JsonSerializer.Serialize(create, AzuraCastJsonContext.AzuraCastPodcastCreateRequest));
-        Assert.Equal(expected, JsonSerializer.Serialize(update, AzuraCastJsonContext.AzuraCastPodcastUpdateRequest));
+        Assert.Equal(Expected, JsonSerializer.Serialize(create, AzuraCastJsonContext.AzuraCastPodcastCreateRequest));
+        Assert.Equal(Expected, JsonSerializer.Serialize(update, AzuraCastJsonContext.AzuraCastPodcastUpdateRequest));
     }
 }

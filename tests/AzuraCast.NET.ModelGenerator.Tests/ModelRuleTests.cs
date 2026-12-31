@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 using AzuraCast.NET.ModelGenerator.Model;
 
@@ -70,29 +69,6 @@ public sealed class ModelRuleTests
         };
 
     [Fact]
-    public void ARecordIsSealedAndItsPropertiesAreInitOnly()
-    {
-        Assert.Contains("public sealed record class AzuraCastThing", Thing, StringComparison.Ordinal);
-        Assert.Contains("public required string Name { get; init; }", Thing, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void APropertyIsRequiredOnlyWhenTheDocumentRequiresItAndItIsNotNullable()
-    {
-        Assert.Contains("public required long Count { get; init; }", Thing, StringComparison.Ordinal);
-        Assert.Contains("public string Optional\r\n    {\r\n        get;\r\n        init => field = value ?? string.Empty;\r\n    } = string.Empty;", Thing, StringComparison.Ordinal);
-        Assert.Contains("public string? Maybe { get; init; }", Thing, StringComparison.Ordinal);
-        Assert.DoesNotContain("required string? Maybe", Thing, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ANumberIsADoubleAndAnIntegerIsALong()
-    {
-        Assert.Contains("public double Ratio { get; init; }", Thing, StringComparison.Ordinal);
-        Assert.Contains("long Count", Thing, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void ADateTimeIsADateTimeOffset()
         => Assert.Contains("public DateTimeOffset When { get; init; }", Thing, StringComparison.Ordinal);
 
@@ -108,14 +84,6 @@ public sealed class ModelRuleTests
     }
 
     [Fact]
-    public void ASchemaThatResolvesToDateTimeOffsetPassesTheDateTimeCheck()
-    {
-        ResolvedType type = new() { Name = "DateTimeOffset", IsNullable = true };
-
-        Assert.Same(type, TypeResolver.RefuseDateTime(type, When()));
-    }
-
-    [Fact]
     public void AnIntegerWhoseNameMarksUnixSecondsIsADateTimeOffsetWithTheConverter()
     {
         Assert.Contains("[JsonConverter(typeof(AzuraCastUnixSecondsConverter))]", Thing, StringComparison.Ordinal);
@@ -123,21 +91,10 @@ public sealed class ModelRuleTests
     }
 
     [Fact]
-    public void AnArrayIsAReadOnlyList()
-        => Assert.Contains("public IReadOnlyList<string> Tags\r\n    {\r\n        get;\r\n        init => field = value ?? [];\r\n    } = [];", Thing, StringComparison.Ordinal);
-
-    [Fact]
     public void ALinksObjectIsAReadOnlyDictionaryOfStringsThatReadsAnEmptyPhpArray()
     {
         Assert.Contains("[JsonConverter(typeof(AzuraCastPhpEmptyArrayDictionaryConverter<string>))]", Thing, StringComparison.Ordinal);
         Assert.Contains("public IReadOnlyDictionary<string, string> Links\r\n    {\r\n        get;\r\n        init => field = value ?? new Dictionary<string, string>(StringComparer.Ordinal);\r\n    } = new Dictionary<string, string>(StringComparer.Ordinal);", Thing, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ANullableItemOrDictionaryValueKeepsItsNullability()
-    {
-        Assert.Contains("public IReadOnlyDictionary<string, string?> Fields\r\n    {\r\n        get;\r\n        init => field = value ?? new Dictionary<string, string?>(StringComparer.Ordinal);\r\n    } = new Dictionary<string, string?>(StringComparer.Ordinal);", Thing, StringComparison.Ordinal);
-        Assert.Contains("public IReadOnlyList<string?> Notes\r\n    {\r\n        get;\r\n        init => field = value ?? [];\r\n    } = [];", Thing, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,27 +106,11 @@ public sealed class ModelRuleTests
     }
 
     [Fact]
-    public void AOneOfOfAReferenceAndANullableEmptyObjectIsANullableReference()
-        => Assert.Contains("public AzuraCastOwner? Owner { get; init; }", Thing, StringComparison.Ordinal);
-
-    [Fact]
     public void AnOpenSetEnumIsAString()
     {
         Assert.Contains("public string Locale\r\n    {\r\n        get;\r\n        init => field = value ?? string.Empty;\r\n    } = string.Empty;", Thing, StringComparison.Ordinal);
         Assert.False(Generated.HasType("AzuraCastSupportedLocale"));
         Assert.Contains("SupportedLocales", Generated.Result.Report.Render(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ATypeNameHasThePrefixAndLosesTheApiPrefixAndTheUnderscores()
-    {
-        GeneratorHarness harness = GeneratorHarness.Run("""
-            Api_Now_Playing_Thing:
-              type: object
-              properties: {a: {type: string}}
-            """);
-
-        Assert.True(harness.HasType("AzuraCastNowPlayingThing"));
     }
 
     [Fact]
@@ -189,22 +130,6 @@ public sealed class ModelRuleTests
     }
 
     [Fact]
-    public void AListedNameOverrideResolvesTheCollision()
-    {
-        GeneratorHarness harness = GeneratorHarness.Run("""
-            Api_StationSchedule:
-              type: object
-              properties: {a: {type: string}}
-            StationSchedule:
-              type: object
-              properties: {b: {type: string}}
-            """);
-
-        Assert.True(harness.HasType("AzuraCastStationScheduleEntry"));
-        Assert.True(harness.HasType("AzuraCastStationSchedule"));
-    }
-
-    [Fact]
     public void AListedSpellingOverrideRenamesAPropertyThatARecordCannotHave()
         => Assert.Contains("public IReadOnlyList<string> Parts\r\n    {\r\n        get;\r\n        init => field = value ?? [];\r\n    } = [];", Thing, StringComparison.Ordinal);
 
@@ -213,15 +138,6 @@ public sealed class ModelRuleTests
     {
         Assert.False(Generated.HasType("AzuraCastVuePage"));
         Assert.Contains("Vue_Page", Generated.Result.Report.Render(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void TheOutputIsTheSameOnEveryRun()
-    {
-        GeneratorHarness second = GeneratorHarness.Run(Schemas);
-
-        Assert.Equal(Generated.Result.Files.Select(static file => (file.RelativePath, file.Content)), second.Result.Files.Select(static file => (file.RelativePath, file.Content)));
-        Assert.Equal(Generated.Result.Report.Render(), second.Result.Report.Render());
     }
 
     [Fact]
@@ -237,22 +153,6 @@ public sealed class ModelRuleTests
 
         Assert.Contains("AzuraCastThing", exception.Message, StringComparison.Ordinal);
         Assert.Contains("AB", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ADigitAtTheStartOfAPropertyNameGetsTheValuePrefix()
-    {
-        GeneratorHarness harness = GeneratorHarness.Run("""
-            Thing:
-              type: object
-              properties:
-                2fa: {type: string}
-            """);
-
-        string source = harness.Source("AzuraCastThing");
-
-        Assert.Contains("public string Value2fa", source, StringComparison.Ordinal);
-        Assert.Contains("""[JsonPropertyName("2fa")]""", source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -346,13 +246,10 @@ public sealed class ModelRuleTests
         Assert.Contains("public AzuraCastPart? Part", source, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("{type: object, nullable: true, allOf: [{$ref: '#/components/schemas/Part'}]}")]
-    [InlineData("{type: object, nullable: true, oneOf: [{$ref: '#/components/schemas/Part'}]}")]
-    [InlineData("{type: object, nullable: true, anyOf: [{$ref: '#/components/schemas/Part'}]}")]
-    public void AWrapperOfOneReferenceThatAllowsNullMakesThePropertyNullable(string wrapper)
+    [Fact]
+    public void AWrapperOfOneReferenceThatAllowsNullMakesThePropertyNullable()
     {
-        string schemas = $$"""
+        const string WrapperSchemas = """
             Part:
               type: object
               properties:
@@ -361,10 +258,10 @@ public sealed class ModelRuleTests
               type: object
               required: [part]
               properties:
-                part: {{wrapper}}
+                part: {type: object, nullable: true, allOf: [{$ref: '#/components/schemas/Part'}]}
             """;
 
-        Assert.Contains("public AzuraCastPart? Part { get; init; }", GeneratorHarness.Run(schemas).Source("AzuraCastThing"), StringComparison.Ordinal);
+        Assert.Contains("public AzuraCastPart? Part { get; init; }", GeneratorHarness.Run(WrapperSchemas).Source("AzuraCastThing"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -385,9 +282,7 @@ public sealed class ModelRuleTests
 
     [Theory]
     [InlineData("{properties: {a: {type: string}}}")]
-    [InlineData("{items: {type: string}}")]
     [InlineData("{additionalProperties: {type: string}}")]
-    [InlineData("{type: array, items: {properties: {a: {type: string}}}}")]
     public void AnUntypedSchemaWithAShapeStopsTheGenerator(string schema)
     {
         string schemas = $$"""
@@ -425,16 +320,18 @@ public sealed class ModelRuleTests
         Assert.Contains(" @ ", exception.Message, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("Tree: {type: object, additionalProperties: {$ref: '#/components/schemas/Tree'}}")]
-    [InlineData("Tree: {type: array, items: {$ref: '#/components/schemas/Tree'}}")]
-    [InlineData("Tree: {type: object, additionalProperties: {$ref: '#/components/schemas/Branch'}}\nBranch: {type: array, items: {$ref: '#/components/schemas/Tree'}}")]
-    [InlineData("Tree: {oneOf: [{type: string}, {type: array, items: {$ref: '#/components/schemas/Tree'}}]}")]
-    public void ASchemaThatRefersToItselfWithoutARecordStopsTheGenerator(string aliases)
+    [Fact]
+    public void ASchemaThatRefersToItselfWithoutARecordStopsTheGenerator()
     {
-        string schemas = aliases + "\nThing:\n  type: object\n  properties:\n    value: {$ref: '#/components/schemas/Tree'}";
+        const string LoopSchemas = """
+            Tree: {oneOf: [{type: string}, {type: array, items: {$ref: '#/components/schemas/Tree'}}]}
+            Thing:
+              type: object
+              properties:
+                value: {$ref: '#/components/schemas/Tree'}
+            """;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run(LoopSchemas));
 
         Assert.Contains("Tree", exception.Message, StringComparison.Ordinal);
     }

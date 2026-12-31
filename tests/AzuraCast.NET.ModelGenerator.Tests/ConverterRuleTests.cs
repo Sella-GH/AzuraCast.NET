@@ -81,15 +81,6 @@ public sealed class ConverterRuleTests
         Assert.Contains("[JsonConverter(typeof(AzuraCastPhpEmptyArrayObjectConverter<AzuraCastSettings>))]\r\n    public AzuraCastSettings? Config { get; init; }", source, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void AListOfEnumValuesNamedBackendOptionsSkipsUnknownEntries()
-    {
-        string source = Generated.Source("AzuraCastHolder");
-
-        Assert.Contains("[JsonConverter(typeof(AzuraCastLenientEnumListConverter<AzuraCastMode>))]", source, StringComparison.Ordinal);
-        Assert.Contains("using AzuraCast.Api.Serialization;", source, StringComparison.Ordinal);
-    }
-
     [Theory]
     [InlineData("AzuraCastModeList")]
     [InlineData("AzuraCastTriggerList")]

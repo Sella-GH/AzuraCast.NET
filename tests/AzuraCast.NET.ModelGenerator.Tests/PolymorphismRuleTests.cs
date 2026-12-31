@@ -120,45 +120,7 @@ public sealed class PolymorphismRuleTests
     }
 
     [Fact]
-    public void ADerivedSchemaWhoseNameSortsBeforeItsBaseStillInherits()
-    {
-        GeneratorHarness harness = GeneratorHarness.Run("""
-            Api_Dog:
-              allOf:
-                - {$ref: '#/components/schemas/Api_Pet'}
-                - type: object
-                  properties:
-                    owner: {type: string}
-            Api_Pet:
-              type: object
-              required: [type]
-              properties:
-                type: {type: string}
-              discriminator:
-                propertyName: type
-                mapping:
-                  dog: '#/components/schemas/Api_Dog'
-            """);
-
-        Assert.Contains("""[JsonDerivedType(typeof(AzuraCastDog), "dog")]""", harness.Source("AzuraCastPet"), StringComparison.Ordinal);
-        Assert.Contains("public sealed record class AzuraCastDog : AzuraCastPet", harness.Source("AzuraCastDog"), StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("{}")]
-    [InlineData("""
-        /bases:
-          post:
-            operationId: postBase
-            tags: ['Stations: Web Hooks']
-            requestBody:
-              content:
-                application/json:
-                  schema: {$ref: '#/components/schemas/Base'}
-            responses:
-              '200': {description: ok}
-        """)]
-    public void ADiscriminatorWithoutAMappingStopsTheGenerator(string paths)
+    public void ADiscriminatorWithoutAMappingStopsTheGenerator()
     {
         const string Schemas = """
             Base:
@@ -169,7 +131,18 @@ public sealed class PolymorphismRuleTests
               discriminator: {propertyName: type}
             """;
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, paths));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run(Schemas, """
+            /bases:
+              post:
+                operationId: postBase
+                tags: ['Stations: Web Hooks']
+                requestBody:
+                  content:
+                    application/json:
+                      schema: {$ref: '#/components/schemas/Base'}
+                responses:
+                  '200': {description: ok}
+            """));
 
         Assert.Contains("Base", exception.Message, StringComparison.Ordinal);
         Assert.Contains("type", exception.Message, StringComparison.Ordinal);

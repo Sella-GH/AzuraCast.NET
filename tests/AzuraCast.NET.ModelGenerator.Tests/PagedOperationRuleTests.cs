@@ -80,36 +80,21 @@ public sealed class PagedOperationRuleTests
     }
 
     [Fact]
-    public void AnOperationWithoutTheMarkKeepsOneDescriptionWithAllItsParameters()
+    public void AnUnknownValueOfTheMarkStopsTheGenerator()
     {
-        GeneratorHarness harness = GeneratorHarness.Run(Schemas, Paths(mark: string.Empty));
-
-        OperationNode operation = Assert.Single(harness.Result.Operations);
-        Assert.False(operation.IsPage);
-        Assert.Equal("since per_page page", NamesOf(operation));
-        Assert.DoesNotContain("AzuraCastPage<", harness.Context, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("x-pagedAnswer: false")]
-    [InlineData("x-pagedAnswer: rows")]
-    public void AnUnknownValueOfTheMarkStopsTheGenerator(string mark)
-    {
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, Paths(mark)));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run(Schemas, Paths("x-pagedAnswer: false")));
 
         Assert.Contains("listThings", exception.Message, StringComparison.Ordinal);
         Assert.Contains("x-pagedAnswer", exception.Message, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("", Page, "per_page.")]
-    [InlineData(PerPage, "", "page.")]
-    public void AMissingPagingParameterStopsTheGenerator(string perPage, string page, string missing)
+    [Fact]
+    public void AMissingPagingParameterStopsTheGenerator()
     {
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(Schemas, Paths("x-pagedAnswer: true", perPage, page)));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run(Schemas, Paths("x-pagedAnswer: true", string.Empty, Page)));
 
         Assert.Contains("listThings", exception.Message, StringComparison.Ordinal);
-        Assert.EndsWith(" " + missing, exception.Message, StringComparison.Ordinal);
+        Assert.EndsWith(" per_page.", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

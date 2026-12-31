@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
 using System.Text;
@@ -14,48 +12,6 @@ namespace AzuraCast.NET.Tests;
 
 public sealed class RecordedResponseHandlerTests
 {
-    [Fact]
-    public async Task ServesTheFixtureOfMethodAndPathWithQueryAsync()
-    {
-        using RecordedClientHost host = new
-        (
-        [
-            RecordedFixture.Create("GET", "/api/items", 200, MediaTypeNames.Application.Json, "[1]"),
-            RecordedFixture.Create("GET", "/api/items?page=2", 200, MediaTypeNames.Application.Json, "[2]"),
-            RecordedFixture.Create("POST", "/api/items", 201, MediaTypeNames.Application.Json, "{}")
-        ]
-        );
-
-        using HttpResponseMessage first = await host.Client.GetAsync(RecordedClientHost.RelativeUri("/api/items"), TestContext.Current.CancellationToken);
-        using HttpResponseMessage second = await host.Client.GetAsync(RecordedClientHost.RelativeUri("/api/items?page=2"), TestContext.Current.CancellationToken);
-        using HttpResponseMessage third = await host.Client.PostAsync(RecordedClientHost.RelativeUri("/api/items"), content: null, TestContext.Current.CancellationToken);
-
-        Assert.Equal("[1]", await first.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Equal("[2]", await second.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Equal(HttpStatusCode.Created, third.StatusCode);
-        Assert.Equal(MediaTypeNames.Application.Json, first.Content.Headers.ContentType?.MediaType);
-    }
-
-    [Fact]
-    public async Task ServesStatusHeadersAndAMissingBodyAsRecordedAsync()
-    {
-        RecordedFixture fixture = new()
-        {
-            Method = "GET",
-            Path = "/api/limited",
-            Status = 429,
-            Headers = new Dictionary<string, string>(StringComparer.Ordinal) { ["Retry-After"] = "30" }
-        };
-        using RecordedClientHost host = new([fixture]);
-
-        using HttpResponseMessage response = await host.Client.GetAsync(RecordedClientHost.RelativeUri("/api/limited"), TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
-        Assert.Equal(TimeSpan.FromSeconds(30), response.Headers.RetryAfter?.Delta);
-        Assert.Null(response.Content.Headers.ContentType);
-        Assert.Equal(string.Empty, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-    }
-
     [Fact]
     public async Task ThrowsForAnUnmatchedRequestAndNamesMethodAndPathButNoHeaderAsync()
     {

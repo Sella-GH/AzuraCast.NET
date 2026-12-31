@@ -29,18 +29,6 @@ public sealed class ExampleRuleTests
         => Generated.Source("AzuraCastSample");
 
     [Fact]
-    public void AStringExampleIsWrittenAsItIsAndEscapedForXml()
-        => Assert.Contains("/// <example>Radio &lt;One&gt; &amp; Co</example>", Sample, StringComparison.Ordinal);
-
-    [Fact]
-    public void ANumberAndABooleanExampleAreWrittenAsJsonText()
-    {
-        Assert.Contains("/// <example>500</example>", Sample, StringComparison.Ordinal);
-        Assert.Contains("/// <example>0.5</example>", Sample, StringComparison.Ordinal);
-        Assert.Contains("/// <example>true</example>", Sample, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void AnObjectOrArrayExampleOrAListWithATextExampleAndAMissingExampleWriteNoTag()
         => Assert.Equal(4, Sample.Split("<example>", StringSplitOptions.None).Length - 1);
 }

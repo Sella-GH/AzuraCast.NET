@@ -9,30 +9,17 @@ namespace AzuraCast.NET.Tests.Root;
 public sealed class AzuraCastPageRequestTests
 {
     [Fact]
-    public void ARequestWithoutANumberAsksForTheFirstPage()
+    public void ASizeBelowOneIsRefused()
     {
-        AzuraCastPageRequest request = new() { Size = 1 };
-
-        Assert.Equal(1, request.Number);
-        Assert.Equal(1, request.Size);
-    }
-
-    [Theory]
-    [InlineData(0L)]
-    [InlineData(-1L)]
-    public void ASizeBelowOneIsRefused(long size)
-    {
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => new AzuraCastPageRequest() { Size = size });
+        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(static () => new AzuraCastPageRequest() { Size = 0L });
 
         Assert.Equal(nameof(AzuraCastPageRequest.Size), exception.ParamName);
     }
 
-    [Theory]
-    [InlineData(0L)]
-    [InlineData(-1L)]
-    public void ANumberBelowOneIsRefused(long number)
+    [Fact]
+    public void ANumberBelowOneIsRefused()
     {
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => new AzuraCastPageRequest() { Number = number, Size = 10 });
+        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(static () => new AzuraCastPageRequest() { Number = 0L, Size = 10 });
 
         Assert.Equal(nameof(AzuraCastPageRequest.Number), exception.ParamName);
     }

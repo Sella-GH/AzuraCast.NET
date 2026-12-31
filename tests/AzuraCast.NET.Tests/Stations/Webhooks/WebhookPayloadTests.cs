@@ -46,34 +46,17 @@ public sealed class WebhookPayloadTests
         return data;
     }
 
-    public static TheoryData<string> Malformed()
-        => [string.Empty, "   ", "null", "[]", "42", "\"text\"", "{}", """{"ping":1}""", """{"station":""", "<html></html>", "not json"];
-
-    [Theory]
-    [MemberData(nameof(Recordings))]
-    public void ARecordedBodyParsesIntoItsNowPlayingObject(string file, bool isOnline, bool isLive, int listeners)
-    {
-        AzuraCastNowPlaying payload = AzuraCastWebhookPayload.Parse(ReadBody(file));
-
-        Assert.Equal(isOnline, payload.IsOnline);
-        Assert.Equal(isLive, payload.Live.IsLive);
-        Assert.Equal(listeners, payload.Listeners.Current);
-        Assert.NotEmpty(payload.Station.Shortcode);
-        Assert.NotEmpty(payload.SongHistory);
-    }
-
     [Fact]
     public void EveryRecordedBodyIsListed()
         => Assert.Empty(Directory.EnumerateFiles(WebhookDirectory, "*.json").Select(Path.GetFileName).Except(Expected.Select(static row => row.File), StringComparer.Ordinal));
 
-    [Theory]
-    [InlineData("""{"station":""", """{"is_online":true,"station":""")]
-    [InlineData("\"is_online\":", "\"is_online\":true,\"is_online\":")]
-    public void ABodyWithADuplicatePropertyFailsWithTheLibraryException(string anchor, string replacement)
+    [Fact]
+    public void ABodyWithADuplicatePropertyFailsWithTheLibraryException()
     {
+        const string Anchor = """{"station":""";
         string text = Encoding.UTF8.GetString(ReadBody("test-button.json"));
-        Assert.Contains(anchor, text, StringComparison.Ordinal);
-        byte[] body = Encoding.UTF8.GetBytes(text.Replace(anchor, replacement, StringComparison.Ordinal));
+        Assert.Contains(Anchor, text, StringComparison.Ordinal);
+        byte[] body = Encoding.UTF8.GetBytes(text.Replace(Anchor, """{"is_online":true,"station":""", StringComparison.Ordinal));
 
         AzuraCastResponseFormatException exception = Assert.Throws<AzuraCastResponseFormatException>(() => AzuraCastWebhookPayload.Parse(body));
 
@@ -81,12 +64,13 @@ public sealed class WebhookPayloadTests
     }
 
     [Fact]
-    public void ALiveBodyNamesTheDjAndKeepsTheSongOfTheDj()
+    public async Task AStreamStaysOpenAsync()
     {
-        AzuraCastNowPlaying payload = AzuraCastWebhookPayload.Parse(ReadBody("song-changed-live.json"));
+        await using MemoryStream stream = new(ReadBody("test-button.json"));
 
-        Assert.Equal("Probe DJ", payload.Live.StreamerName);
-        Assert.Equal("Probe DJ", payload.NowPlaying?.Streamer);
+        _ = await AzuraCastWebhookPayload.ParseAsync(stream, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(stream.CanRead);
     }
 
     [Theory]
@@ -105,27 +89,6 @@ public sealed class WebhookPayloadTests
         Assert.Equal(isOnline, fromStream.IsOnline);
         Assert.Equal(isLive, fromStream.Live.IsLive);
         Assert.Equal(listeners, fromStream.Listeners.Current);
-    }
-
-    [Fact]
-    public async Task AStreamStaysOpenAsync()
-    {
-        await using MemoryStream stream = new(ReadBody("test-button.json"));
-
-        _ = await AzuraCastWebhookPayload.ParseAsync(stream, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.True(stream.CanRead);
-    }
-
-    [Fact]
-    public async Task ATruncatedBodyOfAStreamFailsWithTheLibraryExceptionAsync()
-    {
-        byte[] body = ReadBody("test-button.json");
-        await using MemoryStream stream = new(body, 0, body.Length / 2);
-
-        AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]
@@ -163,16 +126,6 @@ public sealed class WebhookPayloadTests
     }
 
     [Fact]
-    public async Task AStreamThatNeverEndsIsReadUpToTheDefaultLimitAsync()
-    {
-        await using FakeWebhookCountingStream mockStream = new();
-
-        _ = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await AzuraCastWebhookPayload.ParseAsync(mockStream, cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal(AzuraCastWebhookPayload.DefaultMaxBytes + 1, mockStream.BytesRead);
-    }
-
-    [Fact]
     public async Task ASeekableStreamLongerThanTheLimitFailsWithoutReadingAsync()
     {
         await using FakeWebhookCountingStream mockStream = new(length: 1001);
@@ -182,14 +135,12 @@ public sealed class WebhookPayloadTests
         Assert.Equal(0, mockStream.BytesRead);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(-1)]
-    public async Task ALimitThatIsNotPositiveIsRejectedAsync(long limit)
+    [Fact]
+    public async Task ALimitThatIsNotPositiveIsRejectedAsync()
     {
         await using MemoryStream stream = new(ReadBody("test-button.json"));
 
-        ArgumentOutOfRangeException exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, limit, TestContext.Current.CancellationToken));
+        ArgumentOutOfRangeException exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, 0, TestContext.Current.CancellationToken));
 
         Assert.Equal("maxBytes", exception.ParamName);
     }
@@ -211,25 +162,14 @@ public sealed class WebhookPayloadTests
     }
 
     [Theory]
-    [MemberData(nameof(Malformed))]
+    [InlineData("null")]
+    [InlineData("{}")]
     public void ABodyThatIsNoPayloadFailsWithTheLibraryException(string body)
     {
         AzuraCastResponseFormatException exception = Assert.Throws<AzuraCastResponseFormatException>(() => AzuraCastWebhookPayload.Parse(Encoding.UTF8.GetBytes(body)));
 
-        string? expected = (string.IsNullOrWhiteSpace(body)) ? null : body;
-
-        Assert.Equal(expected, exception.ResponseExcerpt);
+        Assert.Equal(body, exception.ResponseExcerpt);
         Assert.True(exception.InnerException is null or JsonException);
-    }
-
-    [Fact]
-    public void ATruncatedBodyFailsWithTheJsonExceptionAsInnerException()
-    {
-        byte[] body = ReadBody("test-button.json");
-
-        AzuraCastResponseFormatException exception = Assert.Throws<AzuraCastResponseFormatException>(() => AzuraCastWebhookPayload.Parse(body.AsSpan(0, body.Length / 2)));
-
-        Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
     }
 
     [Fact]

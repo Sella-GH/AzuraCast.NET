@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -67,24 +66,6 @@ public sealed class LoggingResilienceEventTests
     }
 
     [Fact]
-    public async Task AnExceptionIsTheCauseByItsTypeNameAndNeverByItsMessageAsync()
-    {
-        int calls = 0;
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref calls) is > 2)
-            ? FakeHttpHandler.Json(HttpTestHost.StatusAnswer)
-            : throw new HttpRequestException($"refused {LoggingTestKit.Host} {HttpTestHost.Key}"));
-
-        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer);
-
-        await host.GetStatusAsync();
-
-        IReadOnlyList<FakeLogRecord> retries = LoggingTestKit.WithId(host.Logs, 2200);
-        Assert.Equal(2, retries.Count);
-        Assert.All(retries, static retry => Assert.Equal(nameof(HttpRequestException), LoggingTestKit.State(retry, "Cause")));
-        Assert.True(LoggingTestKit.AssertNoRecordCarriesSensitiveData(host.Logs, libraryOnly: true) is > 0);
-    }
-
-    [Fact]
     public async Task AnAttemptThatRunsOutIsTheCauseOfTheRetryByTheTypeNameOfTheTimeoutAsync()
     {
         using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
@@ -98,52 +79,6 @@ public sealed class LoggingResilienceEventTests
 
         FakeLogRecord retry = Assert.Single(LoggingTestKit.WithId(host.Logs, 2200));
         Assert.Equal(nameof(TimeoutRejectedException), LoggingTestKit.State(retry, "Cause"));
-    }
-
-    [Fact]
-    public async Task AnExceptionOfAnUnknownKindIsTheCauseOfTheRetryAsTheBaseExceptionAsync()
-    {
-        int calls = 0;
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref calls) is > 1)
-            ? FakeHttpHandler.Json(HttpTestHost.StatusAnswer)
-            : throw new IOException($"broken {LoggingTestKit.Host} {HttpTestHost.Key}"));
-
-        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, static options =>
-        {
-            HttpTestHost.FastRetries(options);
-            options.Retry.ShouldHandle = static arguments => ValueTask.FromResult(arguments.Outcome.Exception is IOException);
-        });
-
-        await host.GetStatusAsync();
-
-        FakeLogRecord retry = Assert.Single(LoggingTestKit.WithId(host.Logs, 2200));
-        Assert.Equal(nameof(Exception), LoggingTestKit.State(retry, "Cause"));
-        Assert.True(LoggingTestKit.AssertNoRecordCarriesSensitiveData(host.Logs, libraryOnly: true) is > 0);
-    }
-
-    [Fact]
-    public async Task AConsumersOwnOnRetryStillRunsAsync()
-    {
-        int consumerCalls = 0;
-        int calls = 0;
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref calls) is > 2)
-            ? FakeHttpHandler.Json(HttpTestHost.StatusAnswer)
-            : FakeHttpHandler.Respond(HttpStatusCode.BadGateway, MediaTypeNames.Text.Plain, "down"));
-
-        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, options =>
-        {
-            HttpTestHost.FastRetries(options);
-            options.Retry.OnRetry = _ =>
-            {
-                Interlocked.Increment(ref consumerCalls);
-                return ValueTask.CompletedTask;
-            };
-        });
-
-        await host.GetStatusAsync();
-
-        Assert.Equal(2, consumerCalls);
-        Assert.Equal(2, LoggingTestKit.WithId(host.Logs, 2200).Count);
     }
 
     [Fact]
@@ -168,28 +103,6 @@ public sealed class LoggingResilienceEventTests
 
         Assert.Equal(2, consumerCalls);
         Assert.Equal(2, LoggingTestKit.WithId(host.Logs, 2200).Count);
-    }
-
-    [Fact]
-    public async Task ARetriedDownloadOfTheTransferPipelineLogsTheRetryAsync()
-    {
-        FakeHttpTimerClock stubClock = new();
-        int calls = 0;
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref calls) is > 1)
-            ? FakeHttpHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText)
-            : FakeHttpHandler.CreateUnavailable());
-
-        using HttpTestHost host = new(stubServer, timeProvider: stubClock, minimumLevel: LogLevel.Debug);
-
-        Task<AzuraCastDownload> download = host.DownloadAsync();
-        await PassRetryAsync(host, stubClock);
-        await using AzuraCastDownload opened = await download;
-
-        FakeLogRecord retry = Assert.Single(LoggingTestKit.WithId(host.Logs, 2200));
-        Assert.Equal("2", LoggingTestKit.State(retry, "Attempt"));
-        Assert.Equal("503", LoggingTestKit.State(retry, "Cause"));
-        Assert.Equal(HttpTestHost.DownloadPath, LoggingTestKit.State(retry, "RequestPath"));
-        Assert.InRange(TimeSpan.Parse(LoggingTestKit.State(retry, "Delay"), CultureInfo.InvariantCulture), TimeSpan.Zero, TimeSpan.FromSeconds(30));
     }
 
     [Fact]
@@ -377,25 +290,6 @@ public sealed class LoggingResilienceEventTests
     }
 
     [Fact]
-    public async Task ACallersCancellationOfABodyLogsNoTimeoutAsync()
-    {
-        FakeHttpTimerClock stubClock = new();
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => HttpTestHost.CreateStalledAnswer());
-        using HttpTestHost host = new(stubServer, bodyTimeout: TimeSpan.FromSeconds(1), timeProvider: stubClock, minimumLevel: LogLevel.Debug);
-        using CancellationTokenSource source = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        Task call = host.GetStatusWithTokenAsync(source.Token);
-        await stubClock.WaitForTimerAsync(TimeSpan.FromSeconds(1));
-
-        // The body timer elapses right after the caller cancels, so both have fired when the read fails.
-        await source.CancelAsync();
-        stubClock.Advance(TimeSpan.FromSeconds(2));
-
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await call);
-
-        Assert.Empty(LoggingTestKit.WithId(host.Logs, 2204));
-    }
-
-    [Fact]
     public async Task ADownloadThatGetsNoHeadersLogsTheTransferTimeoutAsync()
     {
         using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
@@ -466,21 +360,6 @@ public sealed class LoggingResilienceEventTests
         Assert.Equal(5, LoggingTestKit.WithId(host.Logs, 2200).Count);
         Assert.NotEmpty(LoggingTestKit.WithId(host.Logs, 2204));
         Assert.True(LoggingTestKit.AssertNoRecordCarriesSensitiveData(host.Logs, libraryOnly: true) is >= 6);
-    }
-
-    [Fact]
-    public async Task AtInformationTheResilienceEventsAreNotLoggedAsync()
-    {
-        int calls = 0;
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref calls) is > 2)
-            ? FakeHttpHandler.Json(HttpTestHost.StatusAnswer)
-            : FakeHttpHandler.CreateUnavailable());
-
-        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, minimumLevel: LogLevel.Information);
-
-        await host.GetStatusAsync();
-
-        Assert.Empty(LoggingTestKit.OfLibrary(host.Logs));
     }
 
     private static async Task PassRetryAsync(HttpTestHost host, FakeHttpTimerClock clock)

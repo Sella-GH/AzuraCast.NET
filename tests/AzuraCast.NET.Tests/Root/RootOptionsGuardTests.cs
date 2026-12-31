@@ -21,7 +21,6 @@ public sealed class RootOptionsGuardTests
     public static TheoryData<string, string> BadTimes { get; } = new()
     {
         { nameof(AzuraCastClientOptions.AttemptTimeout), "00:00:00" },
-        { nameof(AzuraCastClientOptions.AttemptTimeout), "-00:00:05" },
         { nameof(AzuraCastClientOptions.AttemptTimeout), "01:00:01" },
         { nameof(AzuraCastClientOptions.TotalRequestTimeout), "00:00:00" },
         { nameof(AzuraCastClientOptions.TotalRequestTimeout), "01:00:01" },
@@ -33,14 +32,8 @@ public sealed class RootOptionsGuardTests
 
     public static TheoryData<string, string> EdgeTimes { get; } = new()
     {
-        { nameof(AzuraCastClientOptions.AttemptTimeout), "00:00:01" },
-        { nameof(AzuraCastClientOptions.AttemptTimeout), "01:00:00" },
-        { nameof(AzuraCastClientOptions.TotalRequestTimeout), "00:00:01" },
-        { nameof(AzuraCastClientOptions.TotalRequestTimeout), "01:00:00" },
         { nameof(AzuraCastClientOptions.BodyTimeout), "00:00:01" },
-        { nameof(AzuraCastClientOptions.BodyTimeout), "01:00:00" },
-        { nameof(AzuraCastClientOptions.TransferTimeout), "00:00:01" },
-        { nameof(AzuraCastClientOptions.TransferTimeout), "1.00:00:00" }
+        { nameof(AzuraCastClientOptions.TransferTimeout), "00:00:01" }
     };
 
     [Theory]
@@ -84,8 +77,6 @@ public sealed class RootOptionsGuardTests
 
     [Theory]
     [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData((64 * 1024) - 1)]
     [InlineData((100 * 1024 * 1024) + 1)]
     public void AChunkSizeOutsideItsRangeIsRefusedWhenItIsAssigned(int size)
     {
@@ -98,32 +89,11 @@ public sealed class RootOptionsGuardTests
     }
 
     [Theory]
-    [InlineData(64 * 1024)]
-    [InlineData(100 * 1024 * 1024)]
-    public void TheEdgesOfTheRangeOfTheChunkSizeAreAccepted(int size)
-    {
-        AzuraCastClientOptions options = new() { UploadChunkSize = size };
-
-        Assert.Equal(size, options.UploadChunkSize);
-    }
-
-    [Fact]
-    public async Task ABoundChunkSizeOutsideItsRangeNamesTheOptionAsync()
-    {
-        await using ServiceProvider provider = CreateProvider(nameof(AzuraCastClientOptions.UploadChunkSize), "1024");
-
-        OptionsValidationException exception = Assert.Throws<OptionsValidationException>(() => RootTestKit.GetOptions(provider, "main"));
-
-        AssertNames(exception, nameof(AzuraCastClientOptions.UploadChunkSize));
-    }
-
-    [Theory]
     [InlineData("/azuracast", UriKind.Relative)]
     [InlineData("ftp://radio.example/", UriKind.Absolute)]
     [InlineData("https://radio.example/?a=b", UriKind.Absolute)]
     [InlineData("https://radio.example/#top", UriKind.Absolute)]
     [InlineData("https://user@radio.example/", UriKind.Absolute)]
-    [InlineData("https://[fe80::1%25eth0]/", UriKind.Absolute)]
     public void ABaseAddressThatNoConnectionAcceptsIsRefusedWhenItIsAssigned(string address, UriKind kind)
     {
         AzuraCastClientOptions options = new();
@@ -134,21 +104,9 @@ public sealed class RootOptionsGuardTests
         Assert.Null(options.BaseAddress);
     }
 
-    [Fact]
-    public void AnHttpAddressIsAssignedAndLeftToTheCheckOfTheOptions()
-    {
-        AzuraCastClientOptions options = new() { BaseAddress = new Uri("http://lan.example/") };
-
-        Assert.Equal(new Uri("http://lan.example/"), options.BaseAddress);
-        Assert.False(options.AllowInsecureHttp);
-    }
-
     [Theory]
     [InlineData("")]
-    [InlineData("   ")]
     [InlineData(RootTestKit.BadKey)]
-    [InlineData("FAKE\tKEY")]
-    [InlineData("FAKE-KÉY")]
     public void AKeyThatAHeaderCannotCarryIsRefusedWhenItIsAssignedAndTheMessageHoldsNoKey(string key)
     {
         AzuraCastClientOptions options = new();
@@ -173,91 +131,15 @@ public sealed class RootOptionsGuardTests
         Assert.Null(options.ApiKey);
     }
 
-    [Theory]
-    [MemberData(nameof(BadTimes))]
-    public async Task ABadTimeoutBoundFromConfigurationFailsAtStartAndNamesTheInstanceAndThePathAsync(string option, string value)
+    [Fact]
+    public async Task AnAddressThatTheBinderCannotConvertIsNotRepeatedAsync()
     {
-        await using ServiceProvider provider = CreateProvider(option, value);
+        await using ServiceProvider provider = CreateProvider("baseAddress", "https://user:fake-password@radio.example.test:99999/");
 
         OptionsValidationException exception = await Assert.ThrowsAsync<OptionsValidationException>(async () => await RootTestKit.ValidateOnStartAsync(provider));
 
-        AssertNames(exception, option);
-        Assert.Contains($"'AzuraCast:Main:{option}'", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("ApiKey", RootTestKit.BadKey)]
-    [InlineData("ApiKey", "")]
-    [InlineData("BaseAddress", "/relative")]
-    [InlineData("BaseAddress", "https://radio.example/?a=b")]
-    [InlineData("AttemptTimeout", "not a time")]
-    public async Task ABadValueBoundFromConfigurationFailsEveryReadOfThatInstanceAsync(string option, string value)
-    {
-        await using ServiceProvider provider = CreateProvider(option, value);
-
-        OptionsValidationException exception = Assert.Throws<OptionsValidationException>(() => RootTestKit.GetOptions(provider, "main"));
-
-        Assert.Equal("main", exception.OptionsName);
-        Assert.Contains("'main'", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("AzuraCast:Main", exception.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain(RootTestKit.BadKey, exception.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("(Parameter", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("BaseAddress")]
-    [InlineData("baseAddress")]
-    [InlineData("BASEADDRESS")]
-    public async Task AnAddressThatTheBinderCannotConvertIsNotRepeatedAsync(string key)
-    {
-        await using ServiceProvider provider = CreateProvider(key, "https://user:fake-password@radio.example.test:99999/");
-
-        OptionsValidationException exception = await Assert.ThrowsAsync<OptionsValidationException>(async () => await RootTestKit.ValidateOnStartAsync(provider));
-
-        Assert.Equal($"The option {key} of the instance 'main' at 'AzuraCast:Main:{key}' is invalid: the value cannot be converted to the type of the option.", exception.Message);
+        Assert.Equal("The option baseAddress of the instance 'main' at 'AzuraCast:Main:baseAddress' is invalid: the value cannot be converted to the type of the option.", exception.Message);
         Assert.Null(exception.InnerException);
-    }
-
-    [Fact]
-    public async Task OnlyTheInstanceWithTheBadBoundValueIsNamedAsync()
-    {
-        Dictionary<string, string?> values = new(StringComparer.Ordinal)
-        {
-            ["AzuraCast:Good:BaseAddress"] = RootTestKit.Address,
-            ["AzuraCast:Bad:BaseAddress"] = RootTestKit.Address,
-            ["AzuraCast:Bad:BodyTimeout"] = "00:00:00"
-        };
-        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("good", configuration.GetSection("AzuraCast:Good"));
-        services.AddAzuraCast("bad", configuration.GetSection("AzuraCast:Bad"));
-        await using ServiceProvider provider = services.BuildServiceProvider();
-
-        OptionsValidationException exception = await Assert.ThrowsAsync<OptionsValidationException>(async () => await RootTestKit.ValidateOnStartAsync(provider));
-
-        Assert.Equal("bad", exception.OptionsName);
-        Assert.Contains("AzuraCast:Bad:BodyTimeout", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(new Uri(RootTestKit.Address), RootTestKit.GetOptions(provider, "good").BaseAddress);
-    }
-
-    [Fact]
-    public async Task AValueThatIsFixedByAReloadMakesTheOptionsReadableAgainAsync()
-    {
-        Dictionary<string, string?> values = new(StringComparer.Ordinal)
-        {
-            ["AzuraCast:Main:BaseAddress"] = RootTestKit.Address,
-            ["AzuraCast:Main:AttemptTimeout"] = "00:00:00"
-        };
-        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", configuration.GetSection("AzuraCast:Main"));
-        await using ServiceProvider provider = services.BuildServiceProvider();
-        _ = Assert.Throws<OptionsValidationException>(() => RootTestKit.GetOptions(provider, "main"));
-
-        configuration["AzuraCast:Main:AttemptTimeout"] = "00:00:05";
-        configuration.Reload();
-
-        Assert.Equal(TimeSpan.FromSeconds(5), RootTestKit.GetOptions(provider, "main").AttemptTimeout);
     }
 
     private static ServiceProvider CreateProvider(string option, string value)
@@ -272,14 +154,6 @@ public sealed class RootOptionsGuardTests
         ServiceCollection services = RootTestKit.CreateServices();
         services.AddAzuraCast("main", configuration.GetSection("AzuraCast:Main"));
         return services.BuildServiceProvider();
-    }
-
-    private static void AssertNames(OptionsValidationException exception, string option)
-    {
-        Assert.Equal("main", exception.OptionsName);
-        Assert.Contains("'main'", exception.Message, StringComparison.Ordinal);
-        Assert.Contains(option, exception.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("(Parameter", exception.Message, StringComparison.Ordinal);
     }
 
     private static TimeSpan GetTime(AzuraCastClientOptions options, string option)

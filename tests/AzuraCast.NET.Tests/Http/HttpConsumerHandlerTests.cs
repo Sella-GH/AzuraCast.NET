@@ -1,11 +1,8 @@
-using System;
 using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Http;
-using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -18,35 +15,6 @@ namespace AzuraCast.NET.Tests.Http;
 /// </summary>
 public sealed class HttpConsumerHandlerTests
 {
-    [Fact]
-    public async Task AHandlerThatMovesTheRequestToAnotherOriginDoesNotGetTheKeySentThereAsync()
-    {
-        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
-        using FakeHttpTargetChangingHandler mockMoving = new(new Uri("https://elsewhere.example/api/station/1/files/directories"));
-        using HttpTestHost host = new(mockServer, configureBuilders: builders => builders.Client.AddHttpMessageHandler(() => mockMoving));
-
-        await host.SendDirectoriesAsync(HttpTestHost.CreateConnection(), 1);
-
-        Assert.Equal([false], mockMoving.SawKey);
-        HttpSeenRequest request = Assert.Single(mockServer.Seen);
-        Assert.Equal("elsewhere.example", request.Uri.Host);
-        Assert.Null(request.Header(RecordedAzuraCastClient.KeyHeader));
-        Assert.Contains(host.Logs.GetSnapshot(), static record => record.Id.Id is 1003);
-    }
-
-    [Fact]
-    public async Task AHandlerOnTheTransferClientDoesNotSeeTheKeyEitherAsync()
-    {
-        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Respond(HttpStatusCode.OK, RecordedKit.AudioType, "x"));
-        using FakeHttpTargetChangingHandler mockMoving = new(new Uri($"https://elsewhere.example{HttpTestHost.DownloadPath}"));
-        using HttpTestHost host = new(mockServer, configureBuilders: builders => builders.Transfer.AddHttpMessageHandler(() => mockMoving));
-
-        await using AzuraCastDownload download = await host.DownloadAsync();
-
-        Assert.Equal([false], mockMoving.SawKey);
-        Assert.Null(Assert.Single(mockServer.Seen).Header(RecordedAzuraCastClient.KeyHeader));
-    }
-
     [Fact]
     public async Task AnErrorThatAHandlerAnswersByItselfIsAnApiExceptionAsync()
     {

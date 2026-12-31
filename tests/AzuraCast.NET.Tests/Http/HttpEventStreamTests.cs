@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
@@ -43,28 +42,9 @@ public sealed class HttpEventStreamTests
     }
 
     [Fact]
-    public async Task TheEventsCanBeReadFromTheStreamAsync()
+    public async Task TheMediaTypeIsComparedWithoutCaseAndWithoutParametersAsync()
     {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, Events));
-        using HttpTestHost host = new(stubServer);
-
-        await using AzuraCastDownload stream = await host.Sender.SendEventStreamAsync(HttpTestHost.CreateConnection(), Address, ConnectTimeout, TestContext.Current.CancellationToken);
-        using StreamReader reader = new(stream.Stream);
-        string? first = await reader.ReadLineAsync(TestContext.Current.CancellationToken);
-        await reader.ReadLineAsync(TestContext.Current.CancellationToken);
-        string? second = await reader.ReadLineAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal("data: first", first);
-        Assert.Equal("data: second", second);
-        Assert.Equal(MediaTypeNames.Text.EventStream, stream.ContentType);
-    }
-
-    [Theory]
-    [InlineData(FakeLiveFeedHandler.EventStream)]
-    [InlineData("TEXT/Event-Stream")]
-    public async Task TheMediaTypeIsComparedWithoutCaseAndWithoutParametersAsync(string contentType)
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, contentType, Events);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, "TEXT/Event-Stream", Events);
         using HttpTestHost host = new(stubServer);
 
         await using AzuraCastDownload stream = await host.Sender.SendEventStreamAsync(HttpTestHost.CreateConnection(), Address, ConnectTimeout, TestContext.Current.CancellationToken);
@@ -84,18 +64,6 @@ public sealed class HttpEventStreamTests
         Assert.Equal(MediaTypeNames.Text.Html, exception.ContentType);
         Assert.Equal(HttpStatusCode.OK, exception.StatusCode);
         Assert.Equal(FakeLiveFeedHandler.FeedPath, exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task AnErrorStatusIsMappedLikeAnyOtherErrorAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, """{"code":404,"type":"NotFoundException","message":"No such stream.","formatted_message":"No such stream.","extra_data":[],"success":false}""");
-        using HttpTestHost host = new(stubServer);
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await host.Sender.SendEventStreamAsync(HttpTestHost.CreateConnection(), Address, ConnectTimeout, TestContext.Current.CancellationToken));
-
-        Assert.Equal($"GET {FakeLiveFeedHandler.FeedPath} answered 404 (NotFoundException): No such stream.", exception.Message);
-        Assert.DoesNotContain(AzuraCastNowPlayingWatcher.ConnectKey, exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

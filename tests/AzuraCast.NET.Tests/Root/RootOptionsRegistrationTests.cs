@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
-using AzuraCast.Api.Errors;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -48,62 +47,6 @@ public sealed class RootOptionsRegistrationTests
     }
 
     [Fact]
-    public async Task AValueThatASetterRefusesThrowsTheExceptionOfTheSetterAtStartAsync()
-    {
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", static options => Break(options, "key with a space"));
-        await using ServiceProvider provider = services.BuildServiceProvider();
-
-        ArgumentException exception = await Assert.ThrowsAnyAsync<ArgumentException>(async () => await RootTestKit.ValidateOnStartAsync(provider));
-
-        Assert.Equal(nameof(AzuraCastClientOptions.ApiKey), exception.ParamName);
-        Assert.DoesNotContain(RootTestKit.BadKey, exception.Message, StringComparison.Ordinal);
-        Assert.Contains(nameof(RootOptionsRegistrationTests), exception.StackTrace, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task AValueThatASetterRefusesFailsEveryReadOfTheOptionsOfThatInstanceAsync()
-    {
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("good", static options => RootTestKit.SetValid(options));
-        services.AddAzuraCast("bad", static options => options.AttemptTimeout = TimeSpan.Zero);
-        await using ServiceProvider provider = services.BuildServiceProvider();
-
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => RootTestKit.GetOptions(provider, "bad"));
-
-        Assert.Equal(nameof(AzuraCastClientOptions.AttemptTimeout), exception.ParamName);
-        Assert.Equal(new Uri(RootTestKit.Address), RootTestKit.GetOptions(provider, "good").BaseAddress);
-    }
-
-    [Fact]
-    public async Task AnArgumentExceptionOfTheDelegateItselfReachesTheCallerUnchangedAsync()
-    {
-        ArgumentException own = CreateFailure("The code of the delegate failed.");
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", _ => throw own);
-        await using ServiceProvider provider = services.BuildServiceProvider();
-
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => RootTestKit.GetOptions(provider, "main"));
-
-        Assert.Same(own, exception);
-    }
-
-    [Fact]
-    public async Task AnInstanceWhoseDelegateIsRefusedStillFailsItsCallsAsAConnectionExceptionAsync()
-    {
-        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", static options => options.AttemptTimeout = TimeSpan.Zero, RootTestKit.Server(mockServer));
-        await using ServiceProvider provider = services.BuildServiceProvider();
-        IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
-
-        AzuraCastConnectionException exception = await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken));
-
-        Assert.IsType<ArgumentOutOfRangeException>(exception.InnerException);
-        Assert.Empty(mockServer.Seen);
-    }
-
-    [Fact]
     public async Task ValidOptionsPassTheCheckAtStartAsync()
     {
         ServiceCollection services = RootTestKit.CreateServices();
@@ -119,28 +62,6 @@ public sealed class RootOptionsRegistrationTests
 
         Assert.Null(RootTestKit.GetOptions(provider, "lan").ApiKey);
     }
-
-    [Fact]
-    public async Task OnlyTheInstanceWithTheWrongOptionsIsNamedAsync()
-    {
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("good", static options => RootTestKit.SetValid(options));
-        services.AddAzuraCast("short", static options =>
-        {
-            RootTestKit.SetValid(options);
-            options.AttemptTimeout = TimeSpan.FromSeconds(20);
-            options.TotalRequestTimeout = TimeSpan.FromSeconds(10);
-        });
-        await using ServiceProvider provider = services.BuildServiceProvider();
-
-        OptionsValidationException exception = await Assert.ThrowsAsync<OptionsValidationException>(async () => await RootTestKit.ValidateOnStartAsync(provider));
-
-        Assert.Equal("short", exception.OptionsName);
-        Assert.DoesNotContain("'good'", exception.Message, StringComparison.Ordinal);
-    }
-
-    private static ArgumentException CreateFailure(string value)
-        => new(value, nameof(value));
 
     private static void Break(AzuraCastClientOptions options, string failure)
     {

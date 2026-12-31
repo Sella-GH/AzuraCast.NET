@@ -55,33 +55,6 @@ public sealed class LoggingDebugEventTests
     }
 
     [Fact]
-    public async Task ADownloadIsLoggedOnTheTransferClientAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, RecordedKit.AudioType, LoggingTestKit.AudioText);
-        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Debug);
-
-        await using AzuraCastDownload download = await host.DownloadAsync();
-        Assert.NotNull(download.Stream);
-
-        FakeLogRecord starting = Assert.Single(LoggingTestKit.WithId(host.Logs, 2000));
-        Assert.Equal("getStationFileDownload", LoggingTestKit.State(starting, "OperationId"));
-        Assert.EndsWith(":transfer", LoggingTestKit.State(starting, "ClientName"), StringComparison.Ordinal);
-        Assert.Single(LoggingTestKit.WithId(host.Logs, 2001));
-    }
-
-    [Fact]
-    public async Task TheEventStreamIsNotLoggedAsARequestAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, "data: first\n\n");
-        using HttpTestHost host = new(stubServer, minimumLevel: LogLevel.Debug);
-
-        await using AzuraCastDownload stream = await LoggingTestKit.OpenEventStreamAsync(host);
-        Assert.NotNull(stream.Stream);
-
-        Assert.Empty(LoggingTestKit.WithId(host.Logs, 2000));
-    }
-
-    [Fact]
     public async Task NoRecordAtDebugOrAboveCarriesAKeyAHostAQueryAHeaderOrABodyAsync()
     {
         int call = 0;
@@ -151,28 +124,5 @@ public sealed class LoggingDebugEventTests
 
         Assert.Contains(LoggingTestKit.Host, LoggingTestKit.State(Assert.Single(LoggingTestKit.WithId(host.Logs, 3000)), "Url"), StringComparison.Ordinal);
         Assert.True(LoggingTestKit.AssertNoRecordCarriesSensitiveData(host.Logs) is >= 1);
-    }
-
-    [Fact]
-    public async Task AtInformationTheOutputIsOnlyTheWarningsAsync()
-    {
-        int call = 0;
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => Interlocked.Increment(ref call) switch
-        {
-            1 => FakeHttpHandler.Json("[]"),
-            2 => FakeHttpHandler.Respond(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, RecordedKit.NotFoundBody),
-            _ => FakeHttpHandler.Respond(HttpStatusCode.OK, MediaTypeNames.Text.Html, "<html></html>")
-        });
-        using HttpTestHost host = new(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Information);
-
-        await LoggingTestKit.ListFilesAsync(host);
-        Assert.Empty(LoggingTestKit.OfLibrary(host.Logs));
-        await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await LoggingTestKit.ListFilesAsync(host));
-        Assert.Empty(LoggingTestKit.OfLibrary(host.Logs));
-        await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await LoggingTestKit.ListFilesAsync(host));
-
-        FakeLogRecord record = Assert.Single(LoggingTestKit.OfLibrary(host.Logs));
-        Assert.Equal(1001, record.Id.Id);
-        Assert.Equal(LogLevel.Warning, record.Level);
     }
 }

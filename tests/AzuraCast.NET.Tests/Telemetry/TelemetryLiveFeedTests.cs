@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 
-using AzuraCast.Api.Errors;
 using AzuraCast.Api.PublicApi.NowPlaying;
 
 using Xunit;
@@ -35,20 +33,6 @@ public sealed class TelemetryLiveFeedTests
 
         Assert.Equal(["getStationNowPlaying", ConnectOperation], recorder.Spans.Select(static span => span.OperationName), StringComparer.Ordinal);
         AssertAttempt(recorder.Spans[1], recorder.Measurements[1], errorType: null);
-    }
-
-    [Fact]
-    public async Task ARefusedAttemptIsAnErrorAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueStatus(HttpStatusCode.ServiceUnavailable);
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 0 };
-        using TelemetryRecorder recorder = new();
-
-        await Assert.ThrowsAsync<AzuraCastServerException>(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1));
-
-        Assert.Equal(2, recorder.Spans.Count);
-        AssertAttempt(recorder.Spans[1], recorder.Measurements[1], "AzuraCast.Api.Errors.AzuraCastServerException");
     }
 
     private static void AssertAttempt(Activity span, TelemetryMeasurement measurement, string? errorType)

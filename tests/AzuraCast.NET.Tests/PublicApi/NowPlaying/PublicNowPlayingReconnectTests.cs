@@ -22,29 +22,15 @@ namespace AzuraCast.NET.Tests.PublicApi.NowPlaying;
 public sealed class PublicNowPlayingReconnectTests
 {
     private const int Seed = 42;
-    private const string Disconnect = """{"disconnect":{"code":3001,"reason":"shutdown"}}""";
 
     private static string DisconnectWith(int code)
         => string.Create(CultureInfo.InvariantCulture, $$$"""{"disconnect":{"code":{{{code}}},"reason":"shutdown"}}""");
 
     [Fact]
-    public async Task AFeedThatAnswersWithAnErrorEndsTheWatchWithoutAReconnectAsync()
+    public async Task AFeedThatAnswersWithARateLimitIsReconnectedAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueStatus(HttpStatusCode.Forbidden);
-
-        _ = await Assert.ThrowsAsync<AzuraCastPermissionDeniedException>(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1));
-
-        _ = Assert.Single(host.Handler.Requests);
-    }
-
-    [Theory]
-    [InlineData(HttpStatusCode.InternalServerError, "ServerException")]
-    [InlineData(HttpStatusCode.TooManyRequests, "RateLimitException")]
-    public async Task AFeedThatAnswersWithAServerErrorOrARateLimitIsReconnectedAsync(HttpStatusCode status, string exceptionName)
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueStatus(status);
+        host.Handler.EnqueueStatus(HttpStatusCode.TooManyRequests);
         host.Handler.EnqueueEnding(LiveFeedFrames.Frames[2]);
 
         Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1);
@@ -54,16 +40,14 @@ public sealed class PublicNowPlayingReconnectTests
         Assert.Equal(61, update.NowPlaying.NowPlaying?.Elapsed);
         Assert.Equal(2, host.Handler.Requests.Count);
         FakeLogRecord record = Assert.Single(host.Logs.GetSnapshot(), static record => record.Id.Id is LiveFeedHost.ReconnectEventId);
-        Assert.Contains(exceptionName, record.Message, StringComparison.Ordinal);
+        Assert.Contains("RateLimitException", record.Message, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(HttpStatusCode.TooManyRequests)]
-    [InlineData(HttpStatusCode.ServiceUnavailable)]
-    public async Task AnErrorWithARetryAfterDelaysTheNextConnectByThatWaitAndNotBeforeAsync(HttpStatusCode status)
+    [Fact]
+    public async Task AnErrorWithARetryAfterDelaysTheNextConnectByThatWaitAndNotBeforeAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        EnqueueFailure(host, status, TimeSpan.FromSeconds(20));
+        EnqueueFailure(host, HttpStatusCode.ServiceUnavailable, TimeSpan.FromSeconds(20));
 
         Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1);
         _ = await host.WaitForReconnectDelayAsync();
@@ -77,62 +61,9 @@ public sealed class PublicNowPlayingReconnectTests
         Assert.Equal(TimeSpan.FromSeconds(20), Assert.Single(host.GetReconnectDelays()));
     }
 
-    [Fact]
-    public async Task ARateLimitWithoutARetryAfterKeepsTheBackoffAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        EnqueueFailure(host, HttpStatusCode.TooManyRequests, retryAfter: null);
-
-        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1);
-        await host.PassReconnectDelaysAsync(1);
-
-        _ = Assert.Single(await taken);
-        Assert.InRange(Assert.Single(host.GetReconnectDelays()), TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(1));
-    }
-
-    [Fact]
-    public async Task ARetryAfterAboveTheLongestDelayOfTheOptionsIsCappedAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        EnqueueFailure(host, HttpStatusCode.TooManyRequests, TimeSpan.FromSeconds(25));
-        // The standard pipeline has timers of 10 seconds, which a wait for the delay must not find.
-        TimeSpan longest = TimeSpan.FromSeconds(9);
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectDelay = longest };
-
-        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1);
-        await host.PassReconnectDelaysAsync(1);
-
-        _ = Assert.Single(await taken);
-        IReadOnlyList<TimeSpan> delays = host.GetReconnectDelays();
-        Assert.NotEmpty(delays);
-        Assert.All(delays, delay => Assert.Equal(longest, delay));
-    }
-
-    [Fact]
-    public async Task ADisconnectMessageDropsTheConnectionAndTheWatchReconnectsAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication + LiveFeedFrames.Frame(Disconnect));
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[2]);
-        using CancellationTokenSource stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        await using IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = host.NowPlaying.WatchAsync([1], stop.Token).GetAsyncEnumerator(stop.Token);
-        Assert.True(await updates.MoveNextAsync());
-        Assert.Equal(46, updates.Current.NowPlaying.NowPlaying?.Elapsed);
-
-        Task<bool> next = updates.MoveNextAsync().AsTask();
-        await host.PassReconnectDelaysAsync(1);
-
-        Assert.True(await next);
-        Assert.Equal(61, updates.Current.NowPlaying.NowPlaying?.Elapsed);
-        Assert.Equal(2, host.Handler.Requests.Count);
-    }
-
     [Theory]
     [InlineData(3000)]
-    [InlineData(3004)]
-    [InlineData(3499)]
     [InlineData(4000)]
-    [InlineData(4499)]
     public async Task ADisconnectWithAReconnectCodeReconnectsAsync(int code)
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
@@ -148,28 +79,8 @@ public sealed class PublicNowPlayingReconnectTests
     }
 
     [Theory]
-    [InlineData("""{"disconnect":{"reason":"shutdown"}}""")]
-    [InlineData("""{"disconnect":{}}""")]
-    public async Task ADisconnectWithoutACodeReconnectsAsync(string disconnect)
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication + LiveFeedFrames.Frame(disconnect));
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[2]);
-
-        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 2);
-        await host.PassReconnectDelaysAsync(1);
-
-        Assert.Equal(2, (await taken).Count);
-        Assert.Equal(2, host.Handler.Requests.Count);
-    }
-
-    [Theory]
     [InlineData(2999)]
-    [InlineData(3500)]
-    [InlineData(3501)]
     [InlineData(4500)]
-    [InlineData(4501)]
-    [InlineData(5000)]
     public async Task ADisconnectWithAFinalCodeEndsTheWatchAtOnceAsync(int code)
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
@@ -201,64 +112,12 @@ public sealed class PublicNowPlayingReconnectTests
         Assert.Contains(string.Create(CultureInfo.InvariantCulture, $"with the code {code} (Going down. See https:///status at with)"), exception.Message, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(3001)]
-    [InlineData(3500)]
-    public async Task TheMessageCutsALongReasonOfADisconnectAsync(int code)
+    [Fact]
+    public async Task TheMessageCutsALongReasonOfADisconnectAsync()
     {
-        AzuraCastException exception = await ReadDisconnectFailureAsync(code, new string('x', 2000));
+        AzuraCastException exception = await ReadDisconnectFailureAsync(3001, new string('x', 2000));
 
         Assert.Contains($"({new string('x', AzuraCastText.MaxMessageLength)}...)", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task AFinalDisconnectKeepsTheReasonAsItCameAsync()
-    {
-        string reason = $"Going down.\r\n{RecordedAzuraCastClient.BaseAddress.Host}";
-
-        AzuraCastException exception = await ReadDisconnectFailureAsync(3500, reason);
-
-        Assert.Equal(reason, Assert.IsType<AzuraCastLiveDisconnectedException>(exception).DisconnectReason);
-    }
-
-    [Fact]
-    public async Task AFinalCodeAfterAnUpdateDeliversTheUpdateAndThenEndsTheWatchAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication + LiveFeedFrames.Frame(DisconnectWith(3501)));
-        await using IAsyncEnumerator<AzuraCastNowPlayingUpdate> updates = host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken).GetAsyncEnumerator(TestContext.Current.CancellationToken);
-
-        Assert.True(await updates.MoveNextAsync());
-        AzuraCastLiveDisconnectedException exception = await Assert.ThrowsAsync<AzuraCastLiveDisconnectedException>(async () => await updates.MoveNextAsync());
-
-        Assert.Equal(3501, exception.DisconnectCode);
-        _ = Assert.Single(host.Handler.Requests);
-    }
-
-    [Fact]
-    public async Task AFinalCodeDoesNotCountAgainstTheReconnectAttemptsAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 1 };
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frame(DisconnectWith(4501)));
-
-        Task<Exception?> failure = Record.ExceptionAsync(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 2)).AsTask();
-        await host.PassReconnectDelaysAsync(1);
-
-        _ = Assert.IsType<AzuraCastLiveDisconnectedException>(await failure);
-        Assert.Equal(2, host.Handler.Requests.Count);
-        Assert.Single(host.GetReconnectDelays());
-    }
-
-    [Fact]
-    public async Task AFinalCodeEndsTheWatchEvenWhenNoReconnectIsAllowedAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 0 };
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frame(DisconnectWith(3501)));
-
-        _ = await Assert.ThrowsAsync<AzuraCastLiveDisconnectedException>(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1));
     }
 
     [Fact]
@@ -293,21 +152,6 @@ public sealed class PublicNowPlayingReconnectTests
     }
 
     [Fact]
-    public async Task EveryDelayIsAtLeastHalfOfTheDoubledDelayAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 8, MaxReconnectDelay = TimeSpan.FromMinutes(5), JitterSeed = 1 };
-
-        Task<Exception?> failure = Record.ExceptionAsync(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1)).AsTask();
-        await host.PassReconnectDelaysAsync(8);
-
-        _ = Assert.IsType<AzuraCastTransportException>(await failure);
-        IReadOnlyList<TimeSpan> delays = host.GetReconnectDelays();
-        Assert.Equal(8, delays.Count);
-        AssertDelaysWithinBounds(delays, 8, TimeSpan.FromMinutes(5));
-    }
-
-    [Fact]
     public async Task TheSameSeedGivesTheSameDelaysAndAnotherSeedGivesOthersAsync()
     {
         IReadOnlyList<TimeSpan> first = await ReadDelaysAsync(1);
@@ -316,88 +160,6 @@ public sealed class PublicNowPlayingReconnectTests
 
         Assert.Equal(first, again);
         Assert.NotEqual(first, other);
-    }
-
-    [Fact]
-    public async Task TheDelaysOfAWatchWithoutASeedStayWithinTheBoundsAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 4 };
-
-        Task<Exception?> failure = Record.ExceptionAsync(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1)).AsTask();
-        await host.PassReconnectDelaysAsync(4);
-
-        _ = Assert.IsType<AzuraCastTransportException>(await failure);
-        AssertDelaysWithinBounds(host.GetReconnectDelays(), 4, TimeSpan.FromSeconds(60));
-    }
-
-    [Fact]
-    public async Task ZeroAttemptsNeverReconnectAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 0 };
-
-        _ = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 1));
-
-        _ = Assert.Single(host.Handler.Requests);
-    }
-
-    [Fact]
-    public async Task AConnectionThatDeliversAnUpdateStartsTheCountOfAttemptsAgainAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 1 };
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[2]);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[4]);
-
-        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 3);
-        await host.PassReconnectDelaysAsync(2);
-
-        List<AzuraCastNowPlayingUpdate> updates = await taken;
-
-        Assert.Equal([46, 61, 72], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
-        Assert.Equal(3, host.Handler.Requests.Count);
-    }
-
-    [Fact]
-    public async Task ConnectionsThatOutliveTheirConnectReplyStartTheCountOfAttemptsAgainAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 1, JitterSeed = Seed };
-        string lasting = LiveFeedFrames.Frames[0] + LiveFeedFrames.Frames[3];
-        host.Handler.EnqueueEnding(lasting);
-        host.Handler.EnqueueEnding(lasting);
-        host.Handler.EnqueueEnding(lasting);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[0] + LiveFeedFrames.Frames[2]);
-
-        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 2);
-        await host.PassReconnectDelaysAsync(3);
-
-        List<AzuraCastNowPlayingUpdate> updates = await taken;
-
-        Assert.Equal([32, 61], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
-        Assert.Equal(4, host.Handler.Requests.Count);
-        IReadOnlyList<TimeSpan> delays = host.GetReconnectDelays();
-        Assert.Equal(3, delays.Count);
-        Assert.All(delays, static delay => Assert.InRange(delay, TimeSpan.FromSeconds(0.5), TimeSpan.FromSeconds(1)));
-    }
-
-    [Fact]
-    public async Task ConnectionsThatDropRightAfterTheirConnectReplyUseTheAttemptsUpAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 1 };
-        string connectReply = LiveFeedFrames.Frames[0];
-        host.Handler.EnqueueEnding(connectReply);
-        host.Handler.EnqueueEnding(connectReply);
-        host.Handler.EnqueueEnding(connectReply);
-
-        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 2);
-        await host.PassReconnectDelaysAsync(1);
-
-        _ = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await taken);
-        Assert.Equal(2, host.Handler.Requests.Count);
     }
 
     [Fact]

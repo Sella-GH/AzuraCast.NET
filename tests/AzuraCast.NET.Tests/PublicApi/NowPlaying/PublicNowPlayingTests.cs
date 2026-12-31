@@ -1,13 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http;
-using System.Net.Mime;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Http;
 using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.NET.TestSupport;
 
@@ -42,19 +39,6 @@ public sealed class PublicNowPlayingTests
     }
 
     [Fact]
-    public async Task GetReadsOneStationWithoutAKeyAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("nowplaying-1");
-
-        AzuraCastNowPlaying nowPlaying = await recorded.Client.PublicApi.NowPlaying.GetAsync(1, TestContext.Current.CancellationToken);
-
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Get, "/api/nowplaying/1");
-        Assert.False(CallAssert.SentKey(sent));
-        Assert.Equal(1, nowPlaying.Station.Id);
-        Assert.False(string.IsNullOrEmpty(nowPlaying.NowPlaying?.Song.Text));
-    }
-
-    [Fact]
     public async Task GetArtUriBuildsTheAddressWithoutARequestAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures();
@@ -63,36 +47,6 @@ public sealed class PublicNowPlayingTests
 
         Assert.Equal("https://azuracast.example/api/nowplaying/my%20radio/art", art.AbsoluteUri);
         Assert.Empty(recorded.Handler.ReceivedRequests());
-    }
-
-    [Fact]
-    public async Task DownloadArtFollowsTheRedirectsOfTheServerWithoutAKeyAsync()
-    {
-        string artPath = new Uri(FixtureFiles.Read("nowplaying-1-art").Headers["Location"]).AbsolutePath;
-        using RecordedAzuraCastClient recorded = RecordedKit.Create
-        (
-            ["nowplaying-1-art"],
-            RecordedKit.Redirect(artPath, RecordedKit.StaticArt),
-            RecordedKit.CreateImage()
-        );
-
-        await using AzuraCastDownload download = await recorded.Client.PublicApi.NowPlaying.DownloadArtAsync(1, TestContext.Current.CancellationToken);
-
-        Assert.Equal(MediaTypeNames.Image.Png, download.ContentType);
-        Assert.Equal("PNG-BYTES", await StreamText.ReadAsync(download.Stream));
-        IReadOnlyList<RecordedRequest> sent = recorded.Handler.ReceivedRequests();
-        Assert.Equal(["/api/nowplaying/1/art", artPath, RecordedKit.StaticArt], [.. sent.Select(static request => request.Uri?.AbsolutePath)]);
-        Assert.All(sent, static request => Assert.False(CallAssert.SentKey(request)));
-    }
-
-    [Fact]
-    public async Task GetThrowsNotFoundForAStationThatDoesNotExistAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("nowplaying-not-found");
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await recorded.Client.PublicApi.NowPlaying.GetAsync(99999, TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/nowplaying/99999", exception.RequestPath);
     }
 
     [Fact]

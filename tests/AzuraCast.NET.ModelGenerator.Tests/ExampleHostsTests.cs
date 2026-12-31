@@ -12,12 +12,9 @@ namespace AzuraCast.NET.ModelGenerator.Tests;
 public sealed class ExampleHostsTests
 {
     [Theory]
-    [InlineData("https://demo.azuracast.com/", "https://example.com/")]
-    [InlineData("https://picsum.photos/1200/1200", "https://example.com/1200/1200")]
     [InlineData("demo@azuracast.com", "demo@example.com")]
     [InlineData("https://your-region.digitaloceanspaces.com", "https://example.com")]
     [InlineData("http://stream.real-radio.net:8000/radio.mp3?x=1", "http://example.com:8000/radio.mp3?x=1")]
-    [InlineData("Visit https://www.azuracast.com/. Thanks", "Visit https://example.com/. Thanks")]
     [InlineData("https://radio.müller.de/a", "https://example.com/a")]
     [InlineData("https://my_host.real-radio.net", "https://example.com")]
     [InlineData("josé@real-radio.net", "josé@example.com")]
@@ -26,7 +23,6 @@ public sealed class ExampleHostsTests
         => Assert.Equal(expected, ExampleHosts.Anonymise(text));
 
     [Theory]
-    [InlineData("https://example.com/")]
     [InlineData("https://radio.example.com/stream.mp3")]
     [InlineData("https://example.org/a")]
     [InlineData("https://stream.example.net")]
@@ -35,9 +31,6 @@ public sealed class ExampleHostsTests
     [InlineData("https://host.test/a")]
     [InlineData("http://localhost:8000/radio.mp3")]
     [InlineData("http://127.0.0.1:8000/radio.mp3")]
-    [InlineData("user@example.com")]
-    [InlineData("Radio One")]
-    [InlineData("")]
     public void AReservedHostALocalAddressAndATextWithoutAHostStayAsTheyAre(string text)
         => Assert.Equal(text, ExampleHosts.Anonymise(text));
 

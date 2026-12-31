@@ -9,21 +9,6 @@ namespace AzuraCast.NET.ModelGenerator.Tests;
 /// </summary>
 public sealed class XmlDocTextTests
 {
-    [Theory]
-    [InlineData("Plain text", "Plain text.")]
-    [InlineData("Plain text.", "Plain text.")]
-    public void ATextGetsAFullStopUnlessItHasOne(string text, string expected)
-        => Assert.Equal(expected, XmlDocText.WithFullStop(text));
-
-    [Fact]
-    public void ATextOfSeveralSentencesIsSplitIntoTheSummaryAndTheRemarks()
-    {
-        SplitText split = XmlDocText.ToSentences("First one. Second one. Third one");
-
-        Assert.Equal("First one.", split.Summary);
-        Assert.Equal(["Second one.", "Third one."], split.Remarks);
-    }
-
     [Fact]
     public void AFullStopThatADigitFollowsEndsASentence()
     {

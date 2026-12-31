@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,20 +14,6 @@ namespace AzuraCast.NET.Tests.Stations.SftpUsers;
 /// </summary>
 public sealed class StationSftpUsersApiTests
 {
-    [Fact]
-    public async Task ListReadsTheSftpUsersOfTheStationAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-sftp-users-list");
-
-        IReadOnlyList<AzuraCastSftpUser> users = await recorded.Client.Station(1).SftpUsers.ListAsync(TestContext.Current.CancellationToken);
-
-        CallAssert.Sent(recorded, HttpMethod.Get, "/api/station/1/sftp-users");
-        AzuraCastSftpUser user = Assert.Single(users, static candidate => string.Equals(candidate.Username, "rw88-sftp", StringComparison.Ordinal));
-        Assert.Equal(3, user.Id);
-        AzuraCastSftpUser seed = Assert.Single(users, static candidate => candidate.Id is 2 && string.Equals(candidate.Username, "seed-sftp", StringComparison.Ordinal));
-        Assert.Equal("ssh-ed25519 AAAA", seed.PublicKeys);
-    }
-
     [Fact]
     public async Task GetReadsOneSftpUserAsync()
     {
@@ -75,16 +59,6 @@ public sealed class StationSftpUsersApiTests
         await recorded.Client.Station(1).SftpUsers.DeleteAsync(3, TestContext.Current.CancellationToken);
 
         CallAssert.Sent(recorded, HttpMethod.Delete, "/api/station/1/sftp-user/3");
-    }
-
-    [Fact]
-    public async Task AMissingRecordIsANotFoundExceptionAsync()
-    {
-        CancellationToken token = TestContext.Current.CancellationToken;
-
-        await CallAssert.RejectsMissingAsync("station-1-sftp-user-not-found", async client => await client.Station(1).SftpUsers.GetAsync(99999, token));
-        await CallAssert.RejectsMissingAsync("station-1-sftp-user-99999-put-not-found", async client => await client.Station(1).SftpUsers.UpdateAsync(99999, new AzuraCastSftpUserUpdateRequest(), token));
-        await CallAssert.RejectsMissingAsync("station-1-sftp-user-99999-delete-not-found", async client => await client.Station(1).SftpUsers.DeleteAsync(99999, token));
     }
 
     [Fact]

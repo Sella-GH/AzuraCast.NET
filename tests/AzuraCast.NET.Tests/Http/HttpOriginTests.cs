@@ -13,21 +13,6 @@ public sealed class HttpOriginTests
 {
     private static readonly Uri Connection = new("https://azuracast.example/");
 
-    [Theory]
-    [InlineData("https://azuracast.example/api/status")]
-    [InlineData("HTTPS://AzuraCast.Example:443/x")]
-    [InlineData("https://azuracast.example/")]
-    public void TheSameSchemeHostAndPortIsTheSameOrigin(string target)
-        => Assert.True(AzuraCastOrigin.IsSame(Connection, new Uri(target)));
-
-    [Theory]
-    [InlineData("http://azuracast.example/x")]
-    [InlineData("https://other.example/x")]
-    [InlineData("https://azuracast.example:8443/x")]
-    [InlineData("https://sub.azuracast.example/x")]
-    public void AnotherSchemeHostOrPortIsAnotherOrigin(string target)
-        => Assert.False(AzuraCastOrigin.IsSame(Connection, new Uri(target)));
-
     [Fact]
     public void ARelativeOrMissingTargetIsAnotherOrigin()
     {

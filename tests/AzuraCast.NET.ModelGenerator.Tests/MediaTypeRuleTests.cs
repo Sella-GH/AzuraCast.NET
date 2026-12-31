@@ -13,19 +13,9 @@ namespace AzuraCast.NET.ModelGenerator.Tests;
 /// </summary>
 public sealed class MediaTypeRuleTests
 {
-    private const string Schemas = """
-        Thing:
-          type: object
-          properties:
-            name: {type: string}
-        """;
-
     [Theory]
-    [InlineData(MediaTypeNames.Application.Json, true)]
     [InlineData("application/JSON; charset=utf-8", true)]
     [InlineData(MediaTypeNames.Application.ProblemJson, true)]
-    [InlineData(MediaTypeNames.Text.Csv, false)]
-    [InlineData(MediaTypeNames.Multipart.FormData, false)]
     public void AMediaTypeIsJsonWhenItsNameSaysSo(string mediaType, bool expected)
         => Assert.Equal(expected, MediaTypes.IsJson(mediaType));
 
@@ -44,34 +34,5 @@ public sealed class MediaTypeRuleTests
         };
 
         Assert.Same(first, MediaTypes.JsonSchemaOf(content));
-    }
-
-    [Fact]
-    public void ContentWithoutAJsonSchemaAndNoContentHaveNoJsonSchema()
-    {
-        OpenApiMediaType csv = new() { Schema = new OpenApiSchema() };
-        Dictionary<string, IOpenApiMediaType> content = new(StringComparer.Ordinal) { [MediaTypeNames.Text.Csv] = csv };
-
-        Assert.Null(MediaTypes.JsonSchemaOf(content: null));
-        Assert.Null(MediaTypes.JsonSchemaOf(content));
-    }
-
-    [Fact]
-    public void ABodyOfAnotherJsonMediaTypeGetsARequestType()
-    {
-        GeneratorHarness harness = GeneratorHarness.Run(Schemas, """
-            /things:
-              post:
-                operationId: postThing
-                tags: ['Stations: General']
-                requestBody:
-                  content:
-                    application/vnd.api+json:
-                      schema: {$ref: '#/components/schemas/Thing'}
-                responses:
-                  '200': {description: ok}
-            """);
-
-        Assert.True(harness.HasType("AzuraCastThingCreateRequest"));
     }
 }

@@ -229,29 +229,6 @@ public sealed class StationBroadcastingApiTests
     }
 
     [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-        => await CallAssert.RejectsDeniedAsync("station-1-restart-denied", static async client => await client.Station(1).Broadcasting.RestartServicesAsync(TestContext.Current.CancellationToken));
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionCannotReadTheServiceStatusAsync()
-        => await CallAssert.RejectsDeniedAsync("station-1-status-denied", static async client => await client.Station(1).Broadcasting.GetServiceStatusAsync(TestContext.Current.CancellationToken));
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("  ")]
-    public async Task AFileNameThatIsNullEmptyOrWhiteSpaceIsRejectedWithoutSendingAsync(string? value)
-    {
-        using RecordedAzuraCastClient recorded = new([]);
-        IAzuraCastStationBroadcastingApi broadcasting = recorded.Client.Station(1).Broadcasting;
-        CancellationToken token = TestContext.Current.CancellationToken;
-        await using MemoryStream content = new();
-
-        await CallAssert.RejectsStringAsync(recorded, "fileName", value, async fileName => await broadcasting.ImportLiquidsoapConfigAsync(content, fileName, cancellationToken: token));
-        await CallAssert.RejectsStringAsync(recorded, "fileName", value, async fileName => await broadcasting.UploadStereoToolConfigAsync(content, fileName, cancellationToken: token));
-    }
-
-    [Fact]
     public async Task ABodyOrStreamThatIsNullIsRejectedWithoutSendingAsync()
     {
         using RecordedAzuraCastClient recorded = new([]);

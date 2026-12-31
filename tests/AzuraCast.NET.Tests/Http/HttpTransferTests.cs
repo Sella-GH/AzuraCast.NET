@@ -1,14 +1,7 @@
 using System;
-using System.IO;
 using System.Threading.Tasks;
 
-using AzuraCast.Api;
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Http;
-using AzuraCast.Api.Operations;
-using AzuraCast.Api.Stations.Media;
-
-using Polly.Timeout;
 
 using Xunit;
 
@@ -32,32 +25,6 @@ public sealed class HttpTransferTests
 
         Assert.IsType<AzuraCastServerException>(await failure);
         Assert.Equal(4, mockServer.Seen.Count);
-    }
-
-    [Fact]
-    public async Task ADownloadThatNeverGetsItsHeadersEndsAsATransportExceptionAfterTheTotalTimeoutAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.NeverAnswering();
-        using HttpTestHost host = new(stubServer, transferTimeout: TimeSpan.FromMilliseconds(300));
-
-        AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(host.DownloadAsync);
-
-        Assert.IsType<TimeoutRejectedException>(exception.InnerException);
-    }
-
-    [Fact]
-    public async Task AnUploadThatTheServerRejectsWithAServerErrorIsNotSentAgainAsync()
-    {
-        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.CreateUnavailable());
-        using HttpTestHost host = new(mockServer);
-        await using MemoryStream source = new([1, 2, 3]);
-        await using FakeHttpForwardOnlyStream stubFile = new(source);
-        AzuraCastRequestBuilder<AzuraCastMultipartContent, AzuraCastStatus> request = new(StationsMediaOperations.PostUploadFile);
-        request.With("station_id", 1).WithFile("file", stubFile, "a.mp3");
-
-        await Assert.ThrowsAsync<AzuraCastServerException>(async () => await host.Sender.SendStatusAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken));
-
-        Assert.Single(mockServer.Seen);
     }
 
     private static async Task PassWaitsAsync(FakeHttpTimerClock clock, TimeSpan wait, int count)

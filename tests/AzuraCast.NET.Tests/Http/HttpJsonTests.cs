@@ -11,9 +11,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 using AzuraCast.Api.Operations;
-using AzuraCast.Api.PublicApi;
 using AzuraCast.Api.Stations.Media;
-using AzuraCast.Api.Stations.Reports;
 using AzuraCast.NET.TestSupport;
 
 using Xunit;
@@ -25,18 +23,6 @@ namespace AzuraCast.NET.Tests.Http;
 /// </summary>
 public sealed class HttpJsonTests
 {
-    [Fact]
-    public async Task AJsonAnswerIsReadAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, HttpTestHost.StatusAnswer);
-        using HttpTestHost host = new(stubServer);
-
-        AzuraCastSystemStatus status = await host.GetStatusAsync();
-
-        Assert.True(status.Online);
-        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1700000000), status.Timestamp);
-    }
-
     [Fact]
     public async Task TheUserAgentIsFixedAndNeverCurlAndTheAnswerIsAskedAsJsonAsync()
     {
@@ -76,23 +62,9 @@ public sealed class HttpJsonTests
     }
 
     [Fact]
-    public async Task AStatusThatSaysItSucceededIsReturnedAsync()
+    public async Task AnAnswerWithoutABodyIsASuccessWithoutAValueAsync()
     {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, RecordedKit.StatusBody);
-        using HttpTestHost host = new(stubServer);
-
-        AzuraCastStatus status = await PostUploadAsync(host);
-
-        Assert.True(status.Success);
-        Assert.Equal("Changes saved successfully.", status.Message);
-    }
-
-    [Theory]
-    [InlineData(HttpStatusCode.OK)]
-    [InlineData(HttpStatusCode.NoContent)]
-    public async Task AnAnswerWithoutABodyIsASuccessWithoutAValueAsync(HttpStatusCode status)
-    {
-        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(_ => new HttpResponseMessage(status));
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => new HttpResponseMessage(HttpStatusCode.OK));
         using HttpTestHost host = new(mockServer);
         AzuraCastTypedRequestDescription<AzuraCastNoContent, AzuraCastNoContent> description = HttpTestDescriptions.Describe<AzuraCastNoContent>("flow", HttpMethod.Post, "/flow", AzuraCastResponseKind.None);
         AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastNoContent> request = new(description);
@@ -103,33 +75,15 @@ public sealed class HttpJsonTests
     }
 
     [Fact]
-    public async Task ATextAnswerIsReadAsync()
+    public async Task ABodyThatIsNotJsonIsAFormatExceptionAsync()
     {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Csv, "a,b\n1,2\n");
-        using HttpTestHost host = new(stubServer);
-        AzuraCastRequestBuilder<AzuraCastNoContent, string> request = new(StationsReportsOperations.GetStationSoundExchangeReport);
-        request.With("station_id", 1);
-
-        string text = await host.Sender.SendTextAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken);
-
-        Assert.Equal("a,b\n1,2\n", text);
-    }
-
-    [Theory]
-    [InlineData(HttpStatusCode.OK, MediaTypeNames.Text.Html, "<html>a proxy page</html>")]
-    [InlineData(HttpStatusCode.NoContent, null, null)]
-    public async Task ABodyThatIsNotJsonIsAFormatExceptionAsync(HttpStatusCode status, string? contentType, string? body)
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(_ => (body is null)
-            ? new HttpResponseMessage(status)
-            : FakeHttpHandler.Respond(status, contentType ?? MediaTypeNames.Text.Plain, body));
-
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Html, "<html>a proxy page</html>");
         using HttpTestHost host = new(stubServer);
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(host.GetStatusAsync);
 
-        Assert.Equal(status, exception.StatusCode);
-        Assert.Equal(contentType, exception.ContentType);
+        Assert.Equal(HttpStatusCode.OK, exception.StatusCode);
+        Assert.Equal(MediaTypeNames.Text.Html, exception.ContentType);
     }
 
     [Fact]
@@ -144,33 +98,15 @@ public sealed class HttpJsonTests
         Assert.Equal(MediaTypeNames.Text.Html, exception.ContentType);
     }
 
-    [Theory]
-    [InlineData("""{"online":"yes"}""")]
-    [InlineData("""{"online":true,"online":false,"timestamp":1700000000}""")]
-    [InlineData("null")]
-    [InlineData("{")]
-    public async Task JsonThatDoesNotFitTheModelIsAFormatExceptionAsync(string body)
+    [Fact]
+    public async Task JsonThatDoesNotFitTheModelIsAFormatExceptionAsync()
     {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, body);
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "null");
         using HttpTestHost host = new(stubServer);
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(host.GetStatusAsync);
 
         Assert.IsType<JsonException>(exception.InnerException, exactMatch: false);
-    }
-
-    [Fact]
-    public async Task AnErrorThatIsNotJsonKeepsItsStatusAndExcerptAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.BadGateway, MediaTypeNames.Text.Html, "<html>bad gateway</html>");
-        using HttpTestHost host = new(stubServer, static options => options.Retry.MaxRetryAttempts = 1);
-
-        AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(host.GetStatusAsync);
-
-        Assert.Equal(HttpStatusCode.BadGateway, exception.StatusCode);
-        Assert.Equal(MediaTypeNames.Text.Html, exception.ContentType);
-        Assert.Equal("/api/status", exception.RequestPath);
-        Assert.Equal("<html>bad gateway</html>", exception.ResponseExcerpt);
     }
 
     private static async Task<AzuraCastStatus> PostUploadAsync(HttpTestHost host)

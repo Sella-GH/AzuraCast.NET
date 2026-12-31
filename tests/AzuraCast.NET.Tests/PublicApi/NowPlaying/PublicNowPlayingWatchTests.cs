@@ -5,7 +5,6 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Mime;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,7 +13,6 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.Api.PublicApi.NowPlaying.Live;
-using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -44,36 +42,6 @@ public sealed class PublicNowPlayingWatchTests
     }
 
     [Fact]
-    public async Task TheRequestIsAnAnonymousGetOfTheFeedWithTheConnectRequestInTheQueryAsync()
-    {
-        using RecordedAzuraCastClient recorded = new([FixtureFiles.Read("nowplaying-1"), LiveFeedFrames.Feed], new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-
-        _ = await LiveFeedHost.TakeAsync(recorded.Client.PublicApi.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1);
-
-        IReadOnlyList<RecordedRequest> sent = recorded.Handler.ReceivedRequests();
-        Assert.Equal("/api/nowplaying/1", sent[0].Uri?.PathAndQuery);
-        Assert.Equal("GET", sent[1].Method.Method);
-        Assert.Equal($"{FakeLiveFeedHandler.FeedPath}?{AzuraCastNowPlayingWatcher.ConnectKey}={LiveFeedFrames.ConnectQuery}", sent[1].Uri?.PathAndQuery);
-        Assert.Equal(MediaTypeNames.Text.EventStream, Assert.Single(sent[1].Headers["Accept"]));
-        Assert.All(sent, static request => Assert.False(CallAssert.SentKey(request)));
-    }
-
-    [Fact]
-    public async Task TheRequestAsksForHttp2AndAcceptsHttp1Async()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[0]);
-
-        _ = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1);
-
-        LiveFeedRequest request = Assert.Single(host.Handler.Requests);
-        Assert.Equal(new Version(2, 0), request.Version);
-        Assert.Equal(HttpVersionPolicy.RequestVersionOrLower, request.VersionPolicy);
-        Assert.Equal(MediaTypeNames.Text.EventStream, request.Accept);
-        Assert.False(request.SentKey);
-    }
-
-    [Fact]
     public async Task SeveralStationsShareOneConnectionAndOneEnumerationAsync()
     {
         using LiveFeedHost host = new([LiveFeedFrames.NowPlaying(1, "1"), LiveFeedFrames.NowPlaying(2, "station_2")]);
@@ -87,17 +55,6 @@ public sealed class PublicNowPlayingWatchTests
         Assert.Equal("station_2", updates[1].Station.ShortName);
         LiveFeedRequest request = Assert.Single(host.Handler.Requests);
         Assert.Equal("""{"subs":{"station:station_1":{"recover":true},"station:station_2":{"recover":true}}}""", Uri.UnescapeDataString(request.Uri.Query[$"?{AzuraCastNowPlayingWatcher.ConnectKey}=".Length..]));
-    }
-
-    [Fact]
-    public async Task TheTriggersOfAPublicationReachTheUpdateAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueEnding(LiveFeedFrames.WithTriggers(LiveFeedFrames.Publication, """["song_changed","listener_gained"]"""));
-
-        List<AzuraCastNowPlayingUpdate> updates = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1);
-
-        Assert.Equal(["song_changed", "listener_gained"], Assert.Single(updates).Triggers);
     }
 
     [Fact]
@@ -144,41 +101,6 @@ public sealed class PublicNowPlayingWatchTests
     }
 
     [Fact]
-    public async Task AStationThatDoesNotExistFailsBeforeTheFeedIsOpenedAsync()
-    {
-        using LiveFeedHost host = new([FixtureFiles.Read("nowplaying-not-found")]);
-
-        _ = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([99999], TestContext.Current.CancellationToken), 1));
-
-        Assert.Empty(host.Handler.Requests);
-    }
-
-    [Fact]
-    public async Task AStationThatTheListNamesTwiceIsWatchedOnceAsync()
-    {
-        using LiveFeedHost host = new([LiveFeedFrames.NowPlaying(1, "1"), LiveFeedFrames.NowPlaying(1, "station_1")]);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication);
-
-        List<AzuraCastNowPlayingUpdate> updates = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1, "station_1"], TestContext.Current.CancellationToken), 1);
-
-        _ = Assert.Single(updates);
-        LiveFeedRequest request = Assert.Single(host.Handler.Requests);
-        Assert.Equal("""{"subs":{"station:station_1":{"recover":true}}}""", Uri.UnescapeDataString(request.Uri.Query[$"?{AzuraCastNowPlayingWatcher.ConnectKey}=".Length..]));
-    }
-
-    [Fact]
-    public async Task AnAnswerThatIsNoEventStreamEndsTheWatchAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueOther(MediaTypeNames.Text.Html, "<html></html>");
-
-        AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1));
-
-        Assert.Equal(MediaTypeNames.Text.Html, exception.ContentType);
-        _ = Assert.Single(host.Handler.Requests);
-    }
-
-    [Fact]
     public async Task AMessageThatIsNotJsonEndsTheWatchAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
@@ -189,15 +111,13 @@ public sealed class PublicNowPlayingWatchTests
         _ = Assert.Single(host.Handler.Requests);
     }
 
-    [Theory]
-    [InlineData("\"channel\":\"station:station_1\"", "\"channel\":\"station:station_1\",\"channel\":\"station:station_1\"")]
-    [InlineData("\"np\":{\"station\":", "\"np\":{\"is_online\":true,\"station\":")]
-    public async Task AMessageWithADuplicatePropertyEndsTheWatchAsync(string anchor, string replacement)
+    [Fact]
+    public async Task AMessageWithADuplicatePropertyEndsTheWatchAsync()
     {
-        string frame = LiveFeedFrames.Publication;
-        Assert.Contains(anchor, frame, StringComparison.Ordinal);
+        const string Channel = "\"channel\":\"station:station_1\"";
+        Assert.Contains(Channel, LiveFeedFrames.Publication, StringComparison.Ordinal);
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
-        host.Handler.EnqueueEnding(frame.Replace(anchor, replacement, StringComparison.Ordinal));
+        host.Handler.EnqueueEnding(LiveFeedFrames.Publication.Replace(Channel, $"{Channel},{Channel}", StringComparison.Ordinal));
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1));
 

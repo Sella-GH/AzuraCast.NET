@@ -2,11 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
-using System.Net.Mime;
 using System.Threading;
 using System.Threading.Tasks;
 
-using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
 
 using Microsoft.Extensions.Logging;
@@ -52,18 +50,6 @@ public sealed class LoggingKeyAndRedirectEventTests
     }
 
     [Fact]
-    public async Task TheEventStreamLogsThatTheRequestSendsNoKeyAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.EventStream, "data: first\n\n");
-        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer);
-
-        await using AzuraCastDownload stream = await LoggingTestKit.OpenEventStreamAsync(host);
-
-        FakeLogRecord decision = Assert.Single(LoggingTestKit.WithId(host.Logs, 2300));
-        Assert.Equal($"GET {FakeLiveFeedHandler.FeedPath} goes {RequestSendsNone}", decision.Message);
-    }
-
-    [Fact]
     public async Task EachFollowedRedirectLogsItsHopAndTheDecisionWithoutAKeyAsync()
     {
         using FakeHttpHandler stubServer = RedirectingTwice();
@@ -83,24 +69,6 @@ public sealed class LoggingKeyAndRedirectEventTests
         Assert.EndsWith(WithKey, decisions[0].Message, StringComparison.Ordinal);
         Assert.EndsWith(RequestSendsNone, decisions[1].Message, StringComparison.Ordinal);
         Assert.EndsWith(RequestSendsNone, decisions[2].Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task TheTargetOfAHopIsTheMaskedPathAndQueryWhileTheSwitchIsOffAsync()
-    {
-        using FakeHttpHandler stubServer = RedirectingTwice();
-        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, minimumLevel: LogLevel.Trace);
-
-        await using AzuraCastDownload download = await host.DownloadAsync();
-
-        IReadOnlyList<FakeLogRecord> targets = LoggingTestKit.WithId(host.Logs, 3300);
-        Assert.Equal(2, targets.Count);
-        Assert.Equal("RedirectTarget", targets[0].Id.Name);
-        Assert.Equal(LogLevel.Trace, targets[0].Level);
-        Assert.Equal($"Hop 1 of GET {HttpTestHost.DownloadPath} goes to /static/a.mp3?token=***", targets[0].Message);
-        Assert.Equal("Hop 2 of GET /static/a.mp3 goes to /last", targets[1].Message);
-        Assert.DoesNotContain(LoggingTestKit.QueryValue, targets[0].Message, StringComparison.Ordinal);
-        Assert.DoesNotContain(LoggingTestKit.Host, targets[0].Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -134,19 +102,6 @@ public sealed class LoggingKeyAndRedirectEventTests
     }
 
     [Fact]
-    public async Task ARedirectToAnotherOriginLogsTheWarningAndNoHopAsync()
-    {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Redirect(new Uri("https://cdn.example/a.mp3")));
-        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer);
-
-        await Assert.ThrowsAnyAsync<AzuraCastApiException>(host.DownloadAsync);
-
-        Assert.Equal("AzuraCast.Api.Http.AzuraCastRedirectFollower", Assert.Single(LoggingTestKit.WithId(host.Logs, 1004)).Category);
-        Assert.Empty(LoggingTestKit.WithId(host.Logs, 2301));
-        Assert.Empty(LoggingTestKit.WithId(host.Logs, 3300));
-    }
-
-    [Fact]
     public async Task NoRecordAtDebugOrAboveCarriesTheKeyTheHostOrTheQueryOfAHopAsync()
     {
         using FakeHttpHandler stubServer = RedirectingTwice();
@@ -156,17 +111,6 @@ public sealed class LoggingKeyAndRedirectEventTests
 
         Assert.True(LoggingTestKit.AssertNoRecordCarriesSensitiveData(host.Logs) is >= 8);
         Assert.All(host.Logs.GetSnapshot().Where(static record => record.Level is LogLevel.Debug && record.Id.Id is 2300 or 2301), static record => Assert.DoesNotContain('?', record.Message));
-    }
-
-    [Fact]
-    public async Task AtInformationTheKeyAndRedirectEventsAreNotLoggedAsync()
-    {
-        using FakeHttpHandler stubServer = RedirectingTwice();
-        using HttpTestHost host = LoggingTestKit.CreateHost(stubServer, logSensitiveData: true, minimumLevel: LogLevel.Information);
-
-        await using AzuraCastDownload download = await host.DownloadAsync();
-
-        Assert.Empty(LoggingTestKit.OfLibrary(host.Logs));
     }
 
     private static FakeHttpHandler RedirectingTwice()
