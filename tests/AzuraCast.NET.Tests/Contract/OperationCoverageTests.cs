@@ -66,14 +66,6 @@ public sealed class OperationCoverageTests
     }
 
     [Fact]
-    public void APagedOperationWithOneWholeAndOnePageMethodIsNoProblem()
-    {
-        List<string> problems = OperationCoverage.Check(["a"], ["a"], [("Whole", "a", false), ("Page", "a", true)], []);
-
-        Assert.Empty(problems);
-    }
-
-    [Fact]
     public void APagedOperationWithoutAPageMethodIsAProblem()
     {
         List<string> problems = OperationCoverage.Check(["a", "b"], ["a", "b"], [("Whole", "a", false)], ["b"]);

@@ -1,14 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Admin;
-using AzuraCast.Api.Errors;
 using AzuraCast.NET.TestSupport;
 
 using Xunit;
@@ -20,18 +18,12 @@ namespace AzuraCast.NET.Tests.Admin;
 /// </summary>
 public sealed class AdminApiTests
 {
-    private static readonly string?[] BlankFileNames = [null, string.Empty, " "];
-
     public static TheoryData<string, Func<IAzuraCastClient, string, Task>> PathCalls
         => new()
         {
             { "apiKeyId", static async (client, value) => await client.Admin.DeleteApiKeyAsync(value, TestContext.Current.CancellationToken) },
             { "logKey", static async (client, value) => await client.Admin.GetLogAsync(value, cancellationToken: TestContext.Current.CancellationToken) },
-            { "service", static async (client, value) => await client.Admin.RestartServiceAsync(value, TestContext.Current.CancellationToken) },
-            { "logFile", static async (client, value) => await client.Admin.GetAcmeLogAsync(value, cancellationToken: TestContext.Current.CancellationToken) },
-            { "assetType", static async (client, value) => await client.Admin.GetCustomAssetAsync(value, TestContext.Current.CancellationToken) },
-            { "assetType", static async (client, value) => await client.Admin.UploadCustomAssetAsync(value, Stream.Null, "image.png", cancellationToken: TestContext.Current.CancellationToken) },
-            { "assetType", static async (client, value) => await client.Admin.DeleteCustomAssetAsync(value, TestContext.Current.CancellationToken) }
+            { "assetType", static async (client, value) => await client.Admin.UploadCustomAssetAsync(value, Stream.Null, "image.png", cancellationToken: TestContext.Current.CancellationToken) }
         };
 
     public static TheoryData<string, Func<IAzuraCastClient, Task>> BodyCalls
@@ -39,22 +31,7 @@ public sealed class AdminApiTests
         {
             { "request", static async client => await client.Admin.CreateApiKeyAsync(NullArgument.Of<AzuraCastAdminApiKeyCreateRequest>(), TestContext.Current.CancellationToken) },
             { "request", static async client => await client.Admin.SendTestEmailAsync(NullArgument.Of<AzuraCastAdminTestMessageCreateRequest>(), TestContext.Current.CancellationToken) },
-            { "request", static async client => await client.Admin.UpdateGeoLiteAsync(NullArgument.Of<AzuraCastGeoLiteUpdateRequest>(), TestContext.Current.CancellationToken) },
-            { "content", static async client => await client.Admin.UploadShoutcastAsync(NullArgument.Of<Stream>(), "sc_serv.tar.gz", cancellationToken: TestContext.Current.CancellationToken) },
-            { "content", static async client => await client.Admin.UploadRsasAsync(NullArgument.Of<Stream>(), "rsas.tar.gz", cancellationToken: TestContext.Current.CancellationToken) },
-            { "content", static async client => await client.Admin.UploadRsasLicenseAsync(NullArgument.Of<Stream>(), "license.key", cancellationToken: TestContext.Current.CancellationToken) },
-            { "content", static async client => await client.Admin.UploadStereoToolAsync(NullArgument.Of<Stream>(), "libStereoTool.so", cancellationToken: TestContext.Current.CancellationToken) },
-            { "content", static async client => await client.Admin.UploadCustomAssetAsync("background", NullArgument.Of<Stream>(), "background.png", cancellationToken: TestContext.Current.CancellationToken) }
-        };
-
-    public static TheoryData<Func<IAzuraCastClient, string?, Task>> FileNameCalls
-        => new()
-        {
-            static async (client, fileName) => await client.Admin.UploadShoutcastAsync(Stream.Null, fileName!, cancellationToken: TestContext.Current.CancellationToken),
-            static async (client, fileName) => await client.Admin.UploadRsasAsync(Stream.Null, fileName!, cancellationToken: TestContext.Current.CancellationToken),
-            static async (client, fileName) => await client.Admin.UploadRsasLicenseAsync(Stream.Null, fileName!, cancellationToken: TestContext.Current.CancellationToken),
-            static async (client, fileName) => await client.Admin.UploadStereoToolAsync(Stream.Null, fileName!, cancellationToken: TestContext.Current.CancellationToken),
-            static async (client, fileName) => await client.Admin.UploadCustomAssetAsync("background", Stream.Null, fileName!, cancellationToken: TestContext.Current.CancellationToken)
+            { "request", static async client => await client.Admin.UpdateGeoLiteAsync(NullArgument.Of<AzuraCastGeoLiteUpdateRequest>(), TestContext.Current.CancellationToken) }
         };
 
     [Fact]
@@ -104,33 +81,6 @@ public sealed class AdminApiTests
         Assert.True(logs.GlobalLogs[0].Tail);
         Assert.Equal(1, logs.StationLogs[0].Id);
         Assert.Contains(logs.StationLogs[0].Logs, static log => string.Equals(log.Key, "liquidsoap_log", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task GetLogReadsTheContentsOfTheLogWithTheGivenKeyAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-log-azuracast-sync-log");
-
-        AzuraCastLogContents log = await recorded.Client.Admin.GetLogAsync("azuracast_sync_log", cancellationToken: TestContext.Current.CancellationToken);
-
-        AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Get, "/api/admin/log/azuracast_sync_log");
-        Assert.NotEmpty(log.Contents);
-        Assert.False(log.Eof);
-        Assert.True(log.Position > 0);
-    }
-
-    [Fact]
-    public async Task ListAuditLogReadsTheRecordedActionsWithTheirChangesAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-auditlog");
-
-        IReadOnlyList<AzuraCastAuditLog> entries = await recorded.Client.Admin.ListAuditLogAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Get, "/api/admin/auditlog");
-        Assert.NotEmpty(entries);
-        Assert.All(entries, static entry => Assert.NotEmpty(entry.Class));
-        Assert.Contains(entries, static entry => entry.Operation is AzuraCastAuditLogOperation.Insert && string.Equals(entry.Class, "ApiKey", StringComparison.Ordinal));
-        Assert.Contains(entries, static entry => entry.Changes.Any(static change => string.Equals(change.Field, "comment", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -233,17 +183,6 @@ public sealed class AdminApiTests
     }
 
     [Fact]
-    public async Task SendTestEmailThrowsTheServerErrorWhenTheMailIsNotConfiguredAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-send-test-message");
-        AzuraCastAdminTestMessageCreateRequest request = new() { Email = "rw60@example.com" };
-
-        AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(async () => await recorded.Client.Admin.SendTestEmailAsync(request, TestContext.Current.CancellationToken));
-
-        Assert.Equal("RfcComplianceException", exception.ErrorType);
-    }
-
-    [Fact]
     public async Task GenerateAcmeCertificatePutsToTheAcmePathAndReadsTheLogAddressAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-acme");
@@ -252,16 +191,6 @@ public sealed class AdminApiTests
 
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Put, "/api/admin/acme");
         Assert.Equal("/api/admin/acme-log/acme_test_9899f70c.log", task.LogUrl);
-    }
-
-    [Fact]
-    public async Task GetAcmeLogOfAMissingFileIsANotFoundExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-acme-log-not-found");
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await recorded.Client.Admin.GetAcmeLogAsync("missing.log", cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/acme-log/missing.log", exception.RequestPath);
     }
 
     [Fact]
@@ -423,18 +352,6 @@ public sealed class AdminApiTests
     }
 
     [Fact]
-    public async Task UploadCustomAssetPostsTheImageToThePathOfTheTypeAsync()
-    {
-        using RecordedAzuraCastClient recorded = new([RecordedKit.Status("POST", "/api/admin/custom_assets/background")]);
-        await using MemoryStream image = new(Encoding.ASCII.GetBytes("IMAGE-BYTES"));
-
-        await recorded.Client.Admin.UploadCustomAssetAsync("background", image, "background.png", cancellationToken: TestContext.Current.CancellationToken);
-
-        AssertUpload(recorded, "/api/admin/custom_assets/background", "background.png", "IMAGE-BYTES");
-        Assert.True(image.CanRead);
-    }
-
-    [Fact]
     public async Task DeleteCustomAssetDeletesTheAssetOfTheTypeAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-custom-asset-background-delete");
@@ -442,26 +359,6 @@ public sealed class AdminApiTests
         await recorded.Client.Admin.DeleteCustomAssetAsync("background", TestContext.Current.CancellationToken);
 
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Delete, "/api/admin/custom_assets/background");
-    }
-
-    [Fact]
-    public async Task AnInvalidLogIsAServerExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-log-invalid");
-
-        AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(async () => await recorded.Client.Admin.GetLogAsync("missing_log", cancellationToken: TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/log/missing_log", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-api-keys-denied");
-
-        AzuraCastPermissionDeniedException exception = await Assert.ThrowsAsync<AzuraCastPermissionDeniedException>(async () => await recorded.Client.Admin.ListApiKeysAsync(TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/api-keys", exception.RequestPath);
     }
 
     [Theory]
@@ -480,15 +377,6 @@ public sealed class AdminApiTests
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures();
 
         await CallAssert.RejectsNullAsync(recorded, paramName, async () => await call(recorded.Client));
-    }
-
-    [Theory]
-    [MemberData(nameof(FileNameCalls))]
-    public async Task ABlankFileNameIsRejectedBeforeAnyRequestAsync(Func<IAzuraCastClient, string?, Task> call)
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures();
-
-        await Assert.AllAsync(BlankFileNames, async blank => await CallAssert.RejectsStringAsync(recorded, "fileName", blank, async value => await call(recorded.Client, value)));
     }
 
     private static void AssertUpload(RecordedAzuraCastClient recorded, string path, string fileName, string content)

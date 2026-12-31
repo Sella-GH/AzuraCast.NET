@@ -137,13 +137,6 @@ internal static class LoggingTestKit
         return [.. logs.GetSnapshot().Where(record => record.Id.Id == id)];
     }
 
-    public static IReadOnlyList<FakeLogRecord> OfLibrary(FakeLogCollector logs)
-    {
-        ArgumentNullException.ThrowIfNull(logs);
-
-        return [.. logs.GetSnapshot().Where(IsOfLibrary)];
-    }
-
     private static bool IsOfLibrary(FakeLogRecord record)
         => record.Category?.StartsWith("AzuraCast.Api.", StringComparison.Ordinal) is true;
 

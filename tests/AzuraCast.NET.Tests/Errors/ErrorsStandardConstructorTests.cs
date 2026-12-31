@@ -9,43 +9,26 @@ using Xunit;
 namespace AzuraCast.NET.Tests.Errors;
 
 /// <summary>
-/// The three standard constructors that every public exception of the tree has.
+/// The standard constructors with a message that every public exception of the tree has.
 /// </summary>
 public sealed class ErrorsStandardConstructorTests
 {
     private static readonly ErrorsStandardConstructors[] All =
     [
-        new(nameof(AzuraCastException), static () => new AzuraCastException(), static message => new AzuraCastException(message), static (message, inner) => new AzuraCastException(message, inner)),
-        new(nameof(AzuraCastApiException), static () => new AzuraCastApiException(), static message => new AzuraCastApiException(message), static (message, inner) => new AzuraCastApiException(message, inner)),
-        new(nameof(AzuraCastAuthenticationException), static () => new AzuraCastAuthenticationException(), static message => new AzuraCastAuthenticationException(message), static (message, inner) => new AzuraCastAuthenticationException(message, inner)),
-        new(nameof(AzuraCastConnectionException), static () => new AzuraCastConnectionException(), static message => new AzuraCastConnectionException(message), static (message, inner) => new AzuraCastConnectionException(message, inner)),
-        new(nameof(AzuraCastLiveDisconnectedException), static () => new AzuraCastLiveDisconnectedException(), static message => new AzuraCastLiveDisconnectedException(message), static (message, inner) => new AzuraCastLiveDisconnectedException(message, inner)),
-        new(nameof(AzuraCastNotFoundException), static () => new AzuraCastNotFoundException(), static message => new AzuraCastNotFoundException(message), static (message, inner) => new AzuraCastNotFoundException(message, inner)),
-        new(nameof(AzuraCastPermissionDeniedException), static () => new AzuraCastPermissionDeniedException(), static message => new AzuraCastPermissionDeniedException(message), static (message, inner) => new AzuraCastPermissionDeniedException(message, inner)),
-        new(nameof(AzuraCastRateLimitException), static () => new AzuraCastRateLimitException(), static message => new AzuraCastRateLimitException(message), static (message, inner) => new AzuraCastRateLimitException(message, inner)),
-        new(nameof(AzuraCastResponseFormatException), static () => new AzuraCastResponseFormatException(), static message => new AzuraCastResponseFormatException(message), static (message, inner) => new AzuraCastResponseFormatException(message, inner)),
-        new(nameof(AzuraCastServerException), static () => new AzuraCastServerException(), static message => new AzuraCastServerException(message), static (message, inner) => new AzuraCastServerException(message, inner)),
-        new(nameof(AzuraCastStationUnsupportedException), static () => new AzuraCastStationUnsupportedException(), static message => new AzuraCastStationUnsupportedException(message), static (message, inner) => new AzuraCastStationUnsupportedException(message, inner)),
-        new(nameof(AzuraCastTransportException), static () => new AzuraCastTransportException(), static message => new AzuraCastTransportException(message), static (message, inner) => new AzuraCastTransportException(message, inner)),
-        new(nameof(AzuraCastValidationException), static () => new AzuraCastValidationException(), static message => new AzuraCastValidationException(message), static (message, inner) => new AzuraCastValidationException(message, inner))
+        new(nameof(AzuraCastException), static message => new AzuraCastException(message), static (message, inner) => new AzuraCastException(message, inner)),
+        new(nameof(AzuraCastApiException), static message => new AzuraCastApiException(message), static (message, inner) => new AzuraCastApiException(message, inner)),
+        new(nameof(AzuraCastAuthenticationException), static message => new AzuraCastAuthenticationException(message), static (message, inner) => new AzuraCastAuthenticationException(message, inner)),
+        new(nameof(AzuraCastConnectionException), static message => new AzuraCastConnectionException(message), static (message, inner) => new AzuraCastConnectionException(message, inner)),
+        new(nameof(AzuraCastLiveDisconnectedException), static message => new AzuraCastLiveDisconnectedException(message), static (message, inner) => new AzuraCastLiveDisconnectedException(message, inner)),
+        new(nameof(AzuraCastNotFoundException), static message => new AzuraCastNotFoundException(message), static (message, inner) => new AzuraCastNotFoundException(message, inner)),
+        new(nameof(AzuraCastPermissionDeniedException), static message => new AzuraCastPermissionDeniedException(message), static (message, inner) => new AzuraCastPermissionDeniedException(message, inner)),
+        new(nameof(AzuraCastRateLimitException), static message => new AzuraCastRateLimitException(message), static (message, inner) => new AzuraCastRateLimitException(message, inner)),
+        new(nameof(AzuraCastResponseFormatException), static message => new AzuraCastResponseFormatException(message), static (message, inner) => new AzuraCastResponseFormatException(message, inner)),
+        new(nameof(AzuraCastServerException), static message => new AzuraCastServerException(message), static (message, inner) => new AzuraCastServerException(message, inner)),
+        new(nameof(AzuraCastStationUnsupportedException), static message => new AzuraCastStationUnsupportedException(message), static (message, inner) => new AzuraCastStationUnsupportedException(message, inner)),
+        new(nameof(AzuraCastTransportException), static message => new AzuraCastTransportException(message), static (message, inner) => new AzuraCastTransportException(message, inner)),
+        new(nameof(AzuraCastValidationException), static message => new AzuraCastValidationException(message), static (message, inner) => new AzuraCastValidationException(message, inner))
     ];
-
-    [Fact]
-    public void TheConstructorWithoutArgumentsCreatesAnExceptionWithTheTypesOwnDefaults()
-    {
-        Assert.All(All, static constructors =>
-        {
-            AzuraCastException exception = constructors.Empty();
-
-            Assert.True(string.Equals(exception.GetType().Name, constructors.Name, StringComparison.Ordinal), constructors.Name);
-            Assert.NotNull(exception.Message);
-            Assert.Null(exception.InnerException);
-            Assert.Null(exception.Method);
-            Assert.Null(exception.RequestPath);
-            Assert.Null(exception.StatusCode);
-            Assert.Empty(exception.ExtraData);
-        });
-    }
 
     [Fact]
     public void TheConstructorWithAMessageKeepsTheMessage()

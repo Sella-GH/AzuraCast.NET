@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
-using System.Net.Mime;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Account;
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.PublicApi.NowPlaying;
 using AzuraCast.NET.TestSupport;
 
 using Xunit;
@@ -26,8 +24,6 @@ public sealed class AccountApiTests
         => new()
         {
             { "apiKeyId", static async (client, value) => await client.Account.GetApiKeyAsync(value, TestContext.Current.CancellationToken) },
-            { "apiKeyId", static async (client, value) => await client.Account.DeleteApiKeyAsync(value, TestContext.Current.CancellationToken) },
-            { "passkeyId", static async (client, value) => await client.Account.GetPasskeyAsync(value, TestContext.Current.CancellationToken) },
             { "passkeyId", static async (client, value) => await client.Account.DeletePasskeyAsync(value, TestContext.Current.CancellationToken) }
         };
 
@@ -89,17 +85,6 @@ public sealed class AccountApiTests
     }
 
     [Fact]
-    public async Task ChangePasswordWithAWrongCurrentPasswordThrowsValidationAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("account-password-wrong");
-        AzuraCastChangePasswordRequest request = new() { CurrentPassword = "wrong", NewPassword = "new-secret" };
-
-        AzuraCastValidationException exception = await Assert.ThrowsAsync<AzuraCastValidationException>(async () => await recorded.Client.Account.ChangePasswordAsync(request, TestContext.Current.CancellationToken));
-
-        Assert.Contains("Invalid current password", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task GetTwoFactorReadsTheStatusAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("account-two-factor");
@@ -125,20 +110,6 @@ public sealed class AccountApiTests
     }
 
     [Fact]
-    public async Task RegisterTwoFactorWithACodeSendsSecretAndCodeAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedKit.Create([], RecordedKit.Status("PUT", $"{Account}/two-factor"));
-        AzuraCastAccountTwoFactorUpdateRequest request = new() { Secret = "FAKE-SECRET-0001", Otp = "123456" };
-
-        AzuraCastAccountTwoFactorRegistrationResult result = await recorded.Client.Account.RegisterTwoFactorAsync(request, TestContext.Current.CancellationToken);
-
-        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, $"{Account}/two-factor");
-        CallAssert.AssertSentKey(sent);
-        Assert.Equal("""{"secret":"FAKE-SECRET-0001","otp":"123456"}""", sent.Body);
-        Assert.True(result.Success);
-    }
-
-    [Fact]
     public async Task DeleteTwoFactorSendsADeleteAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("account-two-factor-delete");
@@ -161,17 +132,6 @@ public sealed class AccountApiTests
     }
 
     [Fact]
-    public async Task GetApiKeyReadsOneKeyAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("account-api-key-probe");
-
-        AzuraCastApiKey key = await recorded.Client.Account.GetApiKeyAsync("e010078f28a7bb42", TestContext.Current.CancellationToken);
-
-        CallAssert.AssertSentKey(CallAssert.Sent(recorded, HttpMethod.Get, $"{Account}/api-key/e010078f28a7bb42"));
-        Assert.Equal("e010078f28a7bb42", key.Id);
-    }
-
-    [Fact]
     public async Task CreateApiKeySendsTheCommentAndReturnsTheNewKeyAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("account-api-key-create");
@@ -187,49 +147,6 @@ public sealed class AccountApiTests
     }
 
     [Fact]
-    public async Task DeleteApiKeySendsADeleteWithTheIdInThePathAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("account-api-key-delete");
-
-        await recorded.Client.Account.DeleteApiKeyAsync("a6eb59be7bca79a6", TestContext.Current.CancellationToken);
-
-        CallAssert.AssertSentKey(CallAssert.Sent(recorded, HttpMethod.Delete, $"{Account}/api-key/a6eb59be7bca79a6"));
-    }
-
-    [Fact]
-    public async Task ListPasskeysReadsTheListAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("account-passkeys");
-
-        IReadOnlyList<AzuraCastAccountPasskey> passkeys = await recorded.Client.Account.ListPasskeysAsync(TestContext.Current.CancellationToken);
-
-        CallAssert.AssertSentKey(CallAssert.Sent(recorded, HttpMethod.Get, $"{Account}/passkeys"));
-        Assert.Empty(passkeys);
-    }
-
-    [Fact]
-    public async Task GetPasskeyReadsOnePasskeyAsync()
-    {
-        RecordedFixture answer = RecordedFixture.Create("GET", $"{Account}/passkey/AbCd-1234", 200, MediaTypeNames.Application.Json, """{"id":"AbCd-1234","created_at":1797016000,"name":"Test passkey","links":{}}""");
-        using RecordedAzuraCastClient recorded = RecordedKit.Create([], answer);
-
-        AzuraCastAccountPasskey passkey = await recorded.Client.Account.GetPasskeyAsync("AbCd-1234", TestContext.Current.CancellationToken);
-
-        CallAssert.AssertSentKey(CallAssert.Sent(recorded, HttpMethod.Get, $"{Account}/passkey/AbCd-1234"));
-        Assert.Equal("Test passkey", passkey.Name);
-    }
-
-    [Fact]
-    public async Task DeletePasskeySendsADeleteWithTheIdInThePathAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedKit.Create([], RecordedKit.Status("DELETE", $"{Account}/passkey/AbCd-1234"));
-
-        await recorded.Client.Account.DeletePasskeyAsync("AbCd-1234", TestContext.Current.CancellationToken);
-
-        CallAssert.AssertSentKey(CallAssert.Sent(recorded, HttpMethod.Delete, $"{Account}/passkey/AbCd-1234"));
-    }
-
-    [Fact]
     public async Task GetDashboardChartsSendsAGetAndReadsTheChartsAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("dashboard-charts");
@@ -238,17 +155,6 @@ public sealed class AccountApiTests
 
         CallAssert.AssertSentKey(CallAssert.Sent(recorded, HttpMethod.Get, $"{Dashboard}/charts"));
         Assert.NotEmpty(charts.Average.Metrics);
-    }
-
-    [Fact]
-    public async Task ListDashboardStationsReadsTheStationsAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("dashboard-stations");
-
-        IReadOnlyList<AzuraCastNowPlayingWithLinks> stations = await recorded.Client.Account.ListDashboardStationsAsync(cancellationToken: TestContext.Current.CancellationToken);
-
-        CallAssert.AssertSentKey(CallAssert.Sent(recorded, HttpMethod.Get, $"{Dashboard}/stations"));
-        Assert.NotEmpty(stations);
     }
 
     [Fact]

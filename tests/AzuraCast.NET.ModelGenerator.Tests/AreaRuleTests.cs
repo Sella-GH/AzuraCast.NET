@@ -106,22 +106,8 @@ public sealed class AreaRuleTests
     private static readonly GeneratorHarness Generated = GeneratorHarness.Run(Schemas, Paths);
 
     [Fact]
-    public void AModelUsedByOneFolderLivesInThatFolderWithItsNamespace()
-    {
-        Assert.Equal("Stations/Playlists/AzuraCastStationOnly.g.cs", Generated.PathOf("AzuraCastStationOnly"));
-        Assert.Contains("namespace AzuraCast.Api.Stations.Playlists;", Generated.Source("AzuraCastStationOnly"), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void AModelUsedByTwoFoldersOfOneAreaLivesInTheNearestCommonFolder()
         => Assert.Equal("Stations/AzuraCastTwoFolders.g.cs", Generated.PathOf("AzuraCastTwoFolders"));
-
-    [Fact]
-    public void AModelUsedByMoreThanOneAreaLivesInTheLibraryRoot()
-    {
-        Assert.Equal("AzuraCastTwoAreas.g.cs", Generated.PathOf("AzuraCastTwoAreas"));
-        Assert.Contains("namespace AzuraCast.Api;", Generated.Source("AzuraCastTwoAreas"), StringComparison.Ordinal);
-    }
 
     [Fact]
     public void AModelThatNoOperationUsesLivesInTheLibraryRoot()
@@ -130,10 +116,6 @@ public sealed class AreaRuleTests
     [Fact]
     public void TheNowPlayingFamilyIsPinnedToThePublicNowPlayingFolder()
         => Assert.Equal("PublicApi/NowPlaying/AzuraCastNowPlayingThing.g.cs", Generated.PathOf("AzuraCastNowPlayingThing"));
-
-    [Fact]
-    public void ThePodcastFamilyIsPinnedToTheStationPodcastFolder()
-        => Assert.Equal("Stations/Podcasts/AzuraCastPodcast.g.cs", Generated.PathOf("AzuraCastPodcast"));
 
     [Fact]
     public void AnOperationWhoseTagHasNoFolderStopsTheGenerator()

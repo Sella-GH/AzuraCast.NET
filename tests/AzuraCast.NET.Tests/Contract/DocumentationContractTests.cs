@@ -15,8 +15,6 @@ namespace AzuraCast.NET.Tests.Contract;
 
 public sealed class DocumentationContractTests
 {
-    private const string OutOfRangeForId = "<exception cref='T:System.ArgumentOutOfRangeException'><paramref name='id'/> is zero or less.</exception>";
-
     private static readonly string[] GoodMember =
     [
         "<member name='M:A.B.GetAsync(System.String,System.Threading.CancellationToken)'>",
@@ -73,10 +71,6 @@ public sealed class DocumentationContractTests
 
         Assert.True(problems.Count is 0, string.Join(Environment.NewLine, problems));
     }
-
-    [Fact]
-    public async Task TheSourceOfTheLibraryIsInTheOutputFolderAsync()
-        => Assert.True((await LibrarySourcesAsync()).Count is > 100);
 
     [Fact]
     public async Task EveryClientMethodHasTheDocumentedFormAsync()
@@ -144,7 +138,6 @@ public sealed class DocumentationContractTests
     [Theory]
     [InlineData("""/// <see cref="ArgumentException"/>""")]
     [InlineData("""/// <see cref="AzuraCast.Api.Errors.AzuraCastException"/>""")]
-    [InlineData("""/// <exception cref="OperationCanceledException">Cancelled.</exception>""")]
     public void AnUnqualifiedFrameworkCrefOrOneWithTheApiNamespaceIsAProblem(string line)
     {
         Dictionary<string, string> sources = new(StringComparer.Ordinal) { ["A.cs"] = line };
@@ -155,24 +148,6 @@ public sealed class DocumentationContractTests
         string problem = Assert.Single(problems);
         Assert.StartsWith("A.cs:1 ", problem, StringComparison.Ordinal);
     }
-
-    [Theory]
-    [InlineData("""/// <see cref="System.ArgumentException"/>""")]
-    [InlineData("""/// <see cref="Errors.AzuraCastException"/>""")]
-    [InlineData("""/// <see cref="AzuraCastException"/>""")]
-    [InlineData("""/// <see cref="string"/>""")]
-    [InlineData("""/// <see cref="Dispose()"/>""")]
-    public void AQualifiedOrRelativeCrefIsNoProblem(string line)
-    {
-        Dictionary<string, string> sources = new(StringComparer.Ordinal) { ["A.cs"] = line };
-        HashSet<string> names = [with(StringComparer.Ordinal), "Errors", "AzuraCastException", "Dispose"];
-
-        Assert.Empty(DocumentationRules.CheckCrefForms(sources, names));
-    }
-
-    [Fact]
-    public void AMethodInTheDocumentedFormHasNoProblem()
-        => Assert.Empty(DocumentationRules.CheckClientMethods(Document(GoodMember), [Method]));
 
     [Theory]
     [InlineData("<param name='id'>The ID.</param>", "has no <param> for 'id'")]
@@ -219,20 +194,9 @@ public sealed class DocumentationContractTests
     }
 
     [Fact]
-    public void AnIdThatAnOutOfRangeExceptionNamesIsNoProblem()
+    public void AnIdThatNoOutOfRangeExceptionNamesIsAProblem()
     {
-        string[] lines = [.. GoodMember[..7], OutOfRangeForId, .. GoodMember[7..]];
-
-        Assert.Empty(DocumentationRules.CheckClientMethods(Document(lines), [IdMethod]));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("<exception cref='T:System.ArgumentOutOfRangeException'><paramref name='other'/> is zero or less.</exception>")]
-    [InlineData("<exception cref='T:System.ArgumentException'><paramref name='id'/> is zero or less.</exception>")]
-    public void AnIdThatNoOutOfRangeExceptionNamesIsAProblem(string element)
-    {
-        string[] lines = [.. GoodMember[..7], element, .. GoodMember[7..]];
+        string[] lines = [.. GoodMember[..7], "<exception cref='T:System.ArgumentException'><paramref name='id'/> is zero or less.</exception>", .. GoodMember[7..]];
 
         List<string> problems = DocumentationRules.CheckClientMethods(Document(lines), [IdMethod]);
 

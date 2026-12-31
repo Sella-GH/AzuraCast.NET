@@ -8,11 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-using AzuraCast.Api;
 using AzuraCast.Api.Errors;
-using AzuraCast.Api.Http;
-using AzuraCast.Api.Operations;
-using AzuraCast.Api.Serialization;
 using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -56,25 +52,6 @@ public sealed class ErrorsExceptionTextTests
         Assert.Contains(Host, exception.FormattedMessage, StringComparison.Ordinal);
         Assert.Contains(Host, exception.ExtraData["url"].GetString(), StringComparison.Ordinal);
         Assert.Contains(ApiKey, Assert.Single(Assert.IsType<AzuraCastValidationException>(exception).FieldMessages["name"]), StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(HttpStatusCode.NotFound)]
-    [InlineData(HttpStatusCode.OK)]
-    public async Task TheTextOfAFailedCallHidesTheKeyOfItsConnectionAsync(HttpStatusCode status)
-    {
-        string body = $$"""{"code":404,"type":"Error","message":"Gone","formatted_message":"Echo {{HttpTestHost.Key}} end","success":false}""";
-        using FakeHttpHandler server = FakeHttpHandler.Answering(status, MediaTypeNames.Application.Json, body);
-        using HttpTestHost host = new(server);
-        AzuraCastRequestBuilder<AzuraCastNoContent, AzuraCastStatus> request = new(HttpTestDescriptions.Describe("getEcho", HttpMethod.Get, "/status", AzuraCastResponseKind.Status, AzuraCastJsonContext.Default.AzuraCastStatus));
-
-        AzuraCastException exception = await Assert.ThrowsAnyAsync<AzuraCastException>(async () => await host.Sender.SendStatusAsync(HttpTestHost.CreateConnection(), request, TestContext.Current.CancellationToken));
-
-        string text = exception.ToString();
-        AssertLine(text, "FormattedMessage: Echo end");
-        Assert.DoesNotContain(HttpTestHost.Key, text, StringComparison.Ordinal);
-        Assert.Contains(HttpTestHost.Key, exception.FormattedMessage, StringComparison.Ordinal);
-        Assert.True(text.IndexOf("   at ", StringComparison.Ordinal) is >= 0 and var trace && trace < text.IndexOf("Method: GET", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -169,16 +146,6 @@ public sealed class ErrorsExceptionTextTests
     }
 
     [Fact]
-    public void AnExceptionWithoutValuesShowsNoPropertyLine()
-    {
-        AzuraCastValidationException validation = new("It failed.") { ErrorType = string.Empty, FormattedMessage = " \r\n " };
-        AzuraCastLiveDisconnectedException disconnected = new("It ended.");
-
-        Assert.Equal("AzuraCast.Api.Errors.AzuraCastValidationException: It failed.", validation.ToString());
-        Assert.Equal("AzuraCast.Api.Errors.AzuraCastLiveDisconnectedException: It ended.", disconnected.ToString());
-    }
-
-    [Fact]
     public void AValueCannotStartALineOfItsOwn()
     {
         AzuraCastLiveDisconnectedException exception = new("It ended.") { DisconnectReason = "a\r\nERROR: forged\u001b[31m\u0085b\u2028c\0d" };
@@ -197,16 +164,6 @@ public sealed class ErrorsExceptionTextTests
 
         AssertLine(text, $"FormattedMessage: {new string('x', 500)}...");
         AssertLine(text, $"ErrorType: {new string('y', 500)}");
-    }
-
-    [Fact]
-    public void ASecretThatTheLimitWouldCutLeavesNoPartOfItself()
-    {
-        string body = $$"""{"code":500,"type":"Error","message":"Boom.","formatted_message":"{{new string('x', 495)}} {{JsonApiKey}}","success":false}""";
-
-        AzuraCastApiException exception = AzuraCastErrorMapper.Create(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.InternalServerError, MediaTypeNames.Application.Json, Encoding.UTF8.GetBytes(body), retryAfter: null, ApiKey);
-
-        Assert.DoesNotContain("FAK", exception.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

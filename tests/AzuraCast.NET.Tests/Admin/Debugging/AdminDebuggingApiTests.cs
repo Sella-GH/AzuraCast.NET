@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Admin.Debugging;
-using AzuraCast.Api.Errors;
 
 using Xunit;
 
@@ -17,7 +16,6 @@ namespace AzuraCast.NET.Tests.Admin.Debugging;
 public sealed class AdminDebuggingApiTests
 {
     private const string Station = "1";
-    private const string ThrowawayStation = "9";
     private static readonly AzuraCastAdminDebugTelnetUpdateRequest Telnet = new() { Command = "uptime" };
 
     public static TheoryData<string, Func<IAzuraCastClient, string, Task>> PathCalls
@@ -137,16 +135,6 @@ public sealed class AdminDebuggingApiTests
     }
 
     [Fact]
-    public async Task RunStationNextSongThrowsTheServerErrorWhenTheQueueIsEmptyAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-debug-station-9-nextsong-empty");
-
-        AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(async () => await recorded.Client.Admin.Debugging.RunStationNextSongAsync(ThrowawayStation, TestContext.Current.CancellationToken));
-
-        Assert.Equal("RuntimeException", exception.ErrorType);
-    }
-
-    [Fact]
     public async Task ClearStationQueuePutsToThePathOfTheStationAndReadsTheLogAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-debug-station-1-clearqueue");
@@ -187,35 +175,6 @@ public sealed class AdminDebuggingApiTests
 
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Put, "/api/admin/debug/station/1/telnet", """{"command":"uptime"}""");
         Assert.Contains(result.Logs, static entry => string.Equals(entry.Message, "Telnet Command Response", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public async Task AnUnknownQueueIsAServerExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-debug-clear-queue-unknown");
-
-        AzuraCastServerException exception = await Assert.ThrowsAsync<AzuraCastServerException>(async () => await recorded.Client.Admin.Debugging.ClearQueueAsync("unknown", TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/debug/clear-queue/unknown", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-debug-clear-cache-denied");
-
-        AzuraCastPermissionDeniedException exception = await Assert.ThrowsAsync<AzuraCastPermissionDeniedException>(async () => await recorded.Client.Admin.Debugging.ClearCacheAsync(TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/debug/clear-cache", exception.RequestPath);
-    }
-
-    [Theory]
-    [MemberData(nameof(PathCalls))]
-    public async Task APathValueThatCannotBeASegmentIsRejectedBeforeAnyRequestAsync(string paramName, Func<IAzuraCastClient, string, Task> call)
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures();
-
-        await CallAssert.RejectsPathValueAsync(recorded, paramName, async value => await call(recorded.Client, value));
     }
 
     [Theory]

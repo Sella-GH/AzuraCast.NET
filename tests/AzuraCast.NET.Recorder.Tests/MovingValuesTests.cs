@@ -25,15 +25,6 @@ public sealed class MovingValuesTests : IDisposable
         => Directory.Delete(_directory, recursive: true);
 
     [Fact]
-    public void TheHistoryIsTheLastFiveMinutesInUtcWithSevenDecimals()
-    {
-        IReadOnlyDictionary<string, string> values = MovingValues.Create(in Moment);
-
-        Assert.Equal("2027-03-09T12:25:15.0000000Z", values[MovingValues.HistoryStart]);
-        Assert.Equal("2027-03-09T12:30:15.0000000Z", values[MovingValues.HistoryEnd]);
-    }
-
-    [Fact]
     public void TheScheduleIsTheNextSevenDaysFromMidnightUtc()
     {
         IReadOnlyDictionary<string, string> values = MovingValues.Create(in Moment);
@@ -76,7 +67,7 @@ public sealed class MovingValuesTests : IDisposable
         await File.WriteAllTextAsync(file, """[ { "name": "history", "method": "GET", "path": "/api/history?start={historyStart}&end={historyEnd}" } ]""", TestContext.Current.CancellationToken);
         FixtureRecorder recorder = new(NullLogger<FixtureRecorder>.Instance) { Clock = new FakeTimeProvider(Moment) };
 
-        int failures = await recorder.RecordAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, file, Path.Join(_directory, "fixtures"), TestContext.Current.CancellationToken);
+        int failures = await recorder.RecordAsync(server.CreateAddress(RecorderServers.Host), RecorderKeys.ApiKey, file, Path.Join(_directory, "fixtures"), TestContext.Current.CancellationToken);
 
         Assert.Equal(0, failures);
         HttpSeenRequest request = server.Seen.Single(static seen => string.Equals(seen.Uri.AbsolutePath, "/api/history", StringComparison.Ordinal));

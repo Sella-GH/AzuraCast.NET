@@ -143,20 +143,6 @@ internal static class CallAssert
         await Assert.ThrowsAsync<AzuraCastPermissionDeniedException>(async () => await call(client.Client));
     }
 
-    /// <summary>
-    /// Requires that a call whose request the server answers with the recorded error for a station without the feature throws the unsupported exception.
-    /// </summary>
-    /// <param name="recorded">The name of the committed fixture that holds the answer of the server to the request of the call.</param>
-    /// <param name="call">The call, which gets the client.</param>
-    /// <returns>A task that completes when the check is done.</returns>
-    public static async Task RejectsUnsupportedAsync(string recorded, Func<IAzuraCastClient, Task> call)
-    {
-        ArgumentNullException.ThrowIfNull(call);
-
-        using RecordedAzuraCastClient client = RecordedAzuraCastClient.FromFixtures(recorded);
-        await Assert.ThrowsAsync<AzuraCastStationUnsupportedException>(async () => await call(client.Client));
-    }
-
     private static async Task AssertRejectedAsync(RecordedAzuraCastClient recorded, string paramName, bool isNull, Func<Task> call)
     {
         ArgumentNullException.ThrowIfNull(recorded);

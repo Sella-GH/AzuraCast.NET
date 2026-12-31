@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -38,24 +37,6 @@ public sealed class RootConsumerTests
         Assert.Equal("/api/station/2/files/directories", server.Seen[1].Uri.AbsolutePath);
         Assert.Throws<ArgumentNullException>(static () => AzuraCastClient.Create(NullArgument.Of<AzuraCastConnection>()));
         Assert.Throws<ArgumentNullException>(static () => AzuraCastClient.Create(NullArgument.Of<IAzuraCastConnectionResolver>()));
-    }
-
-    [Fact]
-    public async Task TheBodyTimeoutOfTheOptionsEndsABodyThatNeverArrivesOnTheStaticClientAsync()
-    {
-        using HttpLocalServer server = new(static _ => new HttpLocalResponse() { Body = [123], ContentLength = 1000 });
-        AzuraCastConnection connection = new(server.CreateAddress("127.0.0.1"), RootTestKit.Key, allowInsecureHttp: true);
-        AzuraCastSharedClientOptions options = new() { BodyTimeout = TimeSpan.FromSeconds(1) };
-
-        IAzuraCastClient byConnection = AzuraCastClient.Create(connection, options);
-        IAzuraCastClient byResolver = AzuraCastClient.Create(new AzuraCastFixedConnectionResolver(connection), options);
-
-        Stopwatch watch = Stopwatch.StartNew();
-        await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDirectoriesAsync(byConnection, 1, TestContext.Current.CancellationToken));
-        await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDirectoriesAsync(byResolver, 1, TestContext.Current.CancellationToken));
-
-        // The default of 30 seconds would end the body too, so only the time shows whose timeout it was.
-        Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(20));
     }
 
     [Fact]

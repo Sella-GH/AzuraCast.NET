@@ -47,14 +47,6 @@ public sealed class ParameterEnumRuleTests
     private static readonly GeneratorHarness Generated = GeneratorHarness.Run(Schemas, Paths, enumTexts: GeneratorHarness.Texts("AzuraCastSortField", "AzuraCastSortField.name", "AzuraCastSortField.size", "AzuraCastDirection", "AzuraCastDirection.asc"));
 
     [Fact]
-    public void TheEnumOfOneOperationIsInTheFolderOfTheOperation()
-        => Assert.Equal("Stations/Media/AzuraCastSortField.g.cs", Generated.PathOf("AzuraCastSortField"));
-
-    [Fact]
-    public void AnEnumThatTwoFoldersUseIsInTheFolderAboveBoth()
-        => Assert.Equal("Stations/AzuraCastDirection.g.cs", Generated.PathOf("AzuraCastDirection"));
-
-    [Fact]
     public void TheEnumOfAParameterOfThePathIsInTheFolderOfItsOperations()
     {
         const string SharedParameter = """

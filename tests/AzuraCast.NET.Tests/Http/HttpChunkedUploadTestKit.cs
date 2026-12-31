@@ -37,12 +37,4 @@ internal static class HttpChunkedUploadTestKit
 
     public static FakeHttpHandler CreateFlowServer()
         => FakeHttpHandler.Answering(AnswerChunk);
-
-    /// <summary>
-    /// Creates a server that takes every chunk and answers the last one with status 204.
-    /// </summary>
-    public static FakeHttpHandler CreateNoContentServer()
-        => FakeHttpHandler.Answering(static request => new HttpResponseMessage((IsLast(request))
-            ? HttpStatusCode.NoContent
-            : HttpStatusCode.OK));
 }

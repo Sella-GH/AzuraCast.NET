@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 
-namespace AzuraCast.NET.Tests;
+namespace AzuraCast.NET.Tests.Errors;
 
 /// <summary>
 /// A matrix whose one row expects the wrong exception.
 /// </summary>
-internal sealed class WrongExpectationMatrix : EnsureSuccessStatusCodeErrorMatrixTests
+internal sealed class WrongExpectationMatrix : ErrorsMapperMatrixTests
 {
     private protected override IReadOnlyList<ErrorMatrixRow> Rows { get; } =
     [

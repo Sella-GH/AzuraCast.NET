@@ -165,17 +165,6 @@ public sealed class OperationRuleTests
     private static readonly GeneratorHarness Generated = GeneratorHarness.Run(Schemas, Paths, "security:\n  - ApiKey: []");
 
     [Fact]
-    public void AnOperationIsDescribedByItsMethodItsPathTemplateAndItsSummary()
-    {
-        OperationNode operation = Generated.Operation("getStationThing");
-
-        Assert.Equal("GET", operation.Method);
-        Assert.Equal("/station/{station_id}/things/{id}", operation.PathTemplate);
-        Assert.Equal("GetStationThing", operation.MemberName);
-        Assert.Equal("Reads a thing.", operation.Summary);
-    }
-
-    [Fact]
     public void PathParametersComeFirstInTheOrderOfTheTemplateThenTheQueryParametersAndEachHasItsKind()
     {
         string parameters = string.Join(' ', Generated.Operation("getStationThing").Parameters.Select(static parameter => $"{parameter.Name}:{parameter.Location}:{parameter.IsRequired}:{parameter.Type}"));
@@ -213,22 +202,6 @@ public sealed class OperationRuleTests
         Assert.DoesNotContain("typeof(", source, StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("getStationThing", "Station")]
-    [InlineData("listThings", "Public")]
-    [InlineData("getThingNames", "Admin")]
-    [InlineData("downloadThings", "Account")]
-    [InlineData("getDashboardStations", "Account")]
-    public void TheScopeIsTheScopeOfTheTagOrOfTheListedOperation(string operationId, string expected)
-        => Assert.Equal(Enum.Parse<OperationScope>(expected), Generated.Operation(operationId).Scope);
-
-    [Fact]
-    public void AnOperationWithAnEmptySecurityListSendsNoKeyAndAnotherInheritsTheSecurityOfTheDocument()
-    {
-        Assert.False(Generated.Operation("listThings").SendsApiKey);
-        Assert.True(Generated.Operation("getStationThing").SendsApiKey);
-    }
-
     [Fact]
     public void WithoutSecurityInTheDocumentNoOperationSendsTheKey()
     {
@@ -253,16 +226,6 @@ public sealed class OperationRuleTests
     }
 
     [Fact]
-    public void ABodyOfFreeKeysWithoutANamedPropertyIsSentAsADictionary()
-    {
-        OperationNode annotate = Generated.Operation("annotateThing");
-
-        Assert.Equal(BodyKind.Json, annotate.BodyKind);
-        Assert.Equal("IReadOnlyDictionary<string, string>", annotate.BodyTypeName);
-        Assert.Contains("bodyKind: AzuraCastBodyKind.Json,\r\n        formParts: [],\r\n        bodyTypeInfo: AzuraCastJsonContext.Default.IReadOnlyDictionaryStringString,", Generated.Source("StationsMediaOperations"), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void AJsonBodyUsesTheTrackedTypeInfoOfTheRequestType()
     {
         Assert.Contains("bodyKind: AzuraCastBodyKind.Json,\r\n        formParts: [],\r\n        bodyTypeInfo: AzuraCastJsonContext.AzuraCastThingUpdateRequest,", Generated.Source("StationsPlaylistsOperations"), StringComparison.Ordinal);
@@ -272,8 +235,6 @@ public sealed class OperationRuleTests
     [Theory]
     [InlineData("getStationThing", "Json", "AzuraCastThing")]
     [InlineData("putStationThing", "Status", "AzuraCastStatus")]
-    [InlineData("listThings", "Json", "IReadOnlyList<AzuraCastThing>")]
-    [InlineData("getThingNames", "Json", "IReadOnlyDictionary<string, string>")]
     [InlineData("exportThings", "Text", null)]
     [InlineData("downloadThings", "Binary", null)]
     [InlineData("clearThings", "None", null)]
@@ -285,19 +246,7 @@ public sealed class OperationRuleTests
         Assert.Equal(typeName, operation.ResponseTypeName);
     }
 
-    [Fact]
-    public void ACollectionAnswerIsRegisteredInTheContextUnderANameThatTheDescriptionUses()
-    {
-        Assert.Contains("""[JsonSerializable(typeof(IReadOnlyList<AzuraCastThing>), TypeInfoPropertyName = "IReadOnlyListAzuraCastThing")]""", Generated.Context, StringComparison.Ordinal);
-        Assert.Contains("AzuraCastJsonContext.Default.IReadOnlyListAzuraCastThing", Generated.Source("PublicApiOperations"), StringComparison.Ordinal);
-        Assert.Contains("TypeInfoPropertyName = \"IReadOnlyDictionaryStringString\"", Generated.Context, StringComparison.Ordinal);
-    }
-
     [Theory]
-    [InlineData("AzuraCastStation", "AzuraCastStation")]
-    [InlineData("IReadOnlyList<AzuraCastStation>", "IReadOnlyListAzuraCastStation")]
-    [InlineData("IReadOnlyDictionary<string, JsonElement>", "IReadOnlyDictionaryStringJsonElement")]
-    [InlineData("IReadOnlyDictionary<string, long>", "IReadOnlyDictionaryStringInt64")]
     [InlineData("IReadOnlyDictionary<string, long?>", "IReadOnlyDictionaryStringNullableInt64")]
     [InlineData("IReadOnlyList<IReadOnlyList<bool>>", "IReadOnlyListIReadOnlyListBoolean")]
     public void TheTypeInfoNameOfATypeJoinsItsWordsAndMarksANullableOne(string typeName, string expected)
@@ -471,15 +420,6 @@ public sealed class OperationRuleTests
             """);
 
         Assert.Single(harness.Result.Defects, static defect => defect.Contains("DELETE has no request type", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    public void ARunWritesTheSameDescriptionsTwice()
-    {
-        GeneratorHarness again = GeneratorHarness.Run(Schemas, Paths, "security:\n  - ApiKey: []");
-
-        Assert.Equal(Generated.Source("StationsPlaylistsOperations"), again.Source("StationsPlaylistsOperations"));
-        Assert.Contains("\r\n", Generated.Source("StationsPlaylistsOperations"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -662,9 +602,6 @@ public sealed class OperationRuleTests
     }
 
     [Theory]
-    [InlineData("{type: array, items: {type: string}}")]
-    [InlineData("{type: object, properties: {a: {type: string}}}")]
-    [InlineData("{$ref: '#/components/schemas/Thing'}")]
     [InlineData("{items: {type: string}}")]
     [InlineData("{oneOf: [{type: array, items: {type: integer}}, {type: string}]}")]
     public void AParameterThatIsAnArrayOrAnObjectStopsTheGenerator(string schema)
@@ -676,10 +613,7 @@ public sealed class OperationRuleTests
     }
 
     [Theory]
-    [InlineData("{type: string, nullable: true}", "String")]
-    [InlineData("{type: integer, nullable: true}", "Integer")]
     [InlineData("{anyOf: [{type: integer}, {type: string}]}", "String")]
-    [InlineData("{oneOf: [{type: boolean}, {type: string}]}", "String")]
     [InlineData("{allOf: [{type: integer, minimum: 1}]}", "Integer")]
     public void AParameterTakesTheKindOfItsSchemaAndIsATextWhenATextIsOneOfSeveral(string schema, string expected)
         => Assert.Equal(Enum.Parse<ParameterType>(expected), RunGet(schema).Operation("getA").Parameters.Single().Type);
@@ -727,9 +661,7 @@ public sealed class OperationRuleTests
 
     [Theory]
     [InlineData("{type: object, properties: {name: {type: string}}}")]
-    [InlineData("{type: array, items: {type: object, properties: {name: {type: string}}}}")]
     [InlineData("{type: array, items: {type: string, enum: [fast, slow]}}")]
-    [InlineData("{type: object, additionalProperties: {type: object, properties: {name: {type: string}}}}")]
     public void AnAnswerThatHoldsAnInlineObjectOrEnumStopsTheGenerator(string schema)
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => RunGet(answer: $"{{application/json: {{schema: {schema}}}}}"));

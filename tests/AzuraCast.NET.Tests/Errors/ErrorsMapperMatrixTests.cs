@@ -10,13 +10,14 @@ using AzuraCast.Api.Errors;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Xunit;
+using Xunit.Sdk;
 
 namespace AzuraCast.NET.Tests.Errors;
 
 /// <summary>
 /// The error matrix of the library: every row serves one answer and the mapper's exception must match.
 /// </summary>
-public sealed class ErrorsMapperMatrixTests : ErrorMatrixTests
+public class ErrorsMapperMatrixTests : ErrorMatrixTests
 {
     private protected override IReadOnlyList<ErrorMatrixRow> Rows { get; } =
     [
@@ -83,6 +84,17 @@ public sealed class ErrorsMapperMatrixTests : ErrorMatrixTests
             Assert.Equal("Error: File size of 5242880 bytes exceeds the limit.", error.ResponseExcerpt);
         })
     ];
+
+    /// <summary>
+    /// Proves that a row of the matrix can fail at all.
+    /// </summary>
+    [Fact]
+    public async Task ARowThatExpectsAnotherExceptionFailsAsync()
+    {
+        WrongExpectationMatrix matrix = new();
+
+        await Assert.ThrowsAnyAsync<XunitException>(matrix.EveryRowThrowsTheExpectedExceptionAsync);
+    }
 
     protected override async Task SendAsync(HttpClient client)
     {

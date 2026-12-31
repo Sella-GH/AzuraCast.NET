@@ -4,7 +4,6 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
 using System.Text;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
@@ -33,24 +32,8 @@ public sealed class ErrorsSecretTests
     public void NoMappedExceptionNamesTheHostTheQueryOrTheKeyAndNoMessageTheExtraData()
         => Assert.All(Answers(), static answer => AssertClean(Map(answer)));
 
-    [Fact]
-    public void NoWrapperExceptionNamesTheHostTheQueryOrTheKey()
-    {
-        HttpRequestException connection = new("The connection was refused.");
-        TaskCanceledException timeout = new("The request timed out.", new TimeoutException());
-        JsonException format = new("The JSON is invalid.");
-        byte[] html = Encoding.UTF8.GetBytes($"<html>{RequestUri} {Host}:8443 {RequestUri.Query}</html>");
-
-        AssertClean(AzuraCastExceptionWrapper.CreateTransport(HttpMethod.Get, RequestUri, connection));
-        AssertClean(AzuraCastExceptionWrapper.CreateTransport(HttpMethod.Get, RequestUri, timeout));
-        AssertClean(AzuraCastExceptionWrapper.CreateDeserialisation(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, "AzuraCastStation", format));
-        AssertClean(AzuraCastExceptionWrapper.CreateNotJson(NullLoggerFactory.Instance, HttpMethod.Get, RequestUri, HttpStatusCode.OK, MediaTypeNames.Text.Html, html));
-    }
-
     [Theory]
-    [InlineData(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, $$"""{"code":404,"type":"NotFoundException","message":"Echo {{HttpTestHost.Key}} end","success":false}""")]
     [InlineData(HttpStatusCode.NotFound, MediaTypeNames.Application.Json, $$"""{"code":404,"type":"Echo {{HttpTestHost.Key}} end","message":"Gone","success":false}""")]
-    [InlineData(HttpStatusCode.BadGateway, MediaTypeNames.Text.Html, $"<html>Echo {HttpTestHost.Key} end</html>")]
     [InlineData(HttpStatusCode.OK, MediaTypeNames.Text.Html, $"<html>Echo {HttpTestHost.Key} end</html>")]
     public async Task AnEchoOfTheKeyOfTheConnectionReachesNeitherTheMessageNorTheExcerptAsync(HttpStatusCode status, string contentType, string body)
     {

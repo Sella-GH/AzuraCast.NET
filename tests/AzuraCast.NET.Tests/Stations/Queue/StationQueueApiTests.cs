@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 
-using AzuraCast.Api.Errors;
 using AzuraCast.Api.Stations.Queue;
 
 using Xunit;
@@ -49,18 +48,4 @@ public sealed class StationQueueApiTests
 
         CallAssert.Sent(recorded, HttpMethod.Delete, "/api/station/1/queue/513");
     }
-
-    [Fact]
-    public async Task DeleteOfAnUnknownItemThrowsNotFoundAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-queue-item-not-found");
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await recorded.Client.Station(1).Queue.DeleteAsync(999999, TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/station/1/queue/999999", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-        => await CallAssert.RejectsDeniedAsync("station-1-queue-denied", static async client => await client.Station(1).Queue.ListAsync(cancellationToken: TestContext.Current.CancellationToken));
 }

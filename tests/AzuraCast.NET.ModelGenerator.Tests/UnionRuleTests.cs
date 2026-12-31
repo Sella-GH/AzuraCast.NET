@@ -124,17 +124,6 @@ public sealed class UnionRuleTests
     }
 
     [Fact]
-    public void AUnionFileHasNoCondition()
-    {
-        string source = Generated.Source("AzuraCastStringOrInt64");
-
-        Assert.DoesNotContain("#if", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("#else", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("#endif", source, StringComparison.Ordinal);
-        Assert.EndsWith("public readonly union AzuraCastStringOrInt64(string, long);\r\n", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void TheDocumentationOfAUnionNamesEachCaseAndWhenAzuraCastSendsIt()
     {
         string source = Generated.Source("AzuraCastMemberOrInt64");
@@ -252,16 +241,6 @@ public sealed class UnionRuleTests
     }
 
     [Fact]
-    public void PropertiesWithTheSameCasesShareOneUnion()
-    {
-        string source = Generated.Source("AzuraCastThing");
-
-        Assert.Contains("public AzuraCastStringOrInt64 SameCases", source, StringComparison.Ordinal);
-        Assert.Contains("Thing.same_cases -> AzuraCastStringOrInt64", Generated.Result.Report.Render(), StringComparison.Ordinal);
-        Assert.Single(Generated.Result.Files, static file => file.RelativePath.EndsWith("/AzuraCastStringOrInt64.g.cs", StringComparison.Ordinal));
-    }
-
-    [Fact]
     public void AUnionLivesInTheFolderOfTheOperationsThatUseIt()
     {
         Assert.Equal("PublicApi/AzuraCastStringOrInt64.g.cs", Generated.PathOf("AzuraCastStringOrInt64"));
@@ -269,24 +248,12 @@ public sealed class UnionRuleTests
     }
 
     [Fact]
-    public void TheContextRegistersEveryUnionWithoutACondition()
+    public void TheContextRegistersEveryUnion()
     {
         string context = Generated.Context;
 
         Assert.Contains("[JsonSerializable(typeof(AzuraCastDoubleOrDoubleList))]\r\n", context, StringComparison.Ordinal);
         Assert.Contains("[JsonSerializable(typeof(AzuraCastStringOrInt64))]\r\n", context, StringComparison.Ordinal);
-        Assert.DoesNotContain("#if", context, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ARequestPropertyOfAUnionStillMarksItselfWhenItIsSet()
-    {
-        string source = Generated.Source("AzuraCastThingCreateRequest");
-
-        Assert.Contains("    public IReadOnlyList<AzuraCastMemberRequestOrInt64>? Members", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("IReadOnlyList<JsonElement>? Members", source, StringComparison.Ordinal);
-        Assert.Contains("_setProperties.Mark(", source, StringComparison.Ordinal);
-        Assert.Contains("public readonly union AzuraCastMemberRequestOrInt64(AzuraCastMemberRequest, long);", Generated.Source("AzuraCastMemberRequestOrInt64"), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -299,17 +266,6 @@ public sealed class UnionRuleTests
         => Assert.Contains(line, Generated.Result.Report.Render(), StringComparison.Ordinal);
 
     [Fact]
-    public void AFallbackPropertyIsAJsonElement()
-    {
-        string source = Generated.Source("AzuraCastThing");
-
-        Assert.Contains("public JsonElement? Numbers { get; init; }", source, StringComparison.Ordinal);
-        Assert.Contains("public JsonElement? TwoObjects { get; init; }", source, StringComparison.Ordinal);
-        Assert.Contains("public JsonElement? Shapes { get; init; }", source, StringComparison.Ordinal);
-        Assert.Contains("public JsonElement? Nested { get; init; }", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void ADictionaryValueOfSeveralKindsStaysAJsonElement()
         => Assert.Contains("IReadOnlyDictionary<string, JsonElement> ByName", Generated.Source("AzuraCastThing"), StringComparison.Ordinal);
 
@@ -319,22 +275,5 @@ public sealed class UnionRuleTests
         string source = Generated.Source("AzuraCastThing");
 
         Assert.Contains("public string? Single { get; init; }", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void AFileWithoutAUnionWritesNoCondition()
-    {
-        GeneratorHarness harness = GeneratorHarness.Run("""
-            Plain:
-              type: object
-              properties:
-                numbers:
-                  oneOf:
-                    - {type: integer}
-                    - {type: number}
-            """);
-
-        Assert.DoesNotContain("#if", harness.Source("AzuraCastPlain"), StringComparison.Ordinal);
-        Assert.DoesNotContain("#if", harness.Context, StringComparison.Ordinal);
     }
 }

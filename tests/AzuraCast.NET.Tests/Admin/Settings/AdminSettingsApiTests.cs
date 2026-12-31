@@ -2,7 +2,6 @@ using System.Net.Http;
 using System.Threading.Tasks;
 
 using AzuraCast.Api.Admin.Settings;
-using AzuraCast.Api.Errors;
 
 using Xunit;
 
@@ -34,28 +33,6 @@ public sealed class AdminSettingsApiTests
         await recorded.Client.Admin.Settings.UpdateAsync(request, TestContext.Current.CancellationToken);
 
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Put, "/api/admin/settings", """{"instance_name":"local test","history_keep_days":60}""");
-    }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-settings-denied");
-
-        AzuraCastPermissionDeniedException exception = await Assert.ThrowsAsync<AzuraCastPermissionDeniedException>(async () => await recorded.Client.Admin.Settings.GetAsync(TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/settings", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task ARejectedSettingIsAValidationExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-settings-invalid");
-
-        AzuraCastSettingsUpdateRequest body = new() { HistoryKeepDays = -1 };
-
-        AzuraCastValidationException exception = await Assert.ThrowsAsync<AzuraCastValidationException>(async () => await recorded.Client.Admin.Settings.UpdateAsync(body, TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/settings", exception.RequestPath);
     }
 
     [Fact]

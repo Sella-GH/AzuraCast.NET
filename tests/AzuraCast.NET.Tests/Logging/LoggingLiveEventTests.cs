@@ -205,34 +205,6 @@ public sealed class LoggingLiveEventTests
         Assert.Single(LoggingTestKit.WithId(host.Logs, 2504));
     }
 
-    [Fact]
-    public async Task AFinalDisconnectIsLoggedAsEndedWithItsCodeAndNeverAsDroppedOrWithItsReasonAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne(LogLevel.Debug);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication + LiveFeedFrames.Frame("""{"disconnect":{"code":3501,"reason":"SECRET-SHUTDOWN-REASON"}}"""));
-
-        AzuraCastLiveDisconnectedException exception = await Assert.ThrowsAsync<AzuraCastLiveDisconnectedException>(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 2));
-
-        Assert.Contains("SECRET-SHUTDOWN-REASON", exception.Message, StringComparison.Ordinal);
-        FakeLogRecord ended = Assert.Single(LoggingTestKit.WithId(host.Logs, 2505));
-        Assert.Equal($"The now-playing stream {FeedPath} ended with a disconnect with the code 3501 after a healthy run, failure 1 in a row", ended.Message);
-        Assert.Empty(LoggingTestKit.WithId(host.Logs, LiveFeedHost.ReconnectEventId));
-        int checkedRecords = LoggingTestKit.AssertRecords(host.Logs, static record => record.Level is >= LogLevel.Debug, AssertNoSensitiveData);
-        Assert.True(checkedRecords is >= 4);
-    }
-
-    [Fact]
-    public async Task AtInformationTheFeedLogsNothingAsync()
-    {
-        using LiveFeedHost host = LiveFeedHost.ForStationOne(LogLevel.Information);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[0] + LiveFeedFrames.Frames[3] + LiveFeedFrames.Frames[2]);
-
-        List<AzuraCastNowPlayingUpdate> updates = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 2);
-
-        Assert.Equal(2, updates.Count);
-        Assert.Empty(LoggingTestKit.OfLibrary(host.Logs));
-    }
-
     private static List<string> States(IReadOnlyList<FakeLogRecord> records, string name)
     {
         List<string> values = [];

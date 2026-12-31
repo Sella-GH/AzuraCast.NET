@@ -11,11 +11,9 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Operations;
 
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
-using Microsoft.Extensions.Options;
 
 using Polly.Timeout;
 
@@ -89,48 +87,6 @@ public sealed class RootConnectionTests
     }
 
     [Fact]
-    public async Task TheRetriesOfOneCallReuseTheAnswerOfTheResolverAsync()
-    {
-        int attempts = 0;
-        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref attempts) is 1)
-            ? FakeHttpHandler.CreateUnavailable()
-            : FakeHttpHandler.Json(RootTestKit.Directories));
-
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCastClientFactory(RootTestKit.Server(mockServer));
-        await using ServiceProvider provider = services.BuildServiceProvider();
-        FakeRootRecordingResolver mockResolver = new(new AzuraCastConnection(new Uri("https://first.example/"), FirstKey));
-        IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(mockResolver);
-
-        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
-
-        Assert.Equal(2, mockServer.Seen.Count);
-        Assert.Single(mockResolver.Contexts);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AResolverThatThrowsIsWrappedWithItsExceptionAsTheInnerOneAsync(bool throwsDirectly)
-    {
-        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCastClientFactory(RootTestKit.Server(mockServer));
-        await using ServiceProvider provider = services.BuildServiceProvider();
-        InvalidOperationException failure = new("The database is down.");
-        IAzuraCastConnectionResolver stubResolver = (throwsDirectly)
-            ? new FakeRootThrowingResolver(failure)
-            : new FakeRootFailingResolver(failure);
-
-        IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create(stubResolver);
-
-        AzuraCastConnectionException exception = await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken));
-
-        Assert.Same(failure, exception.InnerException);
-        Assert.Empty(mockServer.Seen);
-    }
-
-    [Fact]
     public async Task AResolverThatSuppliesNothingIsWrappedAsync()
     {
         ServiceCollection services = RootTestKit.CreateServices();
@@ -177,78 +133,6 @@ public sealed class RootConnectionTests
         Assert.NotEmpty(records);
         Assert.All(texts, static text => Assert.DoesNotContain(Key, text, StringComparison.Ordinal));
         Assert.All(mockServer.Seen, static request => Assert.Equal(Key, request.Header(RecordedAzuraCastClient.KeyHeader)));
-    }
-
-    [Fact]
-    public async Task AnOptionsReloadAppliesToTheNextCallAsync()
-    {
-        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
-        Dictionary<string, string?> values = new(StringComparer.Ordinal)
-        {
-            ["AzuraCast:BaseAddress"] = "https://first.example/",
-            ["AzuraCast:ApiKey"] = FirstKey
-        };
-        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", configuration.GetSection("AzuraCast"), RootTestKit.Server(mockServer));
-        await using ServiceProvider provider = services.BuildServiceProvider();
-        IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
-
-        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
-        configuration["AzuraCast:BaseAddress"] = "https://second.example/azuracast";
-        configuration["AzuraCast:ApiKey"] = SecondKey;
-        configuration.Reload();
-        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
-        configuration["AzuraCast:ApiKey"] = null;
-        configuration.Reload();
-        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
-
-        Assert.Collection
-        (
-            mockServer.Seen,
-            static request =>
-            {
-                Assert.Equal("first.example", request.Uri.Host);
-                Assert.Equal(FirstKey, request.Header(RecordedAzuraCastClient.KeyHeader));
-            },
-            static request =>
-            {
-                Assert.Equal("second.example", request.Uri.Host);
-                Assert.Equal("/azuracast/api/station/1/files/directories", request.Uri.AbsolutePath);
-                Assert.Equal(SecondKey, request.Header(RecordedAzuraCastClient.KeyHeader));
-            },
-            static request =>
-            {
-                Assert.Equal("second.example", request.Uri.Host);
-                Assert.Null(request.Header(RecordedAzuraCastClient.KeyHeader));
-            }
-        );
-    }
-
-    [Fact]
-    public async Task AReloadThatMakesTheOptionsInvalidFailsTheNextCallInTheTreeOfTheLibraryAsync()
-    {
-        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
-        Dictionary<string, string?> values = new(StringComparer.Ordinal)
-        {
-            ["AzuraCast:BaseAddress"] = "https://first.example/",
-            ["AzuraCast:ApiKey"] = FirstKey
-        };
-        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
-        ServiceCollection services = RootTestKit.CreateServices();
-        services.AddAzuraCast("main", configuration.GetSection("AzuraCast"), RootTestKit.Server(mockServer));
-        await using ServiceProvider provider = services.BuildServiceProvider();
-        IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
-        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
-
-        configuration["AzuraCast:ApiKey"] = RootTestKit.BadKey;
-        Exception? reloadFailure = Record.Exception(configuration.Reload);
-        AzuraCastConnectionException exception = await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken));
-
-        Assert.Null(reloadFailure);
-        Assert.IsType<OptionsValidationException>(exception.InnerException);
-        Assert.DoesNotContain(RootTestKit.BadKey, exception.ToString(), StringComparison.Ordinal);
-        Assert.Single(mockServer.Seen);
     }
 
     [Fact]

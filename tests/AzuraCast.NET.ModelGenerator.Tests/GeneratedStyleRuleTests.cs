@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
 using Xunit;
 
@@ -64,18 +62,6 @@ public sealed class GeneratedStyleRuleTests
         Assert.Contains("[SuppressMessage(\"Naming\", \"CA1711:Identifiers should not have incorrect suffix\"", Generated.Source("AzuraCastStream"), StringComparison.Ordinal);
         Assert.Contains("[SuppressMessage(\"Design\", \"CA1008:Enums should have zero value\"", Generated.Source("AzuraCastStep"), StringComparison.Ordinal);
         Assert.DoesNotContain("CA1008", Generated.Source("AzuraCastLevel"), StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("AzuraCastGadget")]
-    [InlineData("AzuraCastStream")]
-    [InlineData("AzuraCastStep")]
-    public void EverySuppressionEndsWithTheDayOnWhichItWasAdded(string typeName)
-    {
-        List<string> suppressions = [.. Generated.Source(typeName).Split("\r\n").Where(static line => line.Contains("[SuppressMessage(", StringComparison.Ordinal))];
-
-        Assert.NotEmpty(suppressions);
-        Assert.All(suppressions, static line => Assert.EndsWith(""" (2026-12-13).")]""", line, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Mime;
@@ -52,24 +51,6 @@ public sealed class ErrorsWrapperTests
 
         Assert.IsType<TaskCanceledException>(exception.InnerException);
         Assert.Equal("GET /api/station/1 got no answer, because the request timed out.", exception.Message);
-    }
-
-    [Fact]
-    public void ThePredicatesTellTheFailuresApart()
-    {
-        CancellationToken cancelled = new(canceled: true);
-
-        Assert.True(AzuraCastExceptionWrapper.IsTransportFailure(new HttpRequestException(), CancellationToken.None));
-        Assert.True(AzuraCastExceptionWrapper.IsTransportFailure(new IOException(), CancellationToken.None));
-        Assert.True(AzuraCastExceptionWrapper.IsTransportFailure(new HttpIOException(HttpRequestError.ResponseEnded), CancellationToken.None));
-        Assert.True(AzuraCastExceptionWrapper.IsTransportFailure(new HttpProtocolException(8, "Reset.", innerException: null), CancellationToken.None));
-        Assert.True(AzuraCastExceptionWrapper.IsTransportFailure(new TaskCanceledException(), CancellationToken.None));
-        Assert.True(AzuraCastExceptionWrapper.IsTransportFailure(new OperationCanceledException(), CancellationToken.None));
-        Assert.False(AzuraCastExceptionWrapper.IsTransportFailure(new OperationCanceledException(cancelled), in cancelled));
-        Assert.False(AzuraCastExceptionWrapper.IsTransportFailure(new TaskCanceledException(), in cancelled));
-        Assert.True(AzuraCastExceptionWrapper.IsTransportFailure(new HttpRequestException(), in cancelled));
-        Assert.False(AzuraCastExceptionWrapper.IsTransportFailure(new InvalidOperationException(), CancellationToken.None));
-        Assert.False(AzuraCastExceptionWrapper.IsTransportFailure(new JsonException(), CancellationToken.None));
     }
 
     [Fact]

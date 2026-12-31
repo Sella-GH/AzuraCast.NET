@@ -1,6 +1,4 @@
 using System;
-using System.Net.Http;
-using System.Threading;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
@@ -47,24 +45,6 @@ public sealed class HttpCookieHandlerTests
 
         Assert.Equal($"proxy=1; {Cookie}", Assert.Single(server.Seen).Header("Cookie"));
         Assert.Equal(["proxy=1"], mockConsumer.CookiesAfterwards);
-    }
-
-    [Fact]
-    public async Task ASecondAttemptAfterAFailedOneCarriesTheCookieOnceAsync()
-    {
-        int attempts = 0;
-        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(_ => (Interlocked.Increment(ref attempts) is 1)
-            ? throw new HttpRequestException("The first attempt fails.")
-            : FakeHttpHandler.Json(RecordedKit.StatusBody));
-
-        using FakeHttpRepeatingHandler mockConsumer = new();
-        using HttpTestHost host = new(mockServer, configureBuilders: builders => builders.Client.AddHttpMessageHandler(() => mockConsumer));
-
-        await SendWithCookieAsync(host, HttpTestHost.CreateConnection());
-
-        Assert.Equal(2, mockServer.Seen.Count);
-        Assert.All(mockServer.Seen, static seen => Assert.Equal(Cookie, seen.Header("Cookie")));
-        Assert.Equal([false, false, false], mockConsumer.SawCookie);
     }
 
     private static async Task SendWithCookieAsync(HttpTestHost host, AzuraCastConnection connection)

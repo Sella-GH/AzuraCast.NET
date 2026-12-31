@@ -13,14 +13,12 @@ internal static class RecordedKit
 {
     public const string PlaylistBody = """{"name":"Morning"}""";
     public const string StatusBody = """{"success":true,"message":"Changes saved successfully.","formatted_message":"Changes saved successfully."}""";
-    public const string RefusedBody = """{"success":false,"message":"No.","formatted_message":"No."}""";
     public const string NotFoundBody = """{"code":404,"type":"NotFoundException","message":"Gone.","formatted_message":"Gone.","extra_data":[],"success":false}""";
     public const string AudioType = "audio/mpeg";
     public const string HtmlType = $"{MediaTypeNames.Text.Html}; charset=utf-8";
     public const string UniqueId = "944cae03be361a4e25a81508";
     public const string PodcastId = "00000000-0000-4000-8000-000000000001";
     public const string EpisodeId = "00000000-0000-4000-8000-000000000002";
-    public const string FirstTrackId = "ca52bdfb2ff7483ba938d14f";
     public const string StaticArt = "/static/uploads/album_art.1797523855.png";
 
     /// <summary>

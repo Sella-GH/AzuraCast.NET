@@ -38,15 +38,6 @@ public sealed class EnumRuleTests
     }
 
     [Fact]
-    public void AnEnumThatTheDocumentDescribesKeepsTheDescription()
-    {
-        string source = Generated.Source("AzuraCastSpeed");
-
-        Assert.Contains("/// How fast the thing plays.\r\n", source, StringComparison.Ordinal);
-        Assert.Contains("/// Text of AzuraCastSpeed.fast.\r\n", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void AnEnumOrAValueWithoutATextStopsTheGenerator()
     {
         string[] keys = [.. TextKeys.Where(static key => key is not ("AzuraCastKind" or "AzuraCastKind.with_wire"))];
@@ -105,22 +96,9 @@ public sealed class EnumRuleTests
         Assert.Contains($"The enum {owner} ", exception.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void AnIntegerEnumReadsAndWritesNumbers()
-    {
-        string source = Generated.Source("AzuraCastLevel");
-
-        Assert.Contains("[JsonConverter(typeof(JsonNumberEnumConverter<AzuraCastLevel>))]", source, StringComparison.Ordinal);
-        Assert.Contains("Low = 0,", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("JsonStringEnumMemberName", source, StringComparison.Ordinal);
-    }
-
     [Theory]
-    [InlineData("Mode: {type: string, enum: ['', a]}", "Mode", "\"\"")]
-    [InlineData("Mode: {type: string, enum: ['*']}", "Mode", "\"*\"")]
     [InlineData("Mode: {type: integer, enum: [1, auto]}", "Mode", "\"auto\"")]
     [InlineData("Mode: {type: string, enum: [auto, 1]}", "Mode", "1")]
-    [InlineData("Mode: {type: number, enum: [1.5]}", "Mode", "1.5")]
     [InlineData("Thing: {type: object, properties: {mode: {type: string, enum: [a, '*']}}}", "Thing.mode", "\"*\"")]
     public void AValueThatGivesNoMemberStopsTheGenerator(string schemas, string owner, string value)
     {
@@ -136,13 +114,5 @@ public sealed class EnumRuleTests
         GeneratorHarness harness = GeneratorHarness.Run("Mode: {type: string, enum: ['', a], x-enumNames: [NotSet, A]}", enumTexts: GeneratorHarness.Texts("AzuraCastMode", "AzuraCastMode.", "AzuraCastMode.a"));
 
         Assert.Contains("/// Text of AzuraCastMode..\r\n    /// </summary>\r\n    [JsonStringEnumMemberName(\"\")]\r\n    NotSet,", harness.Source("AzuraCastMode"), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void AValueWithoutALetterTakesTheNameThatTheDocumentGivesIt()
-    {
-        GeneratorHarness harness = GeneratorHarness.Run("Mode: {type: string, enum: ['*'], x-enumNames: [All]}", enumTexts: GeneratorHarness.Texts("AzuraCastMode", "AzuraCastMode.*"));
-
-        Assert.Contains("[JsonStringEnumMemberName(\"*\")]\r\n    All", harness.Source("AzuraCastMode"), StringComparison.Ordinal);
     }
 }

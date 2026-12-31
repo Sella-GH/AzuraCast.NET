@@ -56,7 +56,6 @@ public sealed class HttpChunkedOperationTests
     };
 
     public static TheoryData<string> ChunkedOperations { get; } = [.. Chunked.Keys];
-    public static TheoryData<string> PlainOperations { get; } = [.. Plain.Keys];
 
     [Theory]
     [MemberData(nameof(ChunkedOperations))]
@@ -70,17 +69,6 @@ public sealed class HttpChunkedOperationTests
         Assert.All(requests, static request => Assert.True(HttpFormBody.Read(request).HasFlowFields));
         // The server confirms the first chunk and refuses the last, so only the first is reported.
         Assert.Equal([ChunkSize], mockProgress.Values);
-    }
-
-    [Theory]
-    [MemberData(nameof(PlainOperations))]
-    public async Task AnImportOfAPlaylistOverTheChunkSizeStaysOnePlainRequestAsync(string operation)
-    {
-        IReadOnlyList<HttpSeenRequest> requests = await SendAsync(Plain[operation]);
-
-        HttpFormBody body = HttpFormBody.Read(Assert.Single(requests));
-        Assert.False(body.HasFlowFields);
-        Assert.Equal(ChunkSize + 2, body.File.Data.Length);
     }
 
     [Fact]

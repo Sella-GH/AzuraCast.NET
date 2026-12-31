@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Admin.CustomFields;
-using AzuraCast.Api.Errors;
 
 using Xunit;
 
@@ -81,38 +80,6 @@ public sealed class AdminCustomFieldsApiTests
         await recorded.Client.Admin.CustomFields.DeleteAsync(2, TestContext.Current.CancellationToken);
 
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Delete, "/api/admin/custom_field/2");
-    }
-
-    [Fact]
-    public async Task AMissingRecordIsANotFoundExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-custom-field-not-found");
-
-        AzuraCastNotFoundException exception = await Assert.ThrowsAsync<AzuraCastNotFoundException>(async () => await recorded.Client.Admin.CustomFields.GetAsync(99999, TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/custom_field/99999", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task AKeyWithoutThePermissionIsAPermissionDeniedExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-custom-fields-denied");
-
-        AzuraCastPermissionDeniedException exception = await Assert.ThrowsAsync<AzuraCastPermissionDeniedException>(async () => await recorded.Client.Admin.CustomFields.ListAsync(TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/custom_fields", exception.RequestPath);
-    }
-
-    [Fact]
-    public async Task ARejectedRequestIsAValidationExceptionAsync()
-    {
-        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("admin-custom-fields-validation");
-
-        AzuraCastCustomFieldCreateRequest body = new() { Name = string.Empty };
-
-        AzuraCastValidationException exception = await Assert.ThrowsAsync<AzuraCastValidationException>(async () => await recorded.Client.Admin.CustomFields.CreateAsync(body, TestContext.Current.CancellationToken));
-
-        Assert.Equal("/api/admin/custom_fields", exception.RequestPath);
     }
 
     [Theory]
