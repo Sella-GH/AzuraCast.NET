@@ -145,7 +145,7 @@ It stops when the mark has another value, a paging parameter is missing or the a
 
 A parameter that the server reads and the document does not declare, such as the sorting of a list, is added to the operation.
 Parameters of several lists are shared under `components.parameters` (`SearchPhrase`, `SortOrder`, `RangeStart`, `RangeEnd`), and the values of a sorting or a filter are an enum schema under `components.schemas` that the parameter refers to, with a sentence for each value in [EnumTexts.cs](../../tools/AzuraCast.NET.ModelGenerator/EnumTexts.cs).
-Name the code of AzuraCast that maps the values, and try each value on the server: the sort field `is_explicit` of the podcast episodes is in the source of 0.24.4 and answered 500 on 2026-12-30.
+Name the code of AzuraCast that maps the values, and try each value on the server: the sort field `is_explicit` of the podcast episodes is in the source and answered 500 on 2026-12-30.
 
 The update pull request of a new snapshot lists the patches that no longer match, so a defect that AzuraCast has fixed shows up there.
 It leaves the models as they were then, because the generator refuses such a patch, so remove or correct the patch on the branch of the update and run the generator.

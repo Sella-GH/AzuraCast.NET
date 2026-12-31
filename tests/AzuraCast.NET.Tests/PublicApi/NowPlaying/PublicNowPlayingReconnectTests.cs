@@ -37,7 +37,7 @@ public sealed class PublicNowPlayingReconnectTests
         await host.PassReconnectDelaysAsync(1);
 
         AzuraCastNowPlayingUpdate update = Assert.Single(await taken);
-        Assert.Equal(53, update.NowPlaying.NowPlaying?.Elapsed);
+        Assert.Equal(61, update.NowPlaying.NowPlaying?.Elapsed);
         Assert.Equal(2, host.Handler.Requests.Count);
         FakeLogRecord record = Assert.Single(host.Logs.GetSnapshot(), static record => record.Id.Id is LiveFeedHost.ReconnectEventId);
         Assert.Contains("RateLimitException", record.Message, StringComparison.Ordinal);
@@ -74,7 +74,7 @@ public sealed class PublicNowPlayingReconnectTests
         await host.PassReconnectDelaysAsync(1);
 
         List<AzuraCastNowPlayingUpdate> updates = await taken;
-        Assert.Equal([39, 53], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
+        Assert.Equal([46, 61], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
         Assert.Equal(2, host.Handler.Requests.Count);
     }
 

@@ -98,7 +98,7 @@ public interface IAzuraCastStationReportsApi
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
     /// Needs the station permissions <c language="text">view station reports</c> and <c language="text">manage station broadcasting</c>.
-    /// AzuraCast 0.24.4 looks only for requests with a played time of zero, which no pending request has, so the call succeeds and removes nothing.
+    /// AzuraCast looks only for requests with a played time of zero, which no pending request has, so the call succeeds and removes nothing.
     /// <see cref="ClearRequestsAsync"/> removes every pending request.
     /// </remarks>
     public Task DeleteRequestAsync(long requestId, CancellationToken cancellationToken = default);

@@ -6,6 +6,13 @@ The version of the package is the version of the AzuraCast release that it cover
 
 ## [Unreleased]
 
+This version covers AzuraCast 0.24.5.
+
+### Changed
+
+- The package follows AzuraCast 0.24.5, whose API is the one of 0.24.4 ([changelog of AzuraCast](https://github.com/AzuraCast/AzuraCast/blob/0.24.5/CHANGELOG.md)).
+  Nothing changes in your code.
+
 ## [0.24.4] - 2026-12-30
 
 This version covers AzuraCast 0.24.4.

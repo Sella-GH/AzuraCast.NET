@@ -54,7 +54,7 @@ for _ in $(seq 1 60); do
 done
 [[ "${ready}" == yes ]] || die "Now playing does not work after 5 minutes: /api/nowplaying/1 must answer 200"
 
-# With AzuraCast 0.24.1 (2026-12-20) the restart of the load could fail with a supervisor fault (BAD_NAME), which left the stations stopped
+# On 2026-12-20 the restart of the load could fail with a supervisor fault (BAD_NAME), which left the stations stopped
 log "Restarting the stations"
 docker exec azuracast azuracast_cli azuracast:radio:restart < /dev/null > /dev/null
 running=no

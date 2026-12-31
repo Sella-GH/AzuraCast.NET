@@ -50,7 +50,7 @@ The seed also writes the custom top and bottom section of the Liquidsoap configu
 ### Run the history script
 
 The script [Add-AzuraCastHistory.ps1](../../scripts/Add-AzuraCastHistory.ps1) adds what only the container can do.
-It needs now playing of station 1, which a server that has just been installed answers about 20 seconds after the load of the test data (measured on AzuraCast 0.24.3 on 2026-12-23).
+It needs now playing of station 1, which a server that has just been installed answers about 20 seconds after the load of the test data (measured on 2026-12-23).
 Wait until this command shows 200:
 
 ```bash
@@ -73,7 +73,7 @@ It does the following:
 - It deletes the broadcasts that `probe_dj` made in an earlier run, so the station holds only the twelve of this run, which have [fixed IDs](075-fixture-fixed-ids.md).
 - It switches `record_streams` of station 1 on and restarts the station, because the running station takes the setting over only then.
 - It streams twelve DJ sessions of a tone from inside the container and collects the recording of each before the next one starts.
-  AzuraCast [gives](https://github.com/AzuraCast/AzuraCast/blob/0.24.4/backend/src/Entity/Repository/StationStreamerBroadcastRepository.php) a recording to any broadcast without one that started within a minute of it, so sessions that are collected together get the recordings of their neighbours.
+  AzuraCast [gives](https://github.com/AzuraCast/AzuraCast/blob/stable/backend/src/Entity/Repository/StationStreamerBroadcastRepository.php) a recording to any broadcast without one that started within a minute of it, so sessions that are collected together get the recordings of their neighbours.
   The script stops with an error when a session makes no broadcast or no recording.
 - It gives `record_streams` its earlier value back and restarts the station again, also when a session fails or you stop the script with Ctrl+C.
   A script whose process is killed cannot do that: the next run then warns that the setting is on, so switch it off and restart the station before a recording.
@@ -81,7 +81,7 @@ It does the following:
 - It starts nine listeners: four user agents on the mount, each also as a visit of 20, 45 or 60 seconds that ends, so that the reports hold finished visits of different lengths, and one on the HLS stream.
   The listeners follow redirects, because Icecast-KH answers a Safari user agent, the phone's among them, with a redirect to the same mount, and a listener that stops there is never counted.
   Now playing looks at the listeners every 10 to 15 seconds, so a visit counts a few seconds longer than planned.
-  The report by listening time then [subtracts](https://github.com/AzuraCast/AzuraCast/blob/0.24.4/backend/src/Controller/Api/Stations/Reports/Overview/ByListeningTime.php) the start of a visit from its end as numbers of the form `YYYYMMDDHHMMSS`, so each minute boundary that a visit crosses adds 40 seconds, and the boundary of an hour 4,040.
+  The report by listening time then [subtracts](https://github.com/AzuraCast/AzuraCast/blob/stable/backend/src/Controller/Api/Stations/Reports/Overview/ByListeningTime.php) the start of a visit from its end as numbers of the form `YYYYMMDDHHMMSS`, so each minute boundary that a visit crosses adds 40 seconds, and the boundary of an hour 4,040.
   The rows of that report therefore differ between runs.
 - It waits until `-Minutes` (90 by default) have passed since the listeners started, which come after the DJ sessions because a restart of the station ends every connected listener.
 - It stops with an error when the station counts no HLS listener then, because the report by stream would lack its row.

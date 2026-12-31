@@ -4,7 +4,7 @@ type: guide
 summary: Cause every trigger of a generic webhook on a quiet local AzuraCast, save the raw bodies that it posts and let the recorder anonymise them into the fixtures of the payload tests.
 audience: [agent, human]
 covers: [scripts/Save-AzuraCastWebhookPayloads.ps1, scripts/AzuraCastWebhooks.psm1, scripts/AzuraCastStation.psm1, tests/AzuraCast.NET.Recorder/PayloadAnonymiser.cs, tests/AzuraCast.NET.Tests/Stations/Webhooks/WebhookPayloadTests.cs, tests/AzuraCast.NET.Tests/Fixtures/Webhooks/**]
-last_reviewed: 2026-12-25
+last_reviewed: 2026-12-31
 status: current
 ---
 
@@ -34,12 +34,6 @@ docker exec azuracast pkill curl
 
 ### Run the script
 
-Send [livefeed-prepare.json](../../tests/AzuraCast.NET.Recorder/livefeed-prepare.json) first, because the station counts the listener of the script only during a [longer track](065-fixture-runs.md#record-the-listener-numbers), and the script right after it, so that the song change comes before the track:
-
-```bash
-dotnet run --project tests/AzuraCast.NET.Recorder -c Release -- --list livefeed-prepare.json
-```
-
 Run the script with a folder outside the repository, because the raw bodies hold the real host:
 
 ```bash
@@ -47,7 +41,6 @@ pwsh scripts/Save-AzuraCastWebhookPayloads.ps1 -OutputDirectory ../webhook-paylo
 ```
 
 With `-WhatIf` it names the container and changes nothing.
-Send `livefeed-restore.json` in the same way when it has ended.
 
 It takes about five minutes (2026-12-18) and does the following, one trigger at a time, because no header and no field of a body names its trigger:
 

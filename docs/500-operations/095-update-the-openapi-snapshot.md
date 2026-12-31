@@ -4,7 +4,7 @@ type: runbook
 summary: Compare the AzuraCast document with the snapshot in a dry run, open the pull request with the script, then record the fixtures, fix the models and clients it names and run the local check.
 audience: [agent, human]
 covers: [scripts/Update-OpenApiSnapshot.ps1, scripts/OpenApi*.psm1, .github/workflows/openapi-snapshot.yml, openapi/**]
-last_reviewed: 2026-12-30
+last_reviewed: 2026-12-31
 status: current
 ---
 
@@ -15,8 +15,8 @@ The files of the snapshot, what the script does and its parameters are in [the O
 Follow it from the top; do not skip a check.
 A coding agent follows it through the skill [upgrade-azuracast](../../.agents/skills/upgrade-azuracast/SKILL.md), which adds how to find the changes that the document hides and how to review the new fixtures.
 
-**Last run:** every step but 3, for the update from AzuraCast 0.24.3 to 0.24.4 on 2026-12-30, with the branch made by hand because of a new enum value.
-Step 3 last ran for the update to 0.24.3 on 2026-12-23.
+**Last run:** every step, for the update from AzuraCast 0.24.4 to 0.24.5 on 2026-12-31, with only the fixtures of step 7 that hold the version or that the release reaches, and with the check of step 11 on GitHub.
+[When the generator needs a correction](#when-the-generator-needs-a-correction) last ran for the update to 0.24.4 on 2026-12-30.
 
 ## Before you start
 
@@ -84,6 +84,20 @@ Step 3 last ran for the update to 0.24.3 on 2026-12-23.
 7. Record every fixture and the webhook bodies again, with the runs that [Which run a fixture needs](../200-development/065-fixture-runs.md#which-runs-a-situation-needs) gives for a new AzuraCast version, and review them ([Record test fixtures](../200-development/055-record-fixtures.md#review-the-changed-fixtures)).
    Capture the live feed of now playing after them ([Capture the live feed](../200-development/125-capture-the-live-feed.md)).
 
+   A release that reaches only some answers needs only their fixtures in the repository, because every other answer comes from code that the release left as it was.
+   Take over less than everything only when all of this holds, and show each point in the pull request:
+
+   - The list of step 5 names every changed file of the release, and you read the diff of each one, not only of the controllers.
+   - No changed file builds the image or the database, such as the `Dockerfile`, a file that installs or configures a service of the container, a lock file of the dependencies or a new migration, because these change an answer without a change of `backend/src/`.
+   - The two images hold the same system packages and services (`dpkg-query -W` in a container of each), because a rebuilt image can bring a newer package although no file of the release changed.
+   - For every changed file of `backend/src/` you followed its callers to the answers that they reach, and the fixture of each such answer is recorded.
+     Rule no caller out because a setting is off on the server: read in the source whether the class gets that setting where it runs.
+   - The fixtures that hold the old version are recorded as well (`git grep -l "<old version>" -- tests/AzuraCast.NET.Tests/Fixtures`).
+   - A full recording into a scratch folder differs from the committed fixtures only in live values, apart from the fixtures that you take over.
+     Compare every file by the paths of its properties and the JSON types of their values, because the text of a fixture changes with every run.
+
+   When one point stays open, take over every fixture.
+
    **Expect:** every operation of the recorder answers as before, and the fixtures change in the live values, in what the release notes and step 5 name, and in nothing else.
    **Otherwise:** a fixture that changed in another way is a change of the release that step 5 missed: fix the model by a patch or a generator rule, and the client where its behaviour changed.
    A fixture that holds something that neither the seed nor the list created, such as a file that an earlier run uploaded, comes from the state of the server: delete it on the server and record again.
@@ -108,20 +122,20 @@ Step 3 last ran for the update to 0.24.3 on 2026-12-23.
    **Otherwise:** undo a break that the release does not ask for.
    Record the others in `src/AzuraCast.NET/CompatibilitySuppressions.xml` with `-p:ApiCompatGenerateSuppressionFile=true`.
    List each one under `### Breaking` in [CHANGELOG.md](../../CHANGELOG.md) and on [the page of the version](../site/breaking-changes/index.md) for the site, except a new member of an interface, which goes under `### Added` ([compatibility](../000-handbook/135-library-api.md#compatibility)).
-10. Update the documents and comments that name the old version:
+10. Update what still names the old version:
 
     ```bash
     git grep -n "<old version>"
     ```
 
-    Change each mention of the version that the library covers: the [endpoint coverage](../400-reference/065-endpoint-coverage.md), the install of [Record test fixtures](../200-development/055-record-fixtures.md#install-azuracast-with-docker) and the placeholders of the issue forms.
-    Move a link to the source of AzuraCast to the new tag when the release left its file unchanged.
-    A claim about the behaviour of the server, such as a remark of a client interface or a comment of a script, names the new version once the new fixtures or the unchanged source show it still holds.
+    The issue forms, the pages, the remarks of the client interfaces and the comments of the code and of the scripts name no version, and a link to the source of AzuraCast points to its branch `stable` ([what the server does](../000-handbook/055-xml-documentation.md#what-the-server-does)).
+    No search for a version finds their claims about the server, so find them by the list of step 5.
+    For each changed file of the backend whose answer the library reads, search the pages, the remarks and the comments for the call or the behaviour that the file holds, and correct the claim that no longer holds.
     Keep a mention that records what a server of that version did on a given day, such as the reasons in `patches.yml`, unless the new recording shows something else.
 
-    **Expect:** every remaining mention of the old version is an observation of that version, an example or test data.
+    **Expect:** every remaining mention of the old version is a record of that version or of a run, an example or test data.
     **Otherwise:** change the mention that is left.
-11. Run the local check on the committed state ([Run the local check](055-run-the-local-check.md)).
+11. Run the local check on the committed state ([Run the local check](055-run-the-local-check.md)), or push the branch and let the pull request run it ([where the check runs](005-ci.md)).
 
     **Expect:** every step passes.
     **Otherwise:** fix what the output names and run it again.

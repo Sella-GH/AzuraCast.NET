@@ -231,7 +231,7 @@ public interface IAzuraCastAccountApi
     /// <remarks>
     /// Needs the key of a user and no permission beyond that.
     /// Give <see cref="AzuraCastPasskeyRegistration.Options"/> to the authenticator, then hand its answer and <see cref="AzuraCastPasskeyRegistration.Session"/> to <see cref="RegisterPasskeyAsync"/>.
-    /// The session is a secret, and AzuraCast 0.24.4 keeps it for 12 hours by default.
+    /// The session is a secret, and AzuraCast keeps it for 12 hours by default.
     /// A passkey is bound to the host name of the AzuraCast server, so only a page on that host or a subdomain of it, or a native app that is linked to it, can create one.
     /// </remarks>
     public Task<AzuraCastPasskeyRegistration> GetPasskeyRegistrationAsync(CancellationToken cancellationToken = default);
@@ -252,7 +252,7 @@ public interface IAzuraCastAccountApi
     /// Needs the key of a user and no permission beyond that.
     /// The session and the answer of the authenticator belong to one result of <see cref="GetPasskeyRegistrationAsync"/>.
     /// AzuraCast finds the challenge of that result through the session, which the call sends as its cookie with this one request.
-    /// The session is a secret, and AzuraCast 0.24.4 keeps it for 12 hours by default.
+    /// The session is a secret, and AzuraCast keeps it for 12 hours by default.
     /// A passkey is bound to the host name of the AzuraCast server, so only a page on that host or a subdomain of it, or a native app that is linked to it, can create one.
     /// </remarks>
     public Task RegisterPasskeyAsync(string session, AzuraCastAccountWebAuthnRegistrationUpdateRequest request, CancellationToken cancellationToken = default);

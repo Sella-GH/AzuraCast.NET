@@ -43,9 +43,9 @@ public sealed class LoggingLiveEventTests
         Assert.Equal($"The now-playing stream {FeedPath} is connected with a ping every 00:00:25 and 1 recovered publications", connected.Message);
         Assert.Equal("1", LoggingTestKit.State(connected, "Recovered"));
         IReadOnlyList<FakeLogRecord> publications = LoggingTestKit.WithId(host.Logs, 2502);
-        Assert.Equal(["162", "163", "165"], States(publications, "Offset"));
+        Assert.Equal(["194", "195", "197"], States(publications, "Offset"));
         Assert.All(publications, static record => Assert.Equal("station:station_1", LoggingTestKit.State(record, "Channel")));
-        Assert.Equal("The channel station:station_1 published at offset 162", publications[0].Message);
+        Assert.Equal("The channel station:station_1 published at offset 194", publications[0].Message);
         FakeLogRecord ping = Assert.Single(LoggingTestKit.WithId(host.Logs, 2503));
         Assert.Equal("LivePingReceived", ping.Id.Name);
         Assert.Equal($"The now-playing stream {FeedPath} received a ping", ping.Message);
@@ -66,7 +66,7 @@ public sealed class LoggingLiveEventTests
     public async Task APublicationWithoutAnOffsetIsLoggedAsNoneAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne(LogLevel.Debug);
-        host.Handler.EnqueueEnding(LiveFeedFrames.Publication.Replace(""","offset":163""", string.Empty, StringComparison.Ordinal));
+        host.Handler.EnqueueEnding(LiveFeedFrames.Publication.Replace(""","offset":195""", string.Empty, StringComparison.Ordinal));
 
         _ = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 1);
 
@@ -77,7 +77,7 @@ public sealed class LoggingLiveEventTests
     public async Task APublicationThatRepeatsTheLastOneIsLoggedAsDroppedAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne(LogLevel.Debug);
-        string repeated = LiveFeedFrames.WithOffset(LiveFeedFrames.Publication, 164);
+        string repeated = LiveFeedFrames.WithOffset(LiveFeedFrames.Publication, 196);
         host.Handler.EnqueueEnding(LiveFeedFrames.Publication + repeated + LiveFeedFrames.Frames[2]);
 
         _ = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 2);
@@ -85,7 +85,7 @@ public sealed class LoggingLiveEventTests
         FakeLogRecord dropped = Assert.Single(LoggingTestKit.WithId(host.Logs, 2504));
         Assert.Equal("LiveDuplicateDropped", dropped.Id.Name);
         Assert.Equal(LogLevel.Debug, dropped.Level);
-        Assert.Equal("The channel station:station_1 repeats its last update at offset 164, so it is dropped", dropped.Message);
+        Assert.Equal("The channel station:station_1 repeats its last update at offset 196, so it is dropped", dropped.Message);
         Assert.Equal(3, LoggingTestKit.WithId(host.Logs, 2502).Count);
     }
 

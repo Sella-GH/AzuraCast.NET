@@ -27,7 +27,7 @@ Record again when a test needs an operation that has no fixture yet, or when the
 
 ### Install AzuraCast with Docker
 
-Install AzuraCast with Docker as its [documentation](https://www.azuracast.com/docs/getting-started/installation/docker/) describes, on the stable release channel, which is the version of the [snapshot](../500-operations/105-openapi-snapshot.md) (0.24.4 on 2026-12-30).
+Install AzuraCast with Docker as its [documentation](https://www.azuracast.com/docs/getting-started/installation/docker/) describes, on the stable release channel, which is the version of the [snapshot](../500-operations/105-openapi-snapshot.md).
 The rolling release channel (`AZURACAST_VERSION=latest`, the default of `docker.sh install --defaults`) holds fields that no stable server sends, so a fixture from it is wrong.
 On Windows, run these commands inside a WSL distribution.
 Fetch `docker.sh` from the `stable` branch of AzuraCast and switch the channel before the install:
@@ -44,7 +44,7 @@ chmod a+x docker.sh
 
 Answer the question about updating the script as you like.
 The install asks again whether to switch from the stable channel to the rolling release: answer No, the default.
-It ends with the error `The "--defaults" option does not exist` and starts the containers anyway: `docker.sh` passes the option to the installer and to the setup of AzuraCast, and the setup of 0.24.4 has no such option, so [Load the test data](#load-the-test-data) runs the setup instead.
+It ends with the error `The "--defaults" option does not exist` and starts the containers anyway: `docker.sh` passes the option to the installer and to the setup of AzuraCast, and the setup has no such option, so [Load the test data](#load-the-test-data) runs the setup instead.
 Alternatively write `AZURACAST_VERSION=stable` into the `.env` of the installation before the first start.
 When the snapshot moves to a new version, [update the server](115-update-the-server.md) instead of installing it again.
 
@@ -128,6 +128,7 @@ Review every changed fixture with `git diff` before you commit it, and commit on
 A fixture that is thinner than the committed one (fewer rows, fewer properties, an empty answer where the committed one has data) means that the seed did not reach the server, so [seed](095-seed-the-server.md) again instead of committing it.
 Do not commit what [a second run](#check-the-result) changes anyway.
 The default history (`station-1-reports-history-default`) grows with every hour that station 1 plays, and the audit log (`admin-auditlog`) with every recording, to several megabytes on a server that has run for a day, so keep their committed fixtures unless a test needs the new rows.
+A test server that has played for two weeks holds more history than one recording takes (about 230,000 rows on 2026-12-31), so record this fixture again only on a [reset](095-seed-the-server.md#reset-the-server) server.
 
 ## Passwords of the run
 
