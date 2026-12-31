@@ -41,21 +41,23 @@ public sealed class ErrorsMapperTests
     {
         FakeTimeProvider stubClock = new(Now);
         string date = Now.AddMinutes(-5).ToString("R", CultureInfo.InvariantCulture);
-        RecordedFixture fixture = RateLimited(RetryAfter(date));
+        RecordedFixture fixture = Refused(429, RetryAfter(date));
 
         AzuraCastApiException exception = await ErrorsTestSupport.MapWithClockAsync(fixture, NullLoggerFactory.Instance, stubClock);
 
         Assert.Equal(TimeSpan.Zero, Assert.IsType<AzuraCastRateLimitException>(exception).RetryAfter);
     }
 
-    [Fact]
-    public async Task AServerErrorWithoutARetryAfterHasNoWaitAsync()
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("120", 120)]
+    public async Task AServerErrorHasTheWaitOfItsRetryAfterAndNoneWithoutItAsync(string? retryAfter, int? seconds)
     {
-        RecordedFixture fixture = RecordedFixture.Create("GET", "/api/station/1", 503, MediaTypeNames.Application.Json, """{"success":false,"message":"Unavailable.","formatted_message":"Unavailable."}""");
+        RecordedFixture fixture = Refused(503, RetryAfter(retryAfter));
 
         AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
 
-        Assert.Null(Assert.IsType<AzuraCastServerException>(exception).RetryAfter);
+        Assert.Equal(seconds, Assert.IsType<AzuraCastServerException>(exception).RetryAfter?.TotalSeconds);
     }
 
     [Fact]
@@ -185,14 +187,14 @@ public sealed class ErrorsMapperTests
         return headers;
     }
 
-    private static RecordedFixture RateLimited(IReadOnlyDictionary<string, string> headers)
+    private static RecordedFixture Refused(int status, IReadOnlyDictionary<string, string> headers)
         => new()
         {
             Method = "POST",
             Path = "/api/station/1/playlists",
-            Status = 429,
+            Status = status,
             ContentType = MediaTypeNames.Application.Json,
             Headers = headers,
-            Body = """{"success":false,"message":"Too many requests.","formatted_message":"Too many requests."}"""
+            Body = """{"success":false,"message":"Not now.","formatted_message":"Not now."}"""
         };
 }
