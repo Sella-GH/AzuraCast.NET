@@ -14,7 +14,7 @@ Use this runbook to release the package and its site from a release branch and t
 Follow it from the top; do not skip a check.
 The version scheme and the branches are in [The version scheme](#the-version-scheme).
 
-**Last run:** 2026-12-30 for 0.24.4, a new AzuraCast version: [Cut a release branch](#cut-a-release-branch), the release and its site on GitHub and [Raise the API baseline](#raise-the-api-baseline).
+**Last run:** 2026-12-31 for 0.24.5, a new AzuraCast version: [Cut a release branch](#cut-a-release-branch), the release and its site on GitHub and [Raise the API baseline](#raise-the-api-baseline).
 The local way of [Backport a fix](#backport-a-fix) and [Publish the site again](#publish-the-site-again) last ran on 2026-12-28, for 0.24.3.2.
 The dry run on GitHub and the way by comment of the backport last ran on 2026-12-24, for 0.24.3.
 [Create the GitHub release by hand](#create-the-github-release-by-hand) and [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) are **still untried**.
