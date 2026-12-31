@@ -85,8 +85,8 @@ function Get-LocalCheckProject
             @{ Pattern = '.github/workflows/ci.yml'; Test = 'tests/scripts/LocalCheckProject' }
             # A Pester test compares what its jobs run with what the change needs
             @{ Pattern = '.github/workflows/pull-request.yml'; Test = 'tests/scripts/LocalCheckJob' }
-            # Pester tests read the packs of the configuration and the lines of the filter
-            @{ Pattern = '.github/codeql/*'; Test = 'tests/scripts/LocalCheckCodeQL', 'tests/scripts/SarifFilter' }
+            # A Pester test reads the lines of the filter
+            @{ Pattern = '.github/codeql/*'; Test = 'tests/scripts/ProjectFiles' }
         )
         Step = @(
             @{

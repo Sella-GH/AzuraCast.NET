@@ -87,14 +87,7 @@ Describe 'The path rules of this repository' {
     It 'starts the tests that read <Path>' -ForEach @(
         @{ Path = '.github/workflows/ci.yml'; Test = @('tests/scripts/LocalCheckProject') }
         @{ Path = '.github/workflows/pull-request.yml'; Test = @('tests/scripts/LocalCheckJob') }
-        @{
-            Path = '.github/codeql/codeql-config.yml'
-            Test = @('tests/scripts/LocalCheckCodeQL', 'tests/scripts/SarifFilter')
-        }
-        @{
-            Path = '.github/codeql/sarif-filter.txt'
-            Test = @('tests/scripts/LocalCheckCodeQL', 'tests/scripts/SarifFilter')
-        }
+        @{ Path = '.github/codeql/sarif-filter.txt'; Test = @('tests/scripts/ProjectFiles') }
     ) {
         (Get-LocalCheckPathNeed -Definition $Definition -Path $Path).Test | Should-BeCollection $Test
     }
