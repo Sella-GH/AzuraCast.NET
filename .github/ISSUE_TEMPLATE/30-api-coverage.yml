@@ -42,7 +42,6 @@ body:
     attributes:
       label: AzuraCast version
       description: The AzuraCast version that has it.
-      placeholder: 0.24.5
     validations:
       required: true
 

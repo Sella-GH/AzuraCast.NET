@@ -107,8 +107,8 @@ These choices are the owner's; ask each with its options, their consequences and
 Run the runbook steps 8 to 12.
 Step 9 packs the library against the last release: look yourself for what [the pack does not see](../../../docs/000-handbook/135-library-api.md#compatibility), above all a property that became nullable or `required`, because a regenerated model changes both often.
 Leave the baseline at the last release, because only [a release raises it](../../../docs/500-operations/025-releases.md#raise-the-api-baseline).
-For step 10, every mention of the old version needs a decision: change a placeholder of the issue forms, and keep a record of that version or of a run, an example and test data.
-The pages, remarks and comments name no version, so find their claims about the server by the changed files of step 5, as step 10 says.
+For step 10, every mention of the old version needs a decision: keep a record of that version or of a run, an example and test data, and change what is left.
+The issue forms, pages, remarks and comments name no version, so find their claims about the server by the changed files of step 5, as step 10 says.
 Update the **Last run** line of the runbook.
 
 The body of step 12 also names the changes outside the document, and as call-outs those of the public API.

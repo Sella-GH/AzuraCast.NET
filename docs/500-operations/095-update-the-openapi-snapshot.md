@@ -128,8 +128,7 @@ A coding agent follows it through the skill [upgrade-azuracast](../../.agents/sk
     git grep -n "<old version>"
     ```
 
-    Change the placeholders of the issue forms.
-    The pages, the remarks of the client interfaces and the comments of the code and of the scripts name no version, and a link to the source of AzuraCast points to its branch `stable` ([what the server does](../000-handbook/055-xml-documentation.md#what-the-server-does)).
+    The issue forms, the pages, the remarks of the client interfaces and the comments of the code and of the scripts name no version, and a link to the source of AzuraCast points to its branch `stable` ([what the server does](../000-handbook/055-xml-documentation.md#what-the-server-does)).
     No search for a version finds their claims about the server, so find them by the list of step 5.
     For each changed file of the backend whose answer the library reads, search the pages, the remarks and the comments for the call or the behaviour that the file holds, and correct the claim that no longer holds.
     Keep a mention that records what a server of that version did on a given day, such as the reasons in `patches.yml`, unless the new recording shows something else.
