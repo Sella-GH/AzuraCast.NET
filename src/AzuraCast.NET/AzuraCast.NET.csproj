@@ -61,7 +61,7 @@
     <None Include="README.md" Pack="True" PackagePath="" />
   </ItemGroup>
 
-  <!-- The package carries an SBOM in the CycloneDX format. The item is fixed here, because NuGet collects the files of the package before the target below runs. -->
+  <!-- The package carries an SBOM in the CycloneDX format. The item is fixed here, because NuGet collects the files of the package before the target WriteSbom runs. -->
   <PropertyGroup>
     <SbomFolder>$(BaseIntermediateOutputPath)sbom</SbomFolder>
     <SbomFileName>$(MSBuildProjectName).cdx.json</SbomFileName>

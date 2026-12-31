@@ -40,7 +40,7 @@ A Git worktree does not work as that clone, because its Git folder lies outside 
 
 On Windows, keep the clone for the Dev Container CLI inside a WSL distribution, such as in `~/src`, and run the CLI there, with the WSL integration of Docker Desktop switched on for that distribution.
 The CLI mounts the folder of the clone, and a container reads and writes a folder of a Windows drive much more slowly: `git status` in a clone of this repository took more than a second there and less than a tenth of a second in the file system of Linux (2026-12-25).
-The command of Visual Studio Code above needs no such step, because it keeps the clone in a volume of Docker ([disk performance](https://code.visualstudio.com/remote/advancedcontainers/improve-performance)).
+*Clone Repository in Container Volume* of Visual Studio Code needs no such step, because it keeps the clone in a volume of Docker ([disk performance](https://code.visualstudio.com/remote/advancedcontainers/improve-performance)).
 
 ### Sign in to GitHub
 

@@ -18,7 +18,7 @@ Start with one of these types, or pick a namespace from the menu.
 
 | Type | What it is |
 |---|---|
-| [IAzuraCastClient](xref:AzuraCast.Api.IAzuraCastClient) | The client, with the four areas below |
+| [IAzuraCastClient](xref:AzuraCast.Api.IAzuraCastClient) | The client, from which every call starts |
 | [IAzuraCastPublicApi](xref:AzuraCast.Api.PublicApi.IAzuraCastPublicApi) | What everyone may see, without a key |
 | [IAzuraCastStation](xref:AzuraCast.Api.Stations.IAzuraCastStation) | One station |
 | [IAzuraCastAccountApi](xref:AzuraCast.Api.Account.IAzuraCastAccountApi) | The user of the API key |

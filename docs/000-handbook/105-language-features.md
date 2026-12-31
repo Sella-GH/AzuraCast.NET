@@ -22,7 +22,7 @@ These rules complete the [C# language features](100-csharp-language.md), and eac
 
 ## Extension methods
 
-1. **A public extension method of the library keeps its `this` parameter** until DocFX lists the members of an extension block in the API reference, because the method would otherwise be missing on the site.
+1. **A public extension method of the library keeps its `this` parameter** until DocFX lists the members of an extension block in the API reference ([dotnet/docfx#11010](https://github.com/dotnet/docfx/issues/11010)), because the method would otherwise be missing on the site.
    This is an exception to the extension blocks of the [language features](100-csharp-language.md#language-features), and it covers only the library, because no other project has a reference.
 2. **In an extension block the `<param>` of the receiver stands on the block,** because the block declares the receiver once, and the methods document only their own parameters, as in [AzuraCastHttpClientRegistration.cs](../../src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs).
 

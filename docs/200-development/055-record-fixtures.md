@@ -13,7 +13,7 @@ status: current
 The library tests replay responses that [tests/AzuraCast.NET.Recorder/](../../tests/AzuraCast.NET.Recorder/) recorded from a local AzuraCast, so they need no server and no secret.
 The OpenAPI document is wrong in places (untyped answers, undocumented request bodies, PHP's `[]` for an empty object), so only a recorded answer shows what a real server sends.
 Record again when a test needs an operation that has no fixture yet, or when the AzuraCast version of the [OpenAPI snapshot](../500-operations/105-openapi-snapshot.md) changes.
-[Which run a fixture needs](065-fixture-runs.md) says which of the runs below a situation needs.
+[Which run a fixture needs](065-fixture-runs.md) says which of the runs of this page a situation needs.
 
 ## Before you start
 

@@ -66,7 +66,7 @@ The form of the `cref` and the order of the exceptions bind every public method,
 
 ## The standard text of a parameter
 
-Word a parameter by its kind, in the text below, and keep a wording of your own only for a parameter that has no kind here (an action, a filter, a format).
+Word a parameter by its kind, with the text that this section gives for it, and keep a wording of your own only for a parameter that has no kind here (an action, a filter, a format).
 The same thing then reads the same on every method.
 
 - **`cancellationToken`:** `A token to cancel the call.`

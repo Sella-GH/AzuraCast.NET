@@ -1,5 +1,5 @@
 <Project>
-  <!-- The settings that every project shares come first, so the values below win. -->
+  <!-- The settings that every project shares come first, so the values of this file win. -->
   <Import Project="$(MSBuildThisFileDirectory)Shared.Build.props" />
 
   <!-- Build Properties -->

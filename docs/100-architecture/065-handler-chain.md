@@ -46,7 +46,7 @@ The third change is that the circuit breaker's sampling duration is raised to at
 Both pipelines write a `Debug` record for each retry and each timeout, the standard pipeline also for each change of its circuit, and the sender does so for its own body, transfer and connect timers ([log events](../400-reference/105-log-events.md)).
 
 Everything else is the default of the framework, which the library does not set, so the library inherits it.
-The numbers below come from [Microsoft's page on resilience for HTTP clients](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience), and on 2026-12-13 they were compared with the values of a new `HttpStandardResilienceOptions` in `Microsoft.Extensions.Http.Resilience` 10.11.1 (net10.0) and 11.1.0 (net11.0), which agree.
+The numbers in the table of this section come from [Microsoft's page on resilience for HTTP clients](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience), and on 2026-12-13 they were compared with the values of a new `HttpStandardResilienceOptions` in `Microsoft.Extensions.Http.Resilience` 10.11.1 (net10.0) and 11.1.0 (net11.0), which agree.
 11.1.0 also has an experimental retry budget, which is off by default and which the library does not set:
 
 | Strategy (outermost first) | Default | Set by the library |
@@ -70,7 +70,7 @@ The transfer twin has a pipeline named `transfer`, built by hand, with two strat
   The sender carries the value of its client as the request option `TransferTimeout` on each upload and download request, redirects included, and the timeout generator takes it before the pipeline's own value, because every client of a connection or a resolver shares one pipeline but has its own options.
   The pipeline sets no attempt timeout.
   For the event stream, a timeout generator returns an infinite timeout instead.
-- A retry strategy with the defaults of `HttpRetryStrategyOptions` (the same retried outcomes, backoff and `Retry-After` handling as above), switched off for unsafe methods, so an upload in one request and the last chunk of an upload are never repeated, and with a longest delay of 30 seconds that also caps a long `Retry-After`.
+- A retry strategy with the defaults of `HttpRetryStrategyOptions` (the same retried outcomes, backoff and `Retry-After` handling as in the [standard pipeline](#standard-resilience-per-origin)), switched off for unsafe methods, so an upload in one request and the last chunk of an upload are never repeated, and with a longest delay of 30 seconds that also caps a long `Retry-After`.
   A request with the option `IsRepeatable`, a chunk of an upload before the last, is retried like a safe one ([Uploads](035-uploads.md#retries-and-errors)).
   The strategy also skips the event stream of the live feed, whose reconnects belong to the watcher ([the live feed](045-live-feed.md)).
 

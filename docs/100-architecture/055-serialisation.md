@@ -51,7 +51,7 @@ The page of a list, [`AzuraCastPage<T>`](../../src/AzuraCast.NET/AzuraCastPage.c
 An application that caches a model or returns it from an endpoint of its own serialises it without the client ([the guide](../300-guides/publish-with-native-aot.md#serialise-the-models-yourself)).
 The contexts stay internal, because their generated properties include the untracked type information of the request records, and an application has two routes instead:
 
-- `AzuraCastJson.Options` are the tracked options below, read-only, so an application cannot change how the library reads and writes.
+- `AzuraCastJson.Options` are the [tracked options](#request-property-tracking), read-only, so an application cannot change how the library reads and writes.
   Their resolver knows the types of the library and no other, and combined into options of another naming policy it reads the names of that policy, not the snake case of the API.
 - A `JsonSerializerContext` of the application lists the model with `SnakeCaseLower` and `UseStringEnumConverter`.
   Its generator reads the `[JsonConverter]` attributes of the models, so the converters are public; an internal converter gives the warning SYSLIB1220 and a property that reads without its converter.
@@ -87,12 +87,12 @@ The modifier cannot be added to the generated type information of the context, b
 The generator therefore writes the type info of a request record as a static property that asks `TrackedOptions`, a second set of options whose resolver is the context combined with the modifier.
 `TrackedOptions` copies the naming policy and the four other settings of the attribute.
 It sets no counterpart of `UseStringEnumConverter`, because the metadata of each enum already carries its converter.
-The converters below receive the options they are called with, so inside a request they resolve through the same tracked options.
+The [converters](#the-converters) receive the options they are called with, so inside a request they resolve through the same tracked options.
 
 ### The converters
 
 Each converter handles one quirk, and the generator, not a hand-written model, attaches it with `[JsonConverter]` on the property.
-The converters are public, for the context of an application above.
+The converters are public, for [the context of an application](#serialisation-by-an-application).
 A framework converter is used first wherever it is enough, so only these exist ([framework first](../000-handbook/010-working-rules.md#framework-first)).
 
 | Converter | Quirk | Reads | Writes |

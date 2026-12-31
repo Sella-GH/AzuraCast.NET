@@ -15,7 +15,7 @@ The [handbook overview](000-handbook/000-overview.md) says which page to read fo
 The samples in [samples/](../samples/) are code and no documents, and each one is run from its page: the [console sample](200-development/035-run-the-sample.md), the [webhook receiver](300-guides/receive-webhooks.md#run-the-sample) and the [watcher of the live feed](300-guides/watch-now-playing.md#run-the-sample).
 Open work is tracked in the [issues](https://github.com/Sella-GH/AzuraCast.NET/issues).
 
-The part below is generated from the front matter of the documents with `pwsh scripts/Test-Documentation.ps1 -WriteIndex`.
+The index is generated from the front matter of the documents with `pwsh scripts/Test-Documentation.ps1 -WriteIndex`.
 Change the title or the summary in the document and never here ([the index](000-handbook/030-documentation.md#the-index)).
 
 <!-- docs-index:start -->

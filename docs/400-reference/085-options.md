@@ -62,7 +62,7 @@ With it `false`, the `Trace` records mask the key, show the path with masked que
 ## AzuraCastSharedClientOptions
 
 The options of the clients that [IAzuraCastClientFactory](../../src/AzuraCast.NET/IAzuraCastClientFactory.cs) and the static [AzuraCastClient](../../src/AzuraCast.NET/AzuraCastClient.cs) make from a connection or a resolver ([guide](../300-guides/connect-at-run-time.md#set-the-options)).
-The setters check the ranges as those of `AzuraCastClientOptions` do, and the defaults are the constants named above.
+The setters check the ranges as those of `AzuraCastClientOptions` do, and the defaults are the constants that an [instance](#azuracastclientoptions) falls back to.
 
 | Property | Type | Default | Rule | Meaning |
 |---|---|---|---|---|

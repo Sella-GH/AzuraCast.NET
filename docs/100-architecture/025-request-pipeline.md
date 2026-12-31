@@ -54,7 +54,7 @@ A method of a list that sorts by one field alone calls `WithSortOrder`, which se
 
 ### The connection
 
-The area method passes its station and the finished builder to the send method of [AzuraCastClientContext.cs](../../src/AzuraCast.NET/AzuraCastClientContext.cs) that has the name of the sender's method below, or to `BuildUriAsync` for an address that is not sent.
+The area method passes its station and the finished builder to the send method of [AzuraCastClientContext.cs](../../src/AzuraCast.NET/AzuraCastClientContext.cs) that has the name of the method of [the sender](#the-sender), or to `BuildUriAsync` for an address that is not sent.
 That method resolves the connection, as [how an area method is built](015-clients.md#how-an-area-method-is-built) describes.
 `SendCheckedAsync` sends a batch request with `SendAsync` and throws an `AzuraCastApiException` when the answer reports `success: false`, because only the context knows the connection whose host and API key it removes from the reasons of the server ([AzuraCastResultFailure.cs](../../src/AzuraCast.NET/Errors/AzuraCastResultFailure.cs)).
 The send method hands these steps to [AzuraCastTelemetry.cs](../../src/AzuraCast.NET/Telemetry/AzuraCastTelemetry.cs) when someone listens, which wraps them in one span and one duration ([telemetry](../400-reference/115-telemetry.md)); `BuildUriAsync` sends nothing and is not measured.
