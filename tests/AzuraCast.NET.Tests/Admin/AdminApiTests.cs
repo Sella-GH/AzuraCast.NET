@@ -176,8 +176,8 @@ public sealed class AdminApiTests
         AzuraCastAdminUpdateDetails details = await recorded.Client.Admin.GetUpdateStatusAsync(TestContext.Current.CancellationToken);
 
         AdminResourceTestSupport.AssertRequest(recorded, HttpMethod.Get, "/api/admin/updates");
-        Assert.Equal("0.24.4", details.CurrentRelease);
-        Assert.Equal("0.24.4", details.LatestRelease);
+        Assert.Equal("0.24.5", details.CurrentRelease);
+        Assert.Equal("0.24.5", details.LatestRelease);
         Assert.False(details.NeedsRollingUpdate);
     }
 

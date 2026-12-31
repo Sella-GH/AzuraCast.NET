@@ -27,7 +27,7 @@ internal static partial class LiveFeedFrames
     public static IReadOnlyList<string> Frames { get; } = Split(Feed.Body ?? string.Empty);
 
     /// <summary>
-    /// Gets the recorded publication with the offset 163, which is the second frame of the feed.
+    /// Gets the recorded publication with the offset 195, which is the second frame of the feed.
     /// </summary>
     public static string Publication
         => Frames[1];
