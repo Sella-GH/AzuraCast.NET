@@ -36,14 +36,14 @@ How such a script is written, and how a finding is fixed or switched off, is in 
 | Subject | Fact |
 |---|---|
 | Place | `tests/scripts/<script or module>/<name>.Tests.ps1`, with the shared helpers in [tests/scripts/TestHelpers.ps1](../../tests/scripts/TestHelpers.ps1) |
-| Scope | The tests cover the refusals, the failure paths and the parameters of every module and script except [Add-AzuraCastHistory.ps1](../../scripts/Add-AzuraCastHistory.ps1) and [Save-AzuraCastWebhookPayloads.ps1](../../scripts/Save-AzuraCastWebhookPayloads.ps1), whose tests cover only the refusal without an address or a key, because the rest needs a server. The tests of the `OpenApi*.psm1` modules cover only some of their functions, for example not the runs of `clio` and `oasdiff` in [OpenApiComparison.psm1](../../scripts/OpenApiComparison.psm1) |
-| GitHub | A test never calls it: the tests of [GhCommand.psm1](../../scripts/GhCommand.psm1) mock `Invoke-Process`, and those of [ToolPin.psm1](../../scripts/ToolPin.psm1) mock `Invoke-GitHubApi` and the download |
-| Git | The tests of [GitCommand.psm1](../../scripts/GitCommand.psm1), [LocalCheckParts.psm1](../../scripts/LocalCheckParts.psm1), [LocalCheckStamp.psm1](../../scripts/LocalCheckStamp.psm1), [LocalCheckStatus.psm1](../../scripts/LocalCheckStatus.psm1) and [LocalCheckPush.psm1](../../scripts/LocalCheckPush.psm1) run `git` in temporary repositories, with a bare repository as `origin` where the push needs one |
-| The guard | A changed `.ps1` or `.psm1` file of `tests/scripts/` also runs the tests of [LocalCheckTestGraph.psm1](../../scripts/LocalCheckTestGraph.psm1), which read every test file and fail on a name that [the test graph](090-choice-of-the-script-tests.md#the-test-graph) cannot see. The [review](../000-handbook/060-code-review.md#review-guidelines) covers what the guard misses |
+| Scope | The tests cover the refusals, the failure paths and the parameters of every module and script that belongs to this repository, except [Add-AzuraCastHistory.ps1](../../scripts/Add-AzuraCastHistory.ps1) and [Save-AzuraCastWebhookPayloads.ps1](../../scripts/Save-AzuraCastWebhookPayloads.ps1), whose tests cover only the refusal without an address or a key, because the rest needs a server. The tests of the `OpenApi*.psm1` modules cover only some of their functions, for example not the runs of `clio` and `oasdiff` in [OpenApiComparison.psm1](../../scripts/OpenApiComparison.psm1) |
+| GitHub | A test never calls it: the tests of [OpenApiUpstream.psm1](../../scripts/OpenApiUpstream.psm1) mock `Invoke-GitHubApi`, and those of [OpenApiPullRequest.psm1](../../scripts/OpenApiPullRequest.psm1) mock `Invoke-Gh` and `Invoke-Git` |
+| Git | The tests of [LocalCheckAot.psm1](../../scripts/LocalCheckAot.psm1), [LocalCheckPackage.psm1](../../scripts/LocalCheckPackage.psm1) and [Select-LocalCheckJobPart.ps1](../../scripts/Select-LocalCheckJobPart.ps1) run `git` in temporary repositories, the last with a bare repository as `origin` |
+| The guard | A changed `.ps1` or `.psm1` file of `tests/scripts/` also runs [the tests of the project files](090-choice-of-the-script-tests.md#the-tests-of-the-project-files), which fail on the name of a script that [the test graph](090-choice-of-the-script-tests.md#the-test-graph) cannot see. The [review](../000-handbook/060-code-review.md#review-guidelines) covers what the guard misses |
 
 ## The shared helpers
 
-The scripts share these helpers for programs, git, gh, the GitHub API and MSBuild properties, each with Pester tests:
+The scripts share these helpers for programs, git, gh, the GitHub API and MSBuild properties:
 
 | Module | Job |
 |---|---|

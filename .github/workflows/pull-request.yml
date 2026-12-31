@@ -17,8 +17,7 @@ jobs:
   local-check:
     name: Local check (${{ matrix.name }})
     runs-on: ubuntu-latest
-    # The script tests took almost 20 minutes in a run of 2026-12-30
-    timeout-minutes: 45
+    timeout-minutes: 20
     strategy:
       # Every step runs, also after a failure in another job
       fail-fast: false
