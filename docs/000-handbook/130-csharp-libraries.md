@@ -30,7 +30,7 @@ Its consumers are people who cannot change its code and who update when it suits
 
 ## Public API
 
-The shared settings report a breach of MA0053, CA1021, CA1045 and S2339 only for the code below `src/`, because a test or a tool has no consumer.
+The shared settings report a breach of MA0053, CA1021, CA1045 and S2339 only for the code below [src/](../../src/), because a test or a tool has no consumer.
 
 1. **A public type exists because a consumer needs it.**
    Everything else is internal, since a public member can never be taken back without breaking somebody.
@@ -123,6 +123,7 @@ The compiler writes the comments into the package, so they are part of the produ
 1. **The package has symbols that lead a debugger to the source,** in a `.snupkg` with [Source Link](https://learn.microsoft.com/dotnet/standard/library-guidance/sourcelink), because a consumer steps into the library to understand a failure.
 2. **The local check proves the links after the pack,** with the [NuGet package validation tool of Meziantou](https://www.nuget.org/packages/Meziantou.Framework.NuGetPackageValidation.Tool).
    A `PathMap` that renames the source files breaks every link, and neither the build nor the pack reports it.
+   <!-- conventions-check: allow link-first-mention - The file can be missing -->
    `.config/dotnet-tools.json` pins the tool, and it finds the `.snupkg` beside the `.nupkg`:
 
    ```bash
@@ -130,7 +131,7 @@ The compiler writes the comments into the package, so they are part of the produ
    ```
 
    A missing `.snupkg` fails it too.
-   Rule 119 is off because it asks the server for each source file, which takes minutes and fails before the commit is pushed.
+   Rule 119 is off because it downloads each source file from the server, which fails before the commit is pushed.
    So the tool does not notice a link to another commit or to a file that does not exist.
 
 ## Tests, tools and samples
