@@ -89,6 +89,14 @@ public sealed class RootOptionsGuardTests
         Assert.Equal(10 * 1024 * 1024, options.UploadChunkSize);
     }
 
+    [Fact]
+    public void TheLargestChunkSizeIsAccepted()
+    {
+        AzuraCastClientOptions options = new() { UploadChunkSize = 100 * 1024 * 1024 };
+
+        Assert.Equal(100 * 1024 * 1024, options.UploadChunkSize);
+    }
+
     [Theory]
     [InlineData("/azuracast", UriKind.Relative)]
     [InlineData("ftp://radio.example/", UriKind.Absolute)]
@@ -142,6 +150,26 @@ public sealed class RootOptionsGuardTests
 
         Assert.Equal("The option baseAddress of the instance 'main' at 'AzuraCast:Main:baseAddress' is invalid: the value cannot be converted to the type of the option.", exception.Message);
         Assert.Null(exception.InnerException);
+    }
+
+    [Fact]
+    public async Task AValueThatIsFixedByAReloadMakesTheOptionsReadableAgainAsync()
+    {
+        Dictionary<string, string?> values = new(StringComparer.Ordinal)
+        {
+            ["AzuraCast:Main:BaseAddress"] = RootTestKit.Address,
+            ["AzuraCast:Main:AttemptTimeout"] = "00:00:00"
+        };
+        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
+        ServiceCollection services = RootTestKit.CreateServices();
+        services.AddAzuraCast("main", configuration.GetSection("AzuraCast:Main"));
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        _ = Assert.Throws<OptionsValidationException>(() => RootTestKit.GetOptions(provider, "main"));
+
+        configuration["AzuraCast:Main:AttemptTimeout"] = "00:00:05";
+        configuration.Reload();
+
+        Assert.Equal(TimeSpan.FromSeconds(5), RootTestKit.GetOptions(provider, "main").AttemptTimeout);
     }
 
     private static ServiceProvider CreateProvider(string option, string value)

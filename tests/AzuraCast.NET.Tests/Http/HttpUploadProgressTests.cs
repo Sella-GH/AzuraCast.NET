@@ -74,6 +74,34 @@ public sealed class HttpUploadProgressTests
     }
 
     [Fact]
+    public async Task AChunkThatIsSentAgainHasTheSameBytesAndCountsOnceAsync()
+    {
+        TimeSpan retryAfter = TimeSpan.FromSeconds(7);
+        FakeHttpTimerClock stubClock = new();
+        int requests = 0;
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(request => (Interlocked.Increment(ref requests) is 2)
+            ? FakeHttpHandler.CreateRetryLater(in retryAfter)
+            : HttpChunkedUploadTestKit.AnswerChunk(request));
+
+        using HttpTestHost host = new(mockServer, timeProvider: stubClock, uploadChunkSize: ChunkSize);
+        byte[] bytes = HttpChunkedUploadTestKit.CreateBytes(20);
+        await using MemoryStream file = new(bytes);
+        FakeHttpUploadProgressRecorder mockProgress = new();
+
+        Task<Exception?> failure = Record.ExceptionAsync(async () => await UploadAsync(host, file, mockProgress)).AsTask();
+        await stubClock.WaitForTimerAsync(retryAfter);
+        Assert.Equal([8L], mockProgress.Values);
+        stubClock.Advance(retryAfter);
+
+        Assert.Null(await failure);
+        Assert.Equal([8L, 16L, 20L], mockProgress.Values);
+        Assert.Equal(4, mockServer.Seen.Count);
+        HttpFormBody repeated = HttpFormBody.Read(mockServer.Seen[2]);
+        Assert.Equal("2", repeated.Field("flowChunkNumber"));
+        Assert.Equal(bytes[8..16], repeated.File.Data.ToArray());
+    }
+
+    [Fact]
     public async Task AThrowingProgressObjectChangesNothingAndIsWarnedOfOnceAsync()
     {
         Exception thrown = CreateFailure(1);

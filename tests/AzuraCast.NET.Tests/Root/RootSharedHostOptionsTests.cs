@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -94,6 +95,46 @@ public sealed class RootSharedHostOptionsTests
         Assert.Equal(registered, services.Count);
         await using ServiceProvider provider = services.BuildServiceProvider();
         Assert.Equal(TimeSpan.FromSeconds(5), provider.GetRequiredService<IOptionsMonitor<AzuraCastSharedClientOptions>>().CurrentValue.BodyTimeout);
+    }
+
+    [Fact]
+    public async Task AReloadedChunkSizeReachesTheNextUploadOfAClientThatExistsAlreadyAsync()
+    {
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        IConfigurationRoot configuration = CreateConfiguration();
+        await using ServiceProvider provider = Start(configuration, mockServer);
+        IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver: false, OnlyTheBodyTimeout(withOptions: true));
+        await using MemoryStream file = new(new byte[100 * 1024]);
+        await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(mockServer.Seen);
+
+        Change(configuration, "UploadChunkSize", "65536");
+        file.Position = 0;
+        await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, mockServer.Seen.Count);
+    }
+
+    [Fact]
+    public async Task AReloadedTransferTimeoutReachesTheDownloadOfAClientThatExistsAlreadyAsync()
+    {
+        int mode = RootTestKit.Fast;
+        using FakeHttpHandler stubServer = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
+        IConfigurationRoot configuration = CreateConfiguration();
+        await using ServiceProvider provider = Start(configuration, stubServer);
+        IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver: false, OnlyTheBodyTimeout(withOptions: true));
+        await using (AzuraCastDownload first = await RootTestKit.SendDownloadAsync(client, TestContext.Current.CancellationToken))
+        {
+            Assert.NotNull(first.Stream);
+        }
+
+        Volatile.Write(ref mode, RootTestKit.Hang);
+        Change(configuration, "TransferTimeout", "00:00:01");
+        using CancellationTokenSource guard = RootTestKit.CreateGuard();
+
+        AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDownloadAsync(client, guard.Token));
+
+        Assert.IsType<TimeoutRejectedException>(exception.InnerException);
     }
 
     [Theory]

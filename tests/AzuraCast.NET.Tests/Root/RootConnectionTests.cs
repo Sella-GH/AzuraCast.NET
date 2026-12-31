@@ -11,6 +11,7 @@ using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Operations;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Testing;
@@ -133,6 +134,52 @@ public sealed class RootConnectionTests
         Assert.NotEmpty(records);
         Assert.All(texts, static text => Assert.DoesNotContain(Key, text, StringComparison.Ordinal));
         Assert.All(mockServer.Seen, static request => Assert.Equal(Key, request.Header(RecordedAzuraCastClient.KeyHeader)));
+    }
+
+    [Fact]
+    public async Task AnOptionsReloadAppliesToTheNextCallAsync()
+    {
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
+        Dictionary<string, string?> values = new(StringComparer.Ordinal)
+        {
+            ["AzuraCast:BaseAddress"] = "https://first.example/",
+            ["AzuraCast:ApiKey"] = FirstKey
+        };
+        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
+        ServiceCollection services = RootTestKit.CreateServices();
+        services.AddAzuraCast("main", configuration.GetSection("AzuraCast"), RootTestKit.Server(mockServer));
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
+
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+        configuration["AzuraCast:BaseAddress"] = "https://second.example/azuracast";
+        configuration["AzuraCast:ApiKey"] = SecondKey;
+        configuration.Reload();
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+        configuration["AzuraCast:ApiKey"] = null;
+        configuration.Reload();
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+
+        Assert.Collection
+        (
+            mockServer.Seen,
+            static request =>
+            {
+                Assert.Equal("first.example", request.Uri.Host);
+                Assert.Equal(FirstKey, request.Header(RecordedAzuraCastClient.KeyHeader));
+            },
+            static request =>
+            {
+                Assert.Equal("second.example", request.Uri.Host);
+                Assert.Equal("/azuracast/api/station/1/files/directories", request.Uri.AbsolutePath);
+                Assert.Equal(SecondKey, request.Header(RecordedAzuraCastClient.KeyHeader));
+            },
+            static request =>
+            {
+                Assert.Equal("second.example", request.Uri.Host);
+                Assert.Null(request.Header(RecordedAzuraCastClient.KeyHeader));
+            }
+        );
     }
 
     [Fact]

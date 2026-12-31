@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,6 +13,7 @@ using AzuraCast.Api.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
 
 using Polly.Timeout;
 
@@ -83,6 +85,43 @@ public sealed class RootReloadTests
         Assert.Null(transfer.BaseAddress);
         await Assert.ThrowsAsync<AzuraCastConnectionException>(async () => await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken));
         Assert.Empty(mockServer.Seen);
+    }
+
+    [Fact]
+    public async Task AReloadOfTheChunkSizeAppliesToTheNextUploadOfAKeyedClientAsync()
+    {
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ => FakeHttpHandler.Json(RecordedKit.StatusBody));
+        IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
+        await using ServiceProvider provider = Start(configuration, mockServer, HttpTestHost.FastRetries);
+        IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
+        await using MemoryStream file = new(new byte[100 * 1024]);
+        await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(mockServer.Seen);
+
+        Change(configuration, "UploadChunkSize", "65536");
+        file.Position = 0;
+        await client.Station(1).Media.UploadAsync(file, "a.mp3", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, mockServer.Seen.Count);
+    }
+
+    [Fact]
+    public async Task AnInvalidReloadStaysInsideTheReloadAndTheNextValidReloadStillReachesTheListenersAsync()
+    {
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
+        await using ServiceProvider provider = Start(configuration, stubServer, HttpTestHost.FastRetries);
+        IOptionsMonitor<AzuraCastClientOptions> monitor = provider.GetRequiredService<IOptionsMonitor<AzuraCastClientOptions>>();
+        _ = monitor.Get("main");
+        List<string?> changes = [];
+        using IDisposable? listener = monitor.OnChange((_, name) => changes.Add(name));
+
+        configuration["AzuraCast:ApiKey"] = RootTestKit.BadKey;
+        Exception? failure = Record.Exception(configuration.Reload);
+        Change(configuration, "ApiKey", RootTestKit.Key);
+
+        Assert.Null(failure);
+        Assert.Equal(["main"], changes);
     }
 
     private static IConfigurationRoot CreateConfiguration(string attempt, string total)

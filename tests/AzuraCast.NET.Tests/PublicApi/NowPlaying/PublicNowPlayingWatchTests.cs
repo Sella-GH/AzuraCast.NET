@@ -58,6 +58,19 @@ public sealed class PublicNowPlayingWatchTests
     }
 
     [Fact]
+    public async Task AStationThatTheListNamesTwiceIsWatchedOnceAsync()
+    {
+        using LiveFeedHost host = new([LiveFeedFrames.NowPlaying(1, "1"), LiveFeedFrames.NowPlaying(1, "station_1")]);
+        host.Handler.EnqueueEnding(LiveFeedFrames.Publication);
+
+        List<AzuraCastNowPlayingUpdate> updates = await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1, "station_1"], TestContext.Current.CancellationToken), 1);
+
+        Assert.Equal(1, Assert.Single(updates).Station.Id);
+        LiveFeedRequest request = Assert.Single(host.Handler.Requests);
+        Assert.Equal("""{"subs":{"station:station_1":{"recover":true}}}""", Uri.UnescapeDataString(request.Uri.Query[$"?{AzuraCastNowPlayingWatcher.ConnectKey}=".Length..]));
+    }
+
+    [Fact]
     public async Task APublicationThatRepeatsTheLastOneIsNotPassedOnAsync()
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
