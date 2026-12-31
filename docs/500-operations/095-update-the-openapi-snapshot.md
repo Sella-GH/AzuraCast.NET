@@ -122,7 +122,7 @@ A coding agent follows it through the skill [upgrade-azuracast](../../.agents/sk
    **Otherwise:** undo a break that the release does not ask for.
    Record the others in `src/AzuraCast.NET/CompatibilitySuppressions.xml` with `-p:ApiCompatGenerateSuppressionFile=true`.
    List each one under `### Breaking` in [CHANGELOG.md](../../CHANGELOG.md) and on [the page of the version](../site/breaking-changes/index.md) for the site, except a new member of an interface, which goes under `### Added` ([compatibility](../000-handbook/135-library-api.md#compatibility)).
-10. Update the documents and comments that name the old version:
+10. Update the documents that name the old version:
 
     ```bash
     git grep -n "<old version>"
@@ -130,7 +130,7 @@ A coding agent follows it through the skill [upgrade-azuracast](../../.agents/sk
 
     Change each mention of the version that the library covers: the [endpoint coverage](../400-reference/065-endpoint-coverage.md), the install of [Record test fixtures](../200-development/055-record-fixtures.md#install-azuracast-with-docker) and the placeholders of the issue forms.
     Move a link to the source of AzuraCast to the new tag when the release left its file unchanged.
-    A claim about the behaviour of the server, such as a remark of a client interface or a comment of a script, names the new version once the new fixtures or the unchanged source show it still holds.
+    A remark of a client interface and a comment of the code or of a script name no version ([what the server does](../000-handbook/055-xml-documentation.md#what-the-server-does)), so check each such claim about the server against the new fixtures or the unchanged source, and correct the one that no longer holds.
     Keep a mention that records what a server of that version did on a given day, such as the reasons in `patches.yml`, unless the new recording shows something else.
 
     **Expect:** every remaining mention of the old version is an observation of that version, an example or test data.

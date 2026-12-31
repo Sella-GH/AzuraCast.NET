@@ -17,7 +17,7 @@ if [[ -z "${running}" ]]; then
   curl -fsSL https://raw.githubusercontent.com/AzuraCast/AzuraCast/stable/docker.sh -o docker.sh
   chmod a+x docker.sh
   ./docker.sh setup-release stable < /dev/null
-  # The install passes --defaults to azuracast:setup, which AzuraCast 0.24.5 rejects, and then starts the containers anyway.
+  # The install passes --defaults to azuracast:setup, which AzuraCast rejects, and then starts the containers anyway.
   # The load of the test data runs the setup.
   ./docker.sh install --defaults < /dev/null || log "docker.sh install exited with $?, the containers are checked next"
 fi

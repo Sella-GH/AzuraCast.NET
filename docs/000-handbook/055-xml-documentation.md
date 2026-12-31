@@ -132,3 +132,9 @@ The same thing then reads the same on every method.
    | None, for a public call | `Needs no key.` |
 
 2. **Further facts go on lines of their own in the same `<remarks>`,** because a method has only one.
+
+## What the server does
+
+1. **A remark or a comment that says what the server does names no version of AzuraCast,** because the number of the package already names the version that it covers, and a version in the text has to change with every release.
+   This holds for the comments of the code and of the scripts as well.
+   A fact that holds only up to a version keeps it, such as `0.24.2 or older`, and so does an example of a version number.
