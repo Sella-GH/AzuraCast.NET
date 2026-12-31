@@ -15,6 +15,7 @@ public sealed class ErrorsValidationMessagesTests
     [Theory]
     [InlineData("Object(App\\Entity\\Station).name:\n    This value should not be blank. (code c1051bb4-d103-4f74-8988-acbcafc7fdc3)\nObject(App\\Entity\\Station).short_name:\n    This value should not be blank. (code c1051bb4-d103-4f74-8988-acbcafc7fdc3)\n", "name=This value should not be blank.|short_name=This value should not be blank.")]
     [InlineData("Object(App\\Entity\\Station).name:\r\n    Too short. (code a)\r\n    Not unique. (code b)\r\n", "name=Too short.|name=Not unique.")]
+    [InlineData("", "")]
     [InlineData("Object(App\\Entity\\Station):\n    Class level problem.\n", "")]
     [InlineData("The following errors occurred:\n    This value should not be blank.\n", "")]
     [InlineData("items[0].name:\n    Missing.\n", "items[0].name=Missing.")]

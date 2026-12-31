@@ -22,6 +22,29 @@ public sealed class WebhookPolymorphismTests
     }
 
     [Fact]
+    public void TheConfigOfTheBaseStaysNullWhenTheDerivedRecordHasOne()
+    {
+        AzuraCastStationWebhook? webhook = JsonSerializer.Deserialize("""{"id":1,"type":"discord","config":{"webhook_url":"https://example.invalid/hook"}}""", AzuraCastJsonContext.Default.AzuraCastStationWebhook);
+
+        AzuraCastStationWebhookDiscord discord = Assert.IsType<AzuraCastStationWebhookDiscord>(webhook);
+        Assert.NotNull(discord.Config);
+        Assert.Null(webhook.Config);
+    }
+
+    [Theory]
+    [InlineData("""{"id":4,"type":"matomo_analytics","config":{"site_id":"3","rate_limit":"60"}}""", JsonValueKind.String)]
+    [InlineData("""{"id":4,"type":"matomo_analytics","config":{"site_id":3,"rate_limit":60}}""", JsonValueKind.Number)]
+    public void ANumberThatWasSavedAsTextIsReadAsItIs(string json, JsonValueKind kind)
+    {
+        AzuraCastStationWebhook? webhook = JsonSerializer.Deserialize(json, AzuraCastJsonContext.Default.AzuraCastStationWebhook);
+
+        AzuraCastStationWebhookMatomoAnalytics matomo = Assert.IsType<AzuraCastStationWebhookMatomoAnalytics>(webhook);
+        Assert.Equal("3", matomo.Config?.SiteId?.ToString());
+        Assert.Equal("60", matomo.Config?.RateLimit?.ToString());
+        Assert.Equal(kind, matomo.Config?.SiteId?.ValueKind);
+    }
+
+    [Fact]
     public void ATextAndASwitchThatWereSavedInAnotherFormAreRead()
     {
         AzuraCastStationWebhookTelegram telegram = Assert.IsType<AzuraCastStationWebhookTelegram>(JsonSerializer.Deserialize("""{"id":4,"type":"telegram","config":{"chat_id":-100123}}""", AzuraCastJsonContext.Default.AzuraCastStationWebhook));
@@ -72,5 +95,15 @@ public sealed class WebhookPolymorphismTests
         string json = JsonSerializer.Serialize(request, AzuraCastJsonContext.AzuraCastStationWebhookCreateRequest);
 
         Assert.Equal("""{"type":"twitter","name":"Tweets"}""", json);
+    }
+
+    [Fact]
+    public void AConfigSetToNullIsWrittenAsNull()
+    {
+        AzuraCastStationWebhookUpdateRequest request = new AzuraCastStationWebhookDiscordUpdateRequest() { Config = null };
+
+        string json = JsonSerializer.Serialize(request, AzuraCastJsonContext.AzuraCastStationWebhookUpdateRequest);
+
+        Assert.Equal("""{"type":"discord","config":null}""", json);
     }
 }

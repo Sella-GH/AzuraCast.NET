@@ -1,5 +1,6 @@
 using System;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
@@ -22,6 +23,18 @@ public sealed class ApplicationSerialisationTests
 
         Assert.True(options.IsReadOnly);
         Assert.Throws<InvalidOperationException>(() => options.Converters.Add(new JsonStringEnumConverter()));
+    }
+
+    [Fact]
+    public void TheOptionsReadThePhpEmptyArrayOfADictionary()
+    {
+        JsonNode station = JsonNode.Parse(FixtureFiles.Read("dashboard-stations").Body ?? string.Empty)?[0] ?? throw new InvalidOperationException("The fixture holds no station.");
+        station["links"] = new JsonArray();
+
+        AzuraCastNowPlayingWithLinks? read = JsonSerializer.Deserialize(station.ToJsonString(), AzuraCastJson.Options.GetTypeInfo<AzuraCastNowPlayingWithLinks>());
+
+        Assert.NotNull(read);
+        Assert.Empty(read.Links);
     }
 
     [Fact]

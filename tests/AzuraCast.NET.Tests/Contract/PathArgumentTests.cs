@@ -19,6 +19,7 @@ namespace AzuraCast.NET.Tests.Contract;
 
 /// <summary>
 /// Every ID and every text argument that a client method refuses, an ID of zero or less and a path value that is empty or a dot segment among them, is refused for its parameter before the client asks the resolver for a connection.
+/// A required text or file that is missing or empty is refused by every method, and a query or a position may be left out.
 /// A page method refuses a <see langword="null"/> page at the call, before the caller awaits it.
 /// </summary>
 public sealed class PathArgumentTests
@@ -58,6 +59,63 @@ public sealed class PathArgumentTests
         Assert.True(refused is > 0, "No client method refuses a text argument.");
         Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
     }
+
+    /// <summary>
+    /// No method takes a required text that is missing or empty, and a file name or a file path of white space is refused too.
+    /// </summary>
+    [Fact]
+    public async Task EveryRequiredTextOrFileThatIsMissingOrEmptyIsRefusedWithoutARequestAsync()
+    {
+        using RecordedAzuraCastClient recorded = new([]);
+        await using MemoryStream content = new();
+        List<string> findings = [];
+
+        foreach ((MethodInfo method, object instance, ParameterInfo required) in Parameters(recorded.Client, static parameter => parameter.ParameterType == typeof(Stream) || (parameter.ParameterType == typeof(string) && !IsNullable(parameter))))
+        {
+            foreach (object? missing in MissingValues(required))
+            {
+                Exception? thrown = await CallAsync(method, instance, required, missing, content);
+                if (thrown is not ArgumentException exception || !string.Equals(exception.ParamName, required.Name, StringComparison.Ordinal))
+                    findings.Add(Describe(method, required, missing, thrown, resolverCalls: 0));
+            }
+        }
+
+        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        Assert.Empty(recorded.Handler.ReceivedRequests());
+    }
+
+    [Fact]
+    public async Task EveryMethodSendsItsRequestWithoutItsQueryOrItsPositionAsync()
+    {
+        using RecordedAzuraCastClient recorded = new([]);
+        await using MemoryStream content = new();
+        List<string> findings = [];
+
+        foreach ((MethodInfo method, object instance, ParameterInfo optional) in Parameters(recorded.Client, IsQueryOrPosition))
+        {
+            int sent = recorded.Handler.ReceivedRequests().Count;
+            Exception? thrown = await CallAsync(method, instance, optional, value: null, content);
+            if (recorded.Handler.ReceivedRequests().Count == sent)
+                findings.Add(Describe(method, optional, value: null, thrown, resolverCalls: 0));
+        }
+
+        Assert.NotEmpty(recorded.Handler.ReceivedRequests());
+        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+    }
+
+    private static object?[] MissingValues(ParameterInfo required)
+        => required switch
+        {
+            { ParameterType: Type type } when type == typeof(Stream) => [null],
+            { Name: "fileName" or "path" } => [null, string.Empty, " "],
+            _ => [null, string.Empty]
+        };
+
+    private static bool IsQueryOrPosition(ParameterInfo parameter)
+        => parameter is { HasDefaultValue: true, DefaultValue: null } && (parameter.ParameterType == typeof(long?) || parameter.ParameterType.Name.EndsWith("Query", StringComparison.Ordinal));
+
+    private static bool IsNullable(ParameterInfo parameter)
+        => Nullability.Create(parameter).WriteState is NullabilityState.Nullable;
 
     private static async Task<(int CheckedIds, List<string> Findings)> RefuseBadIdsAsync(IAzuraCastClient client, FakeCallCountingResolver resolver, Stream content)
     {
@@ -143,11 +201,14 @@ public sealed class PathArgumentTests
     }
 
     private static IEnumerable<(MethodInfo Method, object Instance, ParameterInfo Parameter)> Parameters(IAzuraCastClient client, Type type)
+        => Parameters(client, parameter => parameter.ParameterType == type);
+
+    private static IEnumerable<(MethodInfo Method, object Instance, ParameterInfo Parameter)> Parameters(IAzuraCastClient client, Func<ParameterInfo, bool> isWanted)
         => Areas(client).SelectMany
         (
             area => area.Area.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                 .Where(static method => !method.IsSpecialName)
-                .SelectMany(method => method.GetParameters().Where(parameter => parameter.ParameterType == type).Select(parameter => (method, area.Instance, parameter)))
+                .SelectMany(method => method.GetParameters().Where(isWanted).Select(parameter => (method, area.Instance, parameter)))
         );
 
     /// <summary>
@@ -176,7 +237,7 @@ public sealed class PathArgumentTests
     /// <param name="parameter">The parameter.</param>
     /// <param name="content">The stream for a file.</param>
     private static object? ValidArgument(ParameterInfo parameter, Stream content)
-        => (parameter.ParameterType == typeof(string) && Nullability.Create(parameter).WriteState is NullabilityState.Nullable)
+        => (parameter.ParameterType == typeof(string) && IsNullable(parameter))
             ? null
             : ValidArgument(parameter.ParameterType, content);
 
@@ -195,7 +256,7 @@ public sealed class PathArgumentTests
             _ => RuntimeHelpers.GetUninitializedObject(type)
         };
 
-    private static async Task<Exception?> CallAsync(MethodInfo method, object instance, ParameterInfo bad, object value, Stream content)
+    private static async Task<Exception?> CallAsync(MethodInfo method, object instance, ParameterInfo bad, object? value, Stream content)
     {
         object?[] arguments = [.. method.GetParameters().Select(parameter => ValidArgument(parameter, content))];
         arguments[bad.Position] = value;
@@ -203,7 +264,7 @@ public sealed class PathArgumentTests
         return (thrown is TargetInvocationException { InnerException: Exception inner }) ? inner : thrown;
     }
 
-    private static string Describe(MethodInfo method, ParameterInfo parameter, object value, Exception? thrown, int resolverCalls)
+    private static string Describe(MethodInfo method, ParameterInfo parameter, object? value, Exception? thrown, int resolverCalls)
     {
         string? paramName = (thrown as ArgumentException)?.ParamName;
         return string.Create(CultureInfo.InvariantCulture, $"{method.DeclaringType?.Name}.{method.Name} with {parameter.Name} = '{value}' threw {thrown?.GetType().Name ?? "nothing"} for '{paramName}' after {resolverCalls} calls of the resolver.");

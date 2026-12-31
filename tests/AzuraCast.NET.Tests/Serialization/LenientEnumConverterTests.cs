@@ -7,9 +7,10 @@ namespace AzuraCast.NET.Tests.Serialization;
 public sealed class LenientEnumConverterTests
 {
     /// <summary>
-    /// The framework reads each of these texts but the first two as a value, although the enum writes none of them.
+    /// The framework reads each of these texts but the empty one as a value, although the enum writes none of them.
     /// </summary>
     [Theory]
+    [InlineData("")]
     [InlineData("1")]
     [InlineData("sour")]
     public void AnUnknownTextIsReadAsTheDefault(string text)
@@ -21,7 +22,16 @@ public sealed class LenientEnumConverterTests
         Assert.Equal(Flavour.Sweet, holder?.Flavour);
     }
 
-    [Fact]
-    public void AValueThatIsNoTextIsRejected()
-        => Assert.Throws<JsonException>(static () => JsonSerializer.Deserialize("""{"flavour":null}""", ConverterSampleContext.Default.SingleFlavourHolder));
+    [Theory]
+    [InlineData("5")]
+    [InlineData("true")]
+    [InlineData("null")]
+    [InlineData("{}")]
+    [InlineData("""["Sour"]""")]
+    public void AValueThatIsNoTextIsRejected(string value)
+    {
+        string json = $$"""{"flavour":{{value}}}""";
+
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(json, ConverterSampleContext.Default.SingleFlavourHolder));
+    }
 }

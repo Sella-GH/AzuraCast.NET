@@ -49,12 +49,14 @@ public sealed class HttpUploadTests
         Assert.Throws<ArgumentNullException>(static () => CreateContent(NullArgument.Of<Stream>(), contentType: null));
     }
 
-    [Fact]
-    public void AMediaTypeThatIsNotValidIsRejected()
+    [Theory]
+    [InlineData("not a media type")]
+    [InlineData("")]
+    public void AMediaTypeThatIsNotValidIsRejected(string contentType)
     {
         using MemoryStream file = new([1]);
 
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => CreateContent(file, "not a media type"));
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => CreateContent(file, contentType));
 
         Assert.Equal("contentType", exception.ParamName);
     }

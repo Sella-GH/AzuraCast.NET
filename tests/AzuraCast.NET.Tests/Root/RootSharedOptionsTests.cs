@@ -91,6 +91,21 @@ public sealed class RootSharedOptionsTests
     }
 
     [Fact]
+    public async Task NullOptionsAreRefusedByBothOverloadsAsync()
+    {
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        await using ServiceProvider provider = CreateProvider(configure: null, stubServer);
+        IAzuraCastClientFactory factory = provider.GetRequiredService<IAzuraCastClientFactory>();
+        AzuraCastConnection connection = HttpTestHost.CreateConnection();
+        AzuraCastFixedConnectionResolver resolver = new(connection);
+
+        Assert.Throws<ArgumentNullException>(() => factory.Create(connection, NullArgument.Of<AzuraCastSharedClientOptions>()));
+        Assert.Throws<ArgumentNullException>(() => factory.Create(resolver, NullArgument.Of<AzuraCastSharedClientOptions>()));
+        Assert.Throws<ArgumentNullException>(() => factory.Create(NullArgument.Of<AzuraCastConnection>(), new AzuraCastSharedClientOptions()));
+        Assert.Throws<ArgumentNullException>(() => factory.Create(NullArgument.Of<IAzuraCastConnectionResolver>(), new AzuraCastSharedClientOptions()));
+    }
+
+    [Fact]
     public void AFactoryOfTheConsumerIsRefusedAndANullDelegateIsRefused()
     {
         ServiceCollection foreign = [];

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
 
 using AzuraCast.Api;
 using AzuraCast.Api.Errors;
 using AzuraCast.Api.Http;
+using AzuraCast.NET.TestSupport;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -82,6 +84,35 @@ public sealed class RootRegistrationTests
         Assert.Equal(TimeSpan.FromSeconds(3), resilience.AttemptTimeout.Timeout);
         Assert.Equal(TimeSpan.FromSeconds(9), resilience.TotalRequestTimeout.Timeout);
         Assert.True(resilience.CircuitBreaker.SamplingDuration >= TimeSpan.FromSeconds(6));
+    }
+
+    [Fact]
+    public async Task AnUnrelatedClientAndTheDefaultClientAreUnchangedAsync()
+    {
+        using FakeHttpHandler mockUnrelated = FakeHttpHandler.Answering(static _ => FakeHttpHandler.CreateUnavailable());
+        using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();
+        ServiceCollection services = [];
+        services.AddHttpClient("unrelated").ConfigurePrimaryHttpMessageHandler(() => mockUnrelated);
+        services.AddAzuraCast("main", static options => RootTestKit.SetValid(options), RootTestKit.Server(mockServer));
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        IHttpClientFactory factory = provider.GetRequiredService<IHttpClientFactory>();
+
+        using HttpClient defaultClient = factory.CreateClient();
+        using HttpClient other = factory.CreateClient("unrelated");
+        using HttpResponseMessage response = await other.GetAsync(new Uri("https://other.example/x"), TestContext.Current.CancellationToken);
+
+        Assert.All([defaultClient, other], static client =>
+        {
+            Assert.Equal(TimeSpan.FromSeconds(100), client.Timeout);
+            Assert.Empty(client.DefaultRequestHeaders.UserAgent);
+            Assert.Null(client.BaseAddress);
+        });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        HttpSeenRequest request = Assert.Single(mockUnrelated.Seen);
+        Assert.Null(request.Header("User-Agent"));
+        Assert.Null(request.Header(RecordedAzuraCastClient.KeyHeader));
+        Assert.Empty(mockServer.Seen);
     }
 
     [Fact]

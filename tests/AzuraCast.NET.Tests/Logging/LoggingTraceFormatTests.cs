@@ -93,11 +93,13 @@ public sealed class LoggingTraceFormatTests
         Assert.Equal("audio/mpeg, length unknown", await AzuraCastTraceFormat.RequestBodyAsync(content, logSensitiveData: true, TestContext.Current.CancellationToken));
     }
 
-    [Fact]
-    public async Task AnAnswerWithAnUnknownCharsetIsWrittenAsUtf8Async()
+    [Theory]
+    [InlineData("windows-1252")]
+    [InlineData("")]
+    public async Task AnAnswerWithAnUnknownCharsetIsWrittenAsUtf8Async(string charset)
     {
         using ByteArrayContent content = new(Encoding.UTF8.GetBytes("Bad gateway"));
-        content.Headers.TryAddWithoutValidation("Content-Type", "text/html; charset=windows-1252");
+        content.Headers.TryAddWithoutValidation("Content-Type", $"text/html; charset={charset}");
 
         Assert.Equal("Bad gateway", await AzuraCastTraceFormat.ResponseBodyAsync(content, logSensitiveData: true, TestContext.Current.CancellationToken));
         Assert.Equal("Bad gateway", await AzuraCastTraceFormat.RequestBodyAsync(content, logSensitiveData: true, TestContext.Current.CancellationToken));

@@ -135,12 +135,14 @@ public sealed class WebhookPayloadTests
         Assert.Equal(0, mockStream.BytesRead);
     }
 
-    [Fact]
-    public async Task ALimitThatIsNotPositiveIsRejectedAsync()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task ALimitThatIsNotPositiveIsRejectedAsync(long limit)
     {
         await using MemoryStream stream = new(ReadBody("test-button.json"));
 
-        ArgumentOutOfRangeException exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, 0, TestContext.Current.CancellationToken));
+        ArgumentOutOfRangeException exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(async () => await AzuraCastWebhookPayload.ParseAsync(stream, limit, TestContext.Current.CancellationToken));
 
         Assert.Equal("maxBytes", exception.ParamName);
     }
@@ -162,13 +164,18 @@ public sealed class WebhookPayloadTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
     [InlineData("null")]
+    [InlineData("42")]
+    [InlineData("\"text\"")]
+    [InlineData("[]")]
     [InlineData("{}")]
     public void ABodyThatIsNoPayloadFailsWithTheLibraryException(string body)
     {
         AzuraCastResponseFormatException exception = Assert.Throws<AzuraCastResponseFormatException>(() => AzuraCastWebhookPayload.Parse(Encoding.UTF8.GetBytes(body)));
 
-        Assert.Equal(body, exception.ResponseExcerpt);
+        Assert.Equal((string.IsNullOrWhiteSpace(body)) ? null : body, exception.ResponseExcerpt);
         Assert.True(exception.InnerException is null or JsonException);
     }
 

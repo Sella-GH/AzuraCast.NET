@@ -70,6 +70,15 @@ public sealed class BackendSettingTests
         Assert.Equal(AzuraCastStationBackendPerformanceMode.NotSet, configuration.PerformanceMode);
     }
 
+    [Fact]
+    public void AMasterMePresetThatIsNullStaysNull()
+    {
+        AzuraCastStationBackendConfigurationRequest request = new() { MasterMePreset = null };
+
+        Assert.Null(Read("""{"master_me_preset":null}""").MasterMePreset);
+        Assert.Equal("""{"master_me_preset":null}""", Write(request));
+    }
+
     private static AzuraCastStationBackendConfiguration Read(string json)
     {
         AzuraCastStationBackendConfiguration? configuration = JsonSerializer.Deserialize(json, AzuraCastJsonContext.Default.AzuraCastStationBackendConfiguration);

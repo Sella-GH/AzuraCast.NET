@@ -49,6 +49,16 @@ public sealed class ErrorsMapperTests
     }
 
     [Fact]
+    public async Task AServerErrorWithoutARetryAfterHasNoWaitAsync()
+    {
+        RecordedFixture fixture = RecordedFixture.Create("GET", "/api/station/1", 503, MediaTypeNames.Application.Json, """{"success":false,"message":"Unavailable.","formatted_message":"Unavailable."}""");
+
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
+
+        Assert.Null(Assert.IsType<AzuraCastServerException>(exception).RetryAfter);
+    }
+
+    [Fact]
     public void TheExtraDataIsKeptOnTheException()
     {
         const string Body = """{"code":500,"type":"Error","message":"Boom.","formatted_message":"x","extra_data":{"class":"Error","line":12,"trace":["a","b"]},"success":false}""";
@@ -70,6 +80,46 @@ public sealed class ErrorsMapperTests
         AzuraCastApiException exception = Map(HttpStatusCode.NotFound, contentType, RecordedKit.NotFoundBody);
 
         Assert.Equal("NotFoundException", exception.ErrorType);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("\"text\"")]
+    [InlineData("123")]
+    [InlineData("true")]
+    [InlineData("   ")]
+    [InlineData("""{"code":1,"type":null,"message":null,"formatted_message":"f","extra_data":[],"success":false}""")]
+    public void AJsonBodyOfNoKnownShapeIsNoErrorBody(string body)
+    {
+        AzuraCastApiException exception = Map(HttpStatusCode.InternalServerError, MediaTypeNames.Application.Json, body);
+
+        Assert.IsType<AzuraCastServerException>(exception);
+        Assert.Null(exception.ErrorType);
+        Assert.Empty(exception.ExtraData);
+        Assert.Equal(MediaTypeNames.Application.Json, exception.ContentType);
+    }
+
+    [Theory]
+    [InlineData("""{"code":"not a number","type":"Error","message":"m","formatted_message":"f","extra_data":[],"success":false}""")]
+    [InlineData("""{"code":1,"type":"Error","message":"m","formatted_message":"f","extra_data":"text","success":false}""")]
+    public void ABodyWithAnOddFieldStillYieldsItsMessageAsApiStatus(string body)
+    {
+        AzuraCastApiException exception = Map(HttpStatusCode.InternalServerError, MediaTypeNames.Application.Json, body);
+
+        Assert.Equal("GET /api/station/1 answered 500: m.", exception.Message);
+        Assert.Null(exception.ErrorType);
+        Assert.Null(exception.ErrorCode);
+        Assert.Empty(exception.ExtraData);
+    }
+
+    [Fact]
+    public void ABodyOfBytesThatAreNoUtf8IsNoErrorBody()
+    {
+        byte[] body = [0xFF, 0xFE, 0x00, 0x7B, 0xC3];
+
+        AzuraCastApiException exception = Map(HttpStatusCode.BadGateway, MediaTypeNames.Application.Json, body);
+
+        Assert.IsType<AzuraCastServerException>(exception);
     }
 
     [Fact]

@@ -189,6 +189,30 @@ public sealed class FixtureRecorderTests : IDisposable
     }
 
     [Fact]
+    public async Task AValueThatAnOperationCapturedFillsThePathOfTheNextOneAndTheFixtureKeepsTheRealPathAsync()
+    {
+        using HttpLocalServer server = RecorderServers.WithCollections();
+        server.Answer("/api/things", """{"id":7,"items":[{"uid":"a b"}],"links":{"self":"https://panel.example/api/queue/12"}}""");
+        server.Answer("/api/thing/7", """{"ok":true}""");
+        server.Answer("/api/queue/12", """{"ok":true}""");
+        server.Answer("/api/item/a%20b", """{"ok":true}""");
+
+        int failures = await RecordAsync(server, """
+            [
+              { "name": "create", "method": "POST", "path": "/api/things", "capture": { "thing": "id", "item": "items.0.uid", "queue": "links.self#last" } },
+              { "name": "read", "method": "GET", "path": "/api/thing/{thing}" },
+              { "name": "queue", "method": "GET", "path": "/api/queue/{queue}" },
+              { "name": "item", "method": "GET", "path": "/api/item/{item}" }
+            ]
+            """);
+
+        Assert.Equal(0, failures);
+        Assert.Equal("/api/thing/7", FixtureStore.Read(Path.Join(_fixtures, "read.json")).Path);
+        Assert.Equal("/api/queue/12", FixtureStore.Read(Path.Join(_fixtures, "queue.json")).Path);
+        Assert.Equal("/api/item/a%20b", FixtureStore.Read(Path.Join(_fixtures, "item.json")).Path);
+    }
+
+    [Fact]
     public async Task APathThatNamesAValueNobodyCapturedIsNotSentAndCountsAsAFailureAsync()
     {
         using HttpLocalServer server = RecorderServers.WithCollections();
@@ -498,6 +522,17 @@ public sealed class FixtureRecorderTests : IDisposable
         Assert.Equal("Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("dj:secret")), request.Header("Authorization"));
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, request.Body);
         Assert.Empty(WrittenFixtures());
+    }
+
+    [Fact]
+    public async Task ASourceWithAPortThatNoOperationCapturedFailsAsync()
+    {
+        using HttpLocalServer server = RecorderServers.WithCollections();
+        await File.WriteAllBytesAsync(Path.Join(_directory, "tone.mp3"), [1], TestContext.Current.CancellationToken);
+
+        int failures = await RecordAsync(server, """[ { "name": "session", "method": "PUT", "path": "/", "source": { "port": "{djPort}", "username": "dj", "password": "secret", "file": "tone.mp3" }, "setup": true } ]""");
+
+        Assert.Equal(1, failures);
     }
 
     private string[] WrittenFixtures()

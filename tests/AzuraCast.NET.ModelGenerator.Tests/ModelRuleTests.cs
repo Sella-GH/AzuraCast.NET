@@ -320,18 +320,14 @@ public sealed class ModelRuleTests
         Assert.Contains(" @ ", exception.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void ASchemaThatRefersToItselfWithoutARecordStopsTheGenerator()
+    [Theory]
+    [InlineData("Tree: {type: object, additionalProperties: {$ref: '#/components/schemas/Branch'}}\nBranch: {type: array, items: {$ref: '#/components/schemas/Tree'}}")]
+    [InlineData("Tree: {oneOf: [{type: string}, {type: array, items: {$ref: '#/components/schemas/Tree'}}]}")]
+    public void ASchemaThatRefersToItselfWithoutARecordStopsTheGenerator(string aliases)
     {
-        const string LoopSchemas = """
-            Tree: {oneOf: [{type: string}, {type: array, items: {$ref: '#/components/schemas/Tree'}}]}
-            Thing:
-              type: object
-              properties:
-                value: {$ref: '#/components/schemas/Tree'}
-            """;
+        string schemas = aliases + "\nThing:\n  type: object\n  properties:\n    value: {$ref: '#/components/schemas/Tree'}";
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run(LoopSchemas));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run(schemas));
 
         Assert.Contains("Tree", exception.Message, StringComparison.Ordinal);
     }

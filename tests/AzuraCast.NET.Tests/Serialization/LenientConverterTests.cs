@@ -10,20 +10,33 @@ public sealed class LenientConverterTests
         => JsonSerializer.Deserialize(json, ConverterSampleContext.Default.StoredSettingsHolder);
 
     [Theory]
+    [InlineData("\"\"", "")]
+    [InlineData("null", null)]
+    public void ReadsAnEmptyTextAndNoText(string value, string? expected)
+        => Assert.Equal(expected, Read($$"""{"chat_id":{{value}}}""")?.ChatId);
+
+    [Theory]
     [InlineData("true", true)]
     [InlineData("false", false)]
     [InlineData("1", true)]
     [InlineData("0", false)]
+    [InlineData("-2", true)]
     [InlineData("\"0\"", false)]
     [InlineData("\" TRUE \"", true)]
     [InlineData("\"Yes\"", true)]
+    [InlineData("\"\"", false)]
+    [InlineData("null", null)]
     public void ReadsASwitchAsTheDiscordWebhookDoes(string value, bool? expected)
         => Assert.Equal(expected, Read($$"""{"send_cover_art":{{value}}}""")?.SendCoverArt);
 
     [Theory]
     [InlineData("""{"chat_id":true}""")]
+    [InlineData("""{"chat_id":{"id":1}}""")]
     [InlineData("""{"labels":"Main"}""")]
+    [InlineData("""{"labels":[null]}""")]
+    [InlineData("""{"labels":[["Main"]]}""")]
     [InlineData("""{"send_cover_art":[]}""")]
+    [InlineData("""{"send_cover_art":{}}""")]
     public void RejectsAValueOfAnotherShape(string json)
         => Assert.Throws<JsonException>(() => Read(json));
 

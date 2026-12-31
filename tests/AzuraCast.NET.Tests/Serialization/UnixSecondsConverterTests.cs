@@ -18,8 +18,14 @@ public sealed class UnixSecondsConverterTests
     public void ReadsAFractionOfASecondAsWholeSeconds()
         => Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1_700_000_000), Read("1700000000.75")?.At);
 
+    [Fact]
+    public void ReadsZeroAsTheEpoch()
+        => Assert.Equal(DateTimeOffset.UnixEpoch, Read("0")?.At);
+
     [Theory]
     [InlineData("true")]
+    [InlineData("[]")]
+    [InlineData("\"yesterday\"")]
     [InlineData("1e300")]
     public void RejectsAValueThatIsNotUnixSeconds(string value)
         => Assert.ThrowsAny<JsonException>(() => Read(value));

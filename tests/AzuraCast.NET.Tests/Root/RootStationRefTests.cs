@@ -11,14 +11,17 @@ namespace AzuraCast.NET.Tests.Root;
 /// </summary>
 public sealed class RootStationRefTests
 {
-    [Fact]
-    public void AnIdOfZeroOrLessIsRejected()
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-1L)]
+    public void AnIdOfZeroOrLessIsRejected(long id)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(static () => AzuraCastStationRef.FromInt64(0L));
-        Assert.Throws<ArgumentOutOfRangeException>(static () => (AzuraCastStationRef)0L);
+        Assert.Throws<ArgumentOutOfRangeException>(() => AzuraCastStationRef.FromInt64(id));
+        Assert.Throws<ArgumentOutOfRangeException>(() => (AzuraCastStationRef)id);
     }
 
     [Theory]
+    [InlineData("")]
     [InlineData("  ")]
     [InlineData(".")]
     public void AShortNameThatIsNoPathSegmentIsRejected(string shortName)
@@ -26,4 +29,8 @@ public sealed class RootStationRefTests
         Assert.Throws<ArgumentException>(() => AzuraCastStationRef.FromString(shortName));
         Assert.Throws<ArgumentException>(() => (AzuraCastStationRef)shortName);
     }
+
+    [Fact]
+    public void ANullShortNameIsRejected()
+        => Assert.Throws<ArgumentNullException>(static () => AzuraCastStationRef.FromString(NullArgument.Of<string>()));
 }

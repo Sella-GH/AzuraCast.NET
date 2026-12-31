@@ -43,6 +43,12 @@ public sealed class HttpConnectionTests
         => Assert.Equal("http://[fe80::1]:8080/x/", new AzuraCastConnection(new Uri("http://[fe80::1]:8080/x"), HttpTestHost.Key, allowInsecureHttp: true).BaseAddress.AbsoluteUri);
 
     [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void AnEmptyKeyIsRejected(string key)
+        => Assert.ThrowsAny<ArgumentException>(() => new AzuraCastConnection(Address, key));
+
+    [Theory]
     [InlineData("SECRET a b")]
     [InlineData("SECRETé")]
     public void AKeyThatAHeaderCannotCarryIsRejectedWithoutShowingIt(string key)
