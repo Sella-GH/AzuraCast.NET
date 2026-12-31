@@ -19,7 +19,7 @@ public sealed class ScheduleItemTests
     [Fact]
     public void AScheduleItemOfAStreamerWithAnEmptyEndDateIsRead()
     {
-        const string Json = """{"id":1,"schedule_items":[{"start_time":2200,"end_time":130,"start_date":"2026-12-01","end_date":"","days":[5,6],"loop_once":true,"id":7}]}""";
+        const string Json = """{"id":1,"schedule_items":[{"start_time":2200,"end_time":130,"start_date":"2026-12-01","end_date":"","days":[5,6],"loop_once":true,"prevent_requests":true,"reset_queue_at_start":true,"reset_queue_recursive":true,"id":7}]}""";
 
         AzuraCastStationStreamer? streamer = JsonSerializer.Deserialize(Json, AzuraCastJsonContext.Default.AzuraCastStationStreamer);
 

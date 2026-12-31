@@ -68,18 +68,10 @@ public sealed class PathArgumentTests
     {
         using RecordedAzuraCastClient recorded = new([]);
         await using MemoryStream content = new();
-        List<string> findings = [];
 
-        foreach ((MethodInfo method, object instance, ParameterInfo required) in Parameters(recorded.Client, static parameter => parameter.ParameterType == typeof(Stream) || (parameter.ParameterType == typeof(string) && !IsNullable(parameter))))
-        {
-            foreach (object? missing in MissingValues(required))
-            {
-                Exception? thrown = await CallAsync(method, instance, required, missing, content);
-                if (thrown is not ArgumentException exception || !string.Equals(exception.ParamName, required.Name, StringComparison.Ordinal))
-                    findings.Add(Describe(method, required, missing, thrown, resolverCalls: 0));
-            }
-        }
+        (int checkedValues, List<string> findings) = await OmitRequiredValuesAsync(recorded, content);
 
+        Assert.True(checkedValues is > 0, "No client method requires a text or a file.");
         Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
         Assert.Empty(recorded.Handler.ReceivedRequests());
     }
@@ -89,8 +81,34 @@ public sealed class PathArgumentTests
     {
         using RecordedAzuraCastClient recorded = new([]);
         await using MemoryStream content = new();
-        List<string> findings = [];
 
+        List<string> findings = await OmitQueriesAndPositionsAsync(recorded, content);
+
+        Assert.NotEmpty(recorded.Handler.ReceivedRequests());
+        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+    }
+
+    private static async Task<(int CheckedValues, List<string> Findings)> OmitRequiredValuesAsync(RecordedAzuraCastClient recorded, Stream content)
+    {
+        List<string> findings = [];
+        int checkedValues = 0;
+        foreach ((MethodInfo method, object instance, ParameterInfo required) in Parameters(recorded.Client, static parameter => parameter.ParameterType == typeof(Stream) || (parameter.ParameterType == typeof(string) && !IsNullable(parameter))))
+        {
+            foreach (object? missing in MissingValues(required))
+            {
+                checkedValues++;
+                Exception? thrown = await CallAsync(method, instance, required, missing, content);
+                if (thrown is not ArgumentException exception || !string.Equals(exception.ParamName, required.Name, StringComparison.Ordinal))
+                    findings.Add(Describe(method, required, missing, thrown, resolverCalls: 0));
+            }
+        }
+
+        return (checkedValues, findings);
+    }
+
+    private static async Task<List<string>> OmitQueriesAndPositionsAsync(RecordedAzuraCastClient recorded, Stream content)
+    {
+        List<string> findings = [];
         foreach ((MethodInfo method, object instance, ParameterInfo optional) in Parameters(recorded.Client, IsQueryOrPosition))
         {
             int sent = recorded.Handler.ReceivedRequests().Count;
@@ -99,8 +117,7 @@ public sealed class PathArgumentTests
                 findings.Add(Describe(method, optional, value: null, thrown, resolverCalls: 0));
         }
 
-        Assert.NotEmpty(recorded.Handler.ReceivedRequests());
-        Assert.True(findings.Count is 0, string.Join(Environment.NewLine, findings));
+        return findings;
     }
 
     private static object?[] MissingValues(ParameterInfo required)
