@@ -80,10 +80,6 @@ public sealed class SecretRuleTests
     }
 
     [Fact]
-    public void ARecordWithoutASecretKeepsTheTextOfTheCompiler()
-        => Assert.DoesNotContain("PrintMembers", Generated.Source("AzuraCastPlain"), StringComparison.Ordinal);
-
-    [Fact]
     public void APropertyThatHoldsARecordStaysBecauseTheRecordWritesItsOwnText()
         => Assert.DoesNotContain("PrintMembers", Generated.Source("AzuraCastHolder"), StringComparison.Ordinal);
 

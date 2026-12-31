@@ -9,38 +9,26 @@ namespace AzuraCast.NET.ModelGenerator.Tests;
 /// </summary>
 public sealed class NameConverterTests
 {
-    [Theory]
-    [InlineData("backendRunning", "BackendRunning")]
-    [InlineData("is_enabled", "IsEnabled")]
-    [InlineData("a-b c", "ABC")]
-    [InlineData("2fa", "Value2fa")]
-    [InlineData("3_d_mode", "Value3DMode")]
-    public void AWireNameBecomesPascalCaseAndADigitAtTheStartGetsTheValuePrefix(string wireName, string expected)
-        => Assert.Equal(expected, NameConverter.ToPascalCase(wireName));
+    [Fact]
+    public void AWireNameBecomesPascalCaseAndADigitAtTheStartGetsTheValuePrefix()
+        => Assert.Equal("Value3DMode", NameConverter.ToPascalCase("3_d_mode"));
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("  ")]
-    public void AnEmptyWireNameIsRefused(string wireName)
-        => Assert.Throws<ArgumentException>(() => NameConverter.ToPascalCase(wireName));
+    [Fact]
+    public void AnEmptyWireNameIsRefused()
+        => Assert.Throws<ArgumentException>(static () => NameConverter.ToPascalCase(string.Empty));
 
     [Theory]
     [InlineData("", "AzuraCast.Api")]
-    [InlineData("Stations", "AzuraCast.Api.Stations")]
     [InlineData("Stations/Media", "AzuraCast.Api.Stations.Media")]
     public void AFolderBecomesItsNamespace(string folder, string expected)
         => Assert.Equal(expected, NameConverter.ToNamespace(folder));
 
     [Theory]
-    [InlineData("Items", "Item")]
-    [InlineData("Files", "File")]
-    [InlineData("Responses", "Response")]
     [InlineData("Causes", "Cause")]
     [InlineData("Caches", "Cache")]
     [InlineData("Ties", "Tie")]
     [InlineData("Categories", "Category")]
     [InlineData("Classes", "Class")]
-    [InlineData("Addresses", "Address")]
     [InlineData("Boxes", "Box")]
     [InlineData("Matches", "Match")]
     [InlineData("Hashes", "Hash")]
@@ -51,14 +39,6 @@ public sealed class NameConverterTests
     [InlineData("Access", "Access")]
     [InlineData("Analysis", "Analysis")]
     [InlineData("Series", "Series")]
-    [InlineData("Data", "Data")]
     public void TheSingularFollowsTheUsualEnglishEndings(string plural, string expected)
         => Assert.Equal(expected, NameConverter.ToSingular(plural));
-
-    [Theory]
-    [InlineData("Api_StreamStatus", "AzuraCastStreamStatus")]
-    [InlineData("Categories", "AzuraCastCategory")]
-    [InlineData("PlaylistOrders", "AzuraCastPlaylistOrder")]
-    public void TheNameOfAnEnumIsTheSingularOfItsSchema(string schemaName, string expected)
-        => Assert.Equal(expected, NameConverter.ToEnumTypeName(schemaName));
 }

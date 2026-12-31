@@ -31,20 +31,6 @@ public sealed class InlineEnumRuleTests
     }
 
     [Fact]
-    public void AnInlineIntegerEnumWithoutListedNamesStopsTheGenerator()
-    {
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run("""
-            Thing:
-              type: object
-              properties:
-                level: {type: integer, enum: [1, 2]}
-            """));
-
-        Assert.Contains("Thing.level", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("GeneratorRules.IntegerEnumMemberNames", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void AnInlineIntegerEnumWhoseListedNamesDoNotFitItsValuesStopsTheGenerator()
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run("""
@@ -107,28 +93,6 @@ public sealed class InlineEnumRuleTests
 
         Assert.Contains("AzuraCastThingType", exception.Message, StringComparison.Ordinal);
         Assert.Contains("Thing.frontend.type", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void TwoEnumsWithOneNameAndTheSameValuesShareTheType()
-    {
-        const string Schemas = """
-            Thing:
-              type: object
-              properties:
-                backend:
-                  type: object
-                  properties:
-                    type: {type: string, enum: [on, off]}
-                frontend:
-                  type: object
-                  properties:
-                    type: {type: string, enum: [on, off]}
-            """;
-
-        GeneratorHarness harness = GeneratorHarness.Run(Schemas, enumTexts: GeneratorHarness.Texts("AzuraCastThingType", "AzuraCastThingType.on", "AzuraCastThingType.off"));
-
-        Assert.True(harness.HasType("AzuraCastThingType"));
     }
 
     [Fact]

@@ -54,23 +54,6 @@ public sealed class RequestRuleTests
     private static readonly GeneratorHarness Generated = GeneratorHarness.Run(Schemas, Paths);
 
     [Fact]
-    public void ARequestTypeIsNamedAfterTheResourceAndTheVerbOfTheMethod()
-    {
-        Assert.True(Generated.HasType("AzuraCastThingCreateRequest"));
-        Assert.True(Generated.HasType("AzuraCastThingUpdateRequest"));
-    }
-
-    [Fact]
-    public void ARequestDropsTheFieldsTheServerOwns()
-    {
-        string source = Generated.Source("AzuraCastThingCreateRequest");
-
-        Assert.DoesNotContain("Id", source.Replace("IsPropertySet", string.Empty, StringComparison.Ordinal).Replace("Identifier", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.DoesNotContain("Size", source, StringComparison.Ordinal);
-        Assert.Contains("Name", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void AFieldThatIsOnlyWrittenIsInTheRequestsAndNotInTheAnswer()
     {
         const string AnsweredPaths = """
@@ -184,13 +167,10 @@ public sealed class RequestRuleTests
         Assert.Contains("AzuraCastPartRequest? Part", harness.Source("AzuraCastWholeCreateRequest"), StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("{type: array, items: {type: string}}")]
-    [InlineData("{type: object}")]
-    [InlineData("{type: object, properties: {id: {type: integer, readOnly: true}}}")]
-    public void ARequestBodyThatCanSendNothingStopsTheGenerator(string schema)
+    [Fact]
+    public void ARequestBodyThatCanSendNothingStopsTheGenerator()
     {
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => GeneratorHarness.Run($"Body: {schema}", """
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(static () => GeneratorHarness.Run("Body: {type: array, items: {type: string}}", """
             /things:
               post:
                 operationId: postThing

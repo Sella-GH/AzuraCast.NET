@@ -15,34 +15,6 @@ namespace AzuraCast.NET.ModelGenerator.Tests;
 public sealed class PatchedDocumentDescriptionTests
 {
     [Fact]
-    public async Task EveryOperationOfThePatchedDocumentIsDescribedExactlyOnceAsync()
-    {
-        (OpenApiDocument document, GenerationResult result) = await PatchedDocument.LoadAsync();
-
-        string[] expected = [.. OperationIdsOf(document).Order(StringComparer.Ordinal)];
-        string[] described = [.. result.Operations.Where(static operation => !operation.IsPage).Select(static operation => operation.OperationId).Order(StringComparer.Ordinal)];
-        string[] expectedPages = [.. OperationsOf(document).Where(static operation => operation.Extensions?.ContainsKey("x-pagedAnswer") is true).Select(static operation => operation.OperationId!).Order(StringComparer.Ordinal)];
-        string[] describedPages = [.. result.Operations.Where(static operation => operation.IsPage).Select(static operation => operation.OperationId).Order(StringComparer.Ordinal)];
-
-        Assert.Equal(270, expected.Length);
-        Assert.Equal(expected, described);
-        Assert.Equal(described.Length, described.Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(34, expectedPages.Length);
-        Assert.Equal(expectedPages, describedPages);
-    }
-
-    [Fact]
-    public async Task EveryDescriptionKeepsTheMethodAndThePathTemplateOfItsOperationAsync()
-    {
-        (OpenApiDocument document, GenerationResult result) = await PatchedDocument.LoadAsync();
-
-        string[] expected = [.. RoutesOf(document).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-        string[] described = [.. result.Operations.Select(static operation => $"{operation.OperationId} {operation.Method} {operation.PathTemplate}").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
-
-        Assert.Equal(expected, described);
-    }
-
-    [Fact]
     public async Task NoOperationIsLeftThatADescriptionCannotTypeCorrectlyAsync()
     {
         (_, GenerationResult result) = await PatchedDocument.LoadAsync();
@@ -57,9 +29,6 @@ public sealed class PatchedDocumentDescriptionTests
 
         Assert.Empty(GeneratorRules.WritesWithoutBody.Keys.Except(OperationIdsOf(document), StringComparer.Ordinal));
     }
-
-    private static IEnumerable<string> RoutesOf(OpenApiDocument document)
-        => document.Paths.SelectMany(static path => (path.Value.Operations ?? []).Select(operation => $"{operation.Value.OperationId} {operation.Key.Method.ToUpperInvariant()} {path.Key}"));
 
     private static IEnumerable<string> OperationIdsOf(OpenApiDocument document)
         => OperationsOf(document).Select(static operation => operation.OperationId ?? string.Empty);

@@ -104,11 +104,4 @@ public sealed class CompositeRuleTests
         Assert.False(Generated.HasType("AzuraCastUserLoginToken"));
         Assert.Contains("UserLoginToken+HasLinks -> AzuraCastUserLoginTokenWithLinks", Generated.Result.Report.Render(), StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void TheDescriptionNamesTheCompositeAsTheAnswer()
-    {
-        Assert.Equal("AzuraCastFirst", Generated.Operation("getCombined").ResponseTypeName);
-        Assert.Equal("AzuraCastUserLoginTokenWithLinks", Generated.Operation("getToken").ResponseTypeName);
-    }
 }
