@@ -373,7 +373,7 @@ public sealed class FixtureRecorderTests : IDisposable
     [Fact]
     public async Task ALoginThatTheServerRefusesCountsAsAFailureAsync()
     {
-        using HttpLocalServer server = new(request => request.Uri.AbsolutePath switch
+        using HttpLocalServer server = new(static request => request.Uri.AbsolutePath switch
         {
             "/api/stations" => HttpLocalResponse.Json(RecorderServers.Stations),
             "/api/admin/stations" => HttpLocalResponse.Json(RecorderServers.AdminStations),
