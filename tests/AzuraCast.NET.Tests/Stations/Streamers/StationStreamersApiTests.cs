@@ -42,6 +42,17 @@ public sealed class StationStreamersApiTests
     }
 
     [Fact]
+    public async Task CreateThrowsValidationForAStreamerWithoutAUserNameAsync()
+    {
+        using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-streamer-validation");
+        AzuraCastStationStreamerCreateRequest request = new() { StreamerUsername = string.Empty, StreamerPassword = "rw88-fake-password" };
+
+        AzuraCastValidationException exception = await Assert.ThrowsAsync<AzuraCastValidationException>(async () => await recorded.Client.Station(1).Streamers.CreateAsync(request, TestContext.Current.CancellationToken));
+
+        Assert.Contains("streamer_username", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ListAllBroadcastsLoadsTheBroadcastsOfEveryStreamerAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-streamers-broadcasts");

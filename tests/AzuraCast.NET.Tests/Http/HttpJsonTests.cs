@@ -98,10 +98,14 @@ public sealed class HttpJsonTests
         Assert.Equal(MediaTypeNames.Text.Html, exception.ContentType);
     }
 
-    [Fact]
-    public async Task JsonThatDoesNotFitTheModelIsAFormatExceptionAsync()
+    [Theory]
+    [InlineData("""{"online":"yes"}""")]
+    [InlineData("""{"online":true,"online":false,"timestamp":1700000000}""")]
+    [InlineData("null")]
+    [InlineData("{")]
+    public async Task JsonThatDoesNotFitTheModelIsAFormatExceptionAsync(string body)
     {
-        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, "null");
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Application.Json, body);
         using HttpTestHost host = new(stubServer);
 
         AzuraCastResponseFormatException exception = await Assert.ThrowsAsync<AzuraCastResponseFormatException>(host.GetStatusAsync);

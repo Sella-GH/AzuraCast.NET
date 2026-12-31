@@ -75,4 +75,17 @@ public sealed class StationReportsRangeTests
         Assert.InRange(listeners, 1, visits.Count - 1);
         Assert.All(visits, static visit => Assert.Equal(visit.ConnectedTime, (visit.ConnectedUntil - visit.ConnectedOn).TotalSeconds));
     }
+
+    [Fact]
+    public async Task AStationWithoutListenersIsAnEmptyListAsync()
+    {
+        const string Path = "/api/station/1/listeners?unique=true";
+        using RecordedAzuraCastClient recorded = RecordedKit.Answering("GET", Path, MediaTypeNames.Application.Json, "[]");
+        AzuraCastStationReportsListListenersQuery query = new() { Unique = true };
+
+        IReadOnlyList<AzuraCastListener> listeners = await recorded.Client.Station(1).Reports.ListListenersAsync(query, TestContext.Current.CancellationToken);
+
+        CallAssert.Sent(recorded, HttpMethod.Get, Path);
+        Assert.Empty(listeners);
+    }
 }

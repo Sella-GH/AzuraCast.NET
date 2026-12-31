@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using AzuraCast.Api.Serialization;
 using AzuraCast.Api.Stations;
+using AzuraCast.Api.Stations.Playlists;
 
 using Xunit;
 
@@ -21,5 +22,14 @@ public sealed class PlaylistEnumListTests
         Assert.NotNull(schedule);
         Assert.Equal([AzuraCastDayOfWeek.Monday, AzuraCastDayOfWeek.Sunday], schedule.Days);
         Assert.Equal(7, Convert.ToInt32(AzuraCastDayOfWeek.Sunday, CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void AnEmptyListIsNoBackendOption()
+    {
+        AzuraCastStationPlaylist? playlist = JsonSerializer.Deserialize("""{"id":1,"backend_options":[]}""", AzuraCastJsonContext.Default.AzuraCastStationPlaylist);
+
+        Assert.NotNull(playlist);
+        Assert.Empty(playlist.BackendOptions);
     }
 }

@@ -49,6 +49,21 @@ public sealed class StationWebhooksApiTests
     }
 
     [Fact]
+    public async Task GetOfAnUnknownWebhookTypeReadsTheCommonPropertiesAsync()
+    {
+        const string Path = "/api/station/2/webhook/9";
+        const string Webhook = """{"station_id":2,"name":"Future","type":"future_service","is_enabled":true,"triggers":["song_changed"],"config":{"key":"value"},"metadata":null,"id":9}""";
+        using RecordedAzuraCastClient recorded = RecordedKit.Answering("GET", Path, MediaTypeNames.Application.Json, Webhook);
+
+        AzuraCastStationWebhook webhook = await recorded.Client.Station(2).Webhooks.GetAsync(9, TestContext.Current.CancellationToken);
+
+        Assert.Equal(typeof(AzuraCastStationWebhook), webhook.GetType());
+        Assert.Equal(9, webhook.Id);
+        Assert.Equal("Future", webhook.Name);
+        Assert.Null(webhook.Metadata);
+    }
+
+    [Fact]
     public async Task CreateSendsTheTypeOfTheWebhookAndReturnsTheCreatedOneAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-webhooks-create");

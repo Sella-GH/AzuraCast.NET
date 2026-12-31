@@ -78,6 +78,20 @@ public sealed class PublicNowPlayingReconnectTests
         Assert.Equal(2, host.Handler.Requests.Count);
     }
 
+    [Fact]
+    public async Task ADisconnectWithoutACodeOrAReasonReconnectsAsync()
+    {
+        using LiveFeedHost host = LiveFeedHost.ForStationOne();
+        host.Handler.EnqueueEnding(LiveFeedFrames.Publication + LiveFeedFrames.Frame("""{"disconnect":{}}"""));
+        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[2]);
+
+        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], TestContext.Current.CancellationToken), 2);
+        await host.PassReconnectDelaysAsync(1);
+
+        Assert.Equal(2, (await taken).Count);
+        Assert.Equal(2, host.Handler.Requests.Count);
+    }
+
     [Theory]
     [InlineData(2999)]
     [InlineData(4500)]

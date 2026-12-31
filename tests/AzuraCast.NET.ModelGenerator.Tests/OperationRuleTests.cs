@@ -602,6 +602,8 @@ public sealed class OperationRuleTests
     }
 
     [Theory]
+    [InlineData("{type: object, properties: {a: {type: string}}}")]
+    [InlineData("{$ref: '#/components/schemas/Thing'}")]
     [InlineData("{items: {type: string}}")]
     [InlineData("{oneOf: [{type: array, items: {type: integer}}, {type: string}]}")]
     public void AParameterThatIsAnArrayOrAnObjectStopsTheGenerator(string schema)
@@ -613,7 +615,9 @@ public sealed class OperationRuleTests
     }
 
     [Theory]
+    [InlineData("{type: integer, nullable: true}", "Integer")]
     [InlineData("{anyOf: [{type: integer}, {type: string}]}", "String")]
+    [InlineData("{oneOf: [{type: boolean}, {type: string}]}", "String")]
     [InlineData("{allOf: [{type: integer, minimum: 1}]}", "Integer")]
     public void AParameterTakesTheKindOfItsSchemaAndIsATextWhenATextIsOneOfSeveral(string schema, string expected)
         => Assert.Equal(Enum.Parse<ParameterType>(expected), RunGet(schema).Operation("getA").Parameters.Single().Type);

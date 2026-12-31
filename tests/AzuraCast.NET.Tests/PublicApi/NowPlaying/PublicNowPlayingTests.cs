@@ -26,7 +26,7 @@ public sealed class PublicNowPlayingTests
         };
 
     [Fact]
-    public async Task ListReadsEveryStationWithoutAKeyAsync()
+    public async Task TheNormalCaseWorksAndTheListReadsEveryStationWithoutAKeyAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("nowplaying");
 

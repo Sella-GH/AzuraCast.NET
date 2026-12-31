@@ -22,4 +22,10 @@ public sealed class NumberedEnumTests
         Assert.Equal(Ripeness.Ripe, read.One);
         Assert.Equal([Ripeness.Ripe, Ripeness.Green], read.Many);
     }
+
+    [Theory]
+    [InlineData("""{"many":["Ripe"]}""")]
+    [InlineData("""{"one":"Rotten"}""")]
+    public void ATextIsRefusedInsteadOfBeingDropped(string json)
+        => Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(json, ConverterSampleContext.Default.RipenessHolder));
 }

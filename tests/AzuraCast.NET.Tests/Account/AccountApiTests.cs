@@ -110,6 +110,20 @@ public sealed class AccountApiTests
     }
 
     [Fact]
+    public async Task RegisterTwoFactorWithACodeSendsSecretAndCodeAsync()
+    {
+        using RecordedAzuraCastClient recorded = RecordedKit.Create([], RecordedKit.Status("PUT", $"{Account}/two-factor"));
+        AzuraCastAccountTwoFactorUpdateRequest request = new() { Secret = "FAKE-SECRET-0001", Otp = "123456" };
+
+        AzuraCastAccountTwoFactorRegistrationResult result = await recorded.Client.Account.RegisterTwoFactorAsync(request, TestContext.Current.CancellationToken);
+
+        RecordedRequest sent = CallAssert.Sent(recorded, HttpMethod.Put, $"{Account}/two-factor");
+        CallAssert.AssertSentKey(sent);
+        Assert.Equal("""{"secret":"FAKE-SECRET-0001","otp":"123456"}""", sent.Body);
+        Assert.True(result.Success);
+    }
+
+    [Fact]
     public async Task DeleteTwoFactorSendsADeleteAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("account-two-factor-delete");

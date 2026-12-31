@@ -77,6 +77,7 @@ public sealed class RootOptionsGuardTests
 
     [Theory]
     [InlineData(-1)]
+    [InlineData(0)]
     [InlineData((100 * 1024 * 1024) + 1)]
     public void AChunkSizeOutsideItsRangeIsRefusedWhenItIsAssigned(int size)
     {
@@ -106,6 +107,7 @@ public sealed class RootOptionsGuardTests
 
     [Theory]
     [InlineData("")]
+    [InlineData("   ")]
     [InlineData(RootTestKit.BadKey)]
     public void AKeyThatAHeaderCannotCarryIsRefusedWhenItIsAssignedAndTheMessageHoldsNoKey(string key)
     {

@@ -109,6 +109,14 @@ public sealed class EnumRuleTests
     }
 
     [Fact]
+    public void AValueWithoutALetterTakesTheNameThatTheDocumentGivesIt()
+    {
+        GeneratorHarness harness = GeneratorHarness.Run("Mode: {type: string, enum: ['*'], x-enumNames: [All]}", enumTexts: GeneratorHarness.Texts("AzuraCastMode", "AzuraCastMode.*"));
+
+        Assert.Contains("[JsonStringEnumMemberName(\"*\")]\r\n    All", harness.Source("AzuraCastMode"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AnEmptyTextTakesTheNameThatTheDocumentGivesIt()
     {
         GeneratorHarness harness = GeneratorHarness.Run("Mode: {type: string, enum: ['', a], x-enumNames: [NotSet, A]}", enumTexts: GeneratorHarness.Texts("AzuraCastMode", "AzuraCastMode.", "AzuraCastMode.a"));

@@ -16,6 +16,7 @@ public sealed class CaptureLanguageTests
     [InlineData("0.links.self#last", "3")]
     [InlineData("""0.links.self~playlist/(\d+)""", "3")]
     [InlineData("[name=a.b].id", "9")]
+    [InlineData("[id=9].name", "a.b")]
     public void AnAnswerGivesTheValueAtItsPlace(string place, string expected)
     {
         using JsonDocument document = JsonDocument.Parse(Answer);
@@ -24,6 +25,7 @@ public sealed class CaptureLanguageTests
     }
 
     [Theory]
+    [InlineData("[ok=true].id")]
     [InlineData("3.id")]
     [InlineData("-4.id")]
     [InlineData("0.id.deeper")]

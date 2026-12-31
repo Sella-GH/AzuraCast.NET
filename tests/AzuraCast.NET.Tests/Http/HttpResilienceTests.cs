@@ -24,6 +24,23 @@ namespace AzuraCast.NET.Tests.Http;
 public sealed class HttpResilienceTests
 {
     [Fact]
+    public async Task ARateLimitingServerIsAskedAFewTimesNotForEverAsync()
+    {
+        using FakeHttpHandler mockServer = FakeHttpHandler.Answering(static _ =>
+        {
+            HttpResponseMessage response = FakeHttpHandler.Respond(HttpStatusCode.TooManyRequests, MediaTypeNames.Application.Json, """{"code":429,"type":"RateLimitExceededException","message":"Slow down.","formatted_message":"Slow down.","extra_data":[],"success":false}""");
+            response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.Zero);
+            return response;
+        });
+        using HttpTestHost host = new(mockServer);
+
+        AzuraCastRateLimitException exception = await Assert.ThrowsAsync<AzuraCastRateLimitException>(host.GetStatusAsync);
+
+        Assert.Equal(4, mockServer.Seen.Count);
+        Assert.Equal(TimeSpan.Zero, exception.RetryAfter);
+    }
+
+    [Fact]
     public async Task AGetIsRetriedAfterAServerErrorAndAPostIsNotAsync()
     {
         int calls = 0;

@@ -146,6 +146,16 @@ public sealed class ErrorsExceptionTextTests
     }
 
     [Fact]
+    public void AnExceptionWithoutValuesShowsNoPropertyLine()
+    {
+        AzuraCastValidationException validation = new("It failed.") { ErrorType = string.Empty, FormattedMessage = " \r\n " };
+        AzuraCastLiveDisconnectedException disconnected = new("It ended.");
+
+        Assert.Equal("AzuraCast.Api.Errors.AzuraCastValidationException: It failed.", validation.ToString());
+        Assert.Equal("AzuraCast.Api.Errors.AzuraCastLiveDisconnectedException: It ended.", disconnected.ToString());
+    }
+
+    [Fact]
     public void AValueCannotStartALineOfItsOwn()
     {
         AzuraCastLiveDisconnectedException exception = new("It ended.") { DisconnectReason = "a\r\nERROR: forged\u001b[31m\u0085b\u2028c\0d" };

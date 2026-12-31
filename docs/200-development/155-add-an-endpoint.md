@@ -124,6 +124,7 @@ Add the test next to those of the area, as [StationQueueApiTests.cs](../../tests
 Load the fixture with [`RecordedAzuraCastClient.FromFixtures`](../../tests/AzuraCast.NET.Tests/RecordedAzuraCastClient.cs), call the method, assert the request with [`CallAssert.Sent`](../../tests/AzuraCast.NET.Tests/CallAssert.cs) (method and path) and a few values of the answer.
 A method that names a record needs a row in the not-found test of its area instead, such as `AMissingRecordIsANotFoundExceptionOfEveryMethodThatNamesAFileAsync` in [StationMediaApiTests.cs](../../tests/AzuraCast.NET.Tests/Stations/Media/StationMediaApiTests.cs), when the method does nothing but send: the row checks the method, the path and the ID, and what reads an answer has tests of its own.
 Write a test of its own for what the method does beyond that, such as a value that it converts, a header that it reads or a check of an argument.
+An ID of zero or less, a missing or empty text, a missing file and a call without its query need no test of their own, because [PathArgumentTests.cs](../../tests/AzuraCast.NET.Tests/Contract/PathArgumentTests.cs) checks them for every method.
 Add no test for an error that every call maps in the same way, such as a refused key, because [ErrorsMapperMatrixTests.cs](../../tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs) holds the answers with their exceptions.
 
 ### Update the documents

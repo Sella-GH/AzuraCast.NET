@@ -24,6 +24,7 @@ public sealed class StationUrlsTests
     }
 
     [Theory]
+    [InlineData(RootTestKit.Address, " ", "stationShortName")]
     [InlineData(RootTestKit.Address, "..", "stationShortName")]
     [InlineData("http://[fe80::1%25eth0]/", "azuratest_radio", "baseAddress")]
     public void ACustomListenAddressDoesNotHideABadArgument(string baseAddress, string stationShortName, string parameterName)

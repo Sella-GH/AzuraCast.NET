@@ -13,9 +13,11 @@ public sealed class NameConverterTests
     public void AWireNameBecomesPascalCaseAndADigitAtTheStartGetsTheValuePrefix()
         => Assert.Equal("Value3DMode", NameConverter.ToPascalCase("3_d_mode"));
 
-    [Fact]
-    public void AnEmptyWireNameIsRefused()
-        => Assert.Throws<ArgumentException>(static () => NameConverter.ToPascalCase(string.Empty));
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void AnEmptyWireNameIsRefused(string wireName)
+        => Assert.Throws<ArgumentException>(() => NameConverter.ToPascalCase(wireName));
 
     [Theory]
     [InlineData("", "AzuraCast.Api")]

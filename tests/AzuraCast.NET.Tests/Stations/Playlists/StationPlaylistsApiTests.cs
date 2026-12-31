@@ -43,7 +43,7 @@ public sealed class StationPlaylistsApiTests
     }
 
     [Fact]
-    public async Task CreateSendsTheSettingsAndReadsTheCreatedPlaylistAsync()
+    public async Task TheNormalCaseWorksAndCreateSendsTheSettingsAndReadsThePlaylistAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-playlist-create");
         AzuraCastStationPlaylistCreateRequest request = new() { Name = "rw88-created", Order = AzuraCastPlaylistOrder.Shuffle };
@@ -84,7 +84,7 @@ public sealed class StationPlaylistsApiTests
     }
 
     [Fact]
-    public async Task ExportAllConfigurationsDownloadsTheJsonOfTheStationAsync()
+    public async Task TheNormalCaseWorksAndTheExportDownloadsTheJsonOfTheStationAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-playlists-export-config");
 

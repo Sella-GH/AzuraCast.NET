@@ -26,7 +26,7 @@ namespace AzuraCast.NET.Tests.PublicApi.NowPlaying;
 public sealed class PublicNowPlayingWatchTests
 {
     [Fact]
-    public async Task TheRecordedFeedGivesTheCurrentStateAndEveryPublicationAsync()
+    public async Task TheNormalCaseWorksAndTheFeedGivesTheCurrentStateAndEveryPublicationAsync()
     {
         using RecordedAzuraCastClient recorded = new([FixtureFiles.Read("nowplaying-1"), LiveFeedFrames.Feed], new FakeTimeProvider(DateTimeOffset.UnixEpoch));
 
