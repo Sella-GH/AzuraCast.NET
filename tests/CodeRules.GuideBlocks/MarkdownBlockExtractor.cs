@@ -22,8 +22,9 @@ public static partial class MarkdownBlockExtractor
     /// Gives the C# code blocks of a Markdown text.
     /// A block with a <c language="xml">&lt;!-- not compiled: reason --&gt;</c> line directly before its fence is left out.
     /// A block in a DocFX tab whose id names a framework, such as <c language="text"># [.NET 11](#tab/net11)</c>, is for that framework, up to the <c language="text">---</c> that closes the group.
-    /// A fence tagged <c language="text">cs</c>, <c language="text">c#</c> or <c language="text">csx</c>, and a C# fence that has a marker without a reason, stands in a tab of a framework that the tests do not target or never closes, come back as a block with a problem.
-    /// So does a C# fence in a quote or an alert, because its lines are not read there.
+    /// A fence whose tag is <c language="text">cs</c>, <c language="text">c#</c> or <c language="text">csx</c>, or has something behind its C# name, such as <c language="text">csharp{1}</c>, comes back as a block with a problem.
+    /// So does a C# fence that has a marker without a reason, stands in a tab of a framework that the tests do not target or never closes.
+    /// A C# fence in a quote or an alert comes back with a problem too, because its lines are not read there.
     /// </summary>
     /// <param name="path">The repository path of the file, used in every finding.</param>
     /// <param name="markdown">The text of the file.</param>
@@ -67,7 +68,7 @@ public static partial class MarkdownBlockExtractor
             string code = string.Join('\n', lines[index..end].Select(line => StripIndent(line, indent)));
             index = (closed) ? end + 1 : end;
 
-            if (!CSharpTags.Contains(tag))
+            if (!IsCSharpFenceTag(tag))
                 continue;
 
             string? framework = (tab?.StartsWith(FrameworkTabPrefix, StringComparison.Ordinal) is true) ? tab : null;
@@ -94,8 +95,17 @@ public static partial class MarkdownBlockExtractor
     private static bool IsQuotedCSharpFence(string line)
     {
         Match quoted = QuotedOpeningPattern.Match(line);
-        return quoted.Success && CSharpTags.Contains(quoted.Groups["tag"].Value);
+        return quoted.Success && IsCSharpFenceTag(quoted.Groups["tag"].Value);
     }
+
+    /// <summary>
+    /// Says whether the tag of a fence starts with a name of C#.
+    /// </summary>
+    /// <remarks>
+    /// A renderer may read more behind the name of the language, such as the lines to highlight.
+    /// </remarks>
+    private static bool IsCSharpFenceTag(string tag)
+        => CSharpTags.Contains(LanguageNamePattern.Match(tag).Value);
 
     private static MarkdownCodeBlock QuotedBlock(string path, int fenceLine)
         => new()
@@ -157,6 +167,9 @@ public static partial class MarkdownBlockExtractor
 
     [GeneratedRegex(@"^[-*+.)0-9 \t]*>[-*+.)0-9> \t]*(?:`{3,}(?!.*`)|~{3,})[ \t]*(?<tag>[^`\s]*)", RegexOptions.None, matchTimeoutMilliseconds: TimeoutMilliseconds)]
     private static partial Regex QuotedOpeningPattern { get; }
+
+    [GeneratedRegex(@"^[\p{L}\p{Nd}#]*", RegexOptions.None, matchTimeoutMilliseconds: TimeoutMilliseconds)]
+    private static partial Regex LanguageNamePattern { get; }
 
     [GeneratedRegex(@"^#+[ \t]*\[[^\]]*\]\(#tab/(?<id>[^)\s]+)\)", RegexOptions.None, matchTimeoutMilliseconds: TimeoutMilliseconds)]
     private static partial Regex TabPattern { get; }

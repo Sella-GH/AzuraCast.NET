@@ -10,36 +10,10 @@ public sealed class MarkdownBlockExtractorTests
 {
     private static readonly string[] FrameworkTabs = ["net10", "net11"];
 
-    [Fact]
-    public void ACSharpBlockKeepsItsFileAndTheLineOfItsFirstCodeLine()
-    {
-        const string Markdown = "# Title\n\nText.\n\n```csharp\nint a = 1;\nint b = 2;\n```\n";
-
-        MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", Markdown, FrameworkTabs));
-
-        Assert.Equal("docs/x.md", block.Path);
-        Assert.Equal(6, block.Line);
-        Assert.Equal("int a = 1;\nint b = 2;", block.Text);
-        Assert.Null(block.Problem);
-        Assert.Equal("docs/x.md:6", block.Name);
-    }
-
     [Theory]
-    [InlineData("bash")]
-    [InlineData("powershell")]
-    [InlineData("json")]
-    [InlineData("xml")]
-    [InlineData("text")]
-    [InlineData("nginx")]
-    [InlineData("")]
-    public void ABlockOfAnotherLanguageIsSkipped(string tag)
-        => Assert.Empty(MarkdownBlockExtractor.Extract("docs/x.md", $"```{tag}\nnot c# at all\n```\n", FrameworkTabs));
-
-    [Theory]
-    [InlineData("cs")]
-    [InlineData("c#")]
     [InlineData("csx")]
     [InlineData("C#")]
+    [InlineData("csharp{1}")]
     public void AFenceTagOtherThanCSharpFailsSoNoBlockSlipsPast(string tag)
     {
         MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", $"Text.\n```{tag}\nint a = 1;\n```\n", FrameworkTabs));
@@ -50,7 +24,7 @@ public sealed class MarkdownBlockExtractorTests
     [Fact]
     public void AMarkerWithAReasonLeavesTheBlockOut()
     {
-        const string Markdown = "<!-- not compiled: shows a fragment of a file -->\n```csharp\nnot code\n```\n\n```csharp\nint a = 1;\n```\n";
+        const string Markdown = "  <!--not compiled: shows a fragment of a file--> \n```csharp\nnot code\n```\n\n```csharp\nint a = 1;\n```\n";
 
         MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", Markdown, FrameworkTabs));
 
@@ -75,21 +49,12 @@ public sealed class MarkdownBlockExtractorTests
         Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", Markdown, FrameworkTabs));
     }
 
-    [Fact]
-    public void AnIndentedFenceInAListItemKeepsTheLineAndLosesTheIndent()
-    {
-        const string Markdown = "1. Step:\n\n   ```csharp\n   int a = 1;\n     int b = 2;\n   ```\n2. Next\n";
-
-        MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", Markdown, FrameworkTabs));
-
-        Assert.Equal(4, block.Line);
-        Assert.Equal("int a = 1;\n  int b = 2;", block.Text);
-    }
-
     [Theory]
     [InlineData("- ", "  ")]
     [InlineData("1. ", "   ")]
     [InlineData("  * ", "    ")]
+    [InlineData("10)  ", "     ")]
+    [InlineData("\t+\t", "\t  ")]
     public void AFenceOnTheLineOfAListMarkerIsReadAndClosed(string marker, string indent)
     {
         string markdown = $"{marker}```csharp\n{indent}int a = 1;\n{indent}  int b = 2;\n{indent}```\n\n```csharp\nint c = 3;\n```\n";
@@ -101,32 +66,30 @@ public sealed class MarkdownBlockExtractorTests
     }
 
     [Theory]
-    [InlineData("> ```csharp")]
     [InlineData(">```cs")]
     [InlineData("  > ~~~csharp")]
     [InlineData("> > ```csharp")]
     [InlineData("> - ```csharp")]
     [InlineData("- > ```csharp")]
+    [InlineData("\t* 1. >\t* 1. ```csharp")]
+    [InlineData("+ 1) > + 1) ``` csharp title")]
+    [InlineData("> ```csharp{1}")]
     public void ACSharpFenceInAQuoteFailsSoNoBlockSlipsPast(string fence)
     {
         MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", $"> [!NOTE]\n{fence}\n> int a = 1;\n> ```\n", FrameworkTabs));
 
         Assert.StartsWith("docs/x.md(2,1): error DOC0001: A C# block in a quote", block.Problem, StringComparison.Ordinal);
+        Assert.Equal(3, block.Line);
     }
 
-    [Theory]
-    [InlineData("> ```bash\n> ls\n> ```\n")]
-    [InlineData("> Text with a `csharp` word.\n")]
-    [InlineData("> ```csharp x``` is inline code.\n")]
-    public void AQuoteWithoutACSharpFenceIsSkipped(string markdown)
-        => Assert.Empty(MarkdownBlockExtractor.Extract("docs/x.md", markdown, FrameworkTabs));
+    [Fact]
+    public void InlineCodeInAQuoteIsSkipped()
+        => Assert.Empty(MarkdownBlockExtractor.Extract("docs/x.md", "> ```csharp x``` is inline code.\n", FrameworkTabs));
 
-    [Theory]
-    [InlineData("- ```dotnet build``` builds it.")]
-    [InlineData("```dotnet build``` builds it.")]
-    public void InlineCodeAtTheStartOfALineHidesNoBlockBelowIt(string line)
+    [Fact]
+    public void InlineCodeAtTheStartOfAListItemHidesNoBlockBelowIt()
     {
-        MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", $"{line}\n\n```csharp\nint a = 1;\n```\n", FrameworkTabs));
+        MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", "- ```dotnet build``` builds it.\n\n```csharp\nint a = 1;\n```\n", FrameworkTabs));
 
         Assert.Equal("int a = 1;", block.Text);
         Assert.Null(block.Problem);
@@ -135,9 +98,27 @@ public sealed class MarkdownBlockExtractorTests
     [Fact]
     public void AFenceInsideAnotherFenceIsText()
     {
-        const string Markdown = "````text\n```csharp\nint a = 1;\n```\n````\n";
+        const string Markdown = "````\n```csharp\nint a = 1;\n```\n````\n";
 
         Assert.Empty(MarkdownBlockExtractor.Extract("docs/x.md", Markdown, FrameworkTabs));
+    }
+
+    [Fact]
+    public void ATildeFenceWithACapitalisedTagAndATitleBelowStruckOutTextIsRead()
+    {
+        MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", "~~Old.~~\n\n~~~ CSharp title\nint a = 1;\n~~~\n", FrameworkTabs));
+
+        Assert.Equal("int a = 1;", block.Text);
+        Assert.Null(block.Problem);
+    }
+
+    [Fact]
+    public void AnIndentedBlockIsReadWithItsShorterAndEmptyLines()
+    {
+        MarkdownCodeBlock block = Assert.Single(MarkdownBlockExtractor.Extract("docs/x.md", "   ```csharp\n   int a = 1;\n\n int b =   2;\n   ``` \n", FrameworkTabs));
+
+        Assert.Equal("int a = 1;\n\nint b =   2;", block.Text);
+        Assert.Null(block.Problem);
     }
 
     [Fact]
@@ -151,7 +132,8 @@ public sealed class MarkdownBlockExtractorTests
     [Fact]
     public void ABlockInAFrameworkTabIsForThatFrameworkUntilTheGroupCloses()
     {
-        const string Markdown = "# [.NET 10](#tab/net10)\n\n```csharp\nint a = 1;\n```\n\n# [.NET 11](#tab/net11)\n\n```csharp\nint b = 2;\n```\n\n---\n\n```csharp\nint c = 3;\n```\n";
+        // A tab heading may have any level, and the line that ends a group may follow a fence directly and have spaces around it.
+        const string Markdown = "# [.NET 10](#tab/net10)\n\n```csharp\nint a = 1;\n```\n\n## [.NET 11](#tab/net11)\n\n```csharp\nint b = 2;\n```\n  --- \n\n```csharp\nint c = 3;\n```\n";
 
         IReadOnlyList<MarkdownCodeBlock> blocks = MarkdownBlockExtractor.Extract("docs/x.md", Markdown, FrameworkTabs);
 

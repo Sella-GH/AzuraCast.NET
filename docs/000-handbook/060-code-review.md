@@ -1,10 +1,10 @@
 ---
 title: Code review
 type: rules
-summary: The baseline that every pull request is checked against before it merges, the five review guidelines that always apply, the automatic review loop, and how a finding is reported.
+summary: The baseline that every pull request is checked against, the five review guidelines that always apply, the automatic review loop, how to wait for a person, and how a finding is reported.
 audience: [agent, human]
-covers: [scripts/Test-PullRequestReady.ps1, scripts/PullRequestReady.psm1, scripts/PullRequestRead.psm1]
-last_reviewed: 2026-12-28
+covers: [scripts/Test-PullRequestReady.ps1, scripts/PullRequestReady.psm1, scripts/PullRequestRead.psm1, scripts/PullRequestWorkflow.psm1]
+last_reviewed: 2026-12-30
 status: current
 ---
 
@@ -27,7 +27,7 @@ A green build proves nothing for the rules that no analyser enforces.
    A test that was weakened, skipped or deleted to get green is a defect.
 4. **A changed screen that somebody has looked at.**
    A build does not show a layout that clips, a text that is missing or a control that does nothing.
-   The author runs the program and uses what changed, and the pull request shows a screenshot of what users see and says what was tried and what was not ([the running program](010-working-rules.md#the-running-program)).
+   The author runs the program and uses what changed, and the pull request shows [screenshots](040-commits-and-prs.md#reports) of what users see and says what was tried and what was not ([the running program](010-working-rules.md#the-running-program)).
 5. **Framework first.**
    New code does not rebuild what the platform, a package in use or this repository already offers.
    A check can see only the form of the [line](010-working-rules.md#framework-first), so the review judges whether the search was real and whether the reason holds.
@@ -102,8 +102,29 @@ pwsh scripts/Test-PullRequestReady.ps1 -PullRequest <number> -Wait
 
 It ends with 0 when the pull request is ready, 1 when it is not and 2 when the check itself failed, because an answer that nobody could read is no pass.
 Give the head that it prints to `gh pr merge --match-head-commit`, so that a later push is not merged unseen.
-`-WithoutCheckRuns`, `-WithoutCodex` and `-WithoutLocalCheck` are for a project where no workflow runs on a pull request, where Codex does not review or where no status is posted.
+It asks for no check run where no workflow file starts for a pull request, because the run would never come.
+`-WithoutCheckRuns` is for a pull request that every workflow leaves out, for example by its paths, `-WithoutCodex` for a project where Codex does not review, and `-WithoutLocalCheck` for one where no status is posted.
 A ready pull request still waits for [the owner's decision](010-working-rules.md#reviews-and-merges).
+
+## Waiting for a person
+
+A person can take hours to merge or to review, so a session waits for the event and does not ask again and again.
+[`gh event listen`](https://cli.github.com/manual/gh_event_listen) ends with the first event of the pull request.
+It is a [preview](https://docs.github.com/en/integrations/how-tos/using-github-event-streams) for accounts that GitHub has switched on (2026-12-30).
+
+1. **Start the listener in the background first, and read the pull request once it prints `Listening for events`,** because an event from before that moment is never delivered:
+
+   ```bash
+   gh event listen --resource https://github.com/<owner>/<repository>/pull/<number> --event com.github.pull_request.state.changed.v1,com.github.pull_request.review.submitted.v1 --timeout 2h
+   ```
+
+2. **Read the pull request again after every end of the listener, also after exit code 8, which says that the time is over.**
+   An event is lost while the connection is broken, one can come twice, and a reply to a comment on the diff counts as a review, so only the pull request itself says what happened.
+   Start the listener again while the answer is still open.
+3. **Never wait with it for the checks of a merge.**
+   It reports no commit status, such as `local-check`, and no edited comment, such as the state of the [automatic review](#knowing-when-the-review-is-done).
+   `Test-PullRequestReady.ps1 -Wait` reads both.
+4. **Where the account has no access to the preview, read the pull request every few minutes instead,** because the listener then ends at once with an error.
 
 ## Reporting a finding
 
