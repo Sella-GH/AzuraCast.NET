@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 5.12 is the compiler of SDK 11.0.1xx. It runs the source generator of the SDK that builds the tests, so it moves with that SDK. -->
+    <!-- The version is that of the compiler in the SDK that builds the tests. It runs the source generator of that SDK, so it moves with it. -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
   </ItemGroup>
 
