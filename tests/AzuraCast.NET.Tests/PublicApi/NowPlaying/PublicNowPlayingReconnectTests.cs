@@ -63,7 +63,9 @@ public sealed class PublicNowPlayingReconnectTests
 
     [Theory]
     [InlineData(3000)]
+    [InlineData(3499)]
     [InlineData(4000)]
+    [InlineData(4499)]
     public async Task ADisconnectWithAReconnectCodeReconnectsAsync(int code)
     {
         using LiveFeedHost host = LiveFeedHost.ForStationOne();
@@ -174,6 +176,39 @@ public sealed class PublicNowPlayingReconnectTests
 
         Assert.Equal(first, again);
         Assert.NotEqual(first, other);
+    }
+
+    [Fact]
+    public async Task AConnectionThatDeliversAPingStartsTheCountOfAttemptsAgainAsync()
+    {
+        using LiveFeedHost host = LiveFeedHost.ForStationOne();
+        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 1 };
+        string lasting = LiveFeedFrames.Frames[0] + LiveFeedFrames.Frames[3];
+        host.Handler.EnqueueEnding(lasting);
+        host.Handler.EnqueueEnding(lasting);
+        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[0] + LiveFeedFrames.Frames[2]);
+
+        Task<List<AzuraCastNowPlayingUpdate>> taken = LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 2);
+        await host.PassReconnectDelaysAsync(2);
+
+        List<AzuraCastNowPlayingUpdate> updates = await taken;
+        Assert.Equal([32, 61], [.. updates.ConvertAll(static update => update.NowPlaying.NowPlaying?.Elapsed ?? 0)]);
+        Assert.Equal(3, host.Handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task AConnectionThatDropsRightAfterItsConnectReplyUsesAnAttemptUpAsync()
+    {
+        using LiveFeedHost host = LiveFeedHost.ForStationOne();
+        AzuraCastNowPlayingWatchOptions options = new() { MaxReconnectAttempts = 1 };
+        host.Handler.EnqueueEnding(LiveFeedFrames.Publication);
+        host.Handler.EnqueueEnding(LiveFeedFrames.Frames[0]);
+
+        Task<Exception?> failure = Record.ExceptionAsync(async () => await LiveFeedHost.TakeAsync(host.NowPlaying.WatchAsync([1], options, TestContext.Current.CancellationToken), 3)).AsTask();
+        await host.PassReconnectDelaysAsync(1);
+
+        _ = Assert.IsType<AzuraCastTransportException>(await failure);
+        Assert.Equal(2, host.Handler.Requests.Count);
     }
 
     [Fact]

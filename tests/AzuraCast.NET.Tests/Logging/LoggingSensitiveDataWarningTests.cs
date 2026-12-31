@@ -52,6 +52,33 @@ public sealed class LoggingSensitiveDataWarningTests
     }
 
     [Fact]
+    public async Task ASwitchThatChangesBetweenCallsAppliesToTheNextCallAsync()
+    {
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        Dictionary<string, string?> values = new(StringComparer.Ordinal)
+        {
+            ["Main:BaseAddress"] = RootTestKit.Address,
+            ["Main:ApiKey"] = RootTestKit.Key,
+            ["Main:LogSensitiveData"] = "false"
+        };
+        IConfigurationRoot configuration = RootTestKit.CreateConfiguration(values);
+        ServiceCollection services = RootTestKit.CreateServices(LogLevel.Trace);
+        services.AddAzuraCast("main", configuration.GetSection("Main"), RootTestKit.Server(stubServer));
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        IAzuraCastClient client = provider.GetRequiredService<IAzuraCastClientFactory>().Create("main");
+
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+        configuration["Main:LogSensitiveData"] = "true";
+        configuration.Reload();
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+
+        IReadOnlyList<FakeLogRecord> sending = LoggingTestKit.WithId(provider.GetFakeLogCollector(), 3000);
+        Assert.Equal(2, sending.Count);
+        Assert.Contains("X-API-Key: ***", LoggingTestKit.State(sending[0], "Headers"), StringComparison.Ordinal);
+        Assert.Contains($"X-API-Key: {RootTestKit.Key}", LoggingTestKit.State(sending[1], "Headers"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheSwitchOfOneCallWarnsOnceForTheFactoryAsync()
     {
         using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();

@@ -9,14 +9,17 @@ namespace AzuraCast.NET.Tests.Serialization;
 
 public sealed class RequestPropertySetTests
 {
-    [Fact]
-    public void MarkingAnIndexMarksOnlyThatIndex()
+    [Theory]
+    [InlineData(63)]
+    [InlineData(64)]
+    [InlineData(127)]
+    public void MarkingAnIndexMarksOnlyThatIndex(int index)
     {
         RequestPropertySet set = default;
 
-        set.Mark(64);
+        set.Mark(index);
 
-        Assert.All(Enumerable.Range(0, RequestPropertySet.Capacity), candidate => Assert.Equal(candidate is 64, set.IsMarked(candidate)));
+        Assert.All(Enumerable.Range(0, RequestPropertySet.Capacity), candidate => Assert.Equal(candidate == index, set.IsMarked(candidate)));
     }
 
     [Fact]

@@ -22,6 +22,15 @@ public sealed class HttpAnswerLimitTests
     private const string Text = "a,b\n1,2\n";
 
     [Fact]
+    public async Task ATextAnswerAsLongAsTheLimitIsReadAsync()
+    {
+        using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Csv, Text);
+        using HttpTestHost host = new(stubServer, configureBuilders: static builders => builders.Client.ConfigureHttpClient(static client => client.MaxResponseContentBufferSize = Text.Length));
+
+        Assert.Equal(Text, await GetReportAsync(host));
+    }
+
+    [Fact]
     public async Task ATextAnswerOverTheLimitIsRefusedAsync()
     {
         using FakeHttpHandler stubServer = FakeHttpHandler.Answering(HttpStatusCode.OK, MediaTypeNames.Text.Csv, Text);

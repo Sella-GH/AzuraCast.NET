@@ -49,4 +49,27 @@ public sealed class PublicNowPlayingWatchOptionsTests
         Assert.Equal(nameof(AzuraCastNowPlayingWatchOptions.MaxReconnectAttempts), exception.ParamName);
         Assert.Equal(10, options.MaxReconnectAttempts);
     }
+
+    [Fact]
+    public void TheEdgesOfTheRangesAreAccepted()
+    {
+        AzuraCastNowPlayingWatchOptions options = new()
+        {
+            ConnectTimeout = TimeSpan.FromSeconds(1),
+            MaxReconnectDelay = TimeSpan.FromHours(1),
+            MaxReconnectAttempts = 1000
+        };
+
+        options.MaxReconnectAttempts = 0;
+
+        Assert.Equal(TimeSpan.FromSeconds(1), options.ConnectTimeout);
+        Assert.Equal(TimeSpan.FromHours(1), options.MaxReconnectDelay);
+        Assert.Equal(0, options.MaxReconnectAttempts);
+
+        options.ConnectTimeout = TimeSpan.FromHours(1);
+        options.MaxReconnectDelay = TimeSpan.FromSeconds(1);
+
+        Assert.Equal(TimeSpan.FromHours(1), options.ConnectTimeout);
+        Assert.Equal(TimeSpan.FromSeconds(1), options.MaxReconnectDelay);
+    }
 }
