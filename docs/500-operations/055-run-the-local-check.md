@@ -49,7 +49,7 @@ What each check does and why it refuses is in [the local check](030-local-check.
    ```
 
    **Expect:** no failed test.
-   The local check in step 4 runs the test folders that the change reaches as well ([the test graph](090-choice-of-the-script-tests.md#the-test-graph)), unless they were [checked in this state](090-choice-of-the-script-tests.md#files-that-were-checked), so this step finds a failure sooner.
+   The local check in step 4 runs the test folders that the change reaches as well ([the test graph](090-choice-of-the-script-tests.md#the-test-graph)), so this step finds a failure sooner.
    **Otherwise:** fix the script or the test, and run the step again.
 4. Run the local check on the committed state and push the branch when it passes:
 
