@@ -67,7 +67,7 @@ A coding agent follows it through the skill [upgrade-azuracast](../../.agents/sk
 
    **Expect:** the build ends with 0 warnings.
    **Otherwise:** fix a model that fails by a patch of [patches.yml](../../openapi/patches.yml) or by a generator rule, never in a `*.g.cs` file.
-5. Read what the release changed outside the document: its notes in the `CHANGELOG.md` of AzuraCast at the new tag, and the changed files of its backend:
+5. Read what the release changed outside the document: its notes in the [`CHANGELOG.md`](https://github.com/AzuraCast/AzuraCast/blob/stable/CHANGELOG.md) of AzuraCast at the new tag, and the changed files of its backend:
 
    ```bash
    gh api "repos/AzuraCast/AzuraCast/compare/<old tag>...<new tag>" --jq '.files[].filename'
@@ -157,7 +157,7 @@ Make the branch by hand, with the same changes that the script makes:
    cd .claude/worktrees/openapi
    ```
 
-2. Write the document of the new tag to `openapi/openapi.yml`, with LF line endings, and the commit of the tag, which the dry run prints, to `openapi/upstream-commit.txt`:
+2. Write the document of the new tag to [openapi/openapi.yml](../../openapi/openapi.yml), with LF line endings, and the commit of the tag, which the dry run prints, to [openapi/upstream-commit.txt](../../openapi/upstream-commit.txt):
 
    ```bash
    gh api "repos/AzuraCast/AzuraCast/contents/web/static/openapi.yml?ref=<commit>" -H "Accept: application/vnd.github.raw" > openapi/openapi.yml

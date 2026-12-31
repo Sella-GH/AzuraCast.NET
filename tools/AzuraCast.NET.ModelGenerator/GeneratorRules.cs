@@ -238,7 +238,7 @@ internal static class GeneratorRules
 
     /// <summary>
     /// Properties that the server computes, per schema, and that a request does not carry.
-    /// The properties of the mixins <see cref="ServerOwnedMixins"/>, every <c language="text">readOnly</c> property and the entries below are dropped.
+    /// The properties of the mixins <see cref="ServerOwnedMixins"/>, every <c language="text">readOnly</c> property and the entries of this dictionary are dropped.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> ServerOwnedProperties { get; } = CreateServerOwnedProperties();
 

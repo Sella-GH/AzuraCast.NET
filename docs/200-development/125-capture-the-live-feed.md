@@ -50,7 +50,7 @@ Then wait another 20 seconds, which is longer than the time between two publicat
 ### Read the live feed
 
 Read the feed for about 60 seconds without a key, and keep the lines that start with `data:` in a file outside the repository, because they hold the real host.
-`<short name>` is the `station.shortcode` of the answer above:
+`<short name>` is the `station.shortcode` of the answer in [Wait for the track](#wait-for-the-track):
 
 ```bash
 curl -sN -A AzuraCast.NET -H "Accept: text/event-stream" --max-time 60 -G --data-urlencode 'cf_connect={"subs":{"station:<short name>":{"recover":true}}}' http://127.0.0.1/api/live/nowplaying/sse | grep '^data:' > ../livefeed-lines.txt

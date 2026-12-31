@@ -19,7 +19,7 @@ The script [Save-AzuraCastWebhookPayloads.ps1](../../scripts/Save-AzuraCastWebho
 ## Before you start
 
 - Seed the server and run the history script, as [Seed a local AzuraCast for the recording](095-seed-the-server.md) describes, and record the other fixtures first, because they need the listeners of the history.
-- Wait until the listeners of the history have left, or stop them with the commands below, and wait a minute until the server counts none.
+- Wait until the listeners of the history have left, or stop them with the two `docker exec` commands of this section, and wait a minute until the server counts none.
   The bodies show the number of listeners, and the script refuses a station that has any.
 - Set the environment variables `AzuraCast__BaseUrl` and `AzuraCast__ApiKey`, because the script reads no user secrets ([Store the base URL and the key](055-record-fixtures.md#store-the-base-url-and-the-key)).
 

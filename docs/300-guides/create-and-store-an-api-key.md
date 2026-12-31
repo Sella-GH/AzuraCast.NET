@@ -54,7 +54,7 @@ AzuraCastAccountNewApiKey created = await client.Admin.CreateApiKeyAsync(request
 ## Store the key
 
 Keep the key out of your repository.
-The names below fit an installation that you registered with the section `AzuraCast:Main`.
+The names in these commands fit an installation that you registered with the section `AzuraCast:Main`.
 
 **User secrets** are made for development, and your host reads them in the `Development` environment only:
 

@@ -22,7 +22,7 @@ function New-PullRequestBody
     $builder = [System.Text.StringBuilder]::new()
     $null = $builder.AppendLine('## What and why')
     $null = $builder.AppendLine()
-    $null = $builder.AppendLine("Updates the OpenAPI snapshot from AzuraCast $($Context.OldVersion) to $($Context.NewVersion), so the library targets the AzuraCast ref named below.")
+    $null = $builder.AppendLine("Updates the OpenAPI snapshot from AzuraCast $($Context.OldVersion) to $($Context.NewVersion), so the library targets the AzuraCast ref of the upstream commit.")
     $null = $builder.AppendLine()
     $source = switch ($Context.RefKind)
     {
@@ -50,7 +50,7 @@ function New-PullRequestBody
     else
     {
         $null = $builder.AppendLine("$files and ``Directory.Build.props``")
-        $null = $builder.AppendLine('- **The models are not generated,** because the generator refuses the patches below that have no match. Remove or correct them in this pull request and run the generator.')
+        $null = $builder.AppendLine('- **The models are not generated,** because the generator refuses the patches that have no match. Remove or correct them in this pull request and run the generator.')
     }
     $null = $builder.AppendLine()
     $null = $builder.AppendLine('### Changes of the patched documents')
@@ -76,7 +76,7 @@ function New-PullRequestBody
     }
     else
     {
-        $null = $builder.AppendLine("These targets of ``$($Context.PatchFile)`` need a look. A target that no longer matches may mean that AzuraCast fixed the defect, so the patch can go. The patched documents above were built without it.")
+        $null = $builder.AppendLine("These targets of ``$($Context.PatchFile)`` need a look. A target that no longer matches may mean that AzuraCast fixed the defect, so the patch can go. The patched documents were built without it.")
         $null = $builder.AppendLine()
         foreach ($entry in $Context.Unmatched) { $null = $builder.AppendLine("- No match in the $($entry.Document) snapshot: ``$($entry.Target)``") }
         foreach ($entry in $Context.OtherWarnings) { $null = $builder.AppendLine("- Warning for the $($entry.Document) snapshot: $($entry.Text)") }

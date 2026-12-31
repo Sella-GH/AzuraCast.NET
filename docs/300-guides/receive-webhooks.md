@@ -110,7 +110,7 @@ AzuraCastStationWebhookGenericCreateRequest request = new()
 AzuraCastStationWebhook created = await client.Station(1).Webhooks.CreateAsync(request, cancellationToken);
 ```
 
-`BasicAuthUsername` and `BasicAuthPassword` of the same `Config` set the password of the section above.
+`BasicAuthUsername` and `BasicAuthPassword` of the same `Config` set the password of [Use a password instead](#use-a-password-instead).
 
 While the setting `filter_local_user_urls` is on, AzuraCast refuses a URL on its own machine or in a private network.
 An administrator can turn it off, in AzuraCast or with `client.Admin.Settings`.

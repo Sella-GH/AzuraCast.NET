@@ -32,7 +32,7 @@ The body lists only the fixtures of operations that changed in the document, so 
 The document describes what AzuraCast meant to send; the server sends what its PHP code writes.
 Run the runbook steps 4 and 5, and read in this order:
 
-1. The section of the release in `CHANGELOG.md` of AzuraCast at the new tag (`gh api "repos/AzuraCast/AzuraCast/contents/CHANGELOG.md?ref=<tag>" --jq .content` and decode it).
+1. The section of the release in [`CHANGELOG.md`](https://github.com/AzuraCast/AzuraCast/blob/stable/CHANGELOG.md) of AzuraCast at the new tag (`gh api "repos/AzuraCast/AzuraCast/contents/CHANGELOG.md?ref=<tag>" --jq .content` and decode it).
 2. The changed files of `backend/src/` between the two tags, and the diff of each controller, entity, `Entity/Api/` class and route file that an operation of the library reaches.
 
 Look hardest for changes that alter an answer without a change of the document:

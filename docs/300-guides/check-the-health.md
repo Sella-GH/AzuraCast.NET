@@ -99,7 +99,7 @@ The endpoint reports the worst result, so here a lost backup only gives `Degrade
 
 ## Check more than the server
 
-The check above proves that AzuraCast answers, and nothing else.
+The check that you [registered](#register-the-check) proves that AzuraCast answers, and nothing else.
 Replace the call to check what matters to you:
 
 | Question | Call |
@@ -111,7 +111,7 @@ Replace the call to check what matters to you:
 ## Run only this check
 
 When your application has other health checks, choose this one by its tag.
-Replace the line with `MapHealthChecks` from above:
+Replace the line with `MapHealthChecks` from [Register the check](#register-the-check):
 
 ```csharp
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;

@@ -11,7 +11,7 @@ status: current
 # Clients and connections
 
 A client is a thin facade: it holds no state except where its connection comes from, so a consumer makes one wherever it needs one.
-This page explains the objects between `client.Station(...).Queue.ListAsync(...)` and the HTTP pipeline, and the reasons are given with each part below.
+This page explains the objects between `client.Station(...).Queue.ListAsync(...)` and the HTTP pipeline, and gives the reasons with each of the [parts](#parts).
 
 ## Parts
 

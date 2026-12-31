@@ -204,7 +204,7 @@ internal sealed class AzuraCastNowPlayingWatcher(AzuraCastClientContext context,
         AzuraCastLiveStream? stream = null;
         try
         {
-#pragma warning disable CA2000 // The await using below disposes the stream (2026-12-13).
+#pragma warning disable CA2000 // The await using of this method disposes the stream (2026-12-13).
             stream = await OpenAsync(session, cancellationToken).ConfigureAwait(false);
 #pragma warning restore CA2000
         }

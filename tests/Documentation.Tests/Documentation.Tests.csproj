@@ -26,7 +26,7 @@
     <ProjectReference Include="..\..\src\AzuraCast.NET\AzuraCast.NET.csproj" />
   </ItemGroup>
 
-  <!-- The guides are copied by the file imported below, and the other files are read the same way. -->
+  <!-- The guides are copied by CodeRules.GuideBlocks.targets, and the other files are read the same way. -->
   <ItemGroup>
     <Content Include="..\..\docs\site\breaking-changes\*.md" Link="docs\site\breaking-changes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\src\AzuraCast.NET\README.md" Link="src\AzuraCast.NET\README.md" CopyToOutputDirectory="PreserveNewest" />

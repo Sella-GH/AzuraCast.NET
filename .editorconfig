@@ -1453,7 +1453,7 @@ MA0053.public_class_should_be_sealed = true
 dotnet_diagnostic.S2339.severity = warning
 # Shared settings: end
 
-# The settings for single folders, which win over the ones above
+# The settings for single folders, which win over the shared settings
 
 # Every file that our own code writes is analysed like hand-written code: the committed output of the model generator and the version file of the library build.
 # Only the output of the framework and of packages (source generators, the SDK) stays exempt.

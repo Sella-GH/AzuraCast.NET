@@ -36,7 +36,7 @@ function Get-PackageSymbolProblem
     }
     catch [System.ArgumentException]
     {
-        # Output that is no JSON holds no finding, and the throw below reports it with the exit code
+        # Output that is no JSON holds no finding, and the throw for a failure without a finding reports it with the exit code
         $report = $null
     }
     $packages = if ($report -is [System.Collections.IDictionary]) { $report['Packages'] }

@@ -74,7 +74,7 @@ dotnet --version
 ### Open the solution
 
 Open [AzuraCast.NET.slnx](../../AzuraCast.NET.slnx) in your editor.
-Any editor that reads `.editorconfig` works; the build enforces the code style anyway (`EnforceCodeStyleInBuild`).
+Any editor that reads [.editorconfig](../../.editorconfig) works; the build enforces the code style anyway (`EnforceCodeStyleInBuild`).
 - Visual Studio 2026 or newer opens `.slnx` files directly.
 - JetBrains Rider and Visual Studio Code with the C# Dev Kit open it as well.
 

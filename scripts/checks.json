@@ -1,10 +1,25 @@
 {
   "$comment": "The configuration of the text checks in this repository. docs/500-operations/010-text-checks.md#the-configuration describes the keys.",
   "conventions": {
-    "$rules": "The build files hold targets of their own, whose faults no build reports",
+    "$rules": "The build files hold targets of their own, whose faults no build reports, and a page that names a file links it once",
     "rules": [
+      "link-first-mention",
       "project-file"
     ],
+    "$exempt": "These pages do not link every first mention yet",
+    "exempt": {
+      "link-first-mention": [
+        ".agents/skills/review-dependency-release/**",
+        ".claude/skills/review-dependency-release/**",
+        ".github/PULL_REQUEST_TEMPLATE.md",
+        ".github/copilot-instructions.md",
+        "CLAUDE.md",
+        "docs/000-handbook/??0-*.md",
+        "docs/200-development/??0-*.md",
+        "docs/500-operations/??0-*.md",
+        "docs/900-templates/**"
+      ]
+    },
     "$diagnostics": "The messages of the RUL rules are texts that a contributor reads",
     "diagnostics": [
       "src/CodeRules.Analyzers/**"

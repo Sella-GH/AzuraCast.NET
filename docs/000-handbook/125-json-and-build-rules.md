@@ -18,7 +18,7 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
 2. **[Directory.Build.props](../../Directory.Build.props) and [Directory.Build.targets](../../Directory.Build.targets) import them first and add what depends on the library:** the root namespace, the settings for AOT and trimming, the metadata of the package and the invariant culture of a program.
    A value there wins over the general one, because it is set later.
 3. **The [.editorconfig](../../.editorconfig) is divided in the same way.**
-   The general settings stand between the lines `# Shared settings: start` and `# Shared settings: end`, and the sections for single folders follow below, so that they win.
+   The general settings stand between the lines `# Shared settings: start` and `# Shared settings: end`, and the sections for single folders come after them, so that they win.
 
 ## JSON and serialisation
 
@@ -91,7 +91,7 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
 4. **Of [two packages that report the same thing](120-csharp-json-aot-and-analysers.md#analysers-and-warnings), the one that is not the reference for the subject loses its rule,** for example CA1829 (MA0020) and S2933 (IDE0044).
 5. **These rules carry conventions, so they stay on:** RCS1126, RCS1248, MA0148 and MA0149 as errors, RCS1198 and RCS1243 as warnings, and CS1591, MA0048, MA0051 and MA0026.
 6. **IDE0005 reports an unused `using` directive in every project,** because every project writes its XML documentation file, without which the compiler does not report one.
-   CS1591 and RCS1140 are off in `tests/` and `tools/`, whose documentation nobody publishes.
+   CS1591 and RCS1140 are off in [tests/](../../tests/) and [tools/](../../tools/), whose documentation nobody publishes.
 7. **A call that the telemetry wraps passes its task on instead of awaiting it,** so that the telemetry allocates nothing of its own.
    This is an exception from the rule for [waiting for a task](250-csharp-async.md#waiting-for-a-task), which RUL0012 reports.
    It covers the `static (state, token)` lambdas that [AzuraCastClientContext.cs](../../src/AzuraCast.NET/AzuraCastClientContext.cs) and [AzuraCastNowPlayingWatcher.cs](../../src/AzuraCast.NET/PublicApi/NowPlaying/Live/AzuraCastNowPlayingWatcher.cs) give to `MeasureAsync`, which awaits the task, and `OpenAsync` of the watcher without a listener.

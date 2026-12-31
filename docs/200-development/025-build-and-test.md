@@ -123,7 +123,7 @@ pwsh scripts/Invoke-LocalCheck.ps1
 ```
 
 It needs PowerShell besides the SDK ([setup](005-setup.md#before-you-start)), and downloads its pinned tools once ([tools](../500-operations/005-ci.md#tools)).
-A change of documents under `docs/` runs only the steps that run every time, such as the documentation check, except for the guides and the site, which bring parts of their own ([the rules for the paths](../500-operations/065-local-check-parts.md#the-rules-for-the-paths)).
+A change of documents under [docs/](../) runs only the steps that run every time, such as the documentation check, except for the guides and the site, which bring parts of their own ([the rules for the paths](../500-operations/065-local-check-parts.md#the-rules-for-the-paths)).
 `-Part all` runs every part but `coverage` and `codeql` ([the parts](../500-operations/065-local-check-parts.md)).
 The documentation check also runs alone:
 
