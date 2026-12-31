@@ -4,7 +4,7 @@ type: guide
 summary: Regenerate the models, the enums and the JSON context from the OpenAPI snapshot, fix a document defect with a patch, and add a rule to the generator when a whole class of schemas needs one.
 audience: [agent, human]
 covers: [tools/AzuraCast.NET.ModelGenerator/**, tests/AzuraCast.NET.ModelGenerator.Tests/**, openapi/patches.yml, src/AzuraCast.NET/**/*.g.cs, tests/AzuraCast.NET.Tests/Contract/SchemaTypes.g.cs, .editorconfig]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 status: current
 ---
 
@@ -163,7 +163,8 @@ The generator lists the operations that a description cannot type correctly unde
 - A write without a body that is not in `WritesWithoutBody` with its evidence, and an entry there whose operation is no such write any more.
 - A body on a method that has no request type, a body that is neither JSON nor multipart, and a multipart body whose parts stand in an `allOf`.
 
-The list must be empty: [`PatchedDocumentDescriptionTests`](../../tests/AzuraCast.NET.ModelGenerator.Tests/PatchedDocumentDescriptionTests.cs) fails otherwise, and also fails when an operation is not described exactly once for its whole answer, or a paged one not exactly once more for its page, or when `WritesWithoutBody` lists an operation that the document does not have.
+The list must be empty: [`PatchedDocumentDescriptionTests`](../../tests/AzuraCast.NET.ModelGenerator.Tests/PatchedDocumentDescriptionTests.cs) fails otherwise, and also fails when `WritesWithoutBody` lists an operation that the document does not have.
+[`RequestDescriptionTests`](../../tests/AzuraCast.NET.Tests/Contract/RequestDescriptionTests.cs) fails when an operation is not described exactly once for its whole answer, or a paged one not exactly once more for its page.
 Fix an entry with a patch that cites the AzuraCast source, for a write that reads no body with an entry of `WritesWithoutBody`, or, for a `GET` whose answer is a redirect to an image or another binary that the client follows, with an entry of `RedirectsToBinary`.
 The request description types the answer of such an operation as binary, and the generator stops when the operation does not exist or documents a 2xx answer itself.
 The tables `TagScopes` and `OperationScopes` give the scope of each operation.

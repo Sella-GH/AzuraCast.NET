@@ -4,7 +4,7 @@ type: guide
 summary: Cover a new AzuraCast operation with a client method, from the OpenAPI snapshot through the area interface, the fixture and the test to the coverage page.
 audience: [agent, human]
 covers: [openapi/**, src/AzuraCast.NET/**/*Api.cs, src/AzuraCast.NET/**/*Operations.g.cs, src/AzuraCast.NET/Operations/**, src/AzuraCast.NET/AzuraCastClientContext.cs, src/AzuraCast.NET/Http/AzuraCastHttpSender.cs, src/AzuraCast.NET/Http/AzuraCastRequestBuilder.cs, tests/AzuraCast.NET.Tests/Contract/OperationCoverageTests.cs, tests/AzuraCast.NET.Tests/Contract/OpenApiOperations.cs, tests/AzuraCast.NET.ModelGenerator.Tests/PatchedDocumentDescriptionTests.cs, tests/AzuraCast.NET.Tests/Root/ListQueryTests.cs, tests/AzuraCast.NET.Recorder/operations.json, tools/AzuraCast.NET.ModelGenerator/GeneratorRules.cs, src/AzuraCast.NET/Http/AzuraCast*Argument.cs, src/AzuraCast.NET/Stations/Reports/AzuraCastStationReportsOverviewQuery.cs, tests/AzuraCast.NET.Tests/CallAssert.cs, tests/AzuraCast.NET.Tests/Contract/ExampleTests.cs, tests/AzuraCast.NET.Tests/Stations/Reports/StationReportsRangeTests.cs]
-last_reviewed: 2026-12-24
+last_reviewed: 2026-12-31
 status: current
 ---
 
@@ -47,7 +47,7 @@ An operation with a new tag stops the generator until `TagFolders` in [Generator
 If the operation was new to the document, the coverage test now fails with the line to add to [openapi/uncovered-operations.txt](../../openapi/uncovered-operations.txt).
 Leave it out when you add the method in the same change; the file is empty today, and it must hold exactly the operations without a method, sorted ordinally.
 Tests also pin counts.
-A new operation changes `OperationCount` in [OpenApiOperations.cs](../../tests/AzuraCast.NET.Tests/Contract/OpenApiOperations.cs) and the counts in [PatchedDocumentDescriptionTests.cs](../../tests/AzuraCast.NET.ModelGenerator.Tests/PatchedDocumentDescriptionTests.cs), which hold the paged operations too.
+A new operation changes `OperationCount` in [OpenApiOperations.cs](../../tests/AzuraCast.NET.Tests/Contract/OpenApiOperations.cs).
 One with examples changes the count in [ExampleTests.cs](../../tests/AzuraCast.NET.Tests/Contract/ExampleTests.cs).
 A new paged list with a query changes the count in [ListQueryTests.cs](../../tests/AzuraCast.NET.Tests/Root/ListQueryTests.cs).
 
@@ -110,7 +110,7 @@ A parameter that only one of them reads goes into that record too, and its `<rem
 
 ### Record the fixtures
 
-Record the fixtures of the operation, as [Record test fixtures](055-record-fixtures.md) describes: add an entry to [operations.json](../../tests/AzuraCast.NET.Recorder/operations.json) for the success answer and one for each error the test shows (not found, denied), then run the recorder, after the warning of its [Run the recorder](055-record-fixtures.md#run-the-recorder):
+Record the fixtures of the operation, as [Record test fixtures](055-record-fixtures.md) describes: add an entry to [operations.json](../../tests/AzuraCast.NET.Recorder/operations.json) for the success answer and one for each error that a test shows, then run the recorder, after the warning of its [Run the recorder](055-record-fixtures.md#run-the-recorder):
 
 ```bash
 dotnet run --project tests/AzuraCast.NET.Recorder -c Release
@@ -121,8 +121,10 @@ Review what changed in [tests/AzuraCast.NET.Tests/Fixtures/](../../tests/AzuraCa
 ### Add the test
 
 Add the test next to those of the area, as [StationQueueApiTests.cs](../../tests/AzuraCast.NET.Tests/Stations/Queue/StationQueueApiTests.cs) does.
-Load the fixture with [`RecordedAzuraCastClient.FromFixtures`](../../tests/AzuraCast.NET.Tests/RecordedAzuraCastClient.cs), call the method, assert the request with [`CallAssert.Sent`](../../tests/AzuraCast.NET.Tests/CallAssert.cs) (method and path) and a few values of the answer, and one test per error that the fixtures cover.
-An error test calls `CallAssert.RejectsMissingAsync`, `RejectsDeniedAsync` or `RejectsUnsupportedAsync` with the name of its fixture, unless it also asserts a value of the exception, as the not-found test of the queue does with `RequestPath`.
+Load the fixture with [`RecordedAzuraCastClient.FromFixtures`](../../tests/AzuraCast.NET.Tests/RecordedAzuraCastClient.cs), call the method, assert the request with [`CallAssert.Sent`](../../tests/AzuraCast.NET.Tests/CallAssert.cs) (method and path) and a few values of the answer.
+A method that names a record needs a row in the not-found test of its area instead, such as `AMissingRecordIsANotFoundExceptionOfEveryMethodThatNamesAFileAsync` in [StationMediaApiTests.cs](../../tests/AzuraCast.NET.Tests/Stations/Media/StationMediaApiTests.cs), when the method does nothing but send: the row checks the method, the path and the ID, and what reads an answer has tests of its own.
+Write a test of its own for what the method does beyond that, such as a value that it converts, a header that it reads or a check of an argument.
+Add no test for an error that every call maps in the same way, such as a refused key, because [ErrorsMapperMatrixTests.cs](../../tests/AzuraCast.NET.Tests/Errors/ErrorsMapperMatrixTests.cs) holds the answers with their exceptions.
 
 ### Update the documents
 
