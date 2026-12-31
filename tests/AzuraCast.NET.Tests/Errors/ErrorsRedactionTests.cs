@@ -22,9 +22,13 @@ public sealed class ErrorsRedactionTests
     [InlineData("https://azuracast.example/api/x", "Contact azuracast.example.com now", "Contact azuracast.example.com now")]
     [InlineData("https://azuracast.example/api/x", "Contact my-azuracast.example now", "Contact my-azuracast.example now")]
     [InlineData("https://azuracast.example/api/x", "Contact sub.azuracast.example now", "Contact sub.azuracast.example now")]
+    [InlineData("https://rädio.example/api/x", "Contact xn--rdio-loa.example, now", "Contact , now")]
     [InlineData("https://azuracast.example/api/x?api_key=KEY&a=1", "GET /api/x?API_KEY=key&a=1 failed", "GET /api/x failed")]
     [InlineData("https://azuracast.example/api/x?api_key=K%2BY&a=1", "GET /api/x?api_key=K+Y&a=1 failed", "GET /api/x failed")]
+    [InlineData("https://azuracast.example/api/x?api_key=K%2BY&a=1", "GET /api/x?api_key=K%2BY&a=1 failed", "GET /api/x failed")]
+    [InlineData("https://azuracast.example/api/x?api_key=K%2BY&a=1", "GET /api/x?api_key=K%2BY&amp;a=1 failed", "GET /api/x failed")]
     [InlineData("https://azuracast.example/api/x?api_key=KEY&a=1", "The value api_key=KEY is wrong", "The value  is wrong")]
+    [InlineData("https://azuracast.example/api/x?api_key=K%2BY&a=1", "The value api_key=K%2BY is wrong", "The value  is wrong")]
     [InlineData("https://azuracast.example/api/x?api_key=K%3CY&a=1", "The value api_key=K&lt;Y is wrong", "The value  is wrong")]
     public void TheQueryAndTheHostGoWhereTheyAreRecognised(string request, string text, string expected)
         => Assert.Equal(expected, AzuraCastRequestRedaction.Redact(text, new Uri(request)));
