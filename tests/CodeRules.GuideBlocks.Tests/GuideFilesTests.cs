@@ -31,13 +31,14 @@ public sealed class GuideFilesTests : IDisposable
     [Fact]
     public async Task PathsInGivesTheMarkdownFilesOfTheFolderInOrderAsync()
     {
-        await WriteAsync("b.md", "Text.\n");
+        await WriteAsync("B.md", "Text.\n");
         await WriteAsync("a.md", "Text.\n");
         await WriteAsync("notes.txt", "Text.\n");
 
         IReadOnlyList<string> paths = GuideFiles.PathsIn(_directory);
 
-        Assert.Equal([$"{_directory}/a.md", $"{_directory}/b.md"], paths, StringComparer.Ordinal);
+        // Ordinal order puts the capital first, on every file system and in every language.
+        Assert.Equal([$"{_directory}/B.md", $"{_directory}/a.md"], paths, StringComparer.Ordinal);
     }
 
     [Fact]

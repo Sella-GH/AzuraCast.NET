@@ -26,6 +26,7 @@ These rules complete [Guides and the site](510-guides-and-the-site.md) for a lib
 1. **C# code in a guide and in the readme of the package is fenced as `csharp`, and it compiles.**
    The tests compile every such block on its own against the library, so a breaking change of the API fails at the line of the block and not at a reader.
    A `cs` or `c#` fence fails the tests, because its block would escape them.
+   So does a tag with something directly behind it, such as `csharp{1}`.
    A block in a quote or an alert fails for the same reason, so it stands outside.
 2. **A block keeps its own `using` lines,** so that a reader can copy it.
    It needs none for the implicit usings of a web project, because the tests add them.
