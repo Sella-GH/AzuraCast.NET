@@ -11,6 +11,11 @@ namespace AzuraCast.NET.Recorder.Tests;
 /// </summary>
 internal static class RecorderServers
 {
+    /// <summary>
+    /// The address that the server listens on, because Windows tries the name <c language="text">localhost</c> over IPv6 first and waits two seconds for it.
+    /// </summary>
+    public const string Host = "127.0.0.1";
+
     public const string Stations = """
         [
           {

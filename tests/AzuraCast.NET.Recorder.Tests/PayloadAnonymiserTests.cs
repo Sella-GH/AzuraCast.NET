@@ -32,7 +32,7 @@ public sealed class PayloadAnonymiserTests : IDisposable
         string payloads = Directory.CreateDirectory(Path.Join(_directory, "payloads")).FullName;
         await File.WriteAllTextAsync(Path.Join(payloads, "song-changed.json"), """{"station":{"name":"Moonlight Radio","listen_url":"https://stream.moonlight-radio.test/radio.mp3"},"is_online":true}""", TestContext.Current.CancellationToken);
 
-        int failures = await _anonymiser.AnonymiseAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, payloads, _fixtures, TestContext.Current.CancellationToken);
+        int failures = await _anonymiser.AnonymiseAsync(server.CreateAddress(RecorderServers.Host), RecorderKeys.ApiKey, payloads, _fixtures, TestContext.Current.CancellationToken);
 
         Assert.Equal(0, failures);
         RecordedFixture fixture = FixtureStore.Read(Path.Join(_fixtures, "song-changed.json"));
@@ -49,7 +49,7 @@ public sealed class PayloadAnonymiserTests : IDisposable
     {
         using HttpLocalServer server = RecorderServers.WithCollections();
 
-        int failures = await _anonymiser.AnonymiseAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, Path.Join(_directory, "missing"), _fixtures, TestContext.Current.CancellationToken);
+        int failures = await _anonymiser.AnonymiseAsync(server.CreateAddress(RecorderServers.Host), RecorderKeys.ApiKey, Path.Join(_directory, "missing"), _fixtures, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, failures);
         Assert.Empty(RecorderServers.WrittenFiles(_fixtures));

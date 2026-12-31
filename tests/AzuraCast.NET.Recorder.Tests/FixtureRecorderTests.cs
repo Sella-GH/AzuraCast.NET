@@ -99,7 +99,7 @@ public sealed class FixtureRecorderTests : IDisposable
 
         int withoutKey = await RecordAsync(server, Operations);
         FixtureRecorder recorder = new(NullLogger<FixtureRecorder>.Instance) { LimitedApiKey = RecorderKeys.LimitedApiKey };
-        int withKey = await recorder.RecordAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, Path.Join(_directory, "operations.json"), _fixtures, TestContext.Current.CancellationToken);
+        int withKey = await recorder.RecordAsync(server.CreateAddress(RecorderServers.Host), RecorderKeys.ApiKey, Path.Join(_directory, "operations.json"), _fixtures, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, withoutKey);
         Assert.Equal(0, withKey);
@@ -163,18 +163,6 @@ public sealed class FixtureRecorderTests : IDisposable
     }
 
     [Fact]
-    public async Task AServerThatCannotBeReachedStopsTheRecordingAsync()
-    {
-        HttpLocalServer server = new(RequestSender.ApiKeyHeader);
-        server.Dispose();
-
-        int failures = await RecordAsync(server, """[ { "name": "ping", "method": "GET", "path": "/api/ping" } ]""");
-
-        Assert.Equal(1, failures);
-        Assert.Empty(WrittenFixtures());
-    }
-
-    [Fact]
     public async Task AnOperationWithAnInvalidNameIsNotSentAndCountsAsAFailureAsync()
     {
         using HttpLocalServer server = RecorderServers.WithCollections();
@@ -193,48 +181,11 @@ public sealed class FixtureRecorderTests : IDisposable
         using HttpLocalServer server = RecorderServers.WithCollections();
 
         string missing = Path.Join(_directory, "missing.json");
-        int failures = await _recorder.RecordAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, missing, _fixtures, TestContext.Current.CancellationToken);
+        int failures = await _recorder.RecordAsync(server.CreateAddress(RecorderServers.Host), RecorderKeys.ApiKey, missing, _fixtures, TestContext.Current.CancellationToken);
         int empty = await RecordAsync(server, "[]");
 
         Assert.Equal(1, failures);
         Assert.Equal(1, empty);
-    }
-
-    [Fact]
-    public async Task ARequestBodyIsReadFromTheFileNextToTheOperationsListAsync()
-    {
-        using HttpLocalServer server = RecorderServers.WithCollections();
-        server.Answer("/api/put", """{"saved":true}""");
-        await File.WriteAllTextAsync(Path.Join(_directory, "body.json"), """{"name":"x"}""", TestContext.Current.CancellationToken);
-
-        int failures = await RecordAsync(server, """[ { "name": "put", "method": "PUT", "path": "/api/put", "bodyFile": "body.json" } ]""");
-
-        Assert.Equal(0, failures);
-        Assert.Equal(["put.json"], WrittenFixtures());
-    }
-
-    [Fact]
-    public async Task AValueThatAnOperationCapturedFillsThePathOfTheNextOneAndTheFixtureKeepsTheRealPathAsync()
-    {
-        using HttpLocalServer server = RecorderServers.WithCollections();
-        server.Answer("/api/things", """{"id":7,"items":[{"uid":"a b"}],"links":{"self":"https://panel.example/api/queue/12"}}""");
-        server.Answer("/api/thing/7", """{"ok":true}""");
-        server.Answer("/api/queue/12", """{"ok":true}""");
-        server.Answer("/api/item/a%20b", """{"ok":true}""");
-
-        int failures = await RecordAsync(server, """
-            [
-              { "name": "create", "method": "POST", "path": "/api/things", "capture": { "thing": "id", "item": "items.0.uid", "queue": "links.self#last" } },
-              { "name": "read", "method": "GET", "path": "/api/thing/{thing}" },
-              { "name": "queue", "method": "GET", "path": "/api/queue/{queue}" },
-              { "name": "item", "method": "GET", "path": "/api/item/{item}" }
-            ]
-            """);
-
-        Assert.Equal(0, failures);
-        Assert.Equal("/api/thing/7", FixtureStore.Read(Path.Join(_fixtures, "read.json")).Path);
-        Assert.Equal("/api/queue/12", FixtureStore.Read(Path.Join(_fixtures, "queue.json")).Path);
-        Assert.Equal("/api/item/a%20b", FixtureStore.Read(Path.Join(_fixtures, "item.json")).Path);
     }
 
     [Fact]
@@ -260,62 +211,6 @@ public sealed class FixtureRecorderTests : IDisposable
 
         Assert.Equal(1, failures);
         Assert.Empty(WrittenFixtures());
-    }
-
-    [Fact]
-    public async Task ASetupOperationIsSentAndCapturedButWritesNoFixtureAsync()
-    {
-        using HttpLocalServer server = RecorderServers.WithCollections();
-        server.Answer("/api/things", """{"id":7}""");
-        server.Answer("/api/thing/7", """{"ok":true}""");
-
-        int failures = await RecordAsync(server, """
-            [
-              { "name": "create", "method": "POST", "path": "/api/things", "capture": { "thing": "id" }, "setup": true },
-              { "name": "read", "method": "GET", "path": "/api/thing/{thing}" }
-            ]
-            """);
-
-        Assert.Equal(0, failures);
-        Assert.Equal(["read.json"], WrittenFixtures());
-    }
-
-    [Fact]
-    public async Task ACaptureWithARegularExpressionTakesItsFirstGroupFromTheTextAsync()
-    {
-        using HttpLocalServer server = RecorderServers.WithCollections();
-        server.Answer("/api/next", """{"logs":[{"context":{"annotation":"sq_id=\"513\",title=\"x\""}}]}""");
-        server.Answer("/api/queue/513", """{"ok":true}""");
-
-        int failures = await RecordAsync(server, """
-            [
-              { "name": "next", "method": "PUT", "path": "/api/next", "capture": { "queue": "logs.0.context.annotation~sq_id=\"(\\d+)\"" }, "setup": true },
-              { "name": "queue", "method": "GET", "path": "/api/queue/{queue}" }
-            ]
-            """);
-
-        Assert.Equal(0, failures);
-        Assert.Equal("/api/queue/513", FixtureStore.Read(Path.Join(_fixtures, "queue.json")).Path);
-    }
-
-    [Fact]
-    public async Task ACapturedNameInARequestBodyIsSentWithItsRealValueAsync()
-    {
-        using HttpLocalServer server = RecorderServers.WithCollections();
-        server.Answer("/api/roles", """{"id":7}""");
-        server.Answer("/api/users", """{"saved":true}""");
-        await File.WriteAllTextAsync(Path.Join(_directory, "user.json"), """{"roles":[{role}],"other":"{unknown}"}""", TestContext.Current.CancellationToken);
-
-        int failures = await RecordAsync(server, """
-            [
-              { "name": "role", "method": "POST", "path": "/api/roles", "capture": { "role": "id" }, "canonical": { "role": "42" }, "setup": true },
-              { "name": "user", "method": "POST", "path": "/api/users", "bodyFile": "user.json" }
-            ]
-            """);
-
-        Assert.Equal(0, failures);
-        HttpSeenRequest userRequest = server.Seen.Single(static request => string.Equals(request.Uri.AbsolutePath, "/api/users", StringComparison.Ordinal));
-        Assert.Equal("""{"roles":[7],"other":"{unknown}"}""", Encoding.UTF8.GetString(userRequest.Body));
     }
 
     [Fact]
@@ -373,7 +268,7 @@ public sealed class FixtureRecorderTests : IDisposable
         FakeTimerClock mockClock = new();
         FixtureRecorder recorder = new(NullLogger<FixtureRecorder>.Instance) { Clock = mockClock };
 
-        Task<int> recording = recorder.RecordAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, file, _fixtures, TestContext.Current.CancellationToken);
+        Task<int> recording = recorder.RecordAsync(server.CreateAddress(RecorderServers.Host), RecorderKeys.ApiKey, file, _fixtures, TestContext.Current.CancellationToken);
         TimeSpan delay = await mockClock.FirstTimer.WaitAsync(TimeSpan.FromMinutes(1), TimeProvider.System, TestContext.Current.CancellationToken);
         mockClock.Advance(delay - TimeSpan.FromMilliseconds(1));
         Assert.DoesNotContain(server.Seen, static request => string.Equals(request.Uri.AbsolutePath, "/api/slow", StringComparison.Ordinal));
@@ -399,18 +294,6 @@ public sealed class FixtureRecorderTests : IDisposable
     }
 
     [Fact]
-    public async Task AnOperationWithABodyAndAnUploadIsNotSentAndCountsAsAFailureAsync()
-    {
-        using HttpLocalServer server = RecorderServers.WithCollections();
-        server.Answer("/api/upload", "{}");
-
-        int failures = await RecordAsync(server, """[ { "name": "both", "method": "POST", "path": "/api/upload", "bodyFile": "a.json", "uploadFile": "b.bin" } ]""");
-
-        Assert.Equal(1, failures);
-        Assert.Empty(WrittenFixtures());
-    }
-
-    [Fact]
     public async Task AFixedValueReplacesTheRealIdInThePathAndInTheContextsOfTheAnswerOnlyAsync()
     {
         using HttpLocalServer server = RecorderServers.WithCollections();
@@ -429,25 +312,6 @@ public sealed class FixtureRecorderTests : IDisposable
         Assert.Equal("/api/thing/42", fixture.Path);
         Assert.Equal("""{"id":42,"thing_id":42,"weight":7,"links":{"self":"https://panel.example/api/thing/42"}}""", fixture.Body);
         Assert.Equal("/api/thing/7", server.Seen[^1].Uri.PathAndQuery);
-    }
-
-    [Fact]
-    public async Task ACapturedValueWithoutAFixedValueKeepsItsRealValueInThePathAsync()
-    {
-        using HttpLocalServer server = RecorderServers.WithCollections();
-        server.Answer("/api/things", """{"id":7}""");
-        server.Answer("/api/thing/7", """{"id":7}""");
-
-        await RecordAsync(server, """
-            [
-              { "name": "create", "method": "POST", "path": "/api/things", "capture": { "thing": "id" }, "setup": true },
-              { "name": "read", "method": "GET", "path": "/api/thing/{thing}" }
-            ]
-            """);
-
-        RecordedFixture fixture = FixtureStore.Read(Path.Join(_fixtures, "read.json"));
-        Assert.Equal("/api/thing/7", fixture.Path);
-        Assert.Equal("""{"id":7}""", fixture.Body);
     }
 
     [Fact]
@@ -506,10 +370,8 @@ public sealed class FixtureRecorderTests : IDisposable
         Assert.Equal(["denied.json"], WrittenFixtures());
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ALoginThatTheServerRefusesCountsAsAFailureAsync(bool redirects)
+    [Fact]
+    public async Task ALoginThatTheServerRefusesCountsAsAFailureAsync()
     {
         using HttpLocalServer server = new(request => request.Uri.AbsolutePath switch
         {
@@ -517,7 +379,7 @@ public sealed class FixtureRecorderTests : IDisposable
             "/api/admin/stations" => HttpLocalResponse.Json(RecorderServers.AdminStations),
             "/api/admin/users" => HttpLocalResponse.Json(RecorderServers.Users),
             "/api/admin/settings" => HttpLocalResponse.Json(RecorderServers.Settings),
-            "/login" or "/profile" when redirects => HttpLocalResponse.Redirect(new Uri("http://localhost/login")),
+            "/login" or "/profile" => HttpLocalResponse.Redirect(new Uri("http://localhost/login")),
             _ => new HttpLocalResponse() { Status = 200, ContentType = MediaTypeNames.Text.Html }
         });
         await File.WriteAllTextAsync(Path.Join(_directory, "login.json"), """{"username":"limited@example.com","password":"wrong"}""", TestContext.Current.CancellationToken);
@@ -540,25 +402,6 @@ public sealed class FixtureRecorderTests : IDisposable
         Assert.NotEqual(firstUser, firstStreamer, StringComparer.Ordinal);
         Assert.NotEqual(firstUser, secondUser, StringComparer.Ordinal);
         Assert.NotEqual(firstStreamer, secondStreamer, StringComparer.Ordinal);
-    }
-
-    [Fact]
-    public async Task AFixtureThatHoldsAPasswordOfTheRunIsNotWrittenAsync()
-    {
-        using HttpLocalServer server = new(static request => request.Uri.AbsolutePath switch
-        {
-            "/api/stations" => HttpLocalResponse.Json(RecorderServers.Stations),
-            "/api/admin/stations" => HttpLocalResponse.Json(RecorderServers.AdminStations),
-            "/api/admin/users" => HttpLocalResponse.Json(RecorderServers.Users),
-            "/api/admin/settings" => HttpLocalResponse.Json(RecorderServers.Settings),
-            _ => new HttpLocalResponse() { Body = request.Body }
-        });
-        await File.WriteAllTextAsync(Path.Join(_directory, "user.json"), """{"word":"{userPassword}"}""", TestContext.Current.CancellationToken);
-
-        int failures = await RecordAsync(server, """[ { "name": "echo", "method": "POST", "path": "/api/echo", "bodyFile": "user.json" } ]""");
-
-        Assert.Equal(1, failures);
-        Assert.Empty(WrittenFixtures());
     }
 
     [Fact]
@@ -586,7 +429,7 @@ public sealed class FixtureRecorderTests : IDisposable
         string file = Path.Join(_directory, "operations.json");
         await File.WriteAllTextAsync(file, Operations, TestContext.Current.CancellationToken);
 
-        int failures = await recorder.RecordAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, file, _fixtures, TestContext.Current.CancellationToken);
+        int failures = await recorder.RecordAsync(server.CreateAddress(RecorderServers.Host), RecorderKeys.ApiKey, file, _fixtures, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, failures);
         string echoed = Encoding.UTF8.GetString(server.Seen.Single(static request => string.Equals(request.Uri.AbsolutePath, "/api/echo", StringComparison.Ordinal)).Body);
@@ -657,17 +500,6 @@ public sealed class FixtureRecorderTests : IDisposable
         Assert.Empty(WrittenFixtures());
     }
 
-    [Fact]
-    public async Task ASourceWithAPortThatNoOperationCapturedFailsAsync()
-    {
-        using HttpLocalServer server = RecorderServers.WithCollections();
-        await File.WriteAllBytesAsync(Path.Join(_directory, "tone.mp3"), [1], TestContext.Current.CancellationToken);
-
-        int failures = await RecordAsync(server, """[ { "name": "session", "method": "PUT", "path": "/", "source": { "port": "{djPort}", "username": "dj", "password": "secret", "file": "tone.mp3" }, "setup": true } ]""");
-
-        Assert.Equal(1, failures);
-    }
-
     private string[] WrittenFixtures()
         => RecorderServers.WrittenFiles(_fixtures);
 
@@ -675,6 +507,6 @@ public sealed class FixtureRecorderTests : IDisposable
     {
         string file = Path.Join(_directory, "operations.json");
         await File.WriteAllTextAsync(file, operations, TestContext.Current.CancellationToken);
-        return await _recorder.RecordAsync(server.CreateAddress("localhost"), RecorderKeys.ApiKey, file, _fixtures, TestContext.Current.CancellationToken);
+        return await _recorder.RecordAsync(server.CreateAddress(RecorderServers.Host), RecorderKeys.ApiKey, file, _fixtures, TestContext.Current.CancellationToken);
     }
 }

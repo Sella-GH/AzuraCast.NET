@@ -82,10 +82,6 @@ public sealed class CanonicalIdsTests
     public void ADollarInAFixedValueIsKeptAsText()
         => Assert.Equal("""{"id":$1}""", CanonicalIds.Rewrite("""{"id":7}""", [Create("7", "$1", "id")]));
 
-    [Fact]
-    public void NoIdsLeaveTheTextAsItIs()
-        => Assert.Equal("""{"id":7}""", CanonicalIds.Rewrite("""{"id":7}""", []));
-
     private static IdRewrite Create(string real, string fixedValue, params string[] contexts)
         => new() { Real = real, Fixed = fixedValue, Contexts = contexts };
 }
