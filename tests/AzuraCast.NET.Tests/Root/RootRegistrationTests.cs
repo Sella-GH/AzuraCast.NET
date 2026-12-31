@@ -26,7 +26,7 @@ public sealed class RootRegistrationTests
     private const string MainKey = "FAKE-KEY-MAIN";
 
     [Fact]
-    public async Task TheOptionsAreBoundFromAConfigurationSectionAsync()
+    public async Task TheNormalCaseWorksAndTheOptionsAreBoundFromAConfigurationSectionAsync()
     {
         Dictionary<string, string?> values = new(StringComparer.Ordinal)
         {

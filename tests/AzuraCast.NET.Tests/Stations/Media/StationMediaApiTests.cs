@@ -110,7 +110,7 @@ public sealed class StationMediaApiTests
     }
 
     [Fact]
-    public async Task UploadStreamsTheFileAsMultipartAndLeavesTheStreamOpenAsync()
+    public async Task TheNormalCaseWorksAndTheUploadStreamsTheFileAndLeavesTheStreamOpenAsync()
     {
         using RecordedAzuraCastClient recorded = RecordedAzuraCastClient.FromFixtures("station-1-media-upload");
         await using MemoryStream content = new(Encoding.ASCII.GetBytes("ID3-rw70"));
