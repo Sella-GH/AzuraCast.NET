@@ -62,7 +62,7 @@ body:
     attributes:
       label: AzuraCast.NET version
       description: The package version, which is the AzuraCast version it covers with an optional fourth number for a fix of the library alone. If you built from source, the commit.
-      placeholder: 0.24.4, 0.24.3.2 or 13fc399
+      placeholder: 0.24.5, 0.24.3.2 or 13fc399
     validations:
       required: true
 
@@ -71,7 +71,7 @@ body:
     attributes:
       label: AzuraCast version
       description: The version of the AzuraCast server the library talks to.
-      placeholder: 0.24.4
+      placeholder: 0.24.5
     validations:
       required: true
 

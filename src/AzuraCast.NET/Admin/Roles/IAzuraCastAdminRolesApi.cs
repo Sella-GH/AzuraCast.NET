@@ -68,7 +68,7 @@ public interface IAzuraCastAdminRolesApi
     /// <exception cref="System.OperationCanceledException">The token was cancelled.</exception>
     /// <remarks>
     /// Needs the permission <c language="text">administer all</c>.
-    /// The server stores the permissions of the request, but the answer of AzuraCast 0.24.4 shows the role without them, so call <see cref="GetAsync"/> to read them.
+    /// The server stores the permissions of the request, but the answer of AzuraCast 0.24.5 shows the role without them, so call <see cref="GetAsync"/> to read them.
     /// </remarks>
     public Task<AzuraCastAdminRole> CreateAsync(AzuraCastAdminRoleCreateRequest request, CancellationToken cancellationToken = default);
 

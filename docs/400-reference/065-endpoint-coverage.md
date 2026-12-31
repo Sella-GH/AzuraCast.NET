@@ -15,7 +15,7 @@ The facts come from the generated request descriptions (`*Operations.g.cs` in th
 
 ## Coverage
 
-The snapshot [openapi/openapi.yml](../../openapi/openapi.yml) is AzuraCast `0.24.4` (`info.version`) at the commit `d71de3b46973a75498864a592333a20f693b1d89` of its release tag `0.24.4` ([openapi/upstream-commit.txt](../../openapi/upstream-commit.txt)).
+The snapshot [openapi/openapi.yml](../../openapi/openapi.yml) is AzuraCast `0.24.5` (`info.version`) at the commit `fadc89b9c7f2b30e47b404bc027681cdc3173d47` of its release tag `0.24.5` ([openapi/upstream-commit.txt](../../openapi/upstream-commit.txt)).
 It describes 271 operations; the overlay [openapi/patches.yml](../../openapi/patches.yml) removes `getQueueItem`, so the library covers 270 operations and each appears exactly once in the coverage pages: 19 public, 18 account, 84 administration and 149 station operations.
 
 Every operation is covered, so the tables have no status column.
