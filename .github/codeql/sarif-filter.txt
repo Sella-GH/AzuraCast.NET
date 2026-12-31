@@ -39,6 +39,7 @@
 -tests/AzuraCast.NET.Tests/FakeLiveFeedHandler.cs:cs/local-not-disposed =1
 
 # The <param> of a C# 14 extension block documents the receiver, and the block is no member that a summary describes (2026-12-19).
+-src/AzuraCast.NET/AzuraCastServiceCollectionExtensions.cs:cs/xmldoc/missing-summary =1
 -src/AzuraCast.NET/Http/AzuraCastHttpClientRegistration.cs:cs/xmldoc/missing-summary =1
 -tests/AzuraCast.NET.TestSupport/RecordedResponseHandlerExtensions.cs:cs/xmldoc/missing-summary =1
 
