@@ -159,7 +159,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Releases and backports](500-operations/025-releases.md) | Try a release, cut a release branch, publish the package and its site, publish the site again, backport a fix and deprecate a version with a serious fault. |
 | [The local check](500-operations/030-local-check.md) | The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the repeat, the stamp, the push, the commit status and the folders. |
 | [Review a dependency bump](500-operations/035-review-a-dependency-bump.md) | The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check. |
-| [The .NET steps of the local check](500-operations/040-dotnet-local-check.md) | The ready-made steps that restore, build, test and measure the coverage of a .NET solution in the local check, their parameters, and how a script reads a property of MSBuild. |
+| [The .NET steps of the local check](500-operations/040-dotnet-local-check.md) | The ready-made steps that restore, build and test a .NET solution in the local check, their parameters, and how a script reads a property of MSBuild. |
 | [Local check tooling](500-operations/045-local-check-tooling.md) | Lookup tables for the secret scan, the check of the shell scripts, the Pester tests, the shared helpers and the folders that the local check of this repository uses. |
 | [The hooks](500-operations/050-hooks.md) | What the Git hooks pre-commit and commit-msg and the hook of a coding agent refuse, what a computer needs for them, how they are switched on, and where the checks of a project go. |
 | [Run the local check](500-operations/055-run-the-local-check.md) | Switch on the hooks, lint the scripts, run the local check with a push on the committed state, open the pull request and follow its two checks. |
@@ -177,6 +177,7 @@ Change the title or the summary in the document and never here ([the index](000-
 | [The pinned tools](500-operations/170-pinned-tools.md) | What the pin of a tool holds, in which file it stands, where the local check takes the tool from, and what to look at when a pin moves. |
 | [The documentation site](500-operations/180-documentation-site.md) | The files and settings of the DocFX site, its icon, its steps in the local check with the project module, the workflows that publish it, and the tests that compile the C# blocks of a library. |
 | [Publish the documentation site](500-operations/190-publish-the-documentation-site.md) | What the owner sets once on GitHub and at the DNS provider before the first publication of the documentation site, in order, and how to publish the site again by hand. |
+| [The coverage of the local check](500-operations/210-coverage-of-the-local-check.md) | The ready-made step that measures which lines the tests of a .NET solution run, its parameters, what it needs, what its report holds and when it fails. |
 
 ## Templates
 
