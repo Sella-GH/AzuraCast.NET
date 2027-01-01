@@ -15,7 +15,7 @@ The full run of step 4 is optional, because GitHub runs the same checks for the 
 Follow it from the top; do not skip a check.
 What each check does and why it refuses is in [the local check](030-local-check.md), [the checks of the texts](010-text-checks.md) and [the check of the PowerShell scripts](020-powershell-check.md), and the steps and tools of this repository are in [CI and the local check](005-ci.md#the-local-check).
 
-**Last run:** 2026-12-28, and for every pull request of the repository since 2026-12-11 until then.
+**Last run:** 2027-01-01 on macOS, with every part, and for every pull request of the repository from 2026-12-11 to 2026-12-28.
 
 ## Before you start
 
