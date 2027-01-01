@@ -39,7 +39,7 @@ Each line sums up a rule that no check enforces, and the linked page owns its re
 - No secret, API key, real host name or personal data in code, tests, logs or documents, except in `Trace` records while `LogSensitiveData` is on ([security](docs/000-handbook/080-security.md#secrets-and-identifiers), [the API key](docs/000-handbook/085-api-key-and-logs.md#the-api-key)).
 - Nothing is reported to the AzuraCast project ([the AzuraCast project](docs/000-handbook/015-gate-and-upstream.md#the-azuracast-project)).
 - A workflow that starts on `pull_request` gets no secret and no write permission ([workflows](docs/000-handbook/340-workflows.md#what-starts-a-workflow)).
-- A change of scope and every merge need the owner's answer ([scope](docs/000-handbook/010-working-rules.md#scope-and-decisions), [merges](docs/000-handbook/010-working-rules.md#reviews-and-merges)).
+- A change of scope needs the owner's answer, and pushes, merges and releases follow the standing permission ([scope](docs/000-handbook/010-working-rules.md#scope-and-decisions), [reviews and merges](docs/000-handbook/010-working-rules.md#reviews-and-merges)).
 
 ## Review guidelines
 

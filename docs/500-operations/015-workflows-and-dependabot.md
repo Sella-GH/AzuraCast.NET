@@ -67,7 +67,7 @@ Each job asks for the permissions it writes, as the table of [workflows](#workfl
 ## Dependabot
 
 [.github/dependabot.yml](../../.github/dependabot.yml) checks once a week, on Wednesday at 18:00 UTC, groups the updates into as few pull requests as possible, assigns `Sella-GH` and prefixes the commit subject as the table says ([commits and pull requests](../000-handbook/040-commits-and-prs.md#commits)).
-[The owner decides each merge](../000-handbook/010-working-rules.md#reviews-and-merges), and no pull request merges before its two checks pass ([the gate of main](005-ci.md#the-gate-of-main)).
+An agent may merge the pull requests of Dependabot without asking ([reviews and merges](../000-handbook/010-working-rules.md#reviews-and-merges)), and no pull request merges before its two checks pass ([the gate of main](005-ci.md#the-gate-of-main)).
 A pull request that bumps a dependency is reviewed with the [runbook](035-review-a-dependency-bump.md) and the [dependency review](../400-reference/055-dependency-review.md).
 Dependabot cannot read [scripts/tool-pins.json](../../scripts/tool-pins.json) and [scripts/tool-pins-project.json](../../scripts/tool-pins-project.json), so [scripts/Update-ToolPin.ps1](../../scripts/Update-ToolPin.ps1) lists and moves those pins ([move a pin of a tool](035-review-a-dependency-bump.md#move-a-pin-of-a-tool)).
 
