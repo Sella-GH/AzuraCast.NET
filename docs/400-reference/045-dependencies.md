@@ -59,27 +59,20 @@ The [RUL analysers](../000-handbook/240-rul-analysers.md) are a project referenc
 
 ## Packages of the RUL analysers
 
-[CodeRules.Analyzers.csproj](../../src/CodeRules.Analyzers/CodeRules.Analyzers.csproj) and [CodeRules.Analyzers.Tests.csproj](../../tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj) hold their versions themselves, and Dependabot leaves both projects out:
+[CodeRules.Analyzers.csproj](../../src/CodeRules.Analyzers/CodeRules.Analyzers.csproj) holds its versions itself, and Dependabot leaves the project out:
 
-| Package | Project | Why |
-|---|---|---|
-| `Microsoft.CodeAnalysis.CSharp` | analysers | The Roslyn compiler API, in the version of the compiler of the oldest SDK that has to load the analysers, because an SDK with an older compiler refuses them |
-| `Microsoft.CodeAnalysis.CSharp.Analyzer.Testing` | tests | The test harness that runs an analyser on source text |
-| `Microsoft.CodeAnalysis.CSharp.Workspaces` | tests | The workspace API that the harness needs |
-| `Microsoft.Testing.Extensions.CrashDump`, `Microsoft.Testing.Extensions.HangDump` | tests | Leave a dump of a test run that crashes or hangs |
-| `PolySharp` | analysers | `IsExternalInit` and the required-member attributes, which netstandard2.0 lacks |
-| `System.Security.Cryptography.Pkcs` | tests | A direct reference that lifts the vulnerable version that the testing package brings, until that package brings a fixed one |
-| `xunit.v3` | tests | The test framework |
+| Package | Why |
+|---|---|
+| `Microsoft.CodeAnalysis.CSharp` | The Roslyn compiler API, in the version of the compiler of the oldest SDK that has to load the analysers, because an SDK with an older compiler refuses them |
+| `PolySharp` | `IsExternalInit` and the required-member attributes, which netstandard2.0 lacks |
 
 ## Packages of the guide blocks
 
-[CodeRules.GuideBlocks.csproj](../../tests/CodeRules.GuideBlocks/CodeRules.GuideBlocks.csproj) and [CodeRules.GuideBlocks.Tests.csproj](../../tests/CodeRules.GuideBlocks.Tests/CodeRules.GuideBlocks.Tests.csproj) hold their versions themselves too, and Dependabot leaves both projects out:
+[CodeRules.GuideBlocks.csproj](../../tests/CodeRules.GuideBlocks/CodeRules.GuideBlocks.csproj) holds its version itself too, and Dependabot leaves the project out:
 
-| Package | Project | Why |
-|---|---|---|
-| `Microsoft.CodeAnalysis.CSharp` | guide blocks | The Roslyn compiler API, which compiles the code blocks of the guides; it runs the source generator of the SDK, so it is the compiler of the SDK that [global.json](../../global.json) pins |
-| `Microsoft.Testing.Extensions.CrashDump`, `Microsoft.Testing.Extensions.HangDump` | tests | Leave a dump of a test run that crashes or hangs |
-| `xunit.v3` | tests | The test framework |
+| Package | Why |
+|---|---|
+| `Microsoft.CodeAnalysis.CSharp` | The Roslyn compiler API, which compiles the code blocks of the guides; it runs the source generator of the SDK, so it is the compiler of the SDK that [global.json](../../global.json) pins |
 
 ## Library packages per framework
 

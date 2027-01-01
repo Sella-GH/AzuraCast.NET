@@ -24,7 +24,7 @@ The facts it relies on (what is covered, where versions are pinned, what the rep
 ## Where the release notes are
 
 1. Find the notes of every version in the range:
-   - The `Microsoft.Extensions.*` packages, `System.Security.Cryptography.Pkcs` and the SDK have no release page of their own: read the release notes of the matching servicing release of .NET at [dotnet/core](https://github.com/dotnet/core/tree/main/release-notes), which list the packages, and the GitHub releases of `dotnet/runtime`.
+   - The `Microsoft.Extensions.*` packages and the SDK have no release page of their own: read the release notes of the matching servicing release of .NET at [dotnet/core](https://github.com/dotnet/core/tree/main/release-notes), which list the packages, and the GitHub releases of `dotnet/runtime`.
      `dotnet/sdk` publishes no GitHub release for an 11.0 SDK, and the compare of two of its tags counts its merge history and lists only 250 commits, so take the changes of the SDK itself from the commit list of the Dependabot pull request.
    - The other packages publish GitHub releases or a changelog in their repository.
    - The release of an action or a tool is a GitHub release of its repository; for CodeQL, take the bundle version from `src/defaults.json` of the pinned `github/codeql-action` commit.
@@ -126,7 +126,7 @@ It does not move the .NET tools, which are pinned in [.config/dotnet-tools.json]
    - **`Microsoft.Extensions.*`:** the registration and options code of the library ([Http/](../../src/AzuraCast.NET/Http/) holds the clients and the resilience pipelines, [Serialization/](../../src/AzuraCast.NET/Serialization/) the JSON side) and the samples in [samples/](../../samples/); the AOT check registers the library too.
    - **`Microsoft.OpenApi`, `Microsoft.OpenApi.YamlReader` and `BinkyLabs.OpenApi.Overlays`:** the model generator in [tools/AzuraCast.NET.ModelGenerator/](../../tools/AzuraCast.NET.ModelGenerator/) and the contract tests in [tests/AzuraCast.NET.Tests/Contract/](../../tests/AzuraCast.NET.Tests/Contract/).
      A new reader version can change what the patched document yields, so regenerate the models and read the diff.
-   - **`Microsoft.CodeAnalysis.*`:** [tests/CodeRules.GuideBlocks/](../../tests/CodeRules.GuideBlocks/), which compiles the code of the guides, and the analysers in [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) with their tests; an SDK with an older compiler than their Roslyn version refuses the analysers.
+   - **`Microsoft.CodeAnalysis.*`:** [tests/CodeRules.GuideBlocks/](../../tests/CodeRules.GuideBlocks/), which compiles the code of the guides, and the analysers in [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/); an SDK with an older compiler than their Roslyn version refuses the analysers.
    - **Analysers (Meziantou, Roslynator, Sonar, BannedApiAnalyzers):** the rules switched off or changed in [.editorconfig](../../.editorconfig), the `NoWarn` lists in the project files and every `SuppressMessage` and `#pragma warning disable`.
    - **`xunit.v3`:** the test projects and the runner set in [global.json](../../global.json) (`Microsoft.Testing.Platform`).
 

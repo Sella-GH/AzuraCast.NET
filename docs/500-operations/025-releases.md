@@ -17,7 +17,8 @@ The version scheme and the branches are in [The version scheme](#the-version-sch
 **Last run:** 2026-12-31 for 0.24.5, a new AzuraCast version: [Cut a release branch](#cut-a-release-branch), the release and its site on GitHub and [Raise the API baseline](#raise-the-api-baseline).
 The local way of [Backport a fix](#backport-a-fix) and [Publish the site again](#publish-the-site-again) last ran on 2026-12-28, for 0.24.3.2.
 The dry run on GitHub last ran on 2026-12-24, for 0.24.3, and the way by comment of the backport on 2027-01-01, as a trial for 0.24.5 that was closed without a merge.
-[Create the GitHub release by hand](#create-the-github-release-by-hand) and [Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) are **still untried**.
+[Deprecate a version with a serious fault](#deprecate-a-version-with-a-serious-fault) last ran on 2027-01-01, for 0.24.3 and 0.24.3.1, with the reason **Other** and 0.24.3.2 as the alternate version.
+[Create the GitHub release by hand](#create-the-github-release-by-hand) is **still untried**.
 
 ## The version scheme
 

@@ -75,8 +75,7 @@ These rules complete the [C# rules for JSON, Native AOT and analysers](120-cshar
    | `SonarAnalyzer.CSharp` | S | Bugs and code smells |
    | [CodeRules.Analyzers](../../src/CodeRules.Analyzers/) | RUL | The [rules of the RUL analysers](240-rul-analysers.md) that no package checks. [Shared.Build.targets](../../Shared.Build.targets) gives it to every project, as an analyser that never enters the package of the library |
 
-2. **No package analyses [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/) and its tests,** because their own `Directory.Build.props` takes only [Shared.Build.props](../../Shared.Build.props) from the root folder and turns the analysers off.
-   [SelfCheckTests.cs](../../tests/CodeRules.Analyzers.Tests/SelfCheckTests.cs) runs the RUL rules over the sources of both.
+2. **No package analyses [src/CodeRules.Analyzers/](../../src/CodeRules.Analyzers/),** because its own `Directory.Build.props` takes only [Shared.Build.props](../../Shared.Build.props) from the root folder and turns the analysers off.
 3. **These rules are off because they contradict a convention,** and the [.editorconfig](../../.editorconfig) gives the reason for each other one:
 
    | Rule | Why it is off |

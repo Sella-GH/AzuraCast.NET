@@ -24,9 +24,9 @@ This page lists what the folders of this repository hold and where the facts of 
 | [tools/AzuraCast.NET.ModelGenerator/](../../tools/AzuraCast.NET.ModelGenerator/) | The model generator, which writes the `*.g.cs` files of the library from the OpenAPI document ([guide](../200-development/135-model-generator.md)) |
 | [openapi/](../../openapi/) | The OpenAPI snapshot of AzuraCast and its patches, which the model generator reads |
 | [tests/AzuraCast.NET.Tests/](../../tests/AzuraCast.NET.Tests/) | The tests of the library, which replay recorded responses ([recording](../200-development/055-record-fixtures.md)) |
-| [tests/CodeRules.Analyzers.Tests/](../../tests/CodeRules.Analyzers.Tests/) and [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) | The tests of the analysers and of the model generator |
+| [tests/AzuraCast.NET.ModelGenerator.Tests/](../../tests/AzuraCast.NET.ModelGenerator.Tests/) | The tests of the model generator |
 | [tests/Documentation.Tests/](../../tests/Documentation.Tests/) | The tests that compile the C# blocks of the guides, of the pages about breaking changes and of the package readme ([the code in a guide](520-guides-of-a-library.md#c-code-in-a-guide)) |
-| [tests/CodeRules.GuideBlocks/](../../tests/CodeRules.GuideBlocks/) and [tests/CodeRules.GuideBlocks.Tests/](../../tests/CodeRules.GuideBlocks.Tests/) | The compiler of those blocks and its tests |
+| [tests/CodeRules.GuideBlocks/](../../tests/CodeRules.GuideBlocks/) | The compiler of those blocks |
 | [tests/AzuraCast.NET.AotCheck/](../../tests/AzuraCast.NET.AotCheck/) | The consumer that the local check publishes with Native AOT ([the AOT check](../500-operations/005-ci.md#the-aot-check)) |
 | [tests/AzuraCast.NET.Recorder/](../../tests/AzuraCast.NET.Recorder/) and [tests/AzuraCast.NET.Recorder.Tests/](../../tests/AzuraCast.NET.Recorder.Tests/) | The recorder of the fixtures and its tests |
 | [tests/AzuraCast.NET.TestSupport/](../../tests/AzuraCast.NET.TestSupport/) | The test helpers that the test projects share |

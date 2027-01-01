@@ -18,7 +18,7 @@ These labels complete the ones of [Issues and labels](020-issues-and-labels.md#l
    |---|---|---|
    | `area-library` | The library: clients, the HTTP core, errors, logging and serialisation | Hand |
    | `area-models` | The generated models and request descriptions, the model generator, the OpenAPI snapshot and its patches | Hand, and the [update of the snapshot](../500-operations/095-update-the-openapi-snapshot.md) on its pull request |
-   | `area-analyzers` | The analysers of this repository and their tests | Hand |
+   | `area-analyzers` | The analysers of this repository | Hand |
    | `area-samples` | The samples | Hand |
 
 2. **`area-tests` covers the recorded fixtures, the recorder and the local AzuraCast server as well,** because they exist for the tests.
