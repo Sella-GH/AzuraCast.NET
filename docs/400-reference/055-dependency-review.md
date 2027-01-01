@@ -3,7 +3,7 @@ title: Dependency review
 type: reference
 summary: This repository's facts for the dependency release review, namely what the review covers, where versions are pinned, what the repository lacks and the known workarounds.
 audience: [agent, human]
-covers: [.devcontainer/Dockerfile, tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj, Directory.Packages.props, Shared.Build.props, Directory.Build.props, src/AzuraCast.NET/AzuraCast.NET.csproj, tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj, tests/AzuraCast.NET.Recorder.Tests/AzuraCast.NET.Recorder.Tests.csproj, tests/AzuraCast.NET.AotCheck/AzuraCast.NET.AotCheck.csproj, global.json, scripts/tool-pins.json, scripts/tool-pins-project.json, scripts/Update-ToolPin.ps1, .config/dotnet-tools.json, .github/codeql/codeql-config.yml, .github/workflows/**, .github/dependabot.yml, scripts/Test-PowerShell.ps1, scripts/LocalCheckSteps.psm1]
+covers: [.devcontainer/Dockerfile, Directory.Packages.props, Shared.Build.props, Directory.Build.props, src/AzuraCast.NET/AzuraCast.NET.csproj, tests/AzuraCast.NET.Tests/AzuraCast.NET.Tests.csproj, tests/AzuraCast.NET.Recorder.Tests/AzuraCast.NET.Recorder.Tests.csproj, tests/AzuraCast.NET.AotCheck/AzuraCast.NET.AotCheck.csproj, global.json, scripts/tool-pins.json, scripts/tool-pins-project.json, scripts/Update-ToolPin.ps1, .config/dotnet-tools.json, .github/codeql/codeql-config.yml, .github/workflows/**, .github/dependabot.yml, scripts/Test-PowerShell.ps1, scripts/LocalCheckSteps.psm1]
 last_reviewed: 2026-12-25
 status: current
 ---
@@ -66,7 +66,6 @@ The workarounds that comments name; the commands that find the rest are in the [
 
 | Workaround | Where | Removal condition |
 |---|---|---|
-| The pin of `System.Security.Cryptography.Pkcs` | [CodeRules.Analyzers.Tests.csproj](../../tests/CodeRules.Analyzers.Tests/CodeRules.Analyzers.Tests.csproj) | See [the packages of the RUL analysers](045-dependencies.md#packages-of-the-rul-analysers) |
 | PSScriptAnalyzer in a child process with one processor, repeated after a crash or a hang | [Test-PowerShell.ps1](../../scripts/Test-PowerShell.ps1) | A PSScriptAnalyzer release after 1.25 whose rules no longer fail or hang on parallel tasks |
 | actionlint without ShellCheck for a workflow with a long `run` script | [LocalCheckActionlint.psm1](../../scripts/LocalCheckActionlint.psm1) | An actionlint release that fixes [actionlint#763](https://github.com/rhysd/actionlint/issues/763) |
 | The copy of the workflows without the keys that actionlint takes for mistakes, such as `queue` and `cache-mode` | [LocalCheckActionlint.psm1](../../scripts/LocalCheckActionlint.psm1) | An actionlint release that knows a key, which a test reports |
