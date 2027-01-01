@@ -11,6 +11,7 @@ using AzuraCast.Api.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 using Microsoft.Extensions.Options;
 
 using Polly.Timeout;
@@ -158,6 +159,37 @@ public sealed class RootSharedHostOptionsTests
         AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.UploadAsync(client, guard.Token));
 
         Assert.IsType<TimeoutRejectedException>(exception.InnerException);
+    }
+
+    [Theory]
+    [MemberData(nameof(ClientsAndOptions))]
+    public async Task AReloadThatTurnsTheSwitchOnMakesTheNextTraceRecordCarryTheKeyAndWarnsOnceAsync(bool byResolver, bool withOptions)
+    {
+        using FakeHttpHandler stubServer = RootTestKit.CreateDirectoriesServer();
+        IConfigurationRoot configuration = CreateConfiguration();
+        await using ServiceProvider provider = Start(configuration, stubServer, level: LogLevel.Trace);
+        FakeLogCollector logs = provider.GetFakeLogCollector();
+        IAzuraCastClient client = RootTestKit.MakeShared(provider.GetRequiredService<IAzuraCastClientFactory>(), byResolver, OnlyTheBodyTimeout(withOptions));
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+        Assert.Empty(LoggingTestKit.WithId(logs, 1007));
+
+        Change(configuration, "LogSensitiveData", "true");
+        Assert.Empty(LoggingTestKit.WithId(logs, 1007));
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+        Assert.Single(LoggingTestKit.WithId(logs, 1007));
+
+        Change(configuration, "LogSensitiveData", "false");
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+        Change(configuration, "LogSensitiveData", "true");
+        await RootTestKit.SendDirectoriesAsync(client, 1, TestContext.Current.CancellationToken);
+
+        Assert.Single(LoggingTestKit.WithId(logs, 1007));
+        IReadOnlyList<FakeLogRecord> sending = LoggingTestKit.WithId(logs, 3000);
+        Assert.Equal(4, sending.Count);
+        Assert.Contains($"{RecordedAzuraCastClient.KeyHeader}: ***", LoggingTestKit.State(sending[0], "Headers"), StringComparison.Ordinal);
+        Assert.Contains($"{RecordedAzuraCastClient.KeyHeader}: {RootTestKit.Key}", LoggingTestKit.State(sending[1], "Headers"), StringComparison.Ordinal);
+        Assert.Contains($"{RecordedAzuraCastClient.KeyHeader}: ***", LoggingTestKit.State(sending[2], "Headers"), StringComparison.Ordinal);
+        Assert.Contains($"{RecordedAzuraCastClient.KeyHeader}: {RootTestKit.Key}", LoggingTestKit.State(sending[3], "Headers"), StringComparison.Ordinal);
     }
 
     [Fact]

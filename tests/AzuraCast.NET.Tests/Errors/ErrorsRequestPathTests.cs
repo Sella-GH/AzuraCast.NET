@@ -15,6 +15,7 @@ public sealed class ErrorsRequestPathTests
     [Theory]
     [InlineData("/api/station/1?a=1", "/api/station/1")]
     [InlineData("api/station/1#part", "api/station/1")]
+    [InlineData("/api/station/1", "/api/station/1")]
     public void TheHostTheQueryAndTheFragmentAreLeftOut(string address, string expected)
         => Assert.Equal(expected, AzuraCastRequestPath.Get(new Uri(address, UriKind.RelativeOrAbsolute)));
 

@@ -68,6 +68,30 @@ public sealed class RootReloadTests
     }
 
     [Fact]
+    public async Task AReloadOfTheTransferTimeoutReachesADownloadToAnAuthorityThatWasUsedAlreadyAsync()
+    {
+        int mode = RootTestKit.Fast;
+        using FakeHttpHandler stubServer = RootTestKit.CreateSwitchServer(() => Volatile.Read(ref mode));
+        IConfigurationRoot configuration = CreateConfiguration(attempt: "00:00:30", total: "00:01:00");
+        await using ServiceProvider provider = Start(configuration, stubServer, HttpTestHost.FastRetries);
+        IAzuraCastClient client = provider.GetRequiredKeyedService<IAzuraCastClient>("main");
+        await using (AzuraCastDownload first = await RootTestKit.SendDownloadAsync(client, TestContext.Current.CancellationToken))
+        {
+            Assert.NotNull(first.Stream);
+        }
+
+        Volatile.Write(ref mode, RootTestKit.Hang);
+        Change(configuration, "TransferTimeout", "00:00:01");
+        using CancellationTokenSource guard = RootTestKit.CreateGuard();
+
+        Stopwatch watch = Stopwatch.StartNew();
+        AzuraCastTransportException exception = await Assert.ThrowsAsync<AzuraCastTransportException>(async () => await RootTestKit.SendDownloadAsync(client, guard.Token));
+
+        Assert.IsType<TimeoutRejectedException>(exception.InnerException);
+        Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public async Task AKeyedClientResolvedAfterAnInvalidReloadSucceedsAndItsCallFailsAsAConnectionExceptionAsync()
     {
         using FakeHttpHandler mockServer = RootTestKit.CreateDirectoriesServer();

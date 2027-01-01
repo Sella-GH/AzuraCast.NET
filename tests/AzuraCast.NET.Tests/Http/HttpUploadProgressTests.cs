@@ -127,6 +127,21 @@ public sealed class HttpUploadProgressTests
     }
 
     [Fact]
+    public async Task EveryUploadWithAThrowingProgressObjectHasItsOwnWarningAsync()
+    {
+        using FakeHttpHandler stubServer = HttpChunkedUploadTestKit.CreateFlowServer();
+        using HttpTestHost host = new(stubServer, uploadChunkSize: ChunkSize);
+        await using Stream first = HttpChunkedUploadTestKit.CreateStream(20, canSeek: true);
+        await using Stream second = HttpChunkedUploadTestKit.CreateStream(5, canSeek: true);
+        FakeHttpUploadProgressRecorder stubProgress = new(static _ => throw CreateFailure(0));
+
+        await UploadAsync(host, first, stubProgress);
+        await UploadAsync(host, second, stubProgress);
+
+        Assert.Equal(2, LoggingTestKit.WithId(host.Logs, WarningId).Count);
+    }
+
+    [Fact]
     public async Task ALogProviderThatThrowsOnTheWarningDoesNotFailTheUploadAsync()
     {
         using FakeHttpHandler mockServer = HttpChunkedUploadTestKit.CreateFlowServer();
