@@ -90,6 +90,7 @@ public sealed class ErrorsMapperTests
     [InlineData("123")]
     [InlineData("true")]
     [InlineData("   ")]
+    [InlineData("{")]
     [InlineData("""{"code":1,"type":null,"message":null,"formatted_message":"f","extra_data":[],"success":false}""")]
     public void AJsonBodyOfNoKnownShapeIsNoErrorBody(string body)
     {
@@ -162,6 +163,20 @@ public sealed class ErrorsMapperTests
         Assert.StartsWith("<html> <body>xxx", excerpt, StringComparison.Ordinal);
         Assert.Equal(300 + 3, excerpt.Length);
         Assert.EndsWith("...", excerpt, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ABodyBeyondTheLimitGivesAShortExcerptAndAShortMessageAsync()
+    {
+        string text = "Error: " + new string('y', 200_000);
+        RecordedFixture fixture = RecordedFixture.Create("GET", "/api/big", 400, MediaTypeNames.Text.Plain, text);
+
+        AzuraCastApiException exception = await ErrorsTestSupport.MapAsync(fixture, NullLoggerFactory.Instance);
+
+        Assert.IsType<AzuraCastValidationException>(exception);
+        Assert.NotNull(exception.ResponseExcerpt);
+        Assert.True(exception.ResponseExcerpt.Length is <= 303);
+        Assert.True(exception.Message.Length is < 1000);
     }
 
     [Fact]

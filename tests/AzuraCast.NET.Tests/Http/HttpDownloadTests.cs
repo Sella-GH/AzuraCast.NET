@@ -22,6 +22,7 @@ public sealed class HttpDownloadTests
     [InlineData("attachment; filename= a.mp3", "a.mp3")]
     [InlineData("attachment; filename=a.mp3; filename*=UTF-8''Caf%C3%A9.mp3", "Café.mp3")]
     [InlineData("attachment; filename=\"..\"", null)]
+    [InlineData("attachment; filename=", null)]
     [InlineData("attachment; filename=\"dir/\"", null)]
     [InlineData("attachment; filename=\"a:b.mp3\"", null)]
     [InlineData("attachment; filename=\"a|b.mp3\"", null)]

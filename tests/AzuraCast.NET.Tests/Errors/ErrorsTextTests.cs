@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Text;
 
 using AzuraCast.Api.Errors;
 
@@ -15,6 +16,7 @@ public sealed class ErrorsTextTests
     [Theory]
     [InlineData("Why?", "Why?")]
     [InlineData("Stop!", "Stop!")]
+    [InlineData("It failed.", "It failed.")]
     [InlineData("", ".")]
     public void ASentenceEndsWithAMark(string text, string expected)
         => Assert.Equal(expected, AzuraCastText.EndSentence(text));
@@ -32,6 +34,18 @@ public sealed class ErrorsTextTests
     [InlineData("abc d", 5, "abc d")]
     public void TheTextIsCollapsedAndCutAtTheLength(string text, int maxLength, string expected)
         => Assert.Equal(expected, AzuraCastText.CollapseWhitespace(text, maxLength));
+
+    [Theory]
+    [InlineData("aaaa\U0001F600b", 5, "aaaa...")]
+    [InlineData("aaaa\U0001F600b", 7, "aaaa\U0001F600b")]
+    [InlineData("aaa \U0001F600", 5, "aaa...")]
+    public void ACharacterOfTwoCodeUnitsIsNeverSplit(string text, int maxLength, string expected)
+    {
+        string result = AzuraCastText.CollapseWhitespace(text, maxLength);
+
+        Assert.Equal(expected, result);
+        Assert.All(result.EnumerateRunes(), static rune => Assert.NotEqual(Rune.ReplacementChar, rune));
+    }
 
     [Fact]
     public void TheResultNeverExceedsTheLengthPlusTheEllipsis()
