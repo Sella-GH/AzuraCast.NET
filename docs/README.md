@@ -153,11 +153,11 @@ Change the title or the summary in the document and never here ([the index](000-
 | Document | Summary |
 |---|---|
 | [CI and the local check](500-operations/005-ci.md) | What this repository adds to the local check, which are its modules, steps and tools, the AOT check and CodeQL, where the check runs, and the checks that gate main. |
-| [The checks of the texts](500-operations/010-text-checks.md) | The rules, parameters and exit codes of the conventions check and of the checks of the pull request text, and the configuration of a project for every check. |
+| [The checks of the texts](500-operations/010-text-checks.md) | The rules, parameters and exit codes of the conventions check, of the spelling check and of the checks of the pull request text, and the configuration of a project for every check. |
 | [Workflows and Dependabot](500-operations/015-workflows-and-dependabot.md) | Each workflow with its trigger, jobs and permissions, its concurrency group, the pinned actions, and the Dependabot schedule and groups. |
 | [The check of the PowerShell scripts](500-operations/020-powershell-check.md) | What Test-PowerShell.ps1 checks and formats, its parameters and exit codes, our own rules, the pinned modules and the rules that are off. |
 | [Releases and backports](500-operations/025-releases.md) | Try a release, cut a release branch, publish the package and its site, publish the site again, backport a fix and deprecate a version with a serious fault. |
-| [The local check](500-operations/030-local-check.md) | The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the stamp, the push, the commit status and the folders. |
+| [The local check](500-operations/030-local-check.md) | The parameters, parts and steps of Invoke-LocalCheck.ps1, the project module, the choice of the parts, the repeat, the stamp, the push, the commit status and the folders. |
 | [Review a dependency bump](500-operations/035-review-a-dependency-bump.md) | The commands and steps of this repository for the review of a release of a dependency, from the release notes to the validation beyond the local check. |
 | [The .NET steps of the local check](500-operations/040-dotnet-local-check.md) | The ready-made steps that restore, build, test and measure the coverage of a .NET solution in the local check, their parameters, and how a script reads a property of MSBuild. |
 | [Local check tooling](500-operations/045-local-check-tooling.md) | Lookup tables for the secret scan, the check of the shell scripts, the Pester tests, the shared helpers and the folders that the local check of this repository uses. |
@@ -170,7 +170,6 @@ Change the title or the summary in the document and never here ([the index](000-
 | [Run CodeQL locally](500-operations/085-run-codeql-locally.md) | Run the part codeql of the local check, read its SARIF results, understand what it filters and how it analyses the workflows on Windows, and list a false positive. |
 | [The choice of the script tests](500-operations/090-choice-of-the-script-tests.md) | Which folders of tests/scripts a run of the local check takes, what the test graph reads, and how the tests run. |
 | [Update the OpenAPI snapshot](500-operations/095-update-the-openapi-snapshot.md) | Compare the AzuraCast document with the snapshot in a dry run, open the pull request with the script, then record the fixtures, fix the models and clients it names and run the local check. |
-| [The repeat of the local check](500-operations/100-repeat-of-the-local-check.md) | Which results of earlier runs the local check keeps on a branch, what runs again, when everything runs, and the file that holds the results. |
 | [The OpenAPI snapshot](500-operations/105-openapi-snapshot.md) | The files of the OpenAPI snapshot, the tests that read it, and what the script that updates it does with which parameters. |
 | [The form of a workflow](500-operations/110-form-of-a-workflow.md) | What the step Workflow form of the local check refuses in a workflow and in an action of the repository, each with its reason, and how a comment waives a rule. |
 | [The pins of the actions](500-operations/120-pins-of-the-actions.md) | What the local check and Test-WorkflowPin.ps1 ask GitHub about each pinned action, what each finding means, and the exception for an advisory without a fix. |
@@ -178,7 +177,6 @@ Change the title or the summary in the document and never here ([the index](000-
 | [The pinned tools](500-operations/170-pinned-tools.md) | What the pin of a tool holds, in which file it stands, where the local check takes the tool from, and what to look at when a pin moves. |
 | [The documentation site](500-operations/180-documentation-site.md) | The files and settings of the DocFX site, its icon, its steps in the local check with the project module, the workflows that publish it, and the tests that compile the C# blocks of a library. |
 | [Publish the documentation site](500-operations/190-publish-the-documentation-site.md) | What the owner sets once on GitHub and at the DNS provider before the first publication of the documentation site, in order, and how to publish the site again by hand. |
-| [The spelling check](500-operations/200-spelling-check.md) | What Test-BritishSpelling.ps1 reads, its parameters and its word list, the names that it leaves out, and how a file, a word or a line gets an exception. |
 
 ## Templates
 
