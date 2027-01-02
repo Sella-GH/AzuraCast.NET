@@ -1,5 +1,5 @@
 # The step Coverage of the local check: the tests once more with the coverage of the assemblies that a settings file names, and the one Cobertura report of the run.
-# scripts/LocalCheckProject.psm1 of the project calls it, and docs/500-operations/040-dotnet-local-check.md#the-coverage describes it.
+# scripts/LocalCheckProject.psm1 of the project calls it, and docs/500-operations/210-coverage-of-the-local-check.md describes it.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
